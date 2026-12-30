@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "utility_box_02_diff.jpg",
+   "nor": "utility_box_02_nor_gl.jpg",
+   "arm": "utility_box_02_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 4000,
+   "far_tris": 666,
+   "size": [
+    0.92,
+    1.12,
+    0.432
+   ]
+  }
+ ]
+}

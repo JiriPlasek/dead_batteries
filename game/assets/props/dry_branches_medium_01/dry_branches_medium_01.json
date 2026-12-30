@@ -1,0 +1,42 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "dry_branches_medium_01_diff.jpg",
+   "nor": "dry_branches_medium_01_nor_gl.jpg",
+   "arm": "dry_branches_medium_01_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 1664,
+   "far_tris": 339,
+   "size": [
+    0.323,
+    0.341,
+    1.299
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 1665,
+   "far_tris": 277,
+   "size": [
+    0.151,
+    0.142,
+    1.039
+   ]
+  },
+  {
+   "name": "v2",
+   "tris": 1666,
+   "far_tris": 277,
+   "size": [
+    0.131,
+    0.143,
+    0.777
+   ]
+  }
+ ]
+}

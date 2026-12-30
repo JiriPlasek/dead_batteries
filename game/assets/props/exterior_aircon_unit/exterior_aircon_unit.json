@@ -1,0 +1,50 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "exterior_aircon_unit_01_diff.jpg",
+   "nor": "exterior_aircon_unit_01_nor_gl.jpg",
+   "arm": "exterior_aircon_unit_01_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m1": {
+   "diff": "exterior_aircon_unit_01_opacity.jpg",
+   "nor": "exterior_aircon_unit_02_nor_gl.jpg",
+   "arm": "exterior_aircon_unit_02_arm.jpg",
+   "alpha": "cutout"
+  },
+  "m2": {
+   "diff": "exterior_aircon_unit_rusted_01_diff.jpg",
+   "nor": "exterior_aircon_unit_rusted_01_nor_gl.jpg",
+   "arm": "exterior_aircon_unit_rusted_01_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m3": {
+   "diff": "exterior_aircon_unit_rusted_02_opacity.jpg",
+   "nor": "exterior_aircon_unit_rusted_02_nor_gl.jpg",
+   "arm": "exterior_aircon_unit_rusted_02_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3000,
+   "far_tris": 499,
+   "size": [
+    0.8,
+    0.928,
+    0.374
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 3000,
+   "far_tris": 500,
+   "size": [
+    0.8,
+    0.928,
+    0.374
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "searsia_burchellii_diff.jpg",
+   "nor": "searsia_burchellii_nor_gl.jpg",
+   "arm": "searsia_burchellii_arm.jpg",
+   "alpha": "cutout"
+  },
+  "m1": {
+   "diff": "searsia_burchellii_diff.jpg",
+   "nor": "searsia_burchellii_nor_gl.jpg",
+   "arm": "searsia_burchellii_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m2": {
+   "diff": "searsia_burchellii_diff.jpg",
+   "nor": "searsia_burchellii_nor_gl.jpg",
+   "arm": "searsia_burchellii_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 23713,
+   "far_tris": 5249,
+   "size": [
+    1.655,
+    1.936,
+    2.273
+   ]
+  }
+ ]
+}

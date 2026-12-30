@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "concrete_road_barrier_02_diff.jpg",
+   "nor": "concrete_road_barrier_02_nor_gl.jpg",
+   "arm": "concrete_road_barrier_02_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 2999,
+   "far_tris": 499,
+   "size": [
+    1.565,
+    1.112,
+    0.442
+   ]
+  }
+ ]
+}

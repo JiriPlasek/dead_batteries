@@ -1,0 +1,61 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "ron_skin_diff.jpg",
+   "nor": "ron_skin_nor.png",
+   "arm": "ron_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "ron_eyes_diff.jpg",
+   "nor": "ron_eyes_nor.png",
+   "arm": "ron_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "ron_teeth_diff.jpg",
+   "nor": "ron_teeth_nor.png",
+   "arm": "ron_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "ron_cloth_diff.jpg",
+   "nor": "ron_cloth_nor.png",
+   "arm": "ron_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "ron_hair_diff.png",
+   "nor": "ron_hair_nor.png",
+   "arm": "ron_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 2.0,
+ "notes": "",
+ "bones": 56,
+ "triangles": 34579,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 800,
+  "cloth": 15891,
+  "hair": 4860
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

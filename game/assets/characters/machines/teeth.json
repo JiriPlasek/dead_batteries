@@ -1,0 +1,111 @@
+{
+ "id": "teeth",
+ "size": [
+  1.6925,
+  1.375,
+  1.2172
+ ],
+ "aabb": {
+  "min": [
+   -0.6778,
+   0.0,
+   -0.6872
+  ],
+  "max": [
+   1.0147,
+   1.375,
+   0.53
+  ]
+ },
+ "triangles": 5924,
+ "nodes": [
+  {
+   "name": "body",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 2932
+  },
+  {
+   "name": "jaw_upper",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.735,
+    0.47
+   ],
+   "triangles": 2112
+  },
+  {
+   "name": "key",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.66,
+    0.44,
+    0.215
+   ],
+   "triangles": 344
+  },
+  {
+   "name": "foot_l",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.235,
+    0.285,
+    0.01
+   ],
+   "triangles": 268
+  },
+  {
+   "name": "foot_r",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.235,
+    0.285,
+    0.01
+   ],
+   "triangles": 268
+  },
+  {
+   "name": "muzzle",
+   "kind": "empty",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.74,
+    -0.62
+   ]
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "flesh",
+  "metal",
+  "rubber",
+  "trim",
+  "yellow"
+ ],
+ "material_hints": {
+  "flesh": [
+   "8f2f2b",
+   0.0,
+   0.22,
+   0.0
+  ]
+ },
+ "motion": {
+  "jaw_upper": "rotation.x from 0 (shut) to about 0.6 (wide open)",
+  "key": "rotation.x",
+  "foot_l": "rotation.x",
+  "foot_r": "rotation.x"
+ }
+}

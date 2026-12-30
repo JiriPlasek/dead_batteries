@@ -1,0 +1,72 @@
+{
+ "about": "Where the pieces connect: middle of the pipe axis on the face looking back (start) and on the face in front (end), Godot axes. Join pieces so that end and start fall together.",
+ "inner_radius": 5.0,
+ "wall": 0.5,
+ "corners": 96,
+ "pieces": {
+  "pipe_straight": {
+   "start": [
+    0.0,
+    5.02,
+    8.0
+   ],
+   "end": [
+    0.0,
+    5.02,
+    -8.0
+   ],
+   "end_direction": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "pipe_window": {
+   "start": [
+    0.0,
+    5.02,
+    8.0
+   ],
+   "end": [
+    0.0,
+    5.02,
+    -8.0
+   ],
+   "end_direction": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  "pipe_bend": {
+   "start": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "end": [
+    7.0294,
+    0.0,
+    -16.9706
+   ],
+   "end_direction": [
+    0.7071,
+    0.0,
+    -0.7071
+   ]
+  },
+  "pipe_mouth": {
+   "start": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "end": null,
+   "end_direction": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ }
+}

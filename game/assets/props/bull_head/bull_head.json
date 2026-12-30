@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "bull_head_diff.jpg",
+   "nor": "bull_head_nor_gl.jpg",
+   "arm": "bull_head_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 5999,
+   "far_tris": 999,
+   "size": [
+    0.306,
+    0.433,
+    0.281
+   ]
+  }
+ ]
+}

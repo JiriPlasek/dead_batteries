@@ -1,0 +1,202 @@
+# Dead Batteries: design
+
+Six grown adults. One enormous table. No insurance.
+
+An online co-op roguelike for 1 to 8 players. You are a burnt-out adult in the back room of a model shop, driving an armed RC car across a hobby table that has started fighting back.
+
+This document is the contract for what the game is. Progress and known problems are in [ROADMAP.md](ROADMAP.md).
+
+## 1. The idea
+
+**The place.** Dale's Hobby Hole, a failing model shop on an industrial estate. Dale spent nineteen years and one marriage building The Table: seven metres by seven, hand-made scenery, every rivet painted. Then he bought a box of old batteries at a house clearance. Put them in, and the miniatures get up and walk.
+
+**The people.** Every Thursday after closing, the regulars turn up with 1:64 RC cars to kill whatever comes out of the table. Dale commentates through a PA he bought from a closed-down bingo hall.
+
+**The two worlds.** This is the hook, and everything hangs off it.
+
+| | The Room | The Table |
+|---|---|---|
+| Scale | Human | RC car. One unit is one metre to the car, 1/64 m in the room |
+| When | Menu, lobby, placing the car, loot vote, fist fights, act changes | Everything you drive |
+| Look | One hanging lamp, cigarette haze, neon, grime | A realistic world with real sky, sun, weather and distance |
+
+When you drive, the world is real. But look to the horizon and, through the haze, there are colossal people holding controllers. They are the other players, and they react to what happens to their car.
+
+**Tone.** Deadpan and British. The world looks grim and expensive; the jokes come from people taking something stupid completely seriously. Swearing and gore, yes. Cartoon outlines, candy colours and zany voices, no.
+
+## 2. A run
+
+About 35 minutes: three acts of about ten minutes, then you win or, more often, you don't.
+
+1. **Lobby.** You stand at the table with the others. Pick a person, a car and a skin.
+2. **Placement.** Your hand holds your car over the table. You choose where to put it down, flick the switch, and the camera drops into the world.
+3. **An act.**
+
+| Phase | Length |
+|---|---|
+| Wave 1 | 75 s |
+| Shop | 25 s (ends early when everyone is ready) |
+| Wave 2 | 90 s |
+| Shop | 25 s |
+| Wave 3 | 105 s |
+| Shop | 25 s |
+| Wave 4 | 120 s |
+| Shop | 30 s |
+| Boss | about 2 to 2.5 min |
+
+4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight.
+5. **The table changes** into the next act.
+6. **Results** pay out bottle caps and blister packs (cosmetics only, never real money).
+
+A run ends when every car's batteries are dead at the same time.
+
+### Going down
+At zero health your car is a **dead battery**. A teammate parks next to you for three seconds and jump-starts you. Nobody comes within 30 seconds: you are out until the next break. Solo players carry one spare battery per act that does the same job.
+
+## 3. Driving
+
+The reference is Rocket League: the car is a body you throw around, and the ground is only one of the surfaces.
+
+- **Jump**, and **jump again** in the air. A second jump with a direction is a **flip** that hits like a truck.
+- **Nitro** drains the battery. It pushes along the nose, so it also flies.
+- **Air control** on pitch, yaw and roll. With no input the car gently rights itself for landing (can be turned off).
+- **Powerslide** gives battery back while you hold the angle.
+- **Slam**: in the air, dive straight down and send out a shock wave that grows with height.
+- **Walls** are roads. Quarter pipes, full pipes, loops and the table rim are all drivable at speed.
+- **Ramming** scales with speed. At top speed small enemies simply come apart.
+
+Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from powerslides and from kills.
+
+Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at 120 Hz. All tuning lives in one file, `game/car/car_tuning.gd`.
+
+### Controls
+
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Throttle, brake / air pitch | W, S | RT, LT / left stick |
+| Steer / air yaw | A, D | Left stick |
+| Jump, flip | Space | A |
+| Nitro | Shift | B |
+| Powerslide / air roll | Ctrl | X |
+| Aim | Mouse | Right stick |
+| Main gun | Left button | RB |
+| Special | Right button | LB |
+| Use, revive / slam in the air | E | Y |
+| Horn and ping | Q | D-pad up |
+| Build and team | Tab | View |
+
+## 4. Fighting
+
+**Loadout.** One **main gun** on the roof that you aim. Up to three **side mounts** that shoot by themselves at 50% damage. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V).
+
+**Cars.**
+
+| Car | What it is | Passive | Special |
+|---|---|---|---|
+| The Repo | Muscle car | Elites and bosses pay 20% more | *Final Notice*: six homing rockets |
+| Widowmaker | Desert buggy | +20% damage in the air, best air control | *Sand Devil*: spinning blades and a dash |
+| Fat Tony | Monster pickup | Double ram damage, hard to shove | *Ground Rules*: seismic stomp |
+| Mr Drippy | Ice cream van | Slowly heals nearby friends | *Brain Freeze*: freezes everything in front |
+| Last Ride | Hearse | Every 25th kill fires a free special | *Open Casket*: a coffin that drags enemies in, then explodes |
+| Low Life | Lowrider | Third jump, stunts charge the battery | *Drop the Bass*: subwoofer shock wave |
+
+**Guns.** Nail Gun, Boomstick, Staple Gun, Bottle Rockets, Hairspray Torch, Glue Gun, Saw Launcher, Soldering Beam, Jumper Cables, Coat Hanger Railgun, Firework Mortar, and legendaries:
+
+- **The Finger.** A giant finger comes down out of the sky and squashes what you point at.
+- **The Magnifying Glass.** Somebody up there holds a lens to the sun. You steer the spot.
+- **Divorce Papers.** Homing documents. They explode, and half of everything they touch becomes yours.
+- **The Plughole.** A small, hungry black hole.
+- **Wasp Nest.** They are not on your side. They just hate the others more.
+
+**Items.** More than forty stackable household objects with effects that combine (crits that arc, landings that explode, money that hurts).
+
+**Rarity** is shown by colour, shape and word: Common, Uncommon, Rare, Epic, Legendary.
+
+## 5. Acts
+
+Every map is 448 by 448 metres inside a drivable rim, and is laid out as linked lines for speed: a pipe feeds a ramp, which feeds a roof, which feeds a bowl.
+
+### Act 1: Nowhere, Arizona
+Dale has never been to America. Late sun, dust, a road through the middle.
+*Lines:* dry canyon half-pipe, broken bridge jump, motel swimming pool bowl, quarry terraces, storm drains, fallen drive-in screen, the Loop of Regret.
+*Enemies:* Shambler, Sprinter, Bloater, Gunhand, Dynamite Dan, Rustler (a raider buggy), Buzzard (a drone), Sheriff (elite).
+*Boss:* **Big Earl**, the 17 metre fibreglass cowboy from the petrol station. He has been standing there the whole act.
+
+### Act 2: Area 51½
+The desert folds itself into a military base at night. Something has crashed in it.
+*Lines:* crash trench, hangar roofs, radar dish bowls, missile silo with a lift beam, low gravity patches, runway.
+*Enemies:* Grey, Skitterer, Spitter, Abductor (a saucer that picks cars up), Tall One, Infected soldier, Strider (elite).
+*Boss:* **The Landlord**, the mothership, here about the rent.
+
+### Act 3: The Floor
+The table gives way. Everybody falls off.
+*Lines:* orange toy track with loop and jumps, cardboard tubes, book stairs, skateboard ramp, a record player that spins, a fan that lifts you, mousetraps as launch pads.
+*Enemies:* Cockroach, Spider, plastic soldiers, Chatterteeth, Fly, Rat (elite).
+*Boss:* **Dustin**, a robot vacuum with kitchen knives taped to it. His weak spot is his battery.
+
+### Table events
+Between and during waves the room interferes: a sneeze, a bumped table, falling ash, a spilt beer, a power cut, happy hour (double money). Always announced, always fair, and they hurt the enemies too.
+
+## 6. Shop, crates, money
+
+- Every pickup pays **every** player in full, so nobody races a friend for coins. What is left on the ground flies in at the end of the wave.
+- The shop opens by itself at each break, wherever you are, and you can close it and keep driving. Guns, items, a crate, a repair, rerolls and locks. Your own car sits on the bench and each purchase is bolted on in front of you.
+- **Crates** drop from elites and are sold in the shop. Opening one is a proper reveal with rarity building up.
+- **Blister packs** are the between-run loot box: paint, wheels, aerial toppers, underglow, horns. Earned by playing. There is no real money anywhere in the game.
+
+## 7. Boss loot and the fist fight
+
+- A boss drops one item fewer than there are players (never fewer than three, never more than six), at least one of them legendary.
+- Everyone sees everyone's vote live and can change it until the clock runs out. There is time to threaten people.
+- **Contested items are fought over, and any number can fight.** All contested groups fight at the same time in the same room, so nobody waits. You win your item by being the last one standing among those who wanted it. Hitting someone who is not your rival only shoves them.
+- Players who are not fighting can throw bottles and bet on a winner.
+- **Solo:** Dale wants one of the items too. Pick that one and you fight Dale.
+- Losers get a consolation item, so losing stings but does not ruin the run.
+
+**The fight.** Punch, power punch (hold), kick, block, dodge, headbutt. Every body part has bones that break: a broken arm stops punching, a broken leg limps, a broken jaw ends the conversation. A break is shown in slow motion through the skin. Blood stays on faces, fists and floor.
+
+A gore setting can reduce blood and turn the x-rays off.
+
+## 8. Online
+
+- One player hosts; up to 8 play. Join by LAN list, by join code (the host opens its port with UPnP), or through Steam when Steam is running.
+- **Your car is yours.** Each player simulates their own car, so driving never feels laggy. The host runs enemies, waves, money, loot and results. Your hits count when you see them hit; you are hurt only by what reaches you on your screen.
+- Empty seats can be filled with bots, which drive, shoot, shop, vote and fight.
+- Someone leaving never stops the run. Someone joining late gets a car at the next break. If the host leaves, everybody keeps what they earned.
+
+## 9. Look and sound
+
+- Scanned real-world materials, low light, dirt in the corners. Nothing pure white, nothing clean.
+- Interface as shop ephemera: price stickers, masking tape with marker, blister cards, receipts. Accents: battery green `#B8F12B`, money amber `#F2B632`, danger red `#E2401B`, paper `#E8DFC8`, ink `#1B1A18`.
+- Fonts: Anton for shouting, Barlow Condensed for reading, Permanent Marker for Dale.
+- Electric motor whine rather than engines. Real recorded impacts. Dale on a bad speaker.
+
+**Comfort and access.** Camera shake, flashes, gore, motion blur, field of view, aim assist, subtitles, remapping, hold or toggle, colour-independent rarity marks, separate volumes.
+
+## 10. Decisions taken without asking
+
+| Question | Decision | Why |
+|---|---|---|
+| Engine | Godot 4.7.2, typed GDScript | Already installed and used in the owner's other games |
+| More than two want the same item | All of them fight at once; last one standing | No waiting, scales from 2 to 8, funnier |
+| Solo and fist fights | Dale contests one item | Otherwise solo players never see the feature |
+| Who gets money | Everyone, in full | Co-op should not reward stealing |
+| Authority | Own car local, enemies on the host | Driving must feel instant; it is co-op, so cheating matters less |
+| Skins and boxes | Cosmetic, earned only | Adults hate being fleeced |
+| Assets | CC0 scans plus models built by script | Realistic, legal to sell, reproducible |
+| Announcer voice | Synthetic (Kokoro, Apache 2.0) | No voice actor available. Steam requires disclosing this; re-recording with an actor is a drop-in replacement |
+
+## 11. Asset contract
+
+Everything that produces or loads an asset follows this.
+
+- **Units and axes.** Metres. In Blender the front of a thing faces **+Y** and up is +Z; exported with Y up it faces **-Z** in Godot, which is Godot's forward.
+- **Origin.** On the ground, centred. Wheels, barrels and other moving parts have their origin at their pivot.
+- **Format.** `.glb`, applied transforms, no cameras or lights.
+- **Names.** `snake_case`. Empties mark attachment points.
+- **Cars:** about 4.2 long. Nodes `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`; empties `mount_roof`, `mount_left`, `mount_right`, `mount_rear`, `exhaust_l`, `exhaust_r`, `antenna`. Material names `paint`, `trim`, `glass`, `chrome`, `rubber`, `rim`, `light_front`, `light_rear`, `plastic`, `metal`. Paint patterns are projected in object space, so cars need no paint UVs.
+- **Guns:** node `base` (stays) with child `barrel` (turns and recoils) and empty `muzzle`.
+- **Crowd characters:** at most 5 000 triangles, at most 32 bones, one material with one 1024 px texture set.
+- **Hero humans:** at most 40 000 triangles, 2048 px textures.
+- **Textures.** Colour in sRGB; `_nor` OpenGL normals; `_arm` packs occlusion, roughness, metal.
+- **Licences.** CC0 preferred, CC BY accepted with credit, nothing non-commercial or share-alike. Every third-party file is recorded in `docs/CREDITS.md`.

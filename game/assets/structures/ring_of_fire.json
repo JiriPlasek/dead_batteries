@@ -1,0 +1,14 @@
+{
+ "about": "Middle of the ring, clear radius and the axis cars fly along, Godot axes.",
+ "centre": [
+  0.0,
+  5.3,
+  0.0
+ ],
+ "radius": 3.5,
+ "axis": [
+  0,
+  0,
+  -1
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "about": "Middle of the end face, the direction the pipe runs there and the yaw for the next piece, Godot axes. The start face is at the origin and looks to +Z.",
+ "exit": [
+  7.0294,
+  0.0,
+  -16.9706
+ ],
+ "direction": [
+  0.7071,
+  0.0,
+  -0.7071
+ ],
+ "yaw_deg": -45.0,
+ "centre_radius": 24.0,
+ "angle_deg": 45.0,
+ "inner_radius": 5.0,
+ "wall": 0.5
+}

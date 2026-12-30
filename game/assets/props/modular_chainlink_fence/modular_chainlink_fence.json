@@ -1,0 +1,48 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "modular_chainlink_fence_posts_diff.jpg",
+   "nor": "modular_chainlink_fence_posts_nor_gl.jpg",
+   "arm": "modular_chainlink_fence_posts_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m1": {
+   "diff": "modular_chainlink_fence_wire_diff.jpg",
+   "nor": "modular_chainlink_fence_wire_nor_gl.jpg",
+   "arm": "modular_chainlink_fence_wire_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3028,
+   "far_tris": 503,
+   "size": [
+    0.934,
+    2.37,
+    0.049
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 3054,
+   "far_tris": 509,
+   "size": [
+    1.914,
+    2.37,
+    0.049
+   ]
+  },
+  {
+   "name": "v2",
+   "tris": 4010,
+   "far_tris": 668,
+   "size": [
+    0.149,
+    2.523,
+    0.148
+   ]
+  }
+ ]
+}

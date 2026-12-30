@@ -1,0 +1,130 @@
+"""Writes docs/credits_audio.md from what the builds really used.   python -I tools/audio/make_credits.py
+The game reads the two tables (must be credited, free to use); the file list at the end is the full record."""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "docs", "credits_audio.md")
+SHORT = {"CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/", "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/", "CC BY 2.5": "https://creativecommons.org/licenses/by/2.5/",
+         "CC0": "https://creativecommons.org/publicdomain/zero/1.0/"}
+PACKS = {  # OpenGameArt packs, key before the colon -> title, author, page
+    "kenney_casino": ("Casino Audio", "Kenney (kenney.nl)", "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips"),
+    "kenney_digital": ("Digital SFX Set", "Kenney (kenney.nl)", "https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc"),
+    "kenney_interface": ("Interface Sounds", "Kenney (kenney.nl)", "https://opengameart.org/content/interface-sounds"),
+    "kenney_jingles": ("Music Jingles", "Kenney (kenney.nl)", "https://opengameart.org/content/85-short-music-jingles"),
+    "kenney_rpg": ("RPG Audio", "Kenney (kenney.nl)", "https://opengameart.org/content/50-rpg-sound-effects"),
+    "kenney_ui": ("UI SFX Set", "Kenney (kenney.nl)", "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks"),
+    "rd_100sfx": ("100 CC0 SFX", "rubberduck", "https://opengameart.org/content/100-cc0-sfx"),
+    "rd_100sfx2": ("100 CC0 SFX #2", "rubberduck", "https://opengameart.org/content/100-cc0-sfx-2"),
+    "rd_breaking": ("75 CC0 breaking / falling / hit SFX", "rubberduck", "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"),
+    "rd_creature": ("80 CC0 creature SFX", "rubberduck", "https://opengameart.org/content/80-cc0-creature-sfx"),
+    "rd_creature2": ("80 CC0 creature SFX #2", "rubberduck", "https://opengameart.org/content/80-cc0-creture-sfx-2"),
+    "rd_loops": ("30 CC0 SFX loops", "rubberduck", "https://opengameart.org/content/30-cc0-sfx-loops"),
+    "rd_metalwood": ("100 CC0 metal and wood SFX", "rubberduck", "https://opengameart.org/content/100-cc0-metal-and-wood-sfx"),
+    "rd_rpg": ("80 CC0 RPG SFX", "rubberduck", "https://opengameart.org/content/80-cc0-rpg-sfx"),
+    "rd_scifi": ("60 CC0 Sci-Fi SFX", "rubberduck", "https://opengameart.org/content/60-cc0-sci-fi-sfx"),
+    "rd_water": ("40 CC0 water / splash / slime SFX", "rubberduck", "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"),
+}
+FONT = ("MuseScore_General SoundFont (instrument samples)",
+        "Frank Wen (FluidR3, copyright 2000-2002, 2008); Michael Cowgill (FluidR3Mono, 2014-17); S. Christian Collins (MuseScore_General, 2018-19); Ethan Winer (temple blocks, 2002); Michael Schorsch (drumline cymbals, 2016)",
+        "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/", "MIT")
+
+
+def load(name, default=None):
+    p = name if os.path.isabs(name) else os.path.join(HERE, name)
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else default
+
+
+def row(*c):
+    return "| " + " | ".join(re.sub(r"\s+", " ", str(x)).replace("|", "/").strip() for x in c) + " |"
+
+
+def ids(v):
+    return ", ".join(sorted(set(v)))
+
+
+def main():
+    used = {}
+    for f in ("sfx_used.json", "ambience_used.json"):
+        for id, keys in (load(f) or {}).items():
+            for k in keys:
+                used.setdefault(k, []).append(id)
+    son = load("sonniss_sources.json")
+    music = load(os.path.join(ROOT, "game", "audio", "music.json"), {})
+    must, free, files, strange = [], [], {}, []
+    for id, m in music.items():
+        lic = m["licence"]
+        r = [m["title"], m["author"], m["url"], None, "music: %s (cut, levelled%s)" % (id, ", made to loop" if m.get("loop", True) else "")]
+        if lic in ("CC BY 4.0", "CC BY 3.0", "CC BY 2.5"):
+            r[3] = "[%s](%s), modified" % (lic, SHORT[lic])
+            must.append(r)
+        elif lic == "CC0" or lic.startswith("Public domain"):
+            r[3] = "CC0 1.0" if lic == "CC0" else "Public domain"
+            free.append(r)
+        else:
+            strange.append((id, lic))
+    libs, packs = {}, {}
+    for k, v in used.items():
+        if k.startswith("soundfont"):
+            must.append([FONT[0], FONT[1], FONT[2], "MIT, notices must stay", "notes played in: " + ids(v)])
+        elif k in son:
+            libs.setdefault((son[k]["library"], son[k]["bundle"], son[k]["url"]), []).append((k, v))
+        elif k.split(":")[0] in PACKS:
+            packs.setdefault(k.split(":")[0], []).append((k.split(":", 1)[1], v))
+        else:
+            strange.append((k, "no source on record, used in " + ids(v)))
+    for p, v in sorted(packs.items()):
+        t, a, u = PACKS[p]
+        free.append([t, a, u, "CC0 1.0", ids(i for _, w in v for i in w)])
+        files["%s, %s (CC0 1.0, %s)" % (a, t, u)] = sorted(n for n, _ in v)
+    voice = load(os.path.join(ROOT, "game", "audio", "voice.json"), {})
+    if voice:
+        free.append(["Kokoro-82M, voice of Dale (speech model; the recordings were made with it)", "hexgrad; ONNX version by thewh1teagle and taylorchu", "https://huggingface.co/hexgrad/Kokoro-82M", "Apache 2.0", "all announcements"])
+    n_lib = 0
+    for (lib, bundle, url), v in sorted(libs.items(), key=lambda i: i[0][0].lower()):
+        q = re.split(r"\s+[-–—]\s+", lib.strip(), maxsplit=1)
+        vendor, title = (q[0], q[1]) if len(q) == 2 else (lib, "sound library")
+        free.append(["%s (%s)" % (title, bundle), vendor, url, "Sonniss GameAudioGDC licence", ids(i for _, w in v for i in w)])
+        files["%s (%s)" % (lib.strip(), bundle)] = sorted(os.path.basename(son[k]["file"]) for k, _ in v)
+        n_lib += 1
+    if strange:
+        for s in strange:
+            print("NO CLEAR LICENCE:", *s)
+        sys.exit(1)
+    head = "| Asset | Author | Source | Licence | Used for |\n|---|---|---|---|---|\n"
+    t = """# Audio credits
+
+Generated by `tools/audio/make_credits.py` from what the audio builds really used. Nothing here is non-commercial, share-alike or sampling-only.
+
+Everything was changed: cut, mixed, filtered, pitched, levelled or made to loop. No file ships as it was downloaded. Sounds without a source below
+are computed by the scripts in `tools/audio/`. Two horn tunes are old and free: "Colonel Bogey" (Kenneth J. Alford, 1914) and
+"Greensleeves" (traditional).
+
+## Must be credited in the game
+
+"""
+    t += head + "\n".join(row(*r) for r in must)
+    t += "\n\n## Free to use without credit\n\n" + head + "\n".join(row(*r) for r in free)
+    t += """
+
+## Licence notes
+
+- Sonniss GameAudioGDC licence: royalty-free, also in commercial products, may be changed, no credit needed. The sounds may not be sold or passed on as sounds, nobody may claim to have made them, and they may not be used to train or feed AI. It is the same in every yearly bundle.
+%s- CC BY asks for the name, the title, a link to the source, the licence and a word that the work was changed. All five are in the first table.
+%s
+## Every file that was used
+
+""" % ("- The voice of Dale is synthetic (Kokoro-82M, Apache 2.0).\n" if voice else "", "- Bogart VGM asks for this link as well: https://www.facebook.com/BogartVGM/\n" if any("Bogart" in m["author"] for m in music.values()) else "")
+    for k in sorted(files, key=str.lower):
+        t += "- **%s**: %s\n" % (k, "; ".join(files[k]))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(t)
+    print("%s: %d must be credited, %d free (%d Sonniss libraries), %d files" % (OUT, len(must), len(free), n_lib, sum(map(len, files.values()))))
+
+
+if __name__ == "__main__":
+    main()

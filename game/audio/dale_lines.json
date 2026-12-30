@@ -1,0 +1,321 @@
+{
+"menu_welcome": [
+ "Shop's shut. Table's open.",
+ "Evening. Wipe your feet. Not on that. That's a village.",
+ "Dale's Hobby Hole. Yes, I know. I named it before the internet.",
+ "If you're from the council, this is a private function.",
+ "Mind the table. It took me nineteen years and a marriage."
+],
+"lobby_join": [
+ "Another one. Lovely.",
+ "Come in. There's no chairs.",
+ "Oh good. You.",
+ "Right, that's one more person I'm not insured for."
+],
+"lobby_nag": [
+ "Some of us have a bus to catch.",
+ "Pick a car. They all smell the same inside.",
+ "Any time you like. I've only got the one life."
+],
+"placement": [
+ "Pop your car down anywhere. Anywhere you'd like to be bitten.",
+ "Gently. That cactus is hand painted.",
+ "Batteries in, switch on, brain off.",
+ "Put it down, step back, and don't touch the scenery."
+],
+"act1_start": [
+ "Nowhere, Arizona. I've never been. You can tell, because there's a chip shop.",
+ "Welcome to the desert. It's sawdust and glue. Mostly glue.",
+ "This is the old west. Specifically, the west wall."
+],
+"act2_start": [
+ "Area fifty-one and a half. The half was a budget thing.",
+ "It's gone dark. That's either the aliens or the meter.",
+ "Top secret facility, this. I've got the leaflet somewhere."
+],
+"act3_start": [
+ "Nineteen years. Nineteen years, that table.",
+ "You're on the floor now. I'd apologise for the state of it, but I'm not going to.",
+ "Nobody's been under there since two thousand and nine. Bring back anything with a name on it."
+],
+"wave_start": [
+ "Here they come. All those little people I painted. One by one.",
+ "Right. They're up again.",
+ "Something's moving by the church. It's all of it.",
+ "Look lively. They certainly are.",
+ "More of them. I only ever made forty. I don't know where they're getting the rest.",
+ "Ding ding. That was the bell. I don't have a bell."
+],
+"wave_last": [
+ "Last lot before the big fella. He's been watching, you know.",
+ "One more wave. Then it gets silly."
+],
+"wave_clear": [
+ "That's them dead. Again.",
+ "All quiet. I'll get the hoover.",
+ "Good. Horrible. But good.",
+ "Well done. I'm not cleaning that.",
+ "They'll be sweeping that up for a week. I say they. I mean me."
+],
+"shop_open": [
+ "Shop's open. No refunds, no returns, no eye contact.",
+ "Everything's priced to go. Mostly because it's evidence.",
+ "Have a look. Don't lick anything.",
+ "Buy something. I've got a mortgage and a cat.",
+ "Twenty-five seconds. I've had longer relationships. Not many."
+],
+"shop_broke": [
+ "You can't afford that. I know the feeling.",
+ "That's not enough. That's not even nearly enough.",
+ "Come back when you've got money. Or a sad story. No, money."
+],
+"buy_gun": [
+ "Lovely choice. That one's had a recall.",
+ "Point it away from the fire extinguisher.",
+ "That's bolted on. Well. It's on.",
+ "Not a toy, that. Well. It is. That's what worries me."
+],
+"buy_item": [
+ "Sold. No, you can't have a bag.",
+ "That was my mother's. She'll be fine.",
+ "Found that behind a radiator. It's yours now.",
+ "Good eye. Bad idea. Good eye."
+],
+"buy_legendary": [
+ "Oh. You're having that, are you. Right. Everybody step back.",
+ "I was hoping nobody'd notice that one.",
+ "That's not technically for sale. But then I'm not technically a shop."
+],
+"reroll": [
+ "Different rubbish. Same shelf.",
+ "I'll go and look in the back.",
+ "Fussy, aren't we."
+],
+"crate_open": [
+ "Here we go. The thrill of not knowing what you've paid for.",
+ "It's either treasure or a kettle.",
+ "Open it. Go on. It's stopped ticking."
+],
+"crate_junk": [
+ "Ooh. A kettle.",
+ "Well, it's something. It's not much. But it's something.",
+ "That's the crate's fault, not mine."
+],
+"legendary_drop": [
+ "Bloody hell. That's an actual good one.",
+ "Oh, you jammy sod.",
+ "Nineteen years I've been looking for that.",
+ "Everyone act normal. That's worth more than the shop."
+],
+"kill_streak": [
+ "They had families. I painted them.",
+ "That's a lot of dead. Keep it up.",
+ "Efficient. Upsetting, but efficient.",
+ "Somebody's had a bad week."
+],
+"roadkill": [
+ "He's on your windscreen, mate.",
+ "Straight under. Lovely.",
+ "Speed bump.",
+ "Did you see his little hat go?",
+ "That's going to need a jet wash."
+],
+"big_air": [
+ "He's up. He's still up. Has anyone got eyes on him?",
+ "That's not driving, that's weather.",
+ "Lovely view of the light fitting from there, I'd imagine.",
+ "Watch the lamp. Watch the lamp."
+],
+"flip_kill": [
+ "Upside down, that was. You were upside down.",
+ "Kicked to death by a car. Never thought I'd say that twice.",
+ "That's not in the highway code."
+],
+"slam_big": [
+ "Felt that in my tea.",
+ "I heard something crack. Was that the table? That was the table.",
+ "Down he comes. Like my marriage."
+],
+"low_health": [
+ "You're smoking, pal. The car. The car's smoking.",
+ "That car's held together by paint.",
+ "I'd stop getting hit, if I were you."
+],
+"car_down": [
+ "Dead battery. Somebody give them a jump.",
+ "And they're down. Tragic. Go and get them.",
+ "That's one flat. Park next to it, somebody.",
+ "Man down. Well. Small car down."
+],
+"car_down_solo": [
+ "That was your battery. There's a spare. There's one spare.",
+ "Dead. Luckily I found another one down the sofa."
+],
+"revive": [
+ "And they're back. Smelling faintly of burnt hair.",
+ "It lives. Against medical advice.",
+ "Three seconds of physical contact. Closest you've been to anyone in months."
+],
+"last_standing": [
+ "Just the one of you left, then. No pressure. Loads of pressure.",
+ "Everyone's dead except you. Awkward.",
+ "It's all on you. God help us."
+],
+"left_table": [
+ "Off the table. Off the actual table.",
+ "I'll get it. I'll get it. Mind your backs.",
+ "It's gone under the fridge. Hang on.",
+ "The edge is there for a reason. The reason is the floor."
+],
+"idle": [
+ "Is anyone driving? Hello?",
+ "I can put some music on, if it helps.",
+ "You're just parked. In a war."
+],
+"elite_spawn": [
+ "Oh, that's the Sheriff. He takes it all very seriously.",
+ "Big lad coming through. He's got a shield. I made that shield. It's a good shield.",
+ "That one I painted after the divorce. You can tell."
+],
+"rustler_spawn": [
+ "Boy racers. Rolling round the ring road again.",
+ "They've got cars. Who gave them cars? I gave them cars."
+],
+"bloater_first": [
+ "The fat one goes pop. I'd not be near it.",
+ "Don't hug the big one."
+],
+"boss1_intro": [
+ "Hang on. Where's Big Earl? He was right there. He's always right there.",
+ "That's Earl. He's seventeen feet of fibreglass, and he's never once been happy.",
+ "Oh no. He's off his plinth."
+],
+"boss1_half": [
+ "He's cracking. It's either that or he's smiling.",
+ "Go for the boots. Everyone's got bad feet at that age."
+],
+"boss1_dead": [
+ "Timber.",
+ "Forty years he stood there. You lasted ten minutes and look at him.",
+ "Well, he's dead. I'll ring his wife. She's a windmill."
+],
+"boss2_intro": [
+ "That's a lot of lights. I'm not paying for that.",
+ "He's the Landlord. He's here about the rent. I've been avoiding him since March.",
+ "Nobody make eye contact. He charges for it."
+],
+"boss2_half": [
+ "He's raising the rent. That's the beam. That's the rent.",
+ "Shoot the glowing bits. It's always the glowing bits."
+],
+"boss2_dead": [
+ "Well, that's my deposit gone.",
+ "Evicted.",
+ "That's the first landlord I've ever seen come down."
+],
+"boss3_intro": [
+ "Dustin's awake. Nobody taped knives to him. They were there when I bought him.",
+ "Oh, he's seen you. Look at his little light. Look at his big knives.",
+ "He only ever wanted to clean."
+],
+"boss3_half": [
+ "Mind the front. And the sides. The back's no picnic either.",
+ "His battery's poking out. I wouldn't normally say hit a vacuum in the battery."
+],
+"boss3_dead": [
+ "Good night, Dustin. You were rubbish on carpets.",
+ "That was under warranty.",
+ "He'd just finished the hallway."
+],
+"loot_vote": [
+ "Right. One each. Be adults about it. You won't be, but be adults.",
+ "Loot. Pick what you fancy. If you both fancy it, take it outside. Not outside. Here.",
+ "Have a look, have a think, have a vote."
+],
+"loot_contested": [
+ "Two of you want the same thing. I'll move the good lamp.",
+ "Oh, here we go. Coats off.",
+ "I'd like it noted that I suggested sharing.",
+ "Somebody hold my tea."
+],
+"fight_start": [
+ "No biting. I can't stress that enough. Again.",
+ "Seconds out. Dignity out.",
+ "Go on, then. Hit each other over a toy.",
+ "Mind the display cabinet."
+],
+"fight_bone": [
+ "Oh, that's not meant to bend there.",
+ "That was a bone. That was definitely a bone.",
+ "He'll be tying his shoes with the other hand.",
+ "Snapped like a breadstick.",
+ "That's an ambulance. I'm not ringing it, but that's an ambulance."
+],
+"fight_ko": [
+ "Good night.",
+ "Asleep. Technically.",
+ "He's gone to see his nan.",
+ "Down, out, and into the skirting board."
+],
+"fight_win": [
+ "There's your prize. Hope it was worth the teeth.",
+ "Winner. Somebody get them a towel.",
+ "And they'll still have to share a lift home."
+],
+"fight_dale": [
+ "Actually, I'd quite like that one.",
+ "No, no. That's mine. I'll fight you for it. I've got a bad back, but I'm furious.",
+ "I've not hit anyone since the parish council. Come on, then."
+],
+"fight_dale_wins": [
+ "Still got it. Ow. Still got it.",
+ "And that's why you don't haggle."
+],
+"fight_dale_loses": [
+ "Fair. Fair. That's fair. Can you pass me my ear.",
+ "Take it. Take it. I'll be down here for a bit."
+],
+"table_sneeze": [
+ "Oh, somebody's going to. Hold on to something.",
+ "Cover your mouth. Cover your. Oh, for God's sake."
+],
+"table_bump": [
+ "Who kicked the table?",
+ "Mind your knees, there's a civilisation up here."
+],
+"table_ash": [
+ "Somebody's dropped their ash. There's no smoking in here. I've got a sign. It's on fire.",
+ "That's hot. That's hot. Move."
+],
+"table_beer": [
+ "Beer. On the desert. Do you know what that does to sawdust?",
+ "That's a flood. That's a lager flood."
+],
+"table_power": [
+ "That's the meter. Has anyone got a pound?",
+ "Lights are gone. Carry on. They will."
+],
+"table_happy": [
+ "Happy hour. Everything's worth double, except you.",
+ "Double money. Don't tell the tax man. Don't tell my ex-wife."
+],
+"transition": [
+ "Stay where you are. It's doing something.",
+ "I didn't build that bit. I did not build that bit."
+],
+"victory": [
+ "You've done it. You've actually done it. Now get out, it's quarter to one.",
+ "Well. They're all dead, the table's broken, and I've never been happier.",
+ "I'd shake your hands, but I've seen where they've been."
+],
+"defeat": [
+ "And that's all of them. Flat as pancakes.",
+ "Dead. The lot of you. Same time next Thursday?",
+ "I've seen worse. I haven't, but I've been told to be supportive.",
+ "Right. Who's helping me tidy up? Nobody. Typical."
+],
+"bot_banter": [
+ "That one's not even a person. Still a better driver than you.",
+ "The computer's doing well. I don't like that."
+]
+}

@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "old_tyre_diff.jpg",
+   "nor": "old_tyre_nor_gl.jpg",
+   "arm": "old_tyre_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 2880,
+   "far_tris": 0,
+   "size": [
+    0.6,
+    0.6,
+    0.165
+   ]
+  }
+ ]
+}

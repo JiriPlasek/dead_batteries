@@ -1,0 +1,21 @@
+{
+ "menu": {"key": "km_i_knew_a_guy", "s": 3.218, "e": 124.8173, "xf": 80, "bpm": 75, "squeeze": 0.45},
+ "act1": {"key": "patapsco_lrdg", "s": 35.868, "e": 151.058, "xf": 30, "bpm": 137.6, "tone": [["shelf", 5000, 2.0]]},
+ "act1_b": {"key": "pharaos_bucharest", "a": 2.5, "s": 47.695, "e": 113.510, "xf": 30, "bpm": 98.7, "tone": [["bell", 95, 3.0, 0.8]]},
+ "boss1": {"key": "astoria_riff", "a": 0.65, "s": 16.940, "e": 74.544, "xf": 25, "bpm": 125, "lift": [5, 1.5]},
+ "boss1_b": {"key": "km_take_the_lead", "a": 41.0, "s": 62.147, "e": 185.573, "xf": 25, "bpm": 140.2},
+ "act2": {"key": "km_cephalopod", "s": 13.548, "e": 160.644, "xf": 25, "bpm": 124},
+ "act2_b": {"key": "tausdei_vice", "s": 14.430, "e": 121.230, "xf": 25, "bpm": 100},
+ "boss2": {"key": "km_volatile_reaction", "s": 35.233, "e": 138.201, "xf": 25, "bpm": 155},
+ "boss2_b": {"key": "km_death_and_axes", "s": 71.148, "e": 153.433, "xf": 25, "bpm": 140},
+ "act3": {"key": "patapsco_blues_hammer", "s": 29.507, "e": 175.633, "xf": 25, "bpm": 203.6, "tone": [["shelf", 6000, 1.5]]},
+ "act3_b": {"key": "patapsco_tim", "s": 10.398, "e": 80.875, "xf": 25, "bpm": 205.6, "tone": [["shelf", 6000, 1.5]]},
+ "boss3": {"key": "bogart_german_industrial", "s": 7.128, "e": 120.910, "xf": 12, "bpm": 135},
+ "boss3_b": {"key": "bogart_synthdestroyer", "s": 63.434, "e": 151.205, "xf": 25, "bpm": 175},
+ "shop": {"key": "km_local_forecast_elevator", "s": 38.982, "e": 179.4698, "xf": 60, "bpm": 82, "squeeze": 0.2},
+ "shop_b": {"key": "congus_mustard", "s": 26.521, "e": 108.6184, "xf": 60, "bpm": 70},
+ "brawl": {"key": "km_malt_shop_bop", "s": 4.945, "e": 90.414, "xf": 25, "bpm": 146},
+ "brawl_b": {"key": "patapsco_check_record", "s": 32.737, "e": 124.415, "xf": 25, "bpm": 155.8, "tone": [["shelf", 5000, 2.0]]},
+ "defeat": {"key": "km_night_on_the_docks_sax", "a": 11.9, "e": 77.7, "once": 5, "bpm": 0, "squeeze": 0.3},
+ "victory": {"key": "km_hot_swing", "a": 1.6, "e": 49.8, "once": 1.5, "bpm": 143.5}
+}

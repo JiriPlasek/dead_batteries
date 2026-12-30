@@ -1,0 +1,28 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "quiver_tree_01_trunk_diff.jpg",
+   "nor": "quiver_tree_01_trunk_nor_gl.jpg",
+   "arm": "quiver_tree_01_trunk_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m1": {
+   "diff": "quiver_tree_01_leaf_diff.jpg",
+   "nor": "quiver_tree_01_leaf_nor_gl.jpg",
+   "arm": "quiver_tree_01_leaf_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 16800,
+   "far_tris": 3360,
+   "size": [
+    1.181,
+    2.715,
+    0.969
+   ]
+  }
+ ]
+}

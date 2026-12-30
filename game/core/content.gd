@@ -1,0 +1,572 @@
+class_name Content
+## Everything the game can hand you, shoot at you or charge you for. Data only: behaviour lives with the systems that
+## read it (weapons/, enemies/, run/item_effects.gd).
+
+enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, BOSS }
+
+const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Trophy"]
+const RARITY_COLOURS: Array[Color] = [Color("b9b4a6"), Color("6fc24a"), Color("3f9bff"), Color("b05cff"), Color("ff9a1f"), Color("ff3d2e")]
+## A mark as well as a colour, so rarity never depends on colour vision.
+const RARITY_MARKS: Array[String] = ["●", "◆", "▲", "★", "✸", "☠"]
+
+
+# --- Cars -----------------------------------------------------------------------------------------------------------
+
+class CarDef:
+	var id := ""
+	var name := ""
+	var kind := ""
+	var blurb := ""
+	var passive := ""
+	var hp := 120.0
+	var mass := 1.0
+	var speed := 1.0
+	var accel := 1.0
+	var turn := 1.0
+	var air := 1.0
+	var battery := 100.0
+	var gun := "nail_gun"
+	var special := ""
+	var size := Vector3(1.9, 1.3, 4.2)
+
+static var cars: Dictionary[String, CarDef] = {}
+
+
+static func _car(id: String, name: String, kind: String, blurb: String, passive: String, special: String, gun: String, v: Dictionary) -> void:
+	var c := CarDef.new()
+	c.id = id
+	c.name = name
+	c.kind = kind
+	c.blurb = blurb
+	c.passive = passive
+	c.special = special
+	c.gun = gun
+	for k: String in v:
+		c.set(k, v[k])
+	cars[id] = c
+
+
+static func _build_cars() -> void:
+	_car("repo", "The Repo", "Muscle car", "It belongs to somebody else. It always has.",
+		"Elites and bosses pay you 20% more.", "special_rockets", "nail_gun",
+		{"hp": 130.0, "mass": 1.0, "size": Vector3(1.9, 1.25, 4.3)})
+	_car("widowmaker", "Widowmaker", "Desert buggy", "Built by a man called Trevor. Trevor is no longer with us.",
+		"+20% damage while airborne. Best air control.", "special_blades", "staple_gun",
+		{"hp": 95.0, "mass": 0.75, "speed": 1.06, "accel": 1.12, "turn": 1.1, "air": 1.3, "size": Vector3(2.0, 1.3, 3.9)})
+	_car("fat_tony", "Fat Tony", "Monster pickup", "He is not fat. He is structurally confident.",
+		"Double ram damage. Hard to shove.", "special_stomper", "boomstick",
+		{"hp": 190.0, "mass": 1.9, "speed": 0.92, "accel": 0.9, "turn": 0.94, "air": 0.8, "size": Vector3(2.5, 2.1, 4.4)})
+	_car("mr_drippy", "Mr Drippy", "Ice cream van", "Failed eleven hygiene inspections. Passed one, by post.",
+		"Friends within 18 m slowly heal.", "special_freezer", "glue_gun",
+		{"hp": 150.0, "mass": 1.35, "speed": 0.95, "accel": 0.95, "turn": 0.98, "size": Vector3(2.0, 2.1, 4.4)})
+	_car("last_ride", "Last Ride", "Hearse", "One careful owner at a time.",
+		"Every 25th kill makes your next special free.", "special_coffin", "nail_gun",
+		{"hp": 140.0, "mass": 1.3, "speed": 0.98, "turn": 0.95, "size": Vector3(1.9, 1.5, 4.7)})
+	_car("low_life", "Low Life", "Lowrider", "Three grand of hydraulics in a four hundred pound car.",
+		"A third jump. Flips and tricks charge the battery.", "special_subwoofer", "staple_gun",
+		{"hp": 115.0, "mass": 1.05, "air": 1.15, "battery": 115.0, "size": Vector3(1.9, 1.15, 4.4)})
+
+
+static func car_ids() -> Array[String]:
+	return Array(cars.keys(), TYPE_STRING, "", null)
+
+
+# --- People ---------------------------------------------------------------------------------------------------------
+
+const HUMANS: Dictionary[String, Array] = {
+	"ron": ["Big Ron", "Lorry driver. Divorced three times, twice from the same woman.", "m"],
+	"denise": ["Denise", "Night nurse. Has seen what is inside people and was not impressed.", "f"],
+	"father_mike": ["Father Mike", "Priest. Says this is outreach.", "m"],
+	"kev": ["Kev", "Was a millionaire for nine minutes in 2021.", "m"],
+	"svetlana": ["Svetlana", "Boxed for her country. Now does its VAT returns.", "f"],
+	"terry": ["Uncle Terry", "Nobody's uncle.", "m"],
+	"marcus": ["Marcus", "1998 world RC champion. Will tell you.", "m"],
+	"pat": ["Pat", "Seventy-four. Banned from the bowls club for reasons.", "f"],
+}
+
+
+static func human_ids() -> Array[String]:
+	return Array(HUMANS.keys(), TYPE_STRING, "", null)
+
+
+static func human_name(id: String) -> String:
+	return HUMANS[id][0] if HUMANS.has(id) else ("Dale" if id == "dale" else "Somebody")
+
+
+# --- Guns and specials ----------------------------------------------------------------------------------------------
+
+class Gun:
+	var id := ""
+	var name := ""
+	var blurb := ""
+	var rarity := Rarity.COMMON
+	## bullet, pellets, rocket, flame, glob, saw, beam, chain, rail, mortar, finger, lens, papers, hole, wasps
+	var kind := "bullet"
+	var dmg := 10.0
+	var rate := 6.0
+	var count := 1
+	var spread := 1.0
+	var range_m := 90.0
+	var speed := 160.0
+	var pierce := 0
+	var aoe := 0.0
+	var knock := 2.0
+	var charge := 0.0
+	var colour := Color(1.0, 0.75, 0.35)
+	var sfx := "shot_nail"
+	var price := 0
+	var special := false
+	var cooldown := 12.0
+	var mk3 := ""
+	var mk5 := ""
+
+static var guns: Dictionary[String, Gun] = {}
+
+
+static func _gun(id: String, name: String, rarity: Rarity, kind: String, blurb: String, mk3: String, mk5: String, v: Dictionary) -> void:
+	var g := Gun.new()
+	g.id = id
+	g.name = name
+	g.rarity = rarity
+	g.kind = kind
+	g.blurb = blurb
+	g.mk3 = mk3
+	g.mk5 = mk5
+	for k: String in v:
+		g.set(k, v[k])
+	g.price = [70, 125, 215, 350, 640, 0][rarity]
+	guns[id] = g
+
+
+static func _build_guns() -> void:
+	_gun("nail_gun", "Nail Gun", Rarity.COMMON, "bullet", "For hanging pictures. Of people. By the hands.",
+		"Nails go through one more body.", "Every fourth nail is red hot.",
+		{"dmg": 11.0, "rate": 7.5, "spread": 0.7, "range_m": 110.0, "sfx": "shot_nail", "colour": Color(1.0, 0.85, 0.55)})
+	_gun("staple_gun", "Staple Gun", Rarity.COMMON, "bullet", "Office supplies, twelve a second.",
+		"+25% fire rate.", "Staples slow what they hit.",
+		{"dmg": 6.0, "rate": 13.0, "spread": 2.2, "range_m": 75.0, "sfx": "shot_staple", "colour": Color(0.85, 0.92, 1.0)})
+	_gun("boomstick", "Boomstick", Rarity.COMMON, "pellets", "Sawn off, handed down, never spoken of.",
+		"Three more pellets.", "Both barrels: every third shot fires twice.",
+		{"dmg": 9.0, "rate": 1.5, "count": 9, "spread": 5.5, "range_m": 48.0, "knock": 9.0, "sfx": "shot_shotgun", "colour": Color(1.0, 0.7, 0.3)})
+	_gun("bottle_rockets", "Bottle Rockets", Rarity.UNCOMMON, "rocket", "Light the blue touch paper and lose a finger.",
+		"Fires two at once.", "They burst into smaller bursts.",
+		{"dmg": 34.0, "rate": 1.9, "speed": 58.0, "aoe": 5.0, "range_m": 130.0, "knock": 8.0, "sfx": "shot_rocket", "colour": Color(1.0, 0.5, 0.2)})
+	_gun("hairspray_torch", "Hairspray Torch", Rarity.UNCOMMON, "flame", "Extra firm hold.",
+		"Longer flame.", "Burning things spread it to their friends.",
+		{"dmg": 5.0, "rate": 14.0, "range_m": 17.0, "spread": 11.0, "pierce": 99, "knock": 0.5, "sfx": "torch_loop", "colour": Color(1.0, 0.45, 0.12)})
+	_gun("glue_gun", "Glue Gun", Rarity.UNCOMMON, "glob", "Slows them down and ruins their clothes.",
+		"Bigger puddles.", "Stuck things take 30% more damage.",
+		{"dmg": 14.0, "rate": 3.2, "speed": 46.0, "aoe": 3.2, "range_m": 60.0, "knock": 0.0, "sfx": "shot_glue", "colour": Color(0.95, 0.9, 0.7)})
+	_gun("saw_launcher", "Saw Launcher", Rarity.RARE, "saw", "Bounces. Keep your arms inside the vehicle.",
+		"Two more bounces.", "Blades come back.",
+		{"dmg": 30.0, "rate": 1.7, "speed": 62.0, "pierce": 6, "range_m": 120.0, "knock": 3.0, "sfx": "shot_saw", "colour": Color(0.8, 0.85, 0.9)})
+	_gun("jumper_cables", "Jumper Cables", Rarity.RARE, "chain", "Red to dead, black to also dead.",
+		"Two more jumps.", "Kills give battery back.",
+		{"dmg": 17.0, "rate": 3.6, "count": 4, "range_m": 34.0, "knock": 1.0, "sfx": "zap", "colour": Color(0.55, 0.8, 1.0)})
+	_gun("soldering_beam", "Soldering Beam", Rarity.RARE, "beam", "Smells of burnt dust and regret.",
+		"Heats up faster.", "Cuts through everything in line.",
+		{"dmg": 8.5, "rate": 15.0, "range_m": 70.0, "knock": 0.2, "sfx": "beam_loop", "colour": Color(1.0, 0.35, 0.15)})
+	_gun("firework_mortar", "Firework Mortar", Rarity.EPIC, "mortar", "Legal in some places. Not here, not there.",
+		"Two shells.", "Each shell drops a grand finale.",
+		{"dmg": 78.0, "rate": 0.95, "speed": 40.0, "aoe": 8.5, "range_m": 110.0, "knock": 14.0, "sfx": "mortar_shot", "colour": Color(0.9, 0.4, 1.0)})
+	_gun("coat_hanger_railgun", "Coat Hanger Railgun", Rarity.EPIC, "rail", "Wire hangers, sixteen capacitors, no supervision.",
+		"Charges 30% faster.", "Leaves the line electrified.",
+		{"dmg": 145.0, "rate": 1.0, "charge": 0.55, "range_m": 220.0, "pierce": 99, "knock": 16.0, "sfx": "rail_shot", "colour": Color(0.5, 0.9, 1.0)})
+	_gun("the_finger", "The Finger", Rarity.LEGENDARY, "finger", "Somebody up there does not like them.",
+		"Two fingers.", "The whole hand.",
+		{"dmg": 260.0, "rate": 0.62, "aoe": 6.5, "range_m": 140.0, "knock": 18.0, "sfx": "finger_descend", "colour": Color(1.0, 0.85, 0.6)})
+	_gun("magnifying_glass", "The Magnifying Glass", Rarity.LEGENDARY, "lens", "You did this to ants once. This is how it felt.",
+		"Wider spot.", "The ground stays molten.",
+		{"dmg": 21.0, "rate": 12.0, "aoe": 3.4, "range_m": 150.0, "knock": 0.0, "sfx": "lens_burn_loop", "colour": Color(1.0, 0.95, 0.7)})
+	_gun("divorce_papers", "Divorce Papers", Rarity.LEGENDARY, "papers", "They find you. They always find you.",
+		"Two more copies.", "Half of everything: double cash from kills.",
+		{"dmg": 26.0, "rate": 5.0, "count": 2, "speed": 44.0, "aoe": 3.2, "range_m": 120.0, "knock": 3.0, "sfx": "paper_shot", "colour": Color(0.95, 0.93, 0.85)})
+	_gun("plughole", "The Plughole", Rarity.LEGENDARY, "hole", "Everything goes down eventually.",
+		"Pulls from further away.", "Bursts when it closes.",
+		{"dmg": 30.0, "rate": 0.42, "speed": 40.0, "aoe": 11.0, "range_m": 100.0, "knock": 0.0, "sfx": "mortar_shot", "colour": Color(0.55, 0.3, 1.0)})
+	_gun("wasp_nest", "Wasp Nest", Rarity.LEGENDARY, "wasps", "Not on your side. They just hate the others more.",
+		"More wasps.", "Every kill makes another wasp.",
+		{"dmg": 13.0, "rate": 5.5, "count": 1, "speed": 30.0, "range_m": 90.0, "knock": 0.0, "sfx": "wasps_loop", "colour": Color(1.0, 0.8, 0.1)})
+	for s: Array in [
+		["special_rockets", "Final Notice", "Six homing rockets with your name on somebody else.", 11.0, {"dmg": 48.0, "count": 6, "speed": 52.0, "aoe": 5.5, "knock": 9.0}],
+		["special_blades", "Sand Devil", "Dash, spin, and be very sharp for two seconds.", 9.0, {"dmg": 30.0, "aoe": 5.0, "knock": 7.0}],
+		["special_stomper", "Ground Rules", "One stomp. Everybody sits down.", 10.0, {"dmg": 110.0, "aoe": 16.0, "knock": 20.0}],
+		["special_freezer", "Brain Freeze", "Everything in front of you stops having ideas.", 13.0, {"dmg": 40.0, "aoe": 24.0, "knock": 0.0}],
+		["special_coffin", "Open Casket", "Drags the bereaved in. Then the lid goes.", 14.0, {"dmg": 190.0, "aoe": 13.0, "speed": 38.0, "knock": 14.0}],
+		["special_subwoofer", "Drop the Bass", "Music for people you want further away.", 8.0, {"dmg": 60.0, "aoe": 19.0, "knock": 26.0}],
+	]:
+		var g := Gun.new()
+		g.id = s[0]
+		g.name = s[1]
+		g.blurb = s[2]
+		g.cooldown = s[3]
+		g.special = true
+		g.kind = "special"
+		g.rarity = Rarity.RARE
+		for k: String in s[4]:
+			g.set(k, s[4][k])
+		guns[g.id] = g
+
+
+## The guns the shop and crates may offer.
+static func gun_ids(rarity: Rarity) -> Array[String]:
+	var out: Array[String] = []
+	for g: Gun in guns.values():
+		if not g.special and g.rarity == rarity:
+			out.append(g.id)
+	return out
+
+
+# --- Items ----------------------------------------------------------------------------------------------------------
+
+class Item:
+	var id := ""
+	var name := ""
+	var rarity := Rarity.COMMON
+	var text := ""
+	var joke := ""
+	## Per copy. Keys ending in "%" add up as percentages, the rest add up as they are. See Build.recompute.
+	var mods: Dictionary = {}
+	## The scanned object that stands for it on the bench.
+	var model := ""
+	## Highest number of copies that still do something. 0 = no limit.
+	var cap := 0
+	var price := 0
+
+static var items: Dictionary[String, Item] = {}
+
+
+static func _item(id: String, name: String, rarity: Rarity, model: String, text: String, joke: String, mods := {}, cap := 0) -> void:
+	var i := Item.new()
+	i.id = id
+	i.name = name
+	i.rarity = rarity
+	i.model = model
+	i.text = text
+	i.joke = joke
+	i.mods = mods
+	i.cap = cap
+	i.price = [45, 85, 150, 260, 480, 0][rarity]
+	items[id] = i
+
+
+static func _build_items() -> void:
+	# Common: plain, honest, stack them high.
+	_item("tape", "Medical Tape", Rarity.COMMON, "medical_tape", "+25 health.", "Load-bearing.", {"hp": 25.0})
+	_item("cheap_cells", "Suspicious Batteries", Rarity.COMMON, "battery_aa", "+20% battery size.", "Warm to the touch. Always.", {"battery%": 20.0})
+	_item("ph40", "PH-40", Rarity.COMMON, "lubricant_spray", "+7% speed and acceleration.", "If it moves and it shouldn't, tape. If it doesn't and it should, this.", {"speed%": 7.0, "accel%": 7.0})
+	_item("smokes", "Kentucky Aces", Rarity.COMMON, "cigarette_pack", "+10% fire rate.", "You gave up. It didn't take.", {"rate%": 10.0})
+	_item("tetanus", "Tetanus", Rarity.COMMON, "rusted_hacksaw", "10% chance on hit to cause bleeding: 60% of the hit over 3 seconds.", "Free with every nail.", {"bleed": 0.10})
+	_item("sofa_change", "Sofa Change", Rarity.COMMON, "vintage_wooden_drawer_01", "+10% cash.", "And a biscuit.", {"cash%": 10.0})
+	_item("marked_cards", "Loaded Chess Set", Rarity.COMMON, "chess_set", "+6% critical hit chance.", "The bishop has a knife.", {"crit": 0.06})
+	_item("bull_bar", "Crowbar on the Front", Rarity.COMMON, "crowbar_01", "+30% ram damage.", "Pedestrian safety rating: no.", {"ram%": 30.0})
+	_item("wellies", "Bouncy Wellies", Rarity.COMMON, "rubber_boots", "+14% jump height, slams cost less.", "One left, one also left.", {"jump%": 14.0, "slam_cost%": -20.0})
+	_item("fridge_magnet", "Metal Detector", Rarity.COMMON, "metal_detector", "+45% pickup range.", "Mostly finds ring pulls.", {"magnet%": 45.0})
+	_item("cement", "Cement", Rarity.COMMON, "cement_bag", "Take 6% less damage.", "Not aerodynamic. Not anything.", {"armour": 0.06})
+	_item("thermos", "Lay-by Thermos", Rarity.COMMON, "modified_thermos", "Specials recharge 10% faster.", "It is not coffee.", {"special%": 10.0})
+	_item("first_aid", "First Aid Box", Rarity.COMMON, "medical_box", "Heal 12% at the start of a wave.", "Contains one plaster and a leaflet.", {"wave_heal": 0.12})
+	_item("tape_measure", "Tape Measure", Rarity.COMMON, "measuring_tape_01", "+12% blast size.", "Measured twice. Cut everyone.", {"aoe%": 12.0})
+	_item("adrenaline", "Tyre Pump", Rarity.COMMON, "tire_pump", "+9% damage.", "Everything is under more pressure now.", {"dmg%": 9.0})
+	# Uncommon: they start to do things.
+	_item("frayed_wiring", "Frayed Wiring", Rarity.UNCOMMON, "circuit_board", "Critical hits arc to 2 enemies for half the damage.", "Passed inspection. By Dale.", {"arc": 2.0, "crit": 0.04})
+	_item("lighter", "Somebody's Lighter", Rarity.UNCOMMON, "vintage_lighter", "12% chance on hit to set enemies on fire.", "Engraved: 'To Brian'. You are not Brian.", {"ignite": 0.12})
+	_item("boombox", "Boombox", Rarity.UNCOMMON, "boombox", "Landing from a height sends out a shock wave.", "One tape. It is stuck in there.", {"landing": 1.0})
+	_item("propane", "Propane", Rarity.UNCOMMON, "propane_tank", "Enemies you kill have a 14% chance to explode.", "And propane accessories.", {"kill_boom": 0.14})
+	_item("plunger", "Plunger", Rarity.UNCOMMON, "plunger", "Ram kills heal 3.", "Do not ask where it has been.", {"ram_heal": 3.0})
+	_item("prybar", "Bolt Cutters", Rarity.UNCOMMON, "bolt_cutters_01", "Crates cost 20% less and contain better things.", "They were like this when I found them.", {"crate%": -20.0, "luck": 0.6}, 3)
+	_item("bat", "Rounders Bat", Rarity.UNCOMMON, "baseball_bat", "Every 10th shot hits for triple and sends them home.", "It's not baseball, it's rounders.", {"tenth": 2.0})
+	_item("life_jacket", "Life Jacket", Rarity.UNCOMMON, "life_jacket", "Below 35% health, take 30% less damage.", "There is no water here.", {"last_stand": 0.30}, 2)
+	_item("burnt_rubber", "Burnt Rubber", Rarity.UNCOMMON, "old_tyre", "Powerslides leave a trail of fire.", "Tread depth: philosophical.", {"trail": 1.0})
+	_item("duck", "Rubber Duck", Rarity.UNCOMMON, "rubber_duck_toy", "8% chance to ignore a hit completely.", "Quack.", {"dodge": 0.08}, 5)
+	_item("steel_toes", "Sledgehammer", Rarity.UNCOMMON, "sledgehammer_01", "Flips hit 80% harder and give 8 battery per hit.", "The precision instrument.", {"flip%": 80.0, "flip_batt": 8.0})
+	_item("sprinkler", "Garden Sprinkler", Rarity.UNCOMMON, "garden_sprinkler_01", "Friends near you heal when you kill something.", "Every drop counts. Not all of it is water.", {"share_heal": 1.0})
+	_item("alarm_clock", "Alarm Clock", Rarity.UNCOMMON, "alarm_clock_01", "Using a special gives +35% fire rate for 4 seconds.", "Snooze button is missing. So is Snooze.", {"special_haste": 0.35})
+	# Rare: builds start here.
+	_item("bucket_battery", "Oil Lamp", Rarity.RARE, "vintage_oil_lamp", "+25% damage while your battery is above 70%.", "Rubbed it. Nothing came out. Phoned the number, nothing.", {"full_power": 0.25})
+	_item("gas_mask", "Gas Mask", Rarity.RARE, "old_gas_mask", "Immune to gas, acid and fire. +40 health.", "Still smells of 1943.", {"hp": 40.0, "hazmat": 1.0}, 0)
+	_item("mixtape", "Best of '84", Rarity.RARE, "portable_cassette_player", "Each kill gives +4% fire rate for 5 seconds, up to 10.", "Side B is just someone crying.", {"spree": 0.04})
+	_item("gnome", "Garden Gnome", Rarity.RARE, "garden_gnome", "Rides on your roof and throws things.", "He has done this before.", {"gnome": 1.0})
+	_item("bull", "Bull", Rarity.RARE, "bull_head", "At nitro speed, take 30% less damage and ram for 60% more.", "He was fine with it.", {"bull": 1.0})
+	_item("mousetraps", "Mousetraps", Rarity.RARE, "mousetrap", "Drops traps behind you while on nitro.", "The cheese is real. Dale insisted.", {"traps": 1.0})
+	_item("airbag", "Scatter Cushions", Rarity.RARE, "throw_pillows_01", "Once per wave, survive a killing blow and blast everything back.", "Fitted by a professional sofa.", {"airbag": 1.0}, 3)
+	_item("accounting", "Creative Accounting", Rarity.RARE, "binder_notebook", "Earn 10% interest at every shop, up to $150.", "It's not fraud if it's in a folder.", {"interest": 0.10}, 3)
+	_item("cooking_wine", "Cooking Wine", Rarity.RARE, "wine_bottles_01", "+30% damage. The car pulls to one side a bit.", "For the sauce.", {"dmg%": 30.0, "tipsy": 1.0})
+	_item("cctv", "CCTV", Rarity.RARE, "security_camera_01", "Enemies within 22 m of you take 18% more damage from everyone.", "Smile. Or don't. You're dead.", {"marked": 0.18})
+	_item("magnum", "Megaphone", Rarity.RARE, "Megaphone_01", "+35% knockback, and knocked enemies hurt each other.", "Point it at the problem.", {"knock%": 35.0, "bowling": 1.0})
+	# Epic: loud.
+	_item("missile_board", "Missile Brain", Rarity.EPIC, "retro_multimeter", "Every 7 seconds, 3 homing rockets.", "It knows where it is, because it knows where it isn't.", {"auto_missiles": 3.0})
+	_item("concrete_cat", "Concrete Cat", Rarity.EPIC, "concrete_cat_statue", "+90 health. Being hit has a 25% chance to stun everything near you.", "Seven of nine lives remain. All heavy.", {"hp": 90.0, "stun_wave": 0.25})
+	_item("stopped_watch", "Stopped Watch", Rarity.EPIC, "vintage_pocket_watch", "Your special holds one more charge.", "Right twice a day. Tonight, both times.", {"special_charges": 1.0}, 3)
+	_item("moon_rock", "Moon Rock", Rarity.EPIC, "moon_rock_03", "Fall slower while holding jump. +35% damage in the air.", "Certificate of authenticity in crayon.", {"float": 1.0, "air_dmg": 0.35})
+	_item("payphone", "Payphone", Rarity.EPIC, "korean_public_payphone_01", "Once per act, get back up at half health.", "Reversed the charges.", {"lives": 1.0}, 3)
+	_item("flood_light", "Interrogation Lamp", Rarity.EPIC, "portable_searchlight", "Standing in your headlights: enemies take 40% more damage.", "We have ways of making you flammable.", {"headlight": 0.40})
+	# Legendary: the run changes.
+	_item("spare_key", "Spare Key to the Shop", Rarity.LEGENDARY, "gate_latch_01", "Everything costs 25% less. One free reroll per shop.", "Dale knows. Dale is tired.", {"price%": -25.0, "free_rerolls": 1.0}, 2)
+	_item("katana", "Mall Katana", Rarity.LEGENDARY, "antique_katana_01", "Ramming finishes anything below 30% health. Flips throw a blade wave.", "Folded over one thousand times. In shipping.", {"execute": 0.30, "blade_flip": 1.0}, 2)
+	_item("hoard", "Pirate Retirement Plan", Rarity.LEGENDARY, "treasure_chest", "+8% damage for every $100 you are holding, up to +80%.", "Pays out on death. Somebody's.", {"hoard": 0.08})
+	_item("chemistry", "Year 9 Chemistry Set", Rarity.LEGENDARY, "chemistry_set", "Fire and bleeding hurt 3 times as much and jump to others on death.", "Some of these are not in the periodic table.", {"dot%": 200.0, "contagion": 1.0})
+	_item("player_two", "Player Two", Rarity.LEGENDARY, "gamepad", "Your main gun fires a second shot at 60% damage.", "It was never plugged in.", {"echo": 0.60})
+	_item("skull", "Marble Bust of Dale", Rarity.LEGENDARY, "marble_bust_01", "+40% damage, +40% fire rate, -40% health.", "He commissioned it himself.", {"dmg%": 40.0, "rate%": 40.0, "hp%": -40.0})
+	# Trophies: bosses only.
+	_item("earls_hat", "Earl's Hat", Rarity.BOSS, "fishermans_hat", "+60% health, and you hit the ground like a building.", "Seventeen feet across. Still has the sweat.", {"hp%": 60.0, "slam%": 100.0})
+	_item("earls_smoke", "Earl's Last Smoke", Rarity.BOSS, "cigarette_case", "Everything near you is on fire.", "They do kill, you know.", {"aura_burn": 14.0})
+	_item("earls_boot", "Earl's Boot", Rarity.BOSS, "vintage_crutches_01", "Ramming at nitro speed causes an explosion.", "Size four hundred.", {"ram_boom": 60.0})
+	_item("rent_book", "The Rent Book", Rarity.BOSS, "clipboard", "Each kill pays $1 more, forever. No limit to forever.", "Everybody owes.", {"rent": 1.0})
+	_item("antigrav", "Borrowed Anti-gravity", Rarity.BOSS, "vintage_spacecraft_instrument", "Jump as often as you like.", "Return by Tuesday.", {"air_jumps": 99.0})
+	_item("saucer_tap", "Tractor Beam", Rarity.BOSS, "signal_flashlight", "Nitro drags enemies in behind you, screaming.", "Not for tractors.", {"drag": 1.0})
+	_item("knife_drawer", "The Good Knives", Rarity.BOSS, "fish_knife", "Blades circle your car.", "Not for cheese. We've talked about this.", {"orbit": 3.0})
+	_item("dustins_heart", "Dustin's Battery", Rarity.BOSS, "battery_d", "Battery refills by itself, very fast. Nitro costs half.", "Still warm. Still beeping.", {"batt_regen": 14.0, "boost_cost%": -50.0})
+	_item("receipt", "Proof of Purchase", Rarity.BOSS, "office_notepads", "+1 copy of every common item you own.", "Non-refundable. So are you.", {"dupe_commons": 1.0})
+
+
+const TROPHIES: Dictionary[int, Array] = {
+	0: ["earls_hat", "earls_smoke", "earls_boot"],
+	1: ["rent_book", "antigrav", "saucer_tap"],
+	2: ["knife_drawer", "dustins_heart", "receipt"],
+}
+
+
+static func item_ids(rarity: Rarity) -> Array[String]:
+	var out: Array[String] = []
+	for i: Item in items.values():
+		if i.rarity == rarity:
+			out.append(i.id)
+	return out
+
+
+# --- Enemies --------------------------------------------------------------------------------------------------------
+
+class EnemyDef:
+	var id := ""
+	var name := ""
+	var act := 0
+	## walk, run, boom, shoot, lob, drive, drone, shield, leap, spit, abduct, brute, stride, bite
+	var brain := "walk"
+	var hp := 30.0
+	var speed := 4.0
+	var radius := 0.5
+	var height := 1.8
+	var dmg := 8.0
+	var reach := 2.2
+	var windup := 0.45
+	var cooldown := 1.4
+	var cost := 1.0
+	var cash := 4
+	var mass := 0.08
+	## Waves 0 to 3. The first wave this can turn up in.
+	var from_wave := 0
+	var weight := 10.0
+	var limit := 200
+	var elite := false
+	var flies := false
+	## What it is made of decides what comes out: flesh, metal, slime, bug, plastic, bone
+	var stuff := "flesh"
+	var models: Array[String] = []
+	var scale := 1.0
+	var shot_speed := 60.0
+	var index := 0
+
+static var enemies: Dictionary[String, EnemyDef] = {}
+static var enemy_list: Array[EnemyDef] = []
+
+
+static func _enemy(id: String, name: String, act: int, brain: String, models: Array[String], v: Dictionary) -> void:
+	var e := EnemyDef.new()
+	e.id = id
+	e.name = name
+	e.act = act
+	e.brain = brain
+	e.models = models
+	for k: String in v:
+		e.set(k, v[k])
+	e.index = enemy_list.size()
+	enemies[id] = e
+	enemy_list.append(e)
+
+
+static func _build_enemies() -> void:
+	# Act 1: Nowhere, Arizona
+	_enemy("shambler", "Shambler", 0, "walk", ["shambler_a", "shambler_b", "shambler_c"],
+		{"hp": 30.0, "speed": 4.4, "dmg": 8.0, "cost": 1.0, "cash": 4, "weight": 100.0})
+	_enemy("sprinter", "Sprinter", 0, "run", ["sprinter"],
+		{"hp": 24.0, "speed": 12.5, "dmg": 9.0, "cost": 1.6, "cash": 6, "from_wave": 1, "weight": 45.0, "windup": 0.25, "cooldown": 1.0})
+	_enemy("bloater", "Bloater", 0, "boom", ["bloater"],
+		{"hp": 85.0, "speed": 3.6, "dmg": 34.0, "radius": 0.9, "height": 2.0, "reach": 5.5, "cost": 3.0, "cash": 12, "from_wave": 1, "weight": 16.0, "mass": 0.25, "limit": 10, "windup": 0.7})
+	_enemy("gunhand", "Gunhand", 0, "shoot", ["gunhand"],
+		{"hp": 42.0, "speed": 5.0, "dmg": 7.0, "reach": 42.0, "cost": 2.2, "cash": 9, "weight": 30.0, "limit": 26, "windup": 0.6, "cooldown": 2.4, "shot_speed": 70.0})
+	_enemy("dynamite_dan", "Dynamite Dan", 0, "lob", ["dynamite_dan"],
+		{"hp": 48.0, "speed": 5.5, "dmg": 26.0, "reach": 34.0, "cost": 3.0, "cash": 13, "from_wave": 1, "weight": 14.0, "limit": 10, "windup": 0.7, "cooldown": 4.2})
+	_enemy("buzzard", "Buzzard", 0, "drone", ["buzzard"],
+		{"hp": 38.0, "speed": 14.0, "dmg": 6.0, "radius": 0.9, "height": 0.8, "reach": 30.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 14.0, "limit": 12, "flies": true, "stuff": "metal", "cooldown": 2.0, "windup": 0.35, "shot_speed": 60.0})
+	_enemy("rustler", "Rustler", 0, "drive", ["rustler"],
+		{"hp": 170.0, "speed": 24.0, "dmg": 20.0, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
+	_enemy("sheriff", "The Sheriff", 0, "shield", ["sheriff"],
+		{"hp": 620.0, "speed": 4.6, "dmg": 16.0, "radius": 1.1, "height": 2.6, "reach": 26.0, "cost": 22.0, "cash": 110, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 1.6, "elite": true, "windup": 0.8, "cooldown": 2.6, "scale": 1.12})
+	# Act 2: Area 51 1/2
+	_enemy("skitterer", "Skitterer", 1, "leap", ["skitterer"],
+		{"hp": 30.0, "speed": 11.0, "dmg": 9.0, "radius": 0.8, "height": 0.9, "reach": 10.0, "cost": 1.1, "cash": 5, "weight": 85.0, "stuff": "slime", "windup": 0.4, "cooldown": 1.8})
+	_enemy("infected", "Infected", 1, "walk", ["infected_soldier"],
+		{"hp": 46.0, "speed": 5.6, "dmg": 10.0, "cost": 1.3, "cash": 5, "weight": 70.0})
+	_enemy("grey", "Grey", 1, "shoot", ["grey"],
+		{"hp": 40.0, "speed": 6.0, "dmg": 8.0, "height": 1.6, "reach": 45.0, "cost": 2.2, "cash": 10, "weight": 38.0, "limit": 28, "stuff": "slime", "windup": 0.5, "cooldown": 2.1, "shot_speed": 48.0})
+	_enemy("spitter", "Spitter", 1, "spit", ["spitter"],
+		{"hp": 90.0, "speed": 4.2, "dmg": 15.0, "radius": 1.1, "height": 1.5, "reach": 38.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 14.0, "limit": 9, "stuff": "slime", "windup": 0.8, "cooldown": 4.0})
+	_enemy("abductor", "Abductor", 1, "abduct", ["abductor"],
+		{"hp": 240.0, "speed": 13.0, "dmg": 10.0, "radius": 2.6, "height": 1.6, "reach": 9.0, "cost": 9.0, "cash": 42, "from_wave": 1, "weight": 7.0, "limit": 3, "flies": true, "stuff": "metal", "mass": 1.0, "cooldown": 6.0})
+	_enemy("tall_one", "Tall One", 1, "brute", ["tall_one"],
+		{"hp": 420.0, "speed": 7.0, "dmg": 28.0, "radius": 1.1, "height": 3.6, "reach": 4.6, "cost": 11.0, "cash": 55, "from_wave": 1, "weight": 6.0, "limit": 4, "mass": 1.3, "stuff": "slime", "windup": 0.7, "cooldown": 2.4})
+	_enemy("strider", "Strider", 1, "stride", ["strider"],
+		{"hp": 1150.0, "speed": 7.5, "dmg": 9.0, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0})
+	# Act 3: The Floor
+	_enemy("roach", "Cockroach", 2, "leap", ["roach"],
+		{"hp": 34.0, "speed": 14.5, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 7.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.5})
+	_enemy("spider", "Spider", 2, "leap", ["spider"],
+		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 18.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4})
+	_enemy("rifleman", "Plastic Rifleman", 2, "shoot", ["plastic_soldier_rifle"],
+		{"hp": 40.0, "speed": 5.0, "dmg": 8.0, "reach": 50.0, "cost": 2.0, "cash": 9, "weight": 36.0, "limit": 30, "stuff": "plastic", "windup": 0.5, "cooldown": 2.0, "shot_speed": 90.0})
+	_enemy("bazooka", "Plastic Bazooka", 2, "lob", ["plastic_soldier_bazooka"],
+		{"hp": 55.0, "speed": 4.6, "dmg": 26.0, "reach": 52.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 13.0, "limit": 9, "stuff": "plastic", "windup": 0.8, "cooldown": 4.4, "shot_speed": 40.0})
+	_enemy("fly", "Bluebottle", 2, "drone", ["fly"],
+		{"hp": 34.0, "speed": 19.0, "dmg": 8.0, "radius": 0.9, "height": 0.9, "reach": 3.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "stuff": "bug", "cooldown": 1.6, "windup": 0.2})
+	_enemy("teeth", "Chatterteeth", 2, "bite", ["teeth"],
+		{"hp": 130.0, "speed": 13.0, "dmg": 18.0, "radius": 1.0, "height": 1.4, "reach": 5.0, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.3, "cooldown": 1.2})
+	_enemy("rat", "The Rat", 2, "brute", ["rat"],
+		{"hp": 1300.0, "speed": 15.0, "dmg": 32.0, "radius": 2.4, "height": 3.4, "reach": 7.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6})
+
+
+# --- Acts -----------------------------------------------------------------------------------------------------------
+
+const ACTS: Array[Dictionary] = [
+	{"id": "desert", "name": "Nowhere, Arizona", "sub": "Dale has never been to America.", "boss": "earl", "boss_name": "Big Earl", "boss_sub": "Has been standing there the whole time"},
+	{"id": "area", "name": "Area 51½", "sub": "The half is the bit they don't talk about.", "boss": "landlord", "boss_name": "The Landlord", "boss_sub": "Here about the rent"},
+	{"id": "floor", "name": "The Floor", "sub": "Last swept in 2009.", "boss": "dustin", "boss_name": "Dustin", "boss_sub": "Somebody taped knives to him. Nobody is saying who"},
+]
+const WAVE_SECS: Array[float] = [75.0, 90.0, 105.0, 120.0]
+const SHOP_SECS: Array[float] = [25.0, 25.0, 25.0, 30.0]
+
+
+# --- Cosmetics ------------------------------------------------------------------------------------------------------
+
+class Cosmetic:
+	var id := ""
+	var slot := ""
+	var name := ""
+	var rarity := Rarity.COMMON
+	var look: Dictionary = {}
+
+static var skins: Dictionary[String, Cosmetic] = {}
+
+
+static func _skin(id: String, slot: String, name: String, rarity: Rarity, look := {}) -> void:
+	var s := Cosmetic.new()
+	s.id = id
+	s.slot = slot
+	s.name = name
+	s.rarity = rarity
+	s.look = look
+	skins[id] = s
+
+
+static func _build_skins() -> void:
+	# look: mode of the paint shader plus colours. See vfx/car_paint.gdshader.
+	_skin("paint_factory", "paint", "Factory Regret", Rarity.COMMON, {})
+	_skin("paint_primer", "paint", "Primer, Forever", Rarity.COMMON, {"mode": 0, "a": "6b6a66", "b": "4a4946", "metal": 0.0, "rough": 0.8})
+	_skin("paint_brown", "paint", "Seventies Brown", Rarity.COMMON, {"mode": 1, "a": "5b3218", "b": "d98a2b", "rough": 0.35})
+	_skin("paint_white", "paint", "Van White", Rarity.COMMON, {"mode": 0, "a": "d9d6cc", "b": "8b8676", "rough": 0.4})
+	_skin("paint_olive", "paint", "Surplus", Rarity.COMMON, {"mode": 0, "a": "4c5230", "b": "2d3020", "rough": 0.75})
+	_skin("paint_police", "paint", "Not Police", Rarity.UNCOMMON, {"mode": 2, "a": "14161a", "b": "dcdcd6", "rough": 0.25})
+	_skin("paint_flames", "paint", "Obvious Flames", Rarity.UNCOMMON, {"mode": 3, "a": "0f0d0c", "b": "ff6a13", "rough": 0.2})
+	_skin("paint_camo", "paint", "You Can Still See Me", Rarity.UNCOMMON, {"mode": 4, "a": "6a6a45", "b": "2f3320", "rough": 0.7})
+	_skin("paint_rust", "paint", "Barn Find", Rarity.UNCOMMON, {"mode": 5, "a": "3f6b70", "b": "7a3b1a", "rough": 0.7})
+	_skin("paint_taxi", "paint", "Fare Dodger", Rarity.UNCOMMON, {"mode": 6, "a": "f0b41c", "b": "121212", "rough": 0.35})
+	_skin("paint_candy", "paint", "Midlife Crisis Red", Rarity.RARE, {"mode": 0, "a": "a00712", "b": "3a0004", "metal": 0.75, "rough": 0.14, "flake": 1.0})
+	_skin("paint_midnight", "paint", "Three A.M.", Rarity.RARE, {"mode": 0, "a": "0a1a46", "b": "32106b", "metal": 0.85, "rough": 0.16, "flake": 1.0, "shift": 1.0})
+	_skin("paint_carbon", "paint", "Carbon Fibre (Sticker)", Rarity.RARE, {"mode": 7, "a": "15161a", "b": "2b2d33", "metal": 0.3, "rough": 0.2})
+	_skin("paint_wood", "paint", "Estate Agent", Rarity.RARE, {"mode": 8, "a": "6b3d1c", "b": "2f1708", "rough": 0.3})
+	_skin("paint_chrome", "paint", "Vanity", Rarity.EPIC, {"mode": 0, "a": "e8e8ea", "b": "c9ccd2", "metal": 1.0, "rough": 0.04})
+	_skin("paint_oil", "paint", "Puddle at a Petrol Station", Rarity.EPIC, {"mode": 9, "a": "0c0c10", "b": "4020a0", "metal": 0.9, "rough": 0.12, "shift": 1.0})
+	_skin("paint_blood", "paint", "Rush Hour", Rarity.EPIC, {"mode": 10, "a": "cfc8b6", "b": "6b0808", "rough": 0.35})
+	_skin("paint_gold", "paint", "Tax Evasion", Rarity.LEGENDARY, {"mode": 0, "a": "e8a82e", "b": "a05a10", "metal": 1.0, "rough": 0.12, "flake": 0.6})
+	_skin("paint_lava", "paint", "Overheating", Rarity.LEGENDARY, {"mode": 11, "a": "120b09", "b": "ff4a0a", "rough": 0.6, "glow": 3.0})
+	_skin("paint_void", "paint", "The Loan", Rarity.LEGENDARY, {"mode": 12, "a": "020108", "b": "7a3bff", "rough": 0.2, "glow": 2.0})
+	_skin("wheel_stock", "wheel", "Stock", Rarity.COMMON, {"rim": "9a9a9a", "rough": 0.35})
+	_skin("wheel_black", "wheel", "Blacked Out", Rarity.COMMON, {"rim": "151515", "rough": 0.4})
+	_skin("wheel_white", "wheel", "Steelies", Rarity.COMMON, {"rim": "cfcac0", "rough": 0.5, "metal": 0.0})
+	_skin("wheel_red", "wheel", "Red Ones Go Faster", Rarity.UNCOMMON, {"rim": "a3140e", "rough": 0.3, "metal": 0.4})
+	_skin("wheel_chrome", "wheel", "Twenty-twos", Rarity.RARE, {"rim": "f0f0f2", "rough": 0.04})
+	_skin("wheel_gold", "wheel", "Hundred Spokes", Rarity.EPIC, {"rim": "e2a030", "rough": 0.12})
+	_skin("wheel_plasma", "wheel", "Illegal in Kent", Rarity.LEGENDARY, {"rim": "35d6ff", "rough": 0.2, "glow": 3.0})
+	_skin("topper_none", "topper", "Bare Aerial", Rarity.COMMON, {})
+	_skin("topper_flag", "topper", "Orange Flag", Rarity.COMMON, {"model": "flag", "a": "ff6a13"})
+	_skin("topper_dice", "topper", "Fluffy Dice", Rarity.UNCOMMON, {"model": "dice"})
+	_skin("topper_duck", "topper", "Emotional Support Duck", Rarity.UNCOMMON, {"model": "rubber_duck_toy"})
+	_skin("topper_skull", "topper", "Bull", Rarity.RARE, {"model": "bull_head"})
+	_skin("topper_gnome", "topper", "Tiny Gnome", Rarity.RARE, {"model": "garden_gnome"})
+	_skin("topper_dale", "topper", "Dale", Rarity.EPIC, {"model": "marble_bust_01"})
+	_skin("topper_crown", "topper", "Employee of the Month", Rarity.LEGENDARY, {"model": "crown", "a": "ffb52e"})
+	_skin("glow_none", "glow", "No Underglow", Rarity.COMMON, {})
+	_skin("glow_blue", "glow", "Car Park Blue", Rarity.UNCOMMON, {"a": "2a6bff"})
+	_skin("glow_red", "glow", "Brake Fluid", Rarity.UNCOMMON, {"a": "ff2010"})
+	_skin("glow_green", "glow", "Reactor", Rarity.RARE, {"a": "7dff2a"})
+	_skin("glow_pink", "glow", "Kebab Shop Pink", Rarity.RARE, {"a": "ff3fb0"})
+	_skin("glow_party", "glow", "Seizure Warning", Rarity.LEGENDARY, {"a": "ffffff", "cycle": 1.0})
+	_skin("horn_a", "horn", "Standard Horn", Rarity.COMMON, {"sfx": "horn_a"})
+	_skin("horn_b", "horn", "Lorry", Rarity.COMMON, {"sfx": "horn_b"})
+	_skin("horn_c", "horn", "Sad Clown", Rarity.UNCOMMON, {"sfx": "horn_c"})
+	_skin("horn_d", "horn", "Ice Cream, Slowed Down", Rarity.UNCOMMON, {"sfx": "horn_d"})
+	_skin("horn_e", "horn", "La Something", Rarity.RARE, {"sfx": "horn_e"})
+	_skin("horn_f", "horn", "Goat", Rarity.RARE, {"sfx": "horn_f"})
+	_skin("horn_g", "horn", "Foghorn", Rarity.EPIC, {"sfx": "horn_g"})
+	_skin("horn_h", "horn", "The Trombone Incident", Rarity.LEGENDARY, {"sfx": "horn_h"})
+
+
+const SKIN_SLOTS: Array[String] = ["paint", "wheel", "topper", "glow", "horn"]
+
+
+static func skins_for(slot: String) -> Array[Cosmetic]:
+	var out: Array[Cosmetic] = []
+	for s: Cosmetic in skins.values():
+		if s.slot == slot:
+			out.append(s)
+	return out
+
+
+static func random_outfit(seed_: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(seed_ * 7919 + 13)
+	var out := {}
+	for slot in SKIN_SLOTS:
+		var all := skins_for(slot)
+		out[slot] = all[r.randi() % all.size()].id
+	return out
+
+
+static func _static_init() -> void:
+	_build_cars()
+	_build_guns()
+	_build_items()
+	_build_enemies()
+	_build_skins()
+
+
+# --- Luck -----------------------------------------------------------------------------------------------------------
+
+## Chance of each rarity, common to legendary. `quality` goes up through the run and with luck items.
+static func rarity_weights(quality: float) -> Array[float]:
+	var q := maxf(quality, 0.0)
+	return [100.0 / (1.0 + q * 0.55), 34.0 + 5.0 * q, 11.0 + 6.0 * q, 2.6 + 2.9 * q, 0.5 + 0.95 * q]
+
+
+static func roll_rarity(rng: RandomNumberGenerator, quality: float, at_least := Rarity.COMMON) -> Rarity:
+	var w := rarity_weights(quality)
+	var total := 0.0
+	for i in w.size():
+		if i < at_least:
+			w[i] = 0.0
+		total += w[i]
+	var x := rng.randf() * total
+	for i in w.size():
+		x -= w[i]
+		if x < 0.0:
+			return i as Rarity
+	return at_least

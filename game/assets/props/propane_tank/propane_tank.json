@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "propane_tank_diff.jpg",
+   "nor": "propane_tank_nor_gl.jpg",
+   "arm": "propane_tank_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 5238,
+   "far_tris": 873,
+   "size": [
+    0.337,
+    0.554,
+    0.337
+   ]
+  }
+ ]
+}

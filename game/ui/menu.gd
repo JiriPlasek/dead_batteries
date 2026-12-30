@@ -1,0 +1,797 @@
+class_name Menu
+extends Control
+## Title, lobby, joining, settings, pause and results. One screen at a time; Escape or B always goes one step back.
+
+enum V { NONE, MAIN, JOIN, WAIT, LOBBY, SETTINGS, PAUSE, OVER, CREDITS }
+
+var view := V.NONE
+var _back := V.NONE
+var _shade := ColorRect.new()
+var _root := MarginContainer.new()
+var _left := VBoxContainer.new()
+var _right := VBoxContainer.new()
+var _note := Label.new()
+var _note_t := 0.0
+var _seats: VBoxContainer
+var _start: Button
+var _code: Label
+var _games: VBoxContainer
+var _games_t := 0.0
+var _car_box: VBoxContainer
+var _show: CarVisual
+var _show_at := Transform3D.IDENTITY
+var _turn := 0.0
+var _tab := "video"
+var _listening: StringName = &""
+var _listening_pad := false
+var _ready_on := false
+var _cam_t := 0.0
+
+
+func _init() -> void:
+	name = "Menu"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = Look.theme()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.color = Color(0.02, 0.016, 0.012, 0.62)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade)
+	var g := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(0.02, 0.016, 0.012, 0.94), Color(0.02, 0.016, 0.012, 0.72), Color(0.02, 0.016, 0.012, 0.0)])
+	gr.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+	g.gradient = gr
+	var side := TextureRect.new()
+	side.texture = g
+	side.name = "Side"
+	side.set_anchors_preset(Control.PRESET_FULL_RECT)
+	side.stretch_mode = TextureRect.STRETCH_SCALE
+	side.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(side)
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for m: Array in [["margin_left", 110], ["margin_right", 90], ["margin_top", 70], ["margin_bottom", 60]]:
+		_root.add_theme_constant_override(m[0], m[1])
+	add_child(_root)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(row)
+	_left.custom_minimum_size.x = 620
+	_left.alignment = BoxContainer.ALIGNMENT_CENTER
+	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_left)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
+	_right.custom_minimum_size.x = 520
+	_right.alignment = BoxContainer.ALIGNMENT_END
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_right)
+	_note.add_theme_font_override("font", Look.hand)
+	_note.add_theme_font_size_override("font_size", 26)
+	_note.add_theme_color_override("font_color", Look.AMBER)
+	_note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_note.position = Vector2(110, -64)
+	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_note)
+	visible = false
+
+
+func _ready() -> void:
+	Net.lobby_changed.connect(_on_lobby)
+	Net.joined.connect(func() -> void:
+		if view == V.WAIT:
+			_ready_on = false
+			open(V.LOBBY))
+	Net.join_failed.connect(func(why: String) -> void:
+		open(V.JOIN)
+		say(why))
+	Net.address_known.connect(func() -> void: _fill_code())
+	Net.player_joined.connect(func(slot: int) -> void:
+		if view == V.LOBBY and Net.players.has(slot):
+			Sfx.ui("vote_cast"))
+
+
+## One line of handwriting at the bottom: what went wrong, what was copied.
+func say(text: String) -> void:
+	_note.text = text
+	_note_t = 7.0
+
+
+func _empty(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+func close() -> void:
+	open(V.NONE)
+
+
+func open(v: V) -> void:
+	if v == V.SETTINGS or v == V.CREDITS:
+		_back = view
+	view = v
+	_listening = &""
+	_empty(_left)
+	_empty(_right)
+	_seats = null
+	_start = null
+	_code = null
+	_games = null
+	_car_box = null
+	visible = v != V.NONE
+	var in_game: bool = Game.run.phase != Run.P.IDLE
+	_shade.visible = in_game
+	(get_node("Side") as CanvasItem).visible = not in_game or v == V.SETTINGS
+	if v != V.JOIN:
+		Net.stop_listening()
+	match v:
+		V.MAIN: _main()
+		V.JOIN: _join()
+		V.WAIT: _wait()
+		V.LOBBY: _lobby()
+		V.SETTINGS: _settings()
+		V.PAUSE: _pause()
+		V.OVER: _over()
+		V.CREDITS: _credits()
+	Game.main.menu_changed()
+	_focus_first.call_deferred()
+
+
+func _focus_first() -> void:
+	if not visible:
+		return
+	for b in _left.find_children("*", "Button", true, false):
+		var n := b as Button
+		if n.is_visible_in_tree() and not n.disabled:
+			n.grab_focus()
+			return
+
+
+func _process(dt: float) -> void:
+	if _note_t > 0.0:
+		_note_t -= dt
+		_note.modulate.a = clampf(_note_t, 0.0, 1.0)
+	if not visible:
+		return
+	if view == V.JOIN and _games:
+		_games_t -= dt
+		if _games_t <= 0.0:
+			_games_t = 0.6
+			_fill_games()
+	if _show and is_instance_valid(_show):
+		_turn += dt * 0.35
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not visible or _listening != &"":
+		return
+	if e.is_action_pressed(&"ui_cancel") or e.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		back()
+
+
+func back() -> void:
+	Sfx.ui("ui_back")
+	match view:
+		V.JOIN:
+			open(V.MAIN)
+		V.WAIT:
+			Net.leave()
+			open(V.JOIN)
+		V.LOBBY:
+			Net.leave()
+			open(V.MAIN)
+		V.SETTINGS, V.CREDITS:
+			Settings.save()
+			open(_back)
+		V.PAUSE:
+			Game.main.resume()
+
+
+# --- Pieces ------------------------------------------------------------------------------------------------------------------
+
+func _heading(s: String, small := "") -> void:
+	var l := Look.label(s, 74, Look.PAPER, Look.big)
+	_left.add_child(l)
+	if small != "":
+		var t := Look.label(small, 27, Look.DIM)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 600
+		_left.add_child(t)
+	_space(_left, 14)
+
+
+func _space(to: Node, h: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	to.add_child(c)
+
+
+func _choice(s: String, action: Callable, hint := "", size_ := 34) -> Button:
+	var b := Look.button(s, action, size_)
+	b.custom_minimum_size = Vector2(470, 0)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.tooltip_text = hint
+	_left.add_child(b)
+	return b
+
+
+# --- Title -------------------------------------------------------------------------------------------------------------------
+
+func _main() -> void:
+	_left.add_child(Logo.new())
+	_left.add_child(Look.tape("not suitable for children, or for Keith", 27, -1.6))
+	_space(_left, 22)
+	_choice("PLAY ALONE", _solo)
+	_choice("PLAY WITH BOTS", func() -> void:
+		Net.host(false)
+		for i in 3:
+			Net.add_bot()
+		open(V.LOBBY))
+	_choice("HOST A TABLE", _host)
+	_choice("JOIN A TABLE", func() -> void: open(V.JOIN))
+	_space(_left, 10)
+	_choice("SETTINGS", func() -> void: open(V.SETTINGS), "", 26)
+	_choice("CREDITS", func() -> void: open(V.CREDITS), "", 26)
+	_choice("QUIT", func() -> void: get_tree().quit(), "", 26)
+	_car_panel(true)
+	if Profile.recovered:
+		say("Your save was damaged, so the copy from before was used.")
+
+
+## The name, with what is left of the battery.
+class Logo extends Control:
+	var t := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(620, 296)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := Look.big
+		for l: Array in [["DEAD", 128.0], ["BATTERIES", 282.0]]:
+			draw_string(f, Vector2(6, float(l[1]) + 8), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 158, Color(0, 0, 0, 0.55))
+			draw_string(f, Vector2(0, l[1]), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 158, Look.PAPER)
+		var x := f.get_string_size("DEAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 158).x + 34.0
+		var end := f.get_string_size("BATTERIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 158).x
+		var r := Rect2(x, 24, end - x - 22.0, 104)
+		draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.5), false, 12.0)
+		draw_rect(r.grow(-6.0), Color(0.03, 0.026, 0.022, 0.85))
+		draw_rect(r.grow(-6.0), Look.PAPER, false, 12.0)
+		draw_rect(Rect2(r.end.x, r.position.y + 30.0, 20.0, r.size.y - 60.0), Look.PAPER)
+		if fmod(t, 1.1) < 0.72:
+			var w := (r.size.x - 50.0) / 5.0
+			draw_rect(Rect2(r.position + Vector2(21, 21), Vector2(w, r.size.y - 42.0)), Look.RED)
+
+
+func _solo() -> void:
+	Net.host(false)
+	Game.run.start(0)
+
+
+func _host() -> void:
+	var err := Net.host(true)
+	if err != OK:
+		err = Net.host(true, Net.PORT + 10)
+	if err != OK:
+		say("Could not open the table: %s." % error_string(err))
+		return
+	open(V.LOBBY)
+
+
+# --- Which car ----------------------------------------------------------------------------------------------------------------
+
+func _car_panel(with_name: bool) -> void:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.custom_minimum_size.x = 520
+	_right.add_child(p)
+	_car_box = VBoxContainer.new()
+	p.add_child(_car_box)
+	if with_name:
+		var row := HBoxContainer.new()
+		row.add_child(Look.label("Called", 24, Look.DIM))
+		var e := LineEdit.new()
+		e.text = str(Profile.data["name"])
+		e.max_length = 20
+		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		e.add_theme_font_size_override("font_size", 26)
+		e.text_changed.connect(func(s: String) -> void:
+			Profile.data["name"] = s.strip_edges() if s.strip_edges() != "" else Profile.random_name()
+			Profile.save())
+		row.add_child(e)
+		_car_box.add_child(row)
+		_space(_car_box, 4)
+	var pick := HBoxContainer.new()
+	var prev := Look.button("<", func() -> void: _next_car(-1), 34)
+	var next := Look.button(">", func() -> void: _next_car(1), 34)
+	prev.name = "Prev"
+	next.name = "Next"
+	var title := Look.label("", 44, Look.PAPER, Look.big)
+	title.name = "Name"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pick.add_child(prev)
+	pick.add_child(title)
+	pick.add_child(next)
+	pick.name = "Pick"
+	_car_box.add_child(pick)
+	for n: Array in [["Kind", 24, Look.AMBER, Look.bold], ["Blurb", 24, Look.TAPE, Look.hand], ["Facts", 24, Look.PAPER, Look.semi]]:
+		var l := Look.label("", n[1], n[2], n[3])
+		l.name = n[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 440
+		_car_box.add_child(l)
+	var stats := StatBars.new()
+	stats.name = "Stats"
+	_car_box.add_child(stats)
+	_fill_car()
+
+
+class StatBars extends Control:
+	var def: Content.CarDef
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(440, 132)
+
+	func _draw() -> void:
+		if def == null:
+			return
+		var rows: Array[Array] = [["Health", (def.hp - 60.0) / 140.0], ["Speed", (def.speed - 0.85) / 0.3], ["Pull", (def.accel - 0.8) / 0.45],
+			["Air", (def.air - 0.7) / 0.7], ["Battery", (def.battery - 70.0) / 70.0]]
+		for i in rows.size():
+			var y := i * 26.0
+			draw_string(Look.semi, Vector2(0, y + 19), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Look.DIM)
+			for k in 10:
+				var on := float(rows[i][1]) * 10.0 > k or k == 0
+				draw_rect(Rect2(96 + k * 34.0, y + 7, 30, 11), Look.GREEN if on else Color(1, 1, 1, 0.09))
+
+
+func _next_car(d: int) -> void:
+	var ids := Content.car_ids()
+	var i := posmod(ids.find(str(Profile.data["car"])) + d, ids.size())
+	Profile.data["car"] = ids[i]
+	Profile.save()
+	Net.update_me(_ready_on)
+	_fill_car()
+	Sfx.ui("car_place_on_table", -6.0)
+
+
+func _fill_car() -> void:
+	if _car_box == null:
+		return
+	var d := Content.cars[str(Profile.data["car"])]
+	(_car_box.get_node("Pick/Name") as Label).text = d.name.to_upper()
+	(_car_box.get_node("Kind") as Label).text = d.kind.to_upper()
+	(_car_box.get_node("Blurb") as Label).text = d.blurb
+	(_car_box.get_node("Facts") as Label).text = "%s\nSpecial: %s. Starts with the %s." % [d.passive, Content.guns[d.special].name if Content.guns.has(d.special) else d.special, Content.guns[d.gun].name]
+	var s := _car_box.get_node("Stats") as StatBars
+	s.def = d
+	s.queue_redraw()
+	Game.main.show_car()
+
+
+# --- Lobby ----------------------------------------------------------------------------------------------------------------------
+
+func _lobby() -> void:
+	_ready_on = false
+	var host := Net.is_host()
+	_heading("THE TABLE" if Net.online else "YOU AND THE BOTS",
+		"Send the code to your friends. Empty chairs can be filled with bots." if Net.online and host else
+		("Waiting for the host to start. Say when you are ready." if Net.online else "They are not very good, but they turn up."))
+	if Net.online and host:
+		var row := HBoxContainer.new()
+		_code = Look.label("", 60, Look.GREEN, Look.big)
+		row.add_child(_code)
+		var copy := Look.button("COPY", func() -> void:
+			DisplayServer.clipboard_set(_code.text)
+			say("Copied. Now send it to somebody you trust with a vehicle."), 24)
+		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(copy)
+		_left.add_child(row)
+		var l := Look.label("", 23, Look.DIM)
+		l.name = "How"
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 600
+		_left.add_child(l)
+		_fill_code()
+	_seats = VBoxContainer.new()
+	_seats.add_theme_constant_override("separation", 6)
+	_seats.custom_minimum_size.x = 600
+	_left.add_child(_seats)
+	_space(_left, 8)
+	if host:
+		_start = _choice("START", func() -> void: Game.run.start(0), "", 40)
+		var bots := HBoxContainer.new()
+		bots.add_child(Look.button("ADD A BOT", func() -> void:
+			if Net.add_bot() < 0:
+				say("No chairs left."), 26))
+		bots.add_child(Look.button("LOSE A BOT", func() -> void:
+			var s := Net.players.keys()
+			s.sort()
+			s.reverse()
+			for k: int in s:
+				if Net.players[k].bot:
+					Net.remove_player(k)
+					return, 26))
+		_left.add_child(bots)
+	else:
+		_start = _choice("READY", func() -> void:
+			_ready_on = not _ready_on
+			Net.update_me(_ready_on), "", 40)
+	_choice("LEAVE", back, "", 26)
+	_car_panel(false)
+	_on_lobby()
+
+
+func _fill_code() -> void:
+	if _code == null:
+		return
+	var how := _left.get_node("How") as Label
+	match Net.upnp_state:
+		"open":
+			_code.text = Net.to_code(Net.external_ip, Net.port)
+			how.text = "Works over the internet. On the same network people find you in the list by themselves."
+		"asking":
+			_code.text = Net.to_code(Net.lan_ip(), Net.port)
+			how.text = "This code works on your own network. Asking the router about the rest of the world..."
+		_:
+			if Net.external_ip.is_valid_ip_address() and not Net.is_private(Net.external_ip):
+				_code.text = Net.to_code(Net.external_ip, Net.port)
+				how.text = "The router did not open the door by itself. For friends elsewhere, forward UDP port %d to this computer. On the same network they find you in the list." % Net.port
+			else:
+				_code.text = Net.to_code(Net.lan_ip(), Net.port)
+				how.text = "This code works on your own network. For friends elsewhere, forward UDP port %d to this computer and give them your internet address." % Net.port
+
+
+func _on_lobby() -> void:
+	if view != V.LOBBY or _seats == null:
+		return
+	_empty(_seats)
+	var waiting := 0
+	for i in Net.MAX_PLAYERS:
+		var row := HBoxContainer.new()
+		row.custom_minimum_size.y = 40
+		var chip := ColorRect.new()
+		chip.custom_minimum_size = Vector2(10, 34)
+		var p: Net.Player = Net.players.get(i)
+		chip.color = Net.colour(i) if p else Color(1, 1, 1, 0.07)
+		row.add_child(chip)
+		if p:
+			var n := Look.label(p.name, 27, Look.PAPER if not p.bot else Look.DIM, Look.bold)
+			n.custom_minimum_size.x = 230
+			n.clip_text = true
+			row.add_child(n)
+			var c := Look.label(Content.cars[p.car].name if Content.cars.has(p.car) else p.car, 24, Look.DIM)
+			c.custom_minimum_size.x = 160
+			row.add_child(c)
+			var host_ := p.peer == 1 and not p.bot
+			var st := "bot" if p.bot else ("host" if host_ else ("ready" if p.ready else "not ready"))
+			row.add_child(Look.label(st, 24, Look.GREEN if p.ready or host_ else (Look.DIM if p.bot else Look.AMBER)))
+			if not p.bot and not host_ and p.ping_ms > 0:
+				row.add_child(Look.label("%d ms" % p.ping_ms, 20, Look.DIM))
+			if not p.bot and not host_ and not p.ready:
+				waiting += 1
+			if Net.is_host() and i != Net.my_slot and not p.bot:
+				row.add_child(Look.button("x", func() -> void: Net.remove_player(i), 18))
+		else:
+			row.add_child(Look.label("empty chair", 24, Color(1, 1, 1, 0.18)))
+		_seats.add_child(row)
+	if _start:
+		if Net.is_host():
+			_start.text = "START" if waiting == 0 else "START ANYWAY"
+		else:
+			_start.text = "NOT READY AFTER ALL" if _ready_on else "READY"
+
+
+# --- Joining ----------------------------------------------------------------------------------------------------------------------
+
+func _join() -> void:
+	Net.leave()
+	_heading("JOIN A TABLE", "Type the code your friend sent you. An address works too.")
+	var row := HBoxContainer.new()
+	var e := LineEdit.new()
+	e.placeholder_text = "ABCDE-FGHJK"
+	e.custom_minimum_size.x = 380
+	e.add_theme_font_size_override("font_size", 40)
+	e.name = "Code"
+	row.add_child(e)
+	var go := func() -> void: _try_join(e.text)
+	e.text_submitted.connect(func(_s: String) -> void: go.call())
+	row.add_child(Look.button("JOIN", go, 34))
+	row.add_child(Look.button("PASTE", func() -> void:
+		e.text = DisplayServer.clipboard_get().strip_edges().left(40)
+		_try_join(e.text), 24))
+	_left.add_child(row)
+	_space(_left, 18)
+	_left.add_child(Look.label("ON YOUR NETWORK", 26, Look.AMBER, Look.bold))
+	_games = VBoxContainer.new()
+	_games.custom_minimum_size = Vector2(600, 220)
+	_left.add_child(_games)
+	_choice("BACK", back, "", 26)
+	_car_panel(true)
+	Net.start_listening()
+	_games_t = 0.0
+	e.grab_focus.call_deferred()
+
+
+func _try_join(text: String) -> void:
+	var a := Net.from_code(text)
+	if a.is_empty():
+		say("That is not a code. It has ten characters, like ABCDE-FGHJK.")
+		return
+	_connect_to(str(a["ip"]), int(a["port"]))
+
+
+func _connect_to(ip: String, port: int) -> void:
+	var err := Net.join(ip, port)
+	if err != OK:
+		say("Could not try: %s." % error_string(err))
+		return
+	open(V.WAIT)
+
+
+func _fill_games() -> void:
+	var had := {}
+	for b in _games.get_children():
+		had[str(b.name)] = b
+	var n := 0
+	for k: String in Net.found_games:
+		var g := Net.found_games[k]
+		var id := "G" + k.validate_node_name().replace(".", "_")
+		var same := str(g["v"]) == App.version
+		var text := "%s's table   %d of %d%s" % [g["name"], int(g["n"]), Net.MAX_PLAYERS, "" if same else "   (version %s)" % g["v"]]
+		if had.has(id):
+			(had[id] as Button).text = text
+			had.erase(id)
+		else:
+			var b := Look.button(text, func() -> void: _connect_to(str(g["ip"]), int(g["port"])), 28)
+			b.name = id
+			_games.add_child(b)
+		n += 1
+	for k: String in had:
+		if k != "Nobody" or n > 0:
+			(had[k] as Node).queue_free()
+	if n == 0 and not _games.has_node("Nobody"):
+		var l := Look.label("Nobody is hosting. Typical.", 24, Look.DIM)
+		l.name = "Nobody"
+		_games.add_child(l)
+
+
+func _wait() -> void:
+	_heading("KNOCKING", "Asking for a chair...")
+	_choice("NEVER MIND", back, "", 28)
+
+
+# --- Pause and results --------------------------------------------------------------------------------------------------------------
+
+func _pause() -> void:
+	_heading("PAUSED" if not Net.online else "MENU", "" if not Net.online else "The others are still driving. So is whatever is behind you.")
+	_choice("CARRY ON", func() -> void: Game.main.resume())
+	_choice("SETTINGS", func() -> void: open(V.SETTINGS))
+	if Net.online and Net.is_host():
+		_choice("COPY THE JOIN CODE", func() -> void:
+			var ip := Net.external_ip if Net.external_ip.is_valid_ip_address() and not Net.is_private(Net.external_ip) else Net.lan_ip()
+			DisplayServer.clipboard_set(Net.to_code(ip, Net.port))
+			say("Copied. People can sit down in the middle of a run."))
+	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+
+
+func _over() -> void:
+	var r := Game.run
+	_heading("DEAD BATTERIES", "%s, wave %d. You lasted %d minutes and %d seconds." % [Content.ACTS[r.act]["name"], r.wave + 1, int(r.lasted) / 60, int(r.lasted) % 60])
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 30)
+	grid.add_theme_constant_override("v_separation", 6)
+	for h: String in ["", "KILLS", "DAMAGE", "BEST RUN", "JUMP STARTS", "DIED"]:
+		grid.add_child(Look.label(h, 21, Look.DIM, Look.bold))
+	var slots := Net.players.keys()
+	slots.sort_custom(func(a: int, b: int) -> bool: return r.score(a).kills > r.score(b).kills)
+	for s: int in slots:
+		var sc := r.score(s)
+		grid.add_child(Look.label(Net.players[s].name, 28, Net.colour(s), Look.bold))
+		for v: String in [str(sc.kills), _short(sc.dmg), "x%d" % sc.best, str(sc.revives), str(sc.downs)]:
+			var l := Look.label(v, 28)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			grid.add_child(l)
+	_left.add_child(grid)
+	_space(_left, 16)
+	if Net.is_host():
+		_choice("AGAIN", func() -> void: Game.run.start(0), "", 40)
+	else:
+		_left.add_child(Look.label("The host decides whether there is another round.", 26, Look.AMBER))
+	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+
+
+static func _short(v: float) -> String:
+	return str(roundi(v)) if v < 10000.0 else "%.1fk" % (v / 1000.0)
+
+
+func _credits() -> void:
+	_heading("CREDITS", "Everybody who did not run fast enough.")
+	var s := ScrollContainer.new()
+	s.custom_minimum_size = Vector2(900, 620)
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var l := Look.label(FileAccess.get_file_as_string("res://credits.txt"), 23, Look.PAPER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 860
+	s.add_child(l)
+	_left.add_child(s)
+	_choice("BACK", back, "", 26)
+
+
+# --- Settings -----------------------------------------------------------------------------------------------------------------------------
+
+const TABS: Array[Array] = [["video", "PICTURE"], ["audio", "SOUND"], ["game", "DRIVING"], ["access", "COMFORT"], ["keys", "CONTROLS"]]
+
+
+func _settings() -> void:
+	var tabs := HBoxContainer.new()
+	for t in TABS:
+		var b := Look.button(t[1], func() -> void:
+			_tab = t[0]
+			var keep := _back
+			open(V.SETTINGS)
+			_back = keep, 28)
+		b.toggle_mode = true
+		b.button_pressed = _tab == str(t[0])
+		tabs.add_child(b)
+	_left.add_child(tabs)
+	_space(_left, 6)
+	var p := PanelContainer.new()
+	_left.add_child(p)
+	var s := ScrollContainer.new()
+	s.custom_minimum_size = Vector2(960, 700)
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.follow_focus = true
+	p.add_child(s)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	s.add_child(list)
+	if _tab == "keys":
+		_keys(list)
+	else:
+		for k: String in Settings.SPEC:
+			if k.begins_with(_tab + "/"):
+				_setting(list, k)
+	var foot := HBoxContainer.new()
+	foot.add_child(Look.button("BACK", back, 28))
+	foot.add_child(Look.button("PUT EVERYTHING HERE BACK", func() -> void:
+		if _tab == "keys":
+			Inputs.reset_bindings()
+		else:
+			Settings.reset(_tab)
+		var keep := _back
+		open(V.SETTINGS)
+		_back = keep, 24))
+	_left.add_child(foot)
+
+
+func _row(list: VBoxContainer, label: String, hint: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 50
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.add_theme_constant_override("separation", -4)
+	names.add_child(Look.label(label, 26))
+	if hint != "":
+		names.add_child(Look.label(hint, 19, Look.DIM))
+	row.add_child(names)
+	list.add_child(row)
+	return row
+
+
+func _setting(list: VBoxContainer, k: String) -> void:
+	var sp: Array = Settings.SPEC[k]
+	var row := _row(list, sp[1], sp[4])
+	match str(sp[2]):
+		"bool":
+			var b := Look.button("", func() -> void: pass, 24)
+			var paint := func() -> void:
+				b.text = "ON" if Settings.on(k) else "OFF"
+			b.custom_minimum_size.x = 260
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.pressed.connect(func() -> void:
+				Settings.put(k, not Settings.on(k))
+				paint.call())
+			paint.call()
+			row.add_child(b)
+		"choice":
+			var opts: Array = sp[3]
+			var l := Look.label("", 24, Look.PAPER, Look.bold)
+			l.custom_minimum_size.x = 220
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var paint := func() -> void: l.text = str(opts[Settings.num(k)])
+			var step := func(d: int) -> void:
+				Settings.put(k, posmod(Settings.num(k) + d, opts.size()))
+				paint.call()
+			row.add_child(Look.button("<", step.bind(-1), 24))
+			row.add_child(l)
+			row.add_child(Look.button(">", step.bind(1), 24))
+			Settings.changed.connect(func(ch: String) -> void:
+				if ch == k and is_instance_valid(l):
+					paint.call(), CONNECT_REFERENCE_COUNTED)
+			paint.call()
+		"range":
+			var r: Array = sp[3]
+			var sl := HSlider.new()
+			sl.min_value = r[0]
+			sl.max_value = r[1]
+			sl.step = r[2]
+			sl.value = Settings.num(k)
+			sl.custom_minimum_size.x = 260
+			sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var l := Look.label("%d%s" % [Settings.num(k), r[3]], 24, Look.PAPER, Look.bold)
+			l.custom_minimum_size.x = 80
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			sl.value_changed.connect(func(v: float) -> void:
+				Settings.put(k, int(v))
+				l.text = "%d%s" % [int(v), r[3]]
+				Sfx.ui("ui_hover"))
+			row.add_child(sl)
+			row.add_child(l)
+
+
+## The fist fight arrives in a later version; its keys show up here once they do something.
+const NOT_YET: Array[StringName] = [&"punch", &"power", &"kick", &"headbutt", &"block", &"dodge"]
+
+
+func _keys(list: VBoxContainer) -> void:
+	list.add_child(Look.label("Pick one, then press what it should be. Escape leaves it alone.", 22, Look.DIM))
+	for a: StringName in Inputs.DEFS:
+		if a in Inputs.HIDDEN or a in NOT_YET:
+			continue
+		var row := _row(list, Inputs.DEFS[a][0], "")
+		for pad: bool in [false, true]:
+			var b := Look.button("", func() -> void: pass, 24)
+			b.custom_minimum_size.x = 190
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.text = _key_name(a, pad)
+			b.pressed.connect(func() -> void:
+				_listening = a
+				_listening_pad = pad
+				b.text = "...")
+			row.add_child(b)
+
+
+func _key_name(a: StringName, pad: bool) -> String:
+	var was := Inputs.using_pad
+	Inputs.using_pad = pad
+	var s := Inputs.label(a)
+	Inputs.using_pad = was
+	return s if s != "" else "-"
+
+
+func _input(e: InputEvent) -> void:
+	if _listening == &"" or not visible:
+		return
+	if e is InputEventMouseMotion or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) < 0.6):
+		return
+	if not e.is_pressed() and not e is InputEventJoypadMotion:
+		return
+	get_viewport().set_input_as_handled()
+	var is_pad := e is InputEventJoypadButton or e is InputEventJoypadMotion
+	var stop := e is InputEventKey and (e as InputEventKey).keycode == KEY_ESCAPE
+	if not stop:
+		if is_pad != _listening_pad:
+			return
+		Inputs.rebind(_listening, Inputs.encode(e), is_pad)
+		Sfx.ui("lock")
+	_listening = &""
+	var keep := _back
+	open(V.SETTINGS)
+	_back = keep

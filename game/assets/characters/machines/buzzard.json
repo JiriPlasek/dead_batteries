@@ -1,0 +1,114 @@
+{
+ "id": "buzzard",
+ "size": [
+  1.8087,
+  0.952,
+  1.7907
+ ],
+ "aabb": {
+  "min": [
+   -0.9003,
+   -0.4416,
+   -0.9296
+  ],
+  "max": [
+   0.9084,
+   0.5104,
+   0.8612
+  ]
+ },
+ "triangles": 8998,
+ "nodes": [
+  {
+   "name": "body",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "triangles": 7758
+  },
+  {
+   "name": "rotor_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.508,
+    0.3,
+    -0.47
+   ],
+   "triangles": 318
+  },
+  {
+   "name": "rotor_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.508,
+    0.3,
+    -0.47
+   ],
+   "triangles": 318
+  },
+  {
+   "name": "rotor_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.508,
+    0.3,
+    0.47
+   ],
+   "triangles": 286
+  },
+  {
+   "name": "rotor_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.508,
+    0.3,
+    0.47
+   ],
+   "triangles": 318
+  },
+  {
+   "name": "muzzle",
+   "kind": "empty",
+   "parent": null,
+   "origin": [
+    0.0,
+    -0.262,
+    -0.695
+   ]
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "fabric",
+  "glass",
+  "light_rear",
+  "metal",
+  "paper",
+  "plastic",
+  "red",
+  "rubber",
+  "rust",
+  "trim",
+  "wood",
+  "yellow"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ }
+}

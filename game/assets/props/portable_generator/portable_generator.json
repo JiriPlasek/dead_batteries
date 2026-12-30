@@ -1,0 +1,28 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "portable_generator_diff.jpg",
+   "nor": "portable_generator_nor_gl.jpg",
+   "arm": "portable_generator_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m1": {
+   "diff": "portable_generator_diff.jpg",
+   "nor": "portable_generator_nor_gl.jpg",
+   "arm": "portable_generator_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 9000,
+   "far_tris": 1500,
+   "size": [
+    0.818,
+    0.577,
+    0.564
+   ]
+  }
+ ]
+}

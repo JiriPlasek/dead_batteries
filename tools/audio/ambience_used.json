@@ -1,0 +1,31 @@
+{
+ "amb_desert": [
+  "cicada_noon",
+  "desert_loop61",
+  "desert_soft",
+  "sign_wind"
+ ],
+ "amb_room": [
+  "fridge_rhythm",
+  "gear_click3",
+  "motorway_night",
+  "rain_shed",
+  "rd_100sfx:plop_01",
+  "rd_100sfx:plop_02"
+ ],
+ "amb_alien_night": [
+  "alien_scape2",
+  "alien_sig2",
+  "kiger_night",
+  "metal_creak13",
+  "radio_static3",
+  "sutton_cricket"
+ ],
+ "amb_floor": [
+  "fall_wood",
+  "floor_creak4",
+  "fridge_rhythm",
+  "pub_walla14",
+  "rain_shed"
+ ]
+}

@@ -1,0 +1,126 @@
+; Engine configuration file.
+; Input actions are defined in code (core/inputs.gd) so that they can be rebound and saved.
+
+config_version=5
+
+[application]
+
+config/name="Dead Batteries"
+config/description="Six grown adults. One enormous table. No insurance."
+config/version="0.1.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Dead Batteries"
+boot_splash/bg_color=Color(0.04, 0.036, 0.03, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Settings="*res://core/settings.gd"
+Inputs="*res://core/inputs.gd"
+Profile="*res://core/profile.gd"
+Sfx="*res://audio/sfx.gd"
+Net="*res://net/net.gd"
+App="*res://core/app.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/integer_division=0
+gdscript/warnings/narrowing_conversion=0
+gdscript/warnings/shadowed_variable=0
+gdscript/warnings/shadowed_variable_base_class=0
+gdscript/warnings/unused_parameter=0
+gdscript/warnings/unused_signal=0
+gdscript/warnings/static_called_on_instance=0
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[importer_defaults]
+
+scene={
+"nodes/use_name_suffixes": false,
+"nodes/use_node_type_suffixes": false,
+"meshes/generate_lods": true,
+"meshes/ensure_tangents": true,
+"meshes/light_baking": 1,
+"animation/import": true
+}
+texture={
+"compress/high_quality": false,
+"compress/lossy_quality": 0.7,
+"compress/mode": 2,
+"detect_3d/compress_to": 1,
+"mipmaps/generate": true
+}
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="cars"
+3d_physics/layer_3="boss"
+3d_physics/layer_4="debris"
+3d_physics/layer_5="triggers"
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/physics_interpolation=true
+common/max_physics_steps_per_frame=5
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=22.0
+3d/default_linear_damp=0.0
+3d/default_angular_damp=0.0
+jolt_physics_3d/limits/max_bodies=6000
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+rendering_device/driver.windows="vulkan"
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.02, 0.018, 0.015, 1)
+
+[shader_globals]
+
+dust_colour={
+"type": "color",
+"value": Color(0.55, 0.42, 0.28, 1)
+}
+dust_amount={
+"type": "float",
+"value": 0.75
+}
+lamp_power={
+"type": "float",
+"value": 1.0
+}
+fx_sun={
+"type": "vec4",
+"value": Vector4(0.4, 0.6, 0.3, 1)
+}
+fx_sun_colour={
+"type": "vec4",
+"value": Vector4(1.6, 1.3, 1, 1)
+}
+fx_sky_colour={
+"type": "vec4",
+"value": Vector4(0.5, 0.5, 0.55, 1)
+}
+fx_flashes={
+"type": "float",
+"value": 1.0
+}

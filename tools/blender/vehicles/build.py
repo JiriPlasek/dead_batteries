@@ -1,0 +1,79 @@
+"""Rebuild vehicle, gun and pickup models from the command line.
+
+  python tools/blender/vehicles/build.py                 everything
+  python tools/blender/vehicles/build.py repo fat_tony   some of it
+  options: --no-render  skip the pictures in shots/vehicles
+           --render     only the pictures
+
+Needs Blender 5.2 (set BLENDER to its path if it is somewhere else) and, for the
+contact sheets, a python with pillow.
+"""
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe")
+SHOTS = os.path.join(ROOT, "shots", "vehicles")
+WORK = os.path.join(ROOT, ".cache", "veh", "render")
+
+# id: (script, folder, preview options)
+CAR = ["--views", "front34,rear34,side,top,close"]
+MACHINES = "characters/machines"
+MODELS = {
+    "repo": ("car_repo.py", "vehicles", CAR + ["--paint", "0.36,0.09,0.02", "--accent", "0.75,0.68,0.52",
+                                               "--close", "0.45,1.15,0.72,3.2,38,14"]),
+    "widowmaker": ("car_widowmaker.py", "vehicles", CAR + ["--paint", "0.55,0.24,0.02", "--accent", "0.02,0.02,0.022",
+                                                           "--close", "0.30,-0.95,0.85,3.0,128,24"]),
+    "fat_tony": ("car_fat_tony.py", "vehicles", CAR + ["--paint", "0.30,0.02,0.018", "--accent", "0.62,0.54,0.38",
+                                                       "--close", "0.45,1.75,1.45,3.4,32,10"]),
+    "mr_drippy": ("car_mr_drippy.py", "vehicles", CAR + ["--paint", "0.42,0.16,0.17", "--accent", "0.62,0.56,0.44",
+                                                         "--close", "0.35,1.55,1.35,4.0,30,12"]),
+    "last_ride": ("car_last_ride.py", "vehicles", CAR + ["--paint", "0.012,0.011,0.013", "--accent", "0.60,0.52,0.36",
+                                                         "--close", "0.10,-1.95,0.92,3.0,150,14"]),
+    "low_life": ("car_low_life.py", "vehicles", CAR + ["--paint", "0.10,0.015,0.14", "--accent", "0.66,0.60,0.50",
+                                                       "--close", "0.05,-0.25,0.95,3.2,150,40"]),
+    "rustler": ("car_rustler.py", "vehicles", CAR + ["--paint", "0.105,0.070,0.038", "--rust", "0.150,0.030,0.008", "--accent", "0.195,0.012,0.006",
+                                                     "--close", "0.0,1.40,0.95,3.2,28,14"]),
+    "buzzard": ("machine_buzzard.py", MACHINES, ["--views", "front34,rear34,side,top,left34,close", "--close", "0.0,0.12,-0.06,2.1,-46,-16"]),
+    "abductor": ("machine_abductor.py", MACHINES, ["--views", "front34,rear34,side,top,under,close", "--close", "0,0.05,0.70,2.6,14,10", "--ev", "0.6"]),
+    "teeth": ("machine_teeth.py", MACHINES, ["--views", "front34,rear34,side,front,top,close", "--close", "0.12,0.35,0.85,1.9,22,8"]),
+    "wreck": ("car_wreck.py", "vehicles", CAR + ["--paint", "0.074,0.069,0.058", "--rust", "0.112,0.030,0.009", "--accent", "0.12,0.12,0.115",
+                                                 "--close", "0.35,-0.25,0.80,3.0,78,24"]),
+}
+
+
+def run(args):
+    r = subprocess.run(args, capture_output=True, text=True, errors="replace")
+    keep = [l for l in (r.stdout + r.stderr).splitlines()
+            if l.startswith(("CAR", "MACHINE", "GUN", "PICKUP", "EXPORT", "  CHECK", "Traceback", "Error")) or "Error" in l or " line " in l]
+    print("\n".join(keep), flush=True)
+    return r.returncode
+
+
+def main():
+    flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    ids = [a for a in sys.argv[1:] if not a.startswith("--")] or list(MODELS)
+    os.makedirs(SHOTS, exist_ok=True)
+    os.makedirs(WORK, exist_ok=True)
+    done = set()
+    for i in ids:
+        script, folder, opts = MODELS[i]
+        if "--render" not in flags and (script, i) not in done:
+            print("==", i, flush=True)
+            run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, script), "--", i])
+            done.add((script, i))
+        if "--no-render" in flags:
+            continue
+        glb = os.path.join(ROOT, "game", "assets", folder, i + ".glb")
+        pre = os.path.join(WORK, i)
+        run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, "preview.py"), "--", glb, pre, "--size", "1000x640",
+             "--samples", "64"] + opts)
+        views = opts[opts.index("--views") + 1].split(",")
+        subprocess.run([sys.executable, os.path.join(HERE, "sheet.py"), os.path.join(SHOTS, i + ".png"), i]
+                       + ["%s_%s.png" % (pre, v) for v in views])
+
+
+if __name__ == "__main__":
+    main()

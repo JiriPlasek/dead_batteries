@@ -1,0 +1,73 @@
+{
+ "materials": {
+  "body": {
+   "diff": "sheriff_body_diff.jpg",
+   "nor": "sheriff_body_nor.png",
+   "arm": "sheriff_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 2.4,
+ "notes": "Sheriff, elite: 2.4 m, riot shield on the Shield bone, pump shotgun on the Weapon bone",
+ "clips": {
+  "idle": {
+   "length_s": 2.8,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 1.4,
+   "loop": true,
+   "speed_mps": 1.4
+  },
+  "run": {
+   "length_s": 0.9,
+   "loop": true,
+   "speed_mps": 5.46
+  },
+  "aim": {
+   "length_s": 2.0,
+   "loop": true
+  },
+  "shoot": {
+   "length_s": 0.8,
+   "loop": false,
+   "event_s": 0.033
+  },
+  "bash": {
+   "length_s": 1.267,
+   "loop": false,
+   "event_s": 0.533
+  },
+  "attack": {
+   "length_s": 1.2,
+   "loop": false,
+   "event_s": 0.5
+  },
+  "attack2": {
+   "length_s": 1.133,
+   "loop": false,
+   "event_s": 0.5
+  },
+  "hit": {
+   "length_s": 0.633,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 2.4,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 2.267,
+   "loop": false
+  }
+ },
+ "bones": 29,
+ "triangles": 4856,
+ "extra_bones": [
+  "Weapon",
+  "Shield"
+ ]
+}

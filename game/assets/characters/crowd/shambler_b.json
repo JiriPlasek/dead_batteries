@@ -1,0 +1,56 @@
+{
+ "materials": {
+  "body": {
+   "diff": "shambler_b_body_diff.jpg",
+   "nor": "shambler_b_body_nor.png",
+   "arm": "shambler_b_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.597,
+ "notes": "Shambler, diner waitress in a torn uniform, one shoe",
+ "clips": {
+  "idle": {
+   "length_s": 2.2,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 1.667,
+   "loop": true,
+   "speed_mps": 0.47
+  },
+  "run": {
+   "length_s": 0.867,
+   "loop": true,
+   "speed_mps": 2.67
+  },
+  "attack": {
+   "length_s": 1.367,
+   "loop": false,
+   "event_s": 0.533
+  },
+  "attack2": {
+   "length_s": 1.4,
+   "loop": false,
+   "event_s": 0.6
+  },
+  "hit": {
+   "length_s": 0.633,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 1.733,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 2.1,
+   "loop": false
+  }
+ },
+ "bones": 27,
+ "triangles": 4510,
+ "extra_bones": []
+}

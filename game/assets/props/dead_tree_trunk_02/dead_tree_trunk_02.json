@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "dead_tree_trunk_02_diff.jpg",
+   "nor": "dead_tree_trunk_02_nor_gl.jpg",
+   "arm": "dead_tree_trunk_02_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 4000,
+   "far_tris": 665,
+   "size": [
+    4.051,
+    1.055,
+    1.056
+   ]
+  }
+ ]
+}

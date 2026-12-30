@@ -1,0 +1,40 @@
+DEAD BATTERIES
+Six grown adults. One enormous table. No insurance.
+
+Built with Godot Engine (MIT licence, godotengine.org/license).
+Fonts: Anton by Vernon Adams and Barlow Condensed by Jeremy Tribby (SIL Open Font License), Permanent Marker by Font Diner (Apache License 2.0).
+
+MUSIC AND SOUND
+"I Knew a Guy" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Long Range Desert Group" by El Patapsco (CC BY 2.5, modified)
+"Ten Years Anniversary Riff" by The Grand Astoria (CC BY 4.0, modified)
+"Take the Lead" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Cephalopod" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Vice Police" by Tausdei (CC BY 3.0, modified)
+"Volatile Reaction" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Death and Axes" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Blues Hammer" by El Patapsco (CC BY 2.5, modified)
+"Tim from Waverly" by El Patapsco (CC BY 2.5, modified)
+"German Industrial Metal" by Bogart VGM (CC BY 4.0, modified)
+"Industrial Synthdestroyer" by Bogart VGM (CC BY 4.0, modified)
+"Local Forecast - Elevator" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Malt Shop Bop" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Check the Record" by El Patapsco (CC BY 2.5, modified)
+"Night on the Docks - Sax" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"Hot Swing" by Kevin MacLeod (incompetech.com) (CC BY 4.0, modified)
+"MuseScore_General SoundFont (instrument samples)" by Frank Wen (FluidR3, copyright 2000-2002, 2008); Michael Cowgill (FluidR3Mono, 2014-17); S. Christian Collins (MuseScore_General, 2018-19); Ethan Winer (temple blocks, 2002); Michael Schorsch (drumline cymbals, 2016) (MIT, notices must stay)
+
+CLOTHES AND MODELS, REWORKED FOR THIS GAME
+DressUpDoc: dressupdoc_maryjane1 (CC BY 4.0, modified)
+Elvaerwyn: elvs_male_trouser, elvs_male_shirt_tie_tucked1, elvs_male_shirt_untucked_bd1, elvs_male_tankshirt1 (CC BY 4.0, modified)
+Mindfront: mindfront_tactical_vest_male, mindfront_male_trousers_1, mindfront_male_trousers_2, mindfront_shoes_biker_boots_male (CC BY 4.0, modified)
+culturalibre: culturalibre_bandana_mask (CC BY 4.0, modified)
+punkduck: punkduck_male_classic_jeans (CC BY 4.0, modified)
+
+MOTION CAPTURE
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+SCANNED MATERIALS, ROCKS, PLANTS AND SKIES
+Poly Haven and ambientCG, given away for free by people who deserve better (CC0).
+
+The full list with links is in the file CREDITS.md next to the game.

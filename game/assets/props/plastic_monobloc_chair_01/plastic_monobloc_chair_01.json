@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "plastic_monobloc_chair_01_diff.jpg",
+   "nor": "plastic_monobloc_chair_01_nor_gl.jpg",
+   "arm": "plastic_monobloc_chair_01_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3356,
+   "far_tris": 559,
+   "size": [
+    0.642,
+    0.88,
+    0.628
+   ]
+  }
+ ]
+}

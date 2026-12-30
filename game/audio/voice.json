@@ -1,0 +1,53 @@
+{
+"menu_welcome": [
+ {"file": "menu_welcome_1.ogg", "text": "Shop's shut. Table's open.", "secs": 2.95},
+ {"file": "menu_welcome_2.ogg", "text": "Evening. Wipe your feet. Not on that. That's a village.", "secs": 5.747},
+ {"file": "menu_welcome_3.ogg", "text": "Dale's Hobby Hole. Yes, I know. I named it before the internet.", "secs": 5.248},
+ {"file": "menu_welcome_4.ogg", "text": "If you're from the council, this is a private function.", "secs": 3.949},
+ {"file": "menu_welcome_5.ogg", "text": "Mind the table. It took me nineteen years and a marriage.", "secs": 4.59}
+],
+"act1_start": [
+ {"file": "act1_start_1.ogg", "text": "Nowhere, Arizona. I've never been. You can tell, because there's a chip shop.", "secs": 6.186},
+ {"file": "act1_start_2.ogg", "text": "Welcome to the desert. It's sawdust and glue. Mostly glue.", "secs": 5.276},
+ {"file": "act1_start_3.ogg", "text": "This is the old west. Specifically, the west wall.", "secs": 4.47}
+],
+"wave_start": [
+ {"file": "wave_start_1.ogg", "text": "Here they come. All those little people I painted. One by one.", "secs": 5.532},
+ {"file": "wave_start_2.ogg", "text": "Right. They're up again.", "secs": 2.51},
+ {"file": "wave_start_3.ogg", "text": "Something's moving by the church. It's all of it.", "secs": 3.989},
+ {"file": "wave_start_4.ogg", "text": "Look lively. They certainly are.", "secs": 3.188},
+ {"file": "wave_start_5.ogg", "text": "More of them. I only ever made forty. I don't know where they're getting the rest.", "secs": 5.894},
+ {"file": "wave_start_6.ogg", "text": "Ding ding. That was the bell. I don't have a bell.", "secs": 4.566}
+],
+"wave_last": [
+ {"file": "wave_last_1.ogg", "text": "Last lot before the big fella. He's been watching, you know.", "secs": 4.468},
+ {"file": "wave_last_2.ogg", "text": "One more wave. Then it gets silly.", "secs": 3.09}
+],
+"wave_clear": [
+ {"file": "wave_clear_1.ogg", "text": "That's them dead. Again.", "secs": 2.91},
+ {"file": "wave_clear_2.ogg", "text": "All quiet. I'll get the hoover.", "secs": 3.254},
+ {"file": "wave_clear_3.ogg", "text": "Good. Horrible. But good.", "secs": 2.387},
+ {"file": "wave_clear_4.ogg", "text": "Well done. I'm not cleaning that.", "secs": 3.189},
+ {"file": "wave_clear_5.ogg", "text": "They'll be sweeping that up for a week. I say they. I mean me.", "secs": 4.947}
+],
+"roadkill": [
+ {"file": "roadkill_1.ogg", "text": "He's on your windscreen, mate.", "secs": 2.372},
+ {"file": "roadkill_2.ogg", "text": "Straight under. Lovely.", "secs": 2.63},
+ {"file": "roadkill_3.ogg", "text": "Speed bump.", "secs": 1.528},
+ {"file": "roadkill_4.ogg", "text": "Did you see his little hat go?", "secs": 2.527},
+ {"file": "roadkill_5.ogg", "text": "That's going to need a jet wash.", "secs": 2.59}
+],
+"last_standing": [
+ {"file": "last_standing_1.ogg", "text": "Just the one of you left, then. No pressure. Loads of pressure.", "secs": 5.21},
+ {"file": "last_standing_2.ogg", "text": "Everyone's dead except you. Awkward.", "secs": 3.606},
+ {"file": "last_standing_3.ogg", "text": "It's all on you. God help us.", "secs": 3.138}
+],
+"fight_dale_wins": [
+ {"file": "fight_dale_wins_1.ogg", "text": "Still got it. Ow. Still got it.", "secs": 2.681},
+ {"file": "fight_dale_wins_2.ogg", "text": "And that's why you don't haggle.", "secs": 2.368}
+],
+"table_power": [
+ {"file": "table_power_1.ogg", "text": "That's the meter. Has anyone got a pound?", "secs": 3.335},
+ {"file": "table_power_2.ogg", "text": "Lights are gone. Carry on. They will.", "secs": 2.814}
+]
+}

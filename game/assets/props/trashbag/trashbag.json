@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "trashbag_diff.jpg",
+   "nor": "trashbag_nor_gl.jpg",
+   "arm": "trashbag_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3999,
+   "far_tris": 665,
+   "size": [
+    0.528,
+    0.575,
+    0.463
+   ]
+  }
+ ]
+}

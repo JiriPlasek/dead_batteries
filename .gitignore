@@ -1,0 +1,20 @@
+# Godot
+game/.godot/
+*.translation
+
+# Builds, downloads, scratch
+/builds/
+/.cache/
+/shots/
+*.log
+*.tmp
+__pycache__/
+
+# Blender backups
+*.blend1
+
+# OS and editors
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "namaqualand_boulder_06_diff.jpg",
+   "nor": "namaqualand_boulder_06_nor_gl.jpg",
+   "arm": "namaqualand_boulder_06_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3999,
+   "far_tris": 665,
+   "size": [
+    0.675,
+    0.652,
+    1.212
+   ]
+  }
+ ]
+}

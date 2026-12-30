@@ -1,0 +1,32 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "namaqualand_boulders_01_diff.jpg",
+   "nor": "namaqualand_boulders_01_nor_gl.jpg",
+   "arm": "namaqualand_boulders_01_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 2499,
+   "far_tris": 416,
+   "size": [
+    0.363,
+    0.252,
+    0.551
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 2499,
+   "far_tris": 415,
+   "size": [
+    0.339,
+    0.209,
+    0.587
+   ]
+  }
+ ]
+}

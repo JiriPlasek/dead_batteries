@@ -1,0 +1,225 @@
+{
+ "about": "Effect textures of Dead Batteries, all made by the scripts in tools/fx. Linear data, not colour: import without sRGB. Frames run left to right, then top to bottom. Channels are not related to each other, so use a high quality format (BPTC / BC7) rather than DXT5.",
+ "heat_ramp": "blackbody(G), linear radiance = (9 G^3, 6 G^4.5, 2.5 G^7) * exposure",
+ "files": {
+  "explosion_a.png": {
+   "grid": [
+    8,
+    8
+   ],
+   "frames": 64,
+   "seconds": 1.2,
+   "fps": 53.3,
+   "size": [
+    2048,
+    2048
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "note": "R lit from above, G heat, B lit from the right, A opacity (straight alpha, colour is bled outward). Fuel fireball with streamers, turning into dark smoke. Heat gone by about frame 30."
+  },
+  "smoke_a.png": {
+   "grid": [
+    8,
+    8
+   ],
+   "frames": 64,
+   "seconds": 3.0,
+   "fps": 21.3,
+   "size": [
+    2048,
+    2048
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "note": "R lit from above, G heat, B lit from the right, A opacity (straight alpha, colour is bled outward). No heat. One rolling billow that grows and dissolves. Any smoke colour."
+  },
+  "dust_a.png": {
+   "grid": [
+    8,
+    8
+   ],
+   "frames": 64,
+   "seconds": 1.5,
+   "fps": 42.7,
+   "size": [
+    2048,
+    2048
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "ground": 0.17,
+   "note": "R lit from above, G heat, B lit from the right, A opacity (straight alpha, colour is bled outward). No heat. Dust kicked up from flat ground; ground line at 17 % of the cell height from the bottom."
+  },
+  "fire_loop.png": {
+   "grid": [
+    8,
+    8
+   ],
+   "frames": 64,
+   "seconds": 1.6,
+   "fps": 40.0,
+   "loop": true,
+   "size": [
+    2048,
+    2048
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "note": "R lit from above, G heat, B lit from the right, A opacity (straight alpha, colour is bled outward). Loops without a seam. Nearly all in G, thin alpha: add the heat (premultiplied blend) rather than alpha blending it."
+  },
+  "muzzle.png": {
+   "grid": [
+    4,
+    4
+   ],
+   "frames": 16,
+   "seconds": 0.045,
+   "size": [
+    1024,
+    1024
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "note": "16 single pictures. 0-7 from the side: barrel at the left middle, flash points to +X. 8-15 from the front: centred, any rotation. Best with the heat added (premultiplied blend)."
+  },
+  "blood_splash.png": {
+   "grid": [
+    8,
+    4
+   ],
+   "frames": 32,
+   "seconds": 0.55,
+   "fps": 14.5,
+   "size": [
+    2048,
+    1024
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "rows": [
+    "full burst",
+    "burst thrown to the upper right",
+    "torn sheet with holes",
+    "fine drops"
+   ],
+   "note": "Four animations of 8 frames, one per row. R thickness, G 0, B surface height (take the normal from it), A crisp opacity. Ends in single drops: let gravity pull the sprite, scale it out over the last 2 frames."
+  },
+  "blood_decals.png": {
+   "grid": [
+    4,
+    2
+   ],
+   "frames": 8,
+   "seconds": 0,
+   "size": [
+    2048,
+    1024
+   ],
+   "cell": [
+    512,
+    512
+   ],
+   "cells": [
+    "round splat",
+    "streak spray to +X",
+    "drips",
+    "smear to +X",
+    "pool",
+    "splat with satellites",
+    "splat with satellites",
+    "fine speckle"
+   ],
+   "note": "Ground stains from above. R thickness, G 0, B surface height (normal), A crisp opacity."
+  },
+  "scorch.png": {
+   "grid": [
+    2,
+    2
+   ],
+   "frames": 4,
+   "seconds": 0,
+   "size": [
+    1024,
+    1024
+   ],
+   "cell": [
+    512,
+    512
+   ],
+   "cells": [
+    "round blast",
+    "blast to one side (+X)",
+    "burnt fuel patch",
+    "small sharp star"
+   ],
+   "note": "Burnt ground from above. R darkness (0 grey ash, 1 black soot), G and B equal R, A opacity."
+  },
+  "spark.png": {
+   "grid": [
+    1,
+    1
+   ],
+   "frames": 1,
+   "seconds": 0,
+   "size": [
+    256,
+    64
+   ],
+   "cell": [
+    256,
+    64
+   ],
+   "note": "Streak flying to +X, bright head near the right end. A and G hold the shape, R = B = 0."
+  },
+  "glow.png": {
+   "grid": [
+    1,
+    1
+   ],
+   "frames": 1,
+   "seconds": 0,
+   "size": [
+    256,
+    256
+   ],
+   "cell": [
+    256,
+    256
+   ],
+   "note": "Radial falloff, exactly 0 at the border. All channels equal."
+  },
+  "ring.png": {
+   "grid": [
+    1,
+    1
+   ],
+   "frames": 1,
+   "seconds": 0,
+   "size": [
+    512,
+    512
+   ],
+   "cell": [
+    512,
+    512
+   ],
+   "note": "Shock ring. RGB white, shape in A; scale it up while fading."
+  },
+  "debris.glb": {
+   "note": "rock_1..3, splinter_1..2, scrap_1..3, meat_1..3, bone_1..2, glass_1, bolt_1, tyre_chunk_1. About 0.25 m, origin in the centre, one material each (rock, wood, metal, meat, bone, glass, rubber)."
+  }
+ }
+}

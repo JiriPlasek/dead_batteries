@@ -1,0 +1,56 @@
+{
+ "materials": {
+  "body": {
+   "diff": "shambler_a_body_diff.jpg",
+   "nor": "shambler_a_body_nor.png",
+   "arm": "shambler_a_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.768,
+ "notes": "Shambler, man in a torn shirt",
+ "clips": {
+  "idle": {
+   "length_s": 1.8,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 1.333,
+   "loop": true,
+   "speed_mps": 1.01
+  },
+  "run": {
+   "length_s": 0.8,
+   "loop": true,
+   "speed_mps": 3.84
+  },
+  "attack": {
+   "length_s": 1.233,
+   "loop": false,
+   "event_s": 0.433
+  },
+  "attack2": {
+   "length_s": 1.4,
+   "loop": false,
+   "event_s": 0.567
+  },
+  "hit": {
+   "length_s": 0.567,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 1.9,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 1.933,
+   "loop": false
+  }
+ },
+ "bones": 27,
+ "triangles": 4979,
+ "extra_bones": []
+}

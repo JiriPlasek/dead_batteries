@@ -1,0 +1,745 @@
+# Files picked from the Sonniss GDC Game Audio Bundles (royalty free, commercial use, no attribution needed).
+# key|bundle year|text that identifies one file in that year's bundle
+# --- car, motors, tyres
+rc_drive|2020|RC-Car_Driving_50
+rc_idle|2020|RC-Car_Idling_30
+rc_crash|2020|RC-Car_Crashing_10
+rc_steer|2020|RC-Car_Steering_13
+quad_coil|2016|engine_right_constant_coilmic
+quad_mkh|2016|engine_right_turn_constant_mkh8040
+s900_steady|2018|Drone_S900_t4_ext_startup_steady_rpms
+quad_contact|2018|Quadcopter EH8S - Contact Mic
+quad_onboard|2018|Quadcopter YTG Start Idle Take Off
+quad_flyby|2018|Quadcopter YTG Fly By Slow Ext 2
+toyquad|2026|Quadcopter, Toy, Flying Sustained
+toyquad_beeps|2026|Quadcopter, Toy, Turn On
+motor_long|2019|motor_long_006
+motor_med|2019|motor_med_011
+rotator5|2019|rotator_motor_005
+rotator12|2019|rotator_motor_012
+servo_spin|2018|ST Servo Motor metal spin
+drill_small|2016|Servo_Motor_Craftsman Drill
+coil_passby|2020|Electric, Pass-by, distorsion, motor
+ranger_ev|2020|Polaris, Ranger, t5, Onbrd
+rzr_steady|2019|Polaris_RZR_t6_Ext_By_Steady_RPMs
+bike_gravel|2018|Bicycle,Riding,Gravel,Close
+bike_skid_conc|2018|Bicycle,Riding,Skids,Drift,Concrete
+bike_skid_gravel|2018|Bicycle,Skids,Gravel,Front
+tire_skid_gravel|2026|Tire Skids on Gravel 15 06
+skid_circles|2018|Skids_Tarmac_t4_exterior_skidding_in_circles
+skid_wet|2018|Skids_Tarmac_t3
+flat_tire|2018|Skids_Tarmac_t5
+burnout|2017|BigBlock,Corvette,1967,driving,burnout
+r4_wheel|2024|VEHTire_Renault R4 GTL Drive and Roll Fast
+escooter_garage|2023|Indoor Parking Garage - Start to MidSpeed to Stop - Bumpy Ride - Spot Tire
+skate_pass|2020|Skateboard, Passs By, Left, Right, Close
+skate_pov|2020|Skateboard,POV,Skate,Jump,Land,Fail_02
+skate_grind|2020|Skateboard, Jump, Grind, Deck, Banquet
+skate_rail|2020|Skateboard, Jump, Grind, Deck, Rail
+rcjet1|2019|RC_Jet_Viggen_AJ36_t1
+rcjet2|2019|RC_Jet_Viggen_AJ36_t2
+fire_burst|2018|Designed Fire - Swooshes - Burst, evolving 34
+fire_tex|2018|Designed Fire - Textures - Rumbling, glitch
+fire_ignite|2018|Designed Fire - Impacts - Large, ignition 03
+fire_wind|2018|Designed Fire - Winds - Binaural, swoosh
+torch_whoosh|2018|torch_whoosh_20
+flamer|2018|Firestorm Flamer - set_1
+fire_growl|2026|FIREWhsh_Whoosh Fire Deep Growl
+hydr2|2017|Machine_2_mono_02
+hydr6|2017|Machine_6_mono_06
+robot_axle|2017|Robot_1_axle_1_speed_-1
+hydr_release|2023|MECHHydr_Hydraulic Pressure Releasing
+air_release|2023|PressureQuickAirReleaseSuckIn
+air_nail|2017|Compressed Air 06 Hiss and Spurt
+steam_blast|2019|166000 - Steam Blasts
+steam_short|2024|AIRBrst_Steam Release Short 03
+car_scrapes|2015|Car Impacts and Scrapes 19
+car_metal1|2015|EFX EXT Metal Impact Drop 01
+car_metal2|2015|Metal Impact Smash Move 07
+car_glass|2015|Shattered Glass Impact 10
+car_drop1|2017|mercedes_benz_dropped_1m
+car_drop10|2017|peugeot_106_dropped_10m
+car_drop5|2017|peugeot_106_dropped_5m
+car_chassis|2020|Car_Destruction_Chassis_Impact_t36
+car_designed|2020|Car_Destruction_Designed_t44
+metal_hit90|2017|Metal_Hit_Crash_090
+metal_hit199|2017|Metal_Hit_Crash_199
+metal_jolt|2017|Metal_Jolt_Rattle_Scrape_52
+remote_drop|2018|Drop Remote Control On Tiles
+tackle_box|2020|Picking Up Metal Tackle Box Onto Wood
+metal_scrape_long|2017|Metal Scrape Squeak_Long_NT4
+metal_scrape_med|2017|Metal Scrape_Medium_Harsh
+shelf_scrape|2015|Metal Shelf Scrape 14
+ship_scrape|2017|ship scraping its broadside
+weap_scrapes|2024|WEAPSwrd_Weapon 03 Slow Scrapes
+whip|2016|3 _ Whoosh Essentials/Swoosh_Rope_Whip_075
+exo_servo|2020|EXOSKELETON_11_SERVO
+robo_servo|2016|Robot_Servo_006
+switch42|2016|switch_on_042
+button64|2016|button_on_off_064
+lightswitch19|2016|light_switch_019
+surge_relay|2018|surge protector turned on with beep
+elec_switch|2020|Electric, Switch ON OFF
+# --- horns
+fiat_horn|2020|fiat_500_t17_ext_horn_short
+clown_horn|2015|Clown Horn 01
+ural_horn|2017|Ural_4320_t15_ext_horn_passby
+narrowboat_horn|2019|narrowboat_t23_var_sfx_horn
+silverado_horn|2018|chevrolet_silverado_tow_truck_t24
+peugeot_horn|2019|peugeot_307_sw_t23_onbrd_horn
+r4_horn|2024|VEHHorn_Renault R4 GTL Horn Signal 01
+harley_horn|2020|Harley_Davidson_V_Rod_t10_Var_SFX_Horn
+party_horn|2020|Party-Pack_Horn-Coil-01_Short_13
+fart7|2015|Fart_Long_Fienup_007
+fart2|2015|Fart_Long_Fienup_002
+fart9|2015|Fart_Short_Fienup_009
+fart68|2017|RS, Human, Fart_68
+fart07|2017|RS, Human, Fart_07
+fart17|2017|RS, Human, Fart_17
+fart_thunder|2020|Long Deep Powerful Airy Sneaky Thunderous
+goose1|2016|Gooses honking and moving
+goose2|2023|BIRDFowl_Goose coming out of water
+geese3|2023|Excited gaggle vocals, call response, close
+goose4|2024|BIRDFowl_Goose Baby And Adult-02
+chicken_high|2020|One Long Squeal, High 07
+chicken_low|2020|One Long Squeal, Low 02
+chicken_several|2020|Several Squeaks, Low 03
+musicbox_a|2026|Music Box A 013
+musicbox_b|2026|Music Box B 028
+musicbox_c|2026|Music Box C 059
+musicbox_wind|2026|Music Box C Wind Up 006
+# --- guns
+nailgun|2017|Impact Nail Gun 01
+staplegun|2024|TOOLHand_Staple Gun
+ts_slug|2016|Shotgun_Fire_Slug_01
+ts_eject|2016|Shotgun_Fire_Round Eject_01
+ts_pump|2016|Shotgun_Quick Pump_01
+shotgun3|2020|0003_Shotgun_Fire_3
+pump1|2020|0019_Shotgun_Pump_Action_1
+spas_pump|2024|SPAS-12 - FIRING - Pump Action - Take 1
+spas_semi|2024|SPAS-12 - FIRING - Semi Automatic - Take 1 - 3m
+rem870|2016|Remington_870_12g_Pump_Action_Shotgun_10m
+spas1m|2016|SPAS-12_12g_solid_slug_1m_right
+usas1m|2016|USAS-12_12g_solid_slug_1m_right
+saiga1m|2016|SAIGA-12_12g_solid_slug_1m_left
+steam_shotgun|2018|Steampunk Weapons - Shotgun 2
+whistle_cracker|2015|Whistling Firecracker 08
+fw_launch|2023|Fireworks_Launch_Close_01-03
+fw_whistle|2023|Fireworks_Single_Close_03-10-Whistle
+fw_crackle|2023|Fireworks_Multi_Close_01-04-Crackle
+fw_spin|2017|Firework Spin_Helicopter Spinner
+fw_bang33|2020|033_Strong blast with sparkle
+rocket_launcher|2018|Steampunk Weapons - Rocket Launcher - Shot - 04
+potato1|2023|Potato Gun Shot Apples
+potato2|2023|Potato Gun Shot Without Canon
+slingshot|2018|WristRocketPro
+aerosol|2018|Aerosol Can,Shaving Cream
+mouth_squirt|2017|Mouthy,cheek,press,squirt
+saw_circ|2019|Saw,Circular,Porter-Cable
+saw_circ2|2018|CT_07_Carpenter_Tool_Small_Circular Saw
+saw_circ3|2015|CircularSaw_Cut_Wood
+metal_whoosh21|2018|metal_whoosh_021
+metal_whoosh37|2018|metal_whoosh_037
+sword_ring|2019|Sword Ring Scrape Gleam 02
+knife_shing|2015|Knife_Sword_Shing
+shield_spin|2026|Metal Shield Spin On Floor
+arc_bass_loop|2020|Electric_Arc_Deep_Bass_Seamless_Loop_02
+arc_shock|2020|Electric_Arc_Reverberant_Shock_Long_05
+arc_transformer|2018|15-Electric Arc-Transformer-Static
+weld_micro|2018|70-Welding-Electric-Micro1
+hv_arcs|2018|High Voltage Electric Arcs 2
+hv_shock|2018|Damp Electric Shock 8
+hv_weld|2018|Arc Weld Electrical Sparks 3
+hv_water|2018|Water and Electricity 7
+zap14|2024|SCIMisc_Zap Short 14
+bugzap|2023|Bug zapper zapping
+elec_loop33|2020|Magic_Bonus_ElectricityLoop33
+forcefield32|2016|CK_Force_Field_Loop-32
+forcefield5|2017|force_field_5_loop
+elec_fuse|2017|Energy - electric_fuse-08
+charge1|2019|EnergyGun_Charge1
+sfg41|2020|VOL2_WEAPON_41_6
+sfg15|2020|VOL2_WEAPON_15_5
+sfg4|2020|VOL1_WEAPON_4_4
+sfg8|2020|VOL1_WEAPON_8_2
+heavygun3|2020|HeavyGun_Experimental_3
+coathanger|2017|080 Metal Coathanger Slow
+sheet_osc|2019|Metal_Large_Sheet_Oscillating_19
+shell_traj|2020|shell_trajectory_004
+whoosh_low7|2023|WHSH_Whoosh Low 07
+whoosh_titan|2019|Titan D
+whoosh_flabby|2024|WHSH_Deviant-Whoosh Flabby Slow 09
+whoosh_gust|2024|WHSH_Airy-Whoosh Wind Gust 11
+fry_loop|2016|light_frying_loop_001
+fire_crackle|2026|FIREBurn_Loop Elements Fire Crackling
+fire_cotton|2018|sm-fire-cotton-02
+dryice_shriek|2018|dry ice shriek - block of dry ice on thin metal plate 002
+dryice_sizzle|2018|dry ice sizzle
+hot_iron|2015|hotiron,water,squelch
+paper_a4|2026|A4 Printing Paper Rattle Page Turn Tail
+paper_flick|2026|Antique Books Flicking Through Pages 11
+paper_crumple|2024|PAPRHndl_Paper Sheet Crumple_ 04
+paper_crumple2|2016|Short Crumple 02
+paper_tear5|2016|Paper Sound Effects/Tearing 05
+paper_rip2|2015|Base/Paper Rip 02
+paper_newspaper|2020|newspaper_opening_009
+paper_slide|2020|a4_sheet_page_sliding_001
+drain_suck|2019|253203 - Drain Suction 03
+drain_bath|2024|WATRDran_Bath, Tub, Drain
+drain_sewer|2015|Water_Drain_Sewer
+drain_sink|2016|draining sink 2
+hose_suck|2019|225702 - Hose Upward Suction
+vac_suck|2019|222400 - Dynamic Vacuum Suction
+hornets|2020|Hornet_Swarm_Internal_Dense
+bees_close|2017|bees hive exterior landing zone very close
+wings_e|2020|Wings Sweetner-E
+buzz_d|2020|Buzz Sweetner-D
+beetle_evo|2020|Beetle_Evolution_Distant
+ex_large8|2017|explosion_large_08
+ex_large3|2017|explosion_large_no_tail_03
+ex_med1|2017|explosion_med_long_tail_01
+ex_large7|2018|explosion_large_07
+ex_big02|2020|BigExplosion02
+ex_deep02|2020|DeepExplosion02
+ex_real15|2024|EXPLReal_Medium Realistic Explosion 15
+ex_urban4|2023|explosion_urban_004_02
+ex_out5|2020|explosion_outdoors_large_005
+ex_tank12|2020|tank_artillery_cannon_shot_012
+ex_ol8|2018|Guns & Explosions/Explosion 8
+ex_drone4|2023|combat_drone_weapon_explosion_004
+ex_d10|2019|BC0244_explosion_009_01
+ex_stflare|2024|flare_shot_explosion_003
+ex_mortar8|2015|EFX EXT Mortar Explosion 08
+ex_mortar2|2023|explosion_mortar_002_01
+ex_car6|2024|Designed Car Explosion With Metal
+ex_sweet7|2016|Explosives - Sweetners_07
+ex_crack|2019|EXPLOSION Boomy Crack
+ex_whoosh3|2017|explosion-whooshe-003
+ex_whoosh20|2017|explosion-whooshe-020
+firecracker7|2015|Firecracker, Medium Distance 07
+tankmine|2024|Tank Mine - EXPLOSION
+rpg_car|2024|Through Car Roof Hit Metal
+wood_debris13|2024|WOODCrsh_Designed Wood Crash And Debris 13
+subdrop2|2020|Trailer Instruments Designed/Sub Drop 2
+lfe_hit10|2019|Explosive Hit 10 Filtered, Low End
+howitzer|2019|Howitzer,M101,C3,105 mm,Distant,Right Side,Shot,Explode,Crack,Sweetener
+bi_dirt3|2020|Bullet_Impact_Dirt_3
+bi_flesh25|2020|Bullet_Impact_Hit_Body_Flesh_25
+bi_body2|2017|bullet_impact_body_thump_02
+bi_brick1|2017|bullet_impact_concrete_brick_01
+bi_metal8|2017|bullet_impact_metal_heavy_08
+bi_ol16|2020|Bullet Impact 16 - Light
+bi_rock4|2020|Bullet rock Impact 4
+bi_ol22|2018|Bullet Impact 22
+bi_multi|2019|Bullet Impacts - Multiple 1
+bi_ice6|2018|bullet_impact_ice_06
+ricochets|2024|MECHMisc_Ricochet Hits 01
+soil13|2016|soil and dirt debris heavy 13
+gravel_hit6|2017|Hit Rock into Gravel_RBDII 06
+grit_dirt|2019|impact_gritty_grit_sandy_dirt_dig
+rock_smash4|2015|Smash Rock On Debris_RBD 04
+ice_skill3|2026|ICEBrk_Skill Freeze Whoosh Break
+ice_magic|2019|MAGIC ICE Whoosh
+ice_spell|2019|Ice_Spell_Buff
+ice_debris1|2016|debris_ice_001
+ice_thick|2017|thick ice hits impacts debris bright 03
+ice_heavy15|2019|Ice_Impact_Debris_Heavy_Single
+crystal_shatter|2019|Misc_Glass_Crystal_Shatter
+glass_whoosh|2026|GLASMvmt_Whoosh Glass Crystal
+ice_tray|2016|Twisting Ice Tray
+air_hiss3|2020|AIR_HISS_RELEASE_DISTANT_3
+snow_stomp|2018|Snow Impact Stomp Hard
+bassdrop_m4|2026|Bass Drop & Downer Medium 04
+bassdrop_s10|2026|Bass Drop & Downer Slow 10
+bassdrop_f16|2026|Bass Drop & Downer Fast 16
+bassdrop_m15|2026|Bass Drop & Downer Medium 15
+jumpstart_drop|2026|Jump Start Drop 3
+rattling_down|2026|Rattling Downer 3
+grave_open|2018|TG_Designed_Grave_Opening
+creepy_door3|2018|Creepy Door, Slow Creak_03
+creak39|2019|PM_HD_Source_39
+wood_door9|2024|Wooden Door, Opening and Closing 09
+stone_door2|2017|Door - Stone Long 02
+# --- zombies and monsters
+z2_12|2023|CREAHmn_Test Subject 2  12
+z3_10|2023|CREAHmn_Test Subject 3 10
+z4_05|2023|CREAHmn_Test Subject 4 05
+z6_09|2023|CREAHmn_Test Subject 6 09
+gtz6|2019|Zombie Groan Pitched Down (6)
+gtzb8|2019|Zombie Subject B Groan (8)
+gtzbh1|2019|Zombie Subject B Hiss (1)
+gtzc9|2019|Zombie Subject C Zombie Brat
+ca_z02|2015|Aggressive Zombie 02
+ca_z32|2015|Aggressive Zombie 32
+ca_z34|2015|Aggressive Zombie 34
+ca_fem3|2015|Female Ragging Creature 03
+ca_mv11|2015|Monster Voices 11
+ca_rage13|2015|Rage Monster 13
+ssfx_z4|2020|ZOMBIE Idle 04
+matias_z3|2016|ZombieVocalizationsGeneral_003
+zombie_bite|2020|Zombie biting neck guts
+zombie_bite4|2023|Zombie Bite 04
+sb_pd121|2016|Monster_Pain_Death_121
+sb_rg9|2016|Monster_Roar_Growl_009
+sb_rg164|2016|Monster_Roar_Growl_164
+sb_sg240|2016|Monster_Struggle_Grunt_240
+esm_death5|2026|VOXReac_Construction Kit Male Flutter Death
+esm_breath5|2026|Male Screeching Breath Inhale Weak
+esm_orc3|2026|Designed Orc Male Attack Long Heavy
+vb_exh4|2026|Violent Humanoid Creature Exhale Short 4
+vb_gurgle2|2026|Aquatic Creature Gurgling 2
+vb_ether4|2026|Ethereal Entity Grim Pain Long 4
+corroded|2020|Corroded Thorat_Mono
+mutant1|2020|Talking Mutant 1
+snarl2|2020|Creature Snarl 2
+troll_death1|2017|troll_monster_death_01
+troll_growl5|2017|troll_monster_growl_long_05
+troll_hurt1|2017|troll_monster_hurt_pain_01
+troll_taunt3|2017|troll_monster_taunt_03
+yeti_groan21|2018|MONSTER Yeti groan 21
+yeti_breathe5|2018|MONSTER Yeti breathe 05
+yeti_grumble2|2018|MONSTER Yeti grumble 02
+dd_breath3|2020|Monster1_Breathing3
+dd_call2|2020|Monster4_Call2
+dd_death10|2020|Monster9_Death10
+dd_mouth2|2020|Monster11_Mouth2
+dd2_att13|2023|MonsterPack2_Monster06_Attack13
+dd2_death2|2023|MonsterPack2_Monster09_Death02
+dd2_call9|2023|MonsterPack2_Monster10_Call09
+dd2_roar3|2023|MonsterPack2_LargeMonster11_Roar03
+orc_attack7|2020|Orc Creature Library/attack_7
+orc_pain5|2020|Orc Creature Library/pain_scream_5
+orc_hit5|2020|Orc Creature Library/hit_injured_5
+orc_vo4|2020|Orc Attack VO 04
+banshee7|2020|Banshee Damage VO 07
+swampfish8|2020|Swamp Fish Creature Damage VO 08
+seabeast4|2026|Designed Sea Beast Creature Pain
+bearer3|2018|Bearer - Vocal_TakeDamage03
+hunter2|2018|Hunter - Fley_Attack02
+mz_death1|2017|Creature_Monster_Pain_01
+mz_attack9|2017|Creature_Monster_Attack_09
+choke3|2019|VO_001_Female_Choking_Strangled_03
+rdg_growl14|2015|Growl Dry 14
+rdg_hiss11|2015|Hisses Dry 11
+rdg_roar5|2015|Roar Dry 5
+screech12|2015|Creature Screeches 12
+si_scream7|2015|Creature Scream_SI 07
+fem_alien|2017|Human_Female_Scream_Alien
+fem_scream5|2016|Female_Scream_005
+emma_scream3|2019|VO_001_Female_Scream_High_03
+bb_scream7|2016|Scream_Frightened_Male_BB_07
+mangled12|2023|Mangled Scream 12
+femwar3|2020|Female Warrior 3 Scream
+malewar2|2020|Male Warrior 2 Scream
+fem_pain2|2023|Female Scream in Pain, Agony, Wounded 2
+serial1|2023|Male Serial Killer Attacking 1
+shock4|2023|Male in Shock 4
+group_scream3|2023|Group Scream 3
+screech_mon2|2020|Screeching Monster 2-1
+tinymon_pain|2015|TinyMonster_Pain_199
+groany_pain|2015|GroanyMonster_Pain_118
+growlmon_eff|2015|GrowlMonster_Effort_92
+# --- gore and bones
+gor_b2|2015|bone break wet juicy - hard - 2
+gor_bt5|2015|bone break and flesh tear dry - soft - 5
+gor_cf8|2015|crunchy flesh impact and blood squirt
+gor_fb5|2015|flesh and bone crunch - hard - 5
+gor_fbw4|2015|flesh and bone crunch wet - hard - 4
+gor_fg49|2015|impact blood squirt wet - hard - 49
+gor_fg104|2015|impact blood squirt wet - medium - 104
+gor_mv22|2015|gore movements wet - 22
+gor_w11|2015|blood splat - medium - 11
+gor_w14|2015|blood splat - soft - 14
+gor_w4|2015|blood splat - soft - 4
+sm_headex|2018|GORE - Head_Explode_6
+sm_disem|2018|Disembowel_Gore_5
+sm_shovel|2018|Shovel_Whoosh_Impact_Gore_1
+sm_splat4|2018|Blood_Splatter_Concrete_Small_4
+ss_juicy7|2019|Smash_Gore_Juicy_Smash_07
+ss_wound5|2019|Melee_Deep_Wound_05
+ss_rip1|2019|Attack_Gore_Flesh_Rip_01
+sb_splat153|2016|Just Gore _ Add On/Splatter_Splat_153
+sb_crunch24|2016|Just Gore _ Add On/Crunch_Rip_024
+sb_stab136|2016|Just Gore _ Add On/Stab_Punch_Hit_136
+sb_squeeze45|2016|Just Gore _ Add On/Blood-Squeeze_Drip_045
+borax05|2015|Borax,Impact,Slime,Gore,Various05
+borax16|2015|Borax,Impact,Slime,Gore,Various16
+borax22|2015|Borax,Impact,Slime,Gore,Various22
+borax63|2015|Borax,Impact,Slime,Gore,Various63
+jelly09|2015|Jelly,Movement,Gore,Liquid,Splat
+gore_long19|2015|Blood,Long,Movement,Various19
+gore_short13|2015|Blood,Short,Movement,Various13
+gore_short45|2015|Blood,Short,Movement,Various45
+gore_short56|2015|Blood,Short,Movement,Various56
+melon|2015|Flesh_Cut_Watermelon
+punch_spurt|2015|Punch_Spurt Blood
+slice2|2015|Slice_Crunchy_Fienup_002
+squish6|2015|Bloody_Squish_Fienup_CLASSIC_006
+chop19|2019|CINEMATIC_CHOPS_19
+chop25|2019|CINEMATIC_CHOPS_25
+stab20|2019|CLEAN_STABS_20
+ca_punch2|2015|EFX SD GORE Punch 02
+ca_snap5|2015|EFX SD GORE Snap 05
+ca_chop2|2015|EFX SD GORE Chop 02
+ca_rip1|2015|EFX SD GORE Fast Rip 01
+ca_pry5|2015|EFX SD GORE Flesh Pry 05
+orange3|2018|Squishes_Orange_3
+veg_orange|2018|Vegetable Carnage, Orange
+veg_tomato|2018|Vegetable Carnage, Tomato
+mud_splat3|2018|mud_splat_heavy_03
+lb_oranges6|2020|FLESH_DROPS_ORANGES_MKH8060_6
+guts4|2015|DESIGNED Humanoid Guts 04
+celery07|2015|Celery,Bite,Crunch,Slow,Bone
+leeks13|2015|Leeks,Break,Bone,Crack
+bellpep2|2015|Bell,Pepper,Crunch
+froz_celery|2015|Frozen,Celery,Crunch
+froz_onion|2015|Green,Onions,Frozen
+bonecrack18|2015|Bone Cracking 18
+bonecrack34|2015|Bone Cracking 34
+crackbones|2018|GORE Crack bones crush
+celery13|2019|Celery_Crunch_13
+pepper6|2019|Pepper_Crush_06
+woodbones13|2019|bones_break_snap_crack_13
+polysnap|2020|PD39,Polystyrene,Snap,Bone
+crep_fingers|2015|Crepitus,fingers,flex
+crep_flex|2015|Crepitus,flex,pop
+crep_knuckles|2015|Crepitus,knuckles
+carapace3|2020|carapace_crack_squishy_003
+crab_attack9|2020|crab_organic_texture_attack_impact_009
+# --- soldiers, guns of the enemies, aliens, insects, toys
+rem700|2016|Remington_700_7.62x51mm_1m_right
+rem700far|2016|Remington_700_7.62x51mm_50m_behind
+sniper1|2017|gun_rifle_sniper_shot_01
+springfield|2020|M1903A3, Firing, t2
+sw44|2016|M29_.44_Magnum_1.5m
+sw357|2016|M66_.357_Magnum_1m_left
+revolver4|2017|gun_revolver_pistol_shot_04
+sw38|2024|Smith & Wesson 60 - FIRING - Take 3 - 3m
+sparkler|2020|Drink Pour Sparkler 02
+match2|2020|Party-Pack_Match_Ignite
+brit_cover|2020|Cover Me I'm Reloading
+brit_giveup|2020|Don't Give Up
+brit_grunts|2020|British Soldier Voices/Grunts 16
+brit_tango|2020|Tango Spotted
+battle9|2017|voice_male_b_battle_shout_short_09
+grunt_shout317|2016|Male_Grunt-Shout_317
+alien_comm3|2015|Alien Talking Communication_SI 03
+alien_vox4|2020|Alien_Vox_4_Destroy
+alien_dmg1|2020|Alien_Damage_1
+alien_sig2|2020|Signal_2__calicrazed
+funmon10|2018|FUN MONSTER Jaja silly talk gibberish 10
+bbc88|2019|BB_CreatureVoiceC_Dry_088
+bbg281|2019|BB_CreatureVoiceG_Dry_281
+robot36|2016|SW003_Robot_Voices_Creature_36
+droid1|2018|Droid_Vocal_01
+droid11|2018|Droid_Vocal_11
+droid19|2018|Droid_Vocal_19
+droid23|2018|Droid_Vocal_23
+android1|2024|ROBTVox_Android Talking
+alien_bugs3|2015|Texture_Alien_Bugs
+throaty|2019|ALIEN CREATURE_GROWL_FUNNY_THROATY
+inv_trans4|2023|invader_alien_scifi_transmission_004
+inv_tex22|2023|invader_alien_scifi_texture_022
+inv_shot2|2023|invader_weapon_scifi_shot_002
+deadbaby1|2018|6Monsters_DeadBaby_Talk_01
+twinhead3|2018|6Monsters_TwinHead_Death_03
+blackboss4|2018|6Monsters_BlackBoss_Scream_04
+alien_death1|2017|Creature_Alien_Death_01
+laser2|2020|Sci-Fi Blaster/Blast Laser 2
+laser4|2020|Sci-Fi Blaster/Blast Laser 4
+blaster6|2017|Weapon Shot Blaster-06
+gm_zap8|2018|blaster_laser_boom_zap_08
+plasma10|2020|CANNON Plasma Shot Tonal High 10
+mech_shot4|2023|annihilation_mech_weapon_scifi_shot_004
+robo_laser27|2015|Robo_LaserBlast_Medium_027
+beam_trans4|2023|LASRMisc_Beam Transient_04
+sg_engine2|2019|spacecraft engine 2
+dssp_rotor41|2020|PM_DSSP_Rotor_Engine_Designed
+dssp_airy27|2020|PM_DSSP_Source_Airy_Intake_Hum
+ufo_accel2|2020|Digital_UFO_Accelerate_02
+abs_shipa7|2019|AbstractSpaceshipA07_Flat
+holo_loop|2019|UI_HOLOGRAM_AMB_LOOP
+mothership5|2017|Mothership 5
+mother_tex17|2019|BC0244_mothership_texture_017
+bigship10|2016|SF_sdb_ATMO_10
+warble3|2020|Electric_Energy_Ambient_Warble_Powerup_03
+erosion1|2020|Bit_Erosion_Blast_Powerup_01
+laser_cannon2|2020|Laser_Cannon_Blast_2
+laser_beam4|2024|Laser_Beam_004
+super_blaster4|2017|Weapon Shot Spaceship Super Blaster-04
+ants|2015|Natural Variety/Insect-Ants
+insect_tex86|2019|086_organic_texture_insect
+poly_insect|2020|PD32,Polystyrene
+corpse_insect|2016|CorpseInsect_01
+insectoid1|2026|Insectoid Creature Tremble Attack Long 1
+insect_vo2|2020|Insect Creature Attack VO 02
+tallons|2020|Tallons_Concrete_Gallop-3-Step
+windup_toy|2015|Wind-up Toy 02
+windup3|2017|Mechanism - WindUp_003
+gear_fast15|2017|small gear 15 plastic fast
+gear_slow13|2017|small gear 13 plastic metal slow
+fly31|2016|Insect, Fly - 31
+fly38|2016|Insect, Fly - 38
+fly2|2016|Insect, Fly - 02
+pig_baby|2020|ANIMAL FARM Pig, Baby, Scream
+rubber_squeak|2016|Rubber Toy Squeak_TS 13
+# --- giant, vacuum
+mech_step1|2015|footstep_a_mech_mega_01
+mech_step2|2015|footstep_a_mech_mega_02
+robot_step3|2016|Robot_Footstep_Metallic_Large_03
+robot_step_big|2016|Robot_Big_Footstep_Servo_003
+heavy_steps3|2024|CREAMisc_Heavy Mechanical Footsteps 03
+tank_impact|2019|heavy_metal_impact_large_tank_01_03
+factory_door|2019|heavy_metal_impact_factory_door_vibrating
+steel_barrel|2019|heavy_metal_impact_steel_barrel_01
+rusty_collapse|2016|dry rusty metal impact with collapse 08
+rust_debris20|2016|dry hard metal impact with rust debris 20
+stone_house|2016|Collapsed Stone House
+metal_groan13|2016|heavy sheet metal low groan 13
+ship_creaks7|2016|submarine deformation under pressure 07
+metal_moans4|2015|Metal Moans 04
+laugh_joyful|2015|Joyful male laughter 01
+laugh_cackle|2015|Male cackling and giggling 03
+laugh_half|2015|Middle-aged half hearted male laughter 06
+laugh_deep11|2017|voice_fun_man_character_deep_laugh_11
+laugh_police|2026|VOXLaff_Police Officer Laugh
+retro_vac3|2023|Retro Vacuum Cleaner Onboard Motor Calmly
+massager|2016|VaeyanIII,massager
+drill_burst9|2024|TOOLPowr_Drill Burst, Rev, Mechanical Tool, Electric,_Jake Fielding_Drill_09
+drill_burst22|2024|TOOLPowr_Drill Burst, Rev, Mechanical Tool, Electric,_Jake Fielding_Drill_22
+mower3|2020|Electric_Mower_Engine_Isolated_running_turn_on_off
+knife_sharpen|2018|KITCHEN knife sharpening
+knife_sharpen1|2015|Knife sharpen 01
+knife_metal2|2019|Scratching knife on metallic jagged surface 02
+sword_scrapes|2020|Sword Scrapes Multiple
+powerdown40|2020|PowerDown_DDM40
+powerdown19|2020|PowerDown_DDM19
+# --- rewards and interface
+coin_flip|2026|Foley Coin Flip Single Fast
+coins_register|2017|Money,Coins,Drop In Cash Register
+coins_count|2017|Money,Coins,Hand,Count,x4
+coins_handle|2017|Money,Coins,Handle
+bill_count|2017|Money,Bills,Hand,Count,Single
+register_drawer|2017|SANYO ECR 335_Drawer_Open_Close
+register_print|2017|SANYO ECR 335_Bon_Print
+register_ui|2017|SANYO ECR 335_UI_Button_2
+antique_register|2019|Antique-Cash-Register_07
+coin_spin|2018|Coin_Wood_Table_Singles_Drop_Spin
+coins_jingle|2018|Coins_Hand_Jingle_Movement
+coins_pouch|2018|Coins_Pouch_Leather_Drop_Into
+coins_gather|2018|Coins_Wood_Slide_Gather
+coins2_vz|2015|California Foley/coins2
+bottlecaps|2019|Coins_Bottlecaps_Drop
+sack_coins|2019|Coins_In_Sack_Held
+chips5|2016|Poker chips dropped on to chips 5
+chips8|2016|Poker chips dropped on to stack 8
+timpani|2015|Timpani_Hit_Fienup_001
+banjo_drum|2015|Banjo_Drum_Hit
+drumset_crash|2015|Crash Layer Drumset 04
+bell_waiter|2015|Bell_Waiter
+bell_10b|2018|Bell_10_b
+crossing_bell|2019|206700 - Railroad Crossing Signal Bell
+mill_bell|2017|ANTIQUE_MILL_BELL_RING_01
+harp_gliss|2018|Ascending Harp Glissando
+discovery_organ|2023|Discovery_01-03_Organ
+failure_ens|2023|Failure_01-10_Ensemble
+failure_piano|2023|Failure_05-01_Piano
+mystery_ens|2023|Mystery_01-11_Ensemble
+fn_levelup25|2019|PM_FN_Events_LvlUps
+super_levelup|2019|16-bit Video Game SFX/UI_Level_Up
+stinger8|2020|Trailer Instruments Designed/Stinger 8
+riser9|2020|Trailer Instruments Designed/Riser 9
+braam5|2023|BRAAAM 5
+bram5|2024|DSGNBram_Cinematic Horn
+the_gong|2024|80,TheGong
+pot_gong|2020|PotGong,strike,medium
+metallic_ring|2016|Swell_Metallic Ring_02
+drum_hit3|2016|Impact_Drum Hit_03
+boom_dist2|2016|Impact_Boom_Distorted_02
+epic_punch|2020|IMPACT DARK Epic Punch_01
+socket5|2019|socket wrench 5
+ratchet_click|2023|Ratchet Clicking, Spin Once
+clamp|2024|Bar Clamp, Screw, Tighten
+old_lock|2017|Old Lock Fiddling
+latch_thunk|2026|Click Deep Mechanism Latch Button
+counting|2026|Mechanism Counting Machine
+tape_measure|2026|Tool Tape Measure Pull Retract
+gear_click3|2024|small_mechanism_click_003
+gear_click11|2024|small_mechanism_click_complex_011
+gear_seq45|2024|small_mechanism_sequence_045
+gear_spin8|2024|small_mechanism_sequence_spinning_008
+mech_confirm4|2019|UI_Mechanical_Confirm_04
+mech_error11|2019|UI_Mechanical_Error_11
+mech_move40|2019|UI_Mechanical_Move_40
+mech_on3|2019|UI_Mechanical_Turning-On_03
+dice_roll|2024|Dice, Contact, Die, Roll, On Table
+scrabble_drop|2024|Scrabble, Shotgun, Tiles, Drop
+king_takes|2024|Chess, Contact, King Takes
+latches4|2023|Closing Latches 4
+clicker2|2020|Antique Clicker 2
+timer_heavy|2016|timer chronometer close up, heavy
+tin_lid|2024|OBJCont_Coffee Tin Lid Open 3
+hand_pop|2024|UIClick_Hand Pop UI Diminished 1
+cardboard_gnarl|2017|Cardboard Gnarl 03
+cardboard_tear|2017|Cardboard Tearing 01 Continious
+cardboard_rumble|2017|Cardboard Rumble 04
+craft_knife|2018|Cutting cardboard box with a craft knife 02
+hole_punch|2020|Hole Punch_1
+head_hit2|2015|Heads Hit Together 02
+piano_smash|2019|Wurlitzer_Upright_hammers_debris_impact_crash_smash_sledge_hammer_03
+piano_string|2019|Wurlitzer_Upright_Impact_string_note_hit_ringing out_buzzing_string_01
+warehouse_crate|2017|Small Wood Pile, Smash
+plank_drop2|2017|Single Plank, Drop 02
+wood_hard1|2017|Impacts Hard - Short Wobbly Tail 01
+wood_crack|2017|Impacts Soft - Short, Crack
+wood_pile22|2017|Rustles - Pile, Debris 22
+wood_debris2|2019|impact_wood_debris_fall_hit_02
+wood_break_small|2019|WOOD Break Small
+# --- fist fight
+hk21_1|2015|Seq 2.1 Hit #1
+hk21_2|2015|Seq 2.1 Hit #2
+hk21_3|2015|Seq 2.1 Hit #3
+hk227_1|2015|Seq 2.27 Hit #1
+hk227_2|2015|Seq 2.27 Hit #2
+hk227_3|2015|Seq 2.27 Hit #3
+hk115_1|2015|Seq1.15 Hit #1
+hk115_2|2015|Seq1.15 Hit #2
+hk115_3|2015|Seq1.15 Hit #3
+hk2_11h4|2015|HKAP2 Seq1.1 Hits 4
+hk2_12h1|2015|HKAP2 Seq1.2 Hits 1
+hk2_213h1|2015|HKAP2 Seq2.13 Hit 1
+hk2_213h2|2015|HKAP2 Seq2.13 Hit 2
+hk2_213h3|2015|HKAP2 Seq2.13 Hit 3
+hkw21|2015|Seq 2.1 whoosh #1
+hkw227|2015|Seq 2.27 whoosh #1
+hkw115|2015|Seq1.15 whoosh #1
+hkw2_5|2015|HKAP2 Seq1.2 Whoosh 5
+hkw213_5|2015|HKAP2 Seq2.13 Whoosh 5
+hkw213_6|2015|HKAP2 Seq2.13 Whoosh 6
+hkw213_7|2015|HKAP2 Seq2.13 Whoosh 7
+hkw_spin|2015|HKAP2 Spin Whoosh 2a
+punch_light78|2020|PUNCH_DESIGNED_LIGHT_78
+punch_heavy6|2020|PUNCH_PERCUSSIVE_HEAVY_06
+low_thud10|2020|IMPACT_LOW_THUD_10
+cloth_mv8|2020|CLOTHING_MATERIAL_MOVEMENT_08
+punch_body3|2017|punch_general_body_impact_03
+punch_grit5|2017|punch_grit_wet_impact_05
+punch_block2|2017|punch_blocked_02
+punch_huge1|2017|punch_heavy_huge_distorted_01
+deep_punch2|2018|Body Hits - Deep Punch 02
+face_slap4|2018|Body Hits - Face Slap Hard 04
+body_slam8|2018|Body Hits - Body Slam Floor 08
+lb_punch48|2020|PM_LB_DESIGNED_PUNCH_SIMPLE_CLEAN_DEEP_48
+lettuce16|2020|PUNCH_SMACK_LETTUCE
+fight4x|2026|FGHTImpt_4 x Punch, Body 02
+choke_tension|2026|FGHTGrab_Choking, Tension 03
+punchbag|2017|Boxing, Punching bag hits
+leather_smack|2019|FLOG Leather Hit Smack 01
+rope_whoosh|2019|ROPE WHOOSH Fast Light 01
+bat_head|2019|BASEBALL BAT Aluminum Hit Head
+headbutt_crack|2019|HEADBUTT Crack
+fall_concrete|2019|RL_bodyfall_Concrete
+fall_dirt|2019|RL_bodyfall_Dirt
+fall_wood|2019|RL_bodyfall_Wood_Rustic
+fall_metal|2019|RL_bodyfall_Metal_Grid
+whoosh_rod22|2016|3 _ Whoosh Essentials/Whoosh_Rod_Pole_022
+whoosh_cloth174|2016|3 _ Whoosh Essentials/Whoosh_Cloth_Leather_Fight_174
+whoosh_glove|2019|Whoosh,Organic,Fabric,Glove
+whoosh_strap|2019|Whoosh,Organic,Fabric,Strap
+swing3large|2023|SWSH_Swing 3 Large 03
+swing_low31|2020|MeleeSwingsPack_96khz_Stereo_LowSwings31
+swing_norm39|2020|MeleeSwingsPack_96khz_Stereo_NormalSwings39
+swing_high15|2020|MeleeSwingsPack_96khz_Stereo_HighSwings15
+swing_des12|2020|MeleeSwingsPack_96khz_Mono_DesignedSwings12
+stick_swish3|2023|SWSH_Woodstick Swish 03
+whoosh_short6|2023|WHSH_Whoosh Short 06
+whoosh_fast2|2020|Transitions/Whoosh_Fast_02
+foil|2015|FencingFoil,swoosh
+grunts_f1|2023|Female 1 - Grunt - Getting Hit
+grunts_f3|2023|Female 3 - Grunt - Jumping and Landing
+grunts_m1|2023|Male 1 - Breathing - Gasping
+grunts_m2|2023|Male 2 - Grunt - Battle Cry
+bb_grunt10|2016|Grunt_Pain_Male_BB_10
+kb_gasp4|2016|Gasp_Quick_Female_KB_04
+male_pain132|2016|Male_Shout-of-Pain_132
+gm_fem_attack2|2017|voice_female_a_attack_02
+gm_male_death9|2017|voice_male_b_death_low_09
+ashley2|2019|EMOTE Ashley, Woman, Anger Fight Grunt Big 02
+david3|2019|EMOTE David, Man, Anger Fight
+joshua3|2019|EMOTE Joshua, Man, Pain Hurt
+emma_pain20|2019|VO_001_Female_Pain_20
+powering14|2018|Male - Powering Up 14
+owen_gasp17|2024|Male, Breath, Surprise, Gasp_UberDuo_INHL_17
+owen_dying9|2024|Male, Exhale, Mouth, Dying
+police_gasp|2026|Police Officer Gasp Vocal Male
+brit_det_pain|2026|British Detective Pain Vocal Female
+brit_det_idle|2026|British Detective Breathing Vocal Female
+anime_yell19|2026|Active Yell 19
+anime_warrior|2026|Warrior Opponent Attack
+anime_fem40|2026|Adult Warrior Breaths 40
+aud_cheers13|2018|audience_cheers_13
+club_cheers7|2018|nightclub_audience_applause_cheers_07
+lads_downit|2023|British Group, Lads Banter, Down It
+hiphip|2023|Hip Hip Hooray
+club50|2026|Small Club, 50 People
+pub_boo|2018|Crowd,Bar  Pub,Male,Boo,Aww
+glass_beer|2015|Glass_Break_BeerBottle
+glass_champ|2015|Glass_Break_ChampagneBottle
+glass_wine|2015|Glass_Break_WineBottle
+glass_messy|2017|Glass,Bottle,Break,Smash,Messy
+glass_bottle5|2019|glass_bottle_smash_005
+bz_glass4|2023|glass_impact_break_falling_debris_004
+bz_glass2|2023|glass_impact_break_002
+beer_knock|2020|Beer Bottle Knock Over Concrete 02
+wineglass_hit|2016|Wine Glass Hit Higher Pitch
+beer_case|2018|Bottle,Beer,Empty,Remove,Case
+heart_throb|2018|Heartbeat,Sound Design,Pulse,Throb
+heart_beat2|2019|Heart_Beat_02
+# --- the room
+street_buzz2|2015|StreetLight_Buzz_Fienup_002
+humbuzz3|2015|HumBuzz-Buzz-03
+fridge_drips|2024|Electrical Fridge Hum, Water Drips, Rattle
+fridge_rhythm|2026|Rhythmic Electric Fridge Hum
+desk_scrape|2024|Desk, Move, Scrape, Fast
+chair_fiber|2018|Chair,Fiberglas,Metal Legs,Slide,Tile
+office_chair70|2017|Office_Chair_Creak_70
+cola_open|2016|Tin Cola Open 02
+can_open_pour|2018|KITCHEN soda can opening pouring
+bf002|2019|Beer & Whiskey Commercials/BF002
+beercap|2017|Cap_BeerBottle_02_01
+breaker_on|2018|Switch,ElectricalPanelBreaker,On
+floor_creak4|2019|Old wood floor_creak_creaking_slow_back and forth_04
+basket_creak|2018|Wood_Creak_Basket_File_3
+wood_creak_tree5|2019|wood_creaking_tree_005
+floor_creaks1|2015|Hardwood Floor Creaks Long 01
+gear_large2|2017|large gear 02 metal wood slow
+gear_large3|2017|large gear 03 metal slow
+vent_mixer|2018|Mixer Type 2 in Metal Vent
+earthquake3|2018|Earthquake 3 - Big
+cat_fiona31|2020|animals cat Fiona 31
+cat_fiona63|2020|animals cat Fiona 63
+cat_blue14|2020|animals cat blue meow 14
+breath_int|2020|Like Got Frightened Intermittent
+breath_strong|2020|Deep Mouth Inhale and Powerful Strong Exhale
+smartsplash|2020|water_splash_small_008
+pour_burst|2017|Burst,glass,release,2bottles,pour
+ginger_pour|2015|Liquids,gingerbeer,pour
+chain_scrape|2017|PR CHAINS_SCRAPE 4
+gate_creaks|2024|DOORGate_Wooden Metal Hinge Creaks
+metal_creak13|2017|Metal_Creak_13
+rebuild_ducts|2018|Vibration,Panel,Metal,Rattle,Clack
+# --- ambience beds
+desert_loop61|2018|wind_desert_01_60_loop
+desert_soft|2020|AMBIENCE Desert Soft Day
+kiger_night|2018|Kiger Lookout Night Crickets
+sutton_cricket|2018|Crickets SuttonCricket3
+cicada_noon|2020|JSE_Single Cicada Noon
+cricket_night|2020|JSE_Single Cricket Night
+rain_shed|2018|Rain INT_Shed, Metal roof
+rain_roof|2023|Rain, Interior, Garage, Rainfall, Pour, Metal roof
+motorway_night|2024|AMBTraf_Night07_Traffic
+pub_walla14|2026|Pub Walla, Crowd, Bar, _Jake Fielding
+sign_wind|2016|Wind,Ext,Urban,Metal,Signpost
+radio_static3|2016|Radio Communication,Static,No Speech,03
+alien_scape2|2017|Spaces - Alien Soundscape_02
+owls|2018|Owls 2016 Owl Chirp

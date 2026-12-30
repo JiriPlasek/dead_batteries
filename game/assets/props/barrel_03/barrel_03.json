@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "barrel_03_diff.jpg",
+   "nor": "barrel_03_nor_gl.jpg",
+   "arm": "barrel_03_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 1473,
+   "far_tris": 0,
+   "size": [
+    0.634,
+    0.93,
+    0.639
+   ]
+  }
+ ]
+}

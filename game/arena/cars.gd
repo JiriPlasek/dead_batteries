@@ -1,0 +1,431 @@
+class_name Cars
+extends Node3D
+## All cars on the map: who simulates which, sending my own, showing the others.
+
+const SEND_EVERY := 4                ## Physics ticks between states: 30 a second.
+const RECORD := 41                   ## Bytes in one car's state.
+
+const REVIVE_SECS := 3.0
+const REVIVE_REACH := 5.5
+
+signal spawned(slot: int)
+signal gone(slot: int)
+signal hurt_by(slot: int, amount: float, from: Vector3)
+signal went_down(slot: int, cause: String)
+signal came_back(slot: int)
+
+var all: Dictionary[int, Car] = {}
+var visuals: Dictionary[int, CarVisual] = {}
+var builds: Dictionary[int, Build] = {}
+var _tick := 0
+
+
+func get_car(slot: int) -> Car:
+	return all.get(slot)
+
+
+func alive_cars() -> Array[Car]:
+	var out: Array[Car] = []
+	for c: Car in all.values():
+		if c.alive:
+			out.append(c)
+	return out
+
+
+func nearest_alive(p: Vector3, reach := 1e9) -> Car:
+	var best: Car = null
+	var bd := reach * reach
+	for c: Car in all.values():
+		if c.alive:
+			var d := c.global_position.distance_squared_to(p)
+			if d < bd:
+				bd = d
+				best = c
+	return best
+
+
+## Puts a car on the map on this machine. Every machine does this for every player.
+func spawn(slot: int, build: Build, at: Transform3D) -> Car:
+	remove(slot)
+	var c := Car.new()
+	add_child(c)
+	builds[slot] = build
+	c.setup(slot, build, Net.owns_slot(slot))
+	c.place(at)
+	c.global_transform = at
+	var p: Net.Player = Net.players.get(slot)
+	c.look = p.worn if p else {}
+	var v := CarVisual.make(build.car, c.look)
+	v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	v.add_headlights()
+	v.bolt(build)
+	c.add_child(v)
+	all[slot] = c
+	visuals[slot] = v
+	c.arsenal = Arsenal.make(c, v)
+	c.add_child(c.arsenal)
+	c.add_child(CarFx.make(c, v))
+	c.landed.connect(func(_fall: float, drop: float) -> void:
+		if c.mine:
+			Perks.landed(c, drop))
+	c.slammed.connect(func(power: float) -> void: _slam(c, power))
+	c.safe = 2.5
+	c.reset_physics_interpolation()
+	spawned.emit(slot)
+	return c
+
+
+func remove(slot: int) -> void:
+	if all.has(slot):
+		all[slot].queue_free()
+		all.erase(slot)
+		visuals.erase(slot)
+		builds.erase(slot)
+		gone.emit(slot)
+
+
+func clear() -> void:
+	for s: int in all.keys():
+		remove(s)
+
+
+func _process(dt: float) -> void:
+	for s: int in all:
+		visuals[s].animate(all[s], dt)
+
+
+# --- Getting hurt -------------------------------------------------------------------------------------------------------
+
+## Something reached a car. Only counts on the machine that owns it, which then tells the rest.
+func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.ZERO) -> void:
+	var c := get_car(slot)
+	if c == null or not c.mine or not c.alive:
+		return
+	if push != Vector3.ZERO:
+		c.shove(push)
+	if c.safe > 0.0:
+		return
+	dmg = Perks.soften(c, dmg, cause)
+	if dmg <= 0.0:
+		return
+	if c.shield > 0.0:
+		var eat := minf(c.shield, dmg)
+		c.shield -= eat
+		dmg -= eat
+	c.hp -= dmg
+	c.last_hurt = Net.now()
+	visuals[slot].hurt_flash(clampf(dmg / 12.0, 0.35, 1.0))
+	hurt_by.emit(slot, dmg, from)
+	Perks.was_hit(c, dmg)
+	if c.hp <= 0.0:
+		if c.build.fx("airbag") > c.airbags:
+			c.airbags += 1
+			c.hp = c.max_hp() * 0.35
+			c.safe = 1.5
+			tell_boom(c.global_position + Vector3.UP, 12.0, slot)
+			Game.shots.blast(c.global_position, 14.0, 40.0, 26.0, slot, Foe.LIFT)
+			return
+		c.hp = 0.0
+		_down.rpc(slot, cause)
+
+
+func heal(slot: int, amount: float) -> void:
+	var c := get_car(slot)
+	if c and c.mine and c.alive:
+		c.hp = minf(c.hp + amount, c.max_hp())
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _down(slot: int, cause: String) -> void:
+	var c := get_car(slot)
+	if c == null or not _from_owner(slot) or not c.alive and c.down_t > 0.0:
+		return
+	c.alive = false
+	c.hp = 0.0
+	c.down_t = 0.001
+	c.revive = 0.0
+	Game.vfx.explosion(c.global_position + Vector3.UP * 0.6, 3.4, true)
+	Game.vfx.chunks("metal", c.global_position + Vector3.UP, Vector3.UP * 7.0, 12)
+	Sfx.at("car_death", c.global_position)
+	if c.mine:
+		c.shove(Vector3.UP * 6.0, Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3)))
+	went_down.emit(slot, cause.left(20))
+
+
+## Back on its wheels with part of its health.
+func revive(slot: int, share: float) -> void:
+	_up.rpc(slot, share)
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _up(slot: int, share: float) -> void:
+	var c := get_car(slot)
+	if c == null or (not _from_owner(slot) and multiplayer.get_remote_sender_id() not in [0, 1]):
+		return
+	c.alive = true
+	c.down_t = 0.0
+	c.revive = 0.0
+	c.hp = c.max_hp() * clampf(share, 0.05, 1.0)
+	c.battery = maxf(c.battery, c.build.battery * 0.5)
+	c.safe = 2.5
+	c.stunned = 0.0
+	Game.vfx.shock(c.global_position, 9.0, Color(0.7, 1.0, 0.2), 0.5)
+	Game.vfx.sparks(c.global_position + Vector3.UP, Vector3.UP, 24, Color(0.7, 1.0, 0.3))
+	Sfx.at("jumpstart_done", c.global_position)
+	came_back.emit(slot)
+
+
+func _from_owner(slot: int) -> bool:
+	var from := multiplayer.get_remote_sender_id()
+	return Net.players.has(slot) and (from == 0 or from == Net.players[slot].peer)
+
+
+## Dead batteries: somebody has to park next to them. Every machine can see who is parked where, so all show the same
+## progress; the owner of the dead car has the last word.
+func _watch_downed(dt: float) -> void:
+	for c: Car in all.values():
+		c.safe = maxf(0.0, c.safe - dt)
+		if c.alive or c.down_t <= 0.0:
+			continue
+		c.down_t += dt
+		var help := 0
+		for o: Car in all.values():
+			if o != c and o.alive and o.global_position.distance_squared_to(c.global_position) < REVIVE_REACH * REVIVE_REACH and o.speed_total() < 14.0:
+				help += 1
+				if randf() < dt * 14.0:
+					Game.vfx.beam(o.global_position + Vector3.UP, c.global_position + Vector3.UP, 0.12, Color(0.6, 0.9, 1.0), 0.1, 0.6)
+		if help > 0:
+			c.revive = minf(1.0, c.revive + dt / REVIVE_SECS * (1.0 + 0.35 * (help - 1)))
+			if c.revive >= 1.0 and c.mine:
+				revive(c.slot, 0.5)
+		else:
+			c.revive = maxf(0.0, c.revive - dt * 0.4)
+
+
+func _slam(c: Car, power: float) -> void:
+	var r := (5.5 + power * 4.0) * (c.build.aoe if c.build else 1.0)
+	if c.mine:
+		Game.shots.blast(c.global_position, r, (38.0 + power * 46.0) * c.build.slam, 9.0 + power * 6.0, c.slot, Foe.LIFT)
+		tell_shock(c.slot, r)
+
+
+# --- Off the edge ---------------------------------------------------------------------------------------------------------
+
+var _under_t: Dictionary[int, int] = {}
+
+
+## The table ends somewhere. Whoever finds out is put back where the ground last held them.
+func _fetch_fallen() -> void:
+	var d := Game.arena.map.data if Game.arena.map else null
+	if d == null:
+		return
+	for s: int in all:
+		var c := all[s]
+		if not c.mine:
+			continue
+		var p := c.global_position
+		var lost := p.y < -40.0 or (absf(p.x) > MapData.HALF + 14.0 or absf(p.z) > MapData.HALF + 14.0) and p.y < 2.0
+		if not lost and p.is_finite():
+			_under_t[s] = int(_under_t.get(s, 0)) + 1 if d.buried(p + c.global_basis.y * 0.5) else 0
+			if _under_t[s] >= 3:
+				# Not the driver's fault: straight back up, no charge.
+				_under_t[s] = 0
+				push_warning("car %d was under the ground at %s" % [s, p])
+				c.place(Transform3D(Basis(Vector3.UP, c.global_basis.get_euler().y), Vector3(p.x, d.height(p.x, p.z) + 1.6, p.z)))
+			continue
+		var back := c.safe_spot()
+		if not back.is_finite() or not d.inside(back.x, back.z, 20.0):
+			back = Vector3(clampf(p.x, -180.0, 180.0), 0.0, clampf(p.z, -180.0, 180.0)) if p.is_finite() else Vector3.ZERO
+			back.y = d.height(back.x, back.z)
+		# Facing the middle, so nobody drives straight off again.
+		var yaw := atan2(back.x, back.z)
+		c.place(Transform3D(Basis(Vector3.UP, yaw), back + Vector3.UP * 1.6))
+		c.stunned = 0.0
+		if c.alive:
+			c.hp = maxf(1.0, c.hp - c.max_hp() * 0.12)
+			c.safe = 1.5
+			hurt_by.emit(s, 10.0, back)
+		if s == Net.my_slot:
+			Sfx.dale("left_table", 2, 12.0)
+
+
+# --- Horn and ping -----------------------------------------------------------------------------------------------------------
+
+var pings: Dictionary[int, Array] = {}
+
+
+func tell_ping(slot: int, p: Vector3) -> void:
+	_ping_at.rpc(slot, p)
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _ping_at(slot: int, p: Vector3) -> void:
+	var c := get_car(slot)
+	if c == null or not _from_owner(slot) or not p.is_finite():
+		return
+	pings[slot] = [p, Net.now() + 5.0]
+	Sfx.at(str(c.look.get("horn", "horn_a")), c.global_position, 2.0)
+	Sfx.ui("ping", -6.0)
+
+
+# --- Small messages every machine shows ------------------------------------------------------------------------------------
+
+func tell_special(slot: int, aim: Vector3) -> void:
+	_special.rpc(slot, aim)
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _special(slot: int, aim: Vector3) -> void:
+	var c := get_car(slot)
+	if c and _from_owner(slot) and aim.is_finite():
+		c.arsenal.do_special(aim)
+
+
+func tell_boom(p: Vector3, r: float, slot: int) -> void:
+	_boom.rpc(p, r, slot)
+
+
+@rpc("any_peer", "call_local", "unreliable", 4)
+func _boom(p: Vector3, r: float, _slot: int) -> void:
+	if p.is_finite() and Game.arena.map:
+		Game.vfx.explosion(p, clampf(r, 0.5, 16.0) * 0.8)
+
+
+func tell_shock(slot: int, r: float) -> void:
+	_shock.rpc(slot, r)
+
+
+@rpc("any_peer", "call_local", "unreliable", 4)
+func _shock(slot: int, r: float) -> void:
+	var c := get_car(slot)
+	if c == null:
+		return
+	r = clampf(r, 1.0, 40.0)
+	Game.vfx.explosion(c.global_position, r * 0.42, false, true)
+	Game.vfx.shock(c.global_position, r, Color(1.0, 0.8, 0.55), 0.45)
+	Sfx.at("slam_impact", c.global_position)
+
+
+## Drags enemies towards a place for a while. The host does the dragging.
+func tell_pull(p: Vector3, r: float, secs: float) -> void:
+	_pull.rpc_id(1, p, r, secs)
+
+
+var _pulls: Array[Array] = []
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _pull(p: Vector3, r: float, secs: float) -> void:
+	if multiplayer.is_server() and p.is_finite():
+		_pulls.append([p, clampf(r, 1.0, 40.0), Net.now() + clampf(secs, 0.1, 6.0)])
+
+
+func _run_pulls(dt: float) -> void:
+	for i in range(_pulls.size() - 1, -1, -1):
+		var q := _pulls[i]
+		if Net.now() > float(q[2]):
+			_pulls.remove_at(i)
+			continue
+		var p: Vector3 = q[0]
+		for f in Game.horde.near(p, q[1]):
+			if f.def.mass > 1.2:
+				continue
+			var to := p - f.pos
+			to.y = 0.0
+			f.vel = f.vel.lerp(to.normalized() * minf(to.length() * 4.0, 24.0), 1.0 - exp(-9.0 * dt))
+
+
+## The build changed (shop, crate, gift): tell everybody, so that they see it bolted on.
+func tell_build(slot: int) -> void:
+	_build.rpc(slot, builds[slot].pack())
+
+
+@rpc("any_peer", "call_local", "reliable", 4)
+func _build(slot: int, d: Dictionary) -> void:
+	var c := get_car(slot)
+	if c == null or not (_from_owner(slot) or multiplayer.get_remote_sender_id() in [0, 1]):
+		return
+	var b := Build.unpack(d)
+	b.car = c.build.car
+	c.build = b
+	builds[slot] = b
+	c.refresh()
+	c.arsenal.rebuild()
+	visuals[slot].bolt(b)
+
+
+func _physics_process(dt: float) -> void:
+	_tick += 1
+	_watch_downed(dt)
+	if _tick % 12 == 0:
+		_fetch_fallen()
+	if not _pulls.is_empty():
+		_run_pulls(dt)
+	if not Net.online or _tick % SEND_EVERY != 0:
+		return
+	var out := StreamPeerBuffer.new()
+	var n := 0
+	for s: int in all:
+		if all[s].mine:
+			_write(out, s, all[s])
+			n += 1
+	if n > 0:
+		_states.rpc(out.data_array)
+
+
+static func _write(o: StreamPeerBuffer, slot: int, c: Car) -> void:
+	o.put_u8(slot)
+	o.put_float(Net.now())
+	var p := c.global_position
+	o.put_float(p.x)
+	o.put_float(p.y)
+	o.put_float(p.z)
+	var q := c.global_basis.get_rotation_quaternion()
+	for v: float in [q.x, q.y, q.z, q.w]:
+		o.put_16(roundi(clampf(v, -1.0, 1.0) * 32767.0))
+	for v: float in [c.linear_velocity.x, c.linear_velocity.y, c.linear_velocity.z]:
+		o.put_half(v)
+	o.put_u8(c.flags())
+	o.put_8(roundi(clampf(c.steer_now, -1.0, 1.0) * 100.0))
+	o.put_half(c.hp)
+	o.put_u8(roundi(clampf(c.battery, 0.0, 255.0)))
+	# Where the main gun points and whether it is firing: the others work the rest out themselves.
+	var a := (c.control.aim - p)
+	o.put_half(atan2(-a.x, -a.z))
+	o.put_half(atan2(a.y, Vector2(a.x, a.z).length()))
+	o.put_u8((1 if c.control.fire and c.alive else 0))
+
+
+static func _read(i: StreamPeerBuffer) -> Dictionary:
+	var d := {}
+	d["slot"] = i.get_u8()
+	d["t"] = i.get_float()
+	d["p"] = Vector3(i.get_float(), i.get_float(), i.get_float())
+	d["q"] = Quaternion(i.get_16() / 32767.0, i.get_16() / 32767.0, i.get_16() / 32767.0, i.get_16() / 32767.0).normalized()
+	d["v"] = Vector3(i.get_half(), i.get_half(), i.get_half())
+	d["f"] = i.get_u8()
+	d["s"] = i.get_8() / 100.0
+	d["hp"] = i.get_half()
+	d["b"] = i.get_u8()
+	d["yaw"] = i.get_half()
+	d["pitch"] = i.get_half()
+	d["fire"] = i.get_u8()
+	return d
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func _states(data: PackedByteArray) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	var i := StreamPeerBuffer.new()
+	i.data_array = data
+	while i.get_available_bytes() >= RECORD:
+		var d := _read(i)
+		var slot := int(d["slot"])
+		var c := get_car(slot)
+		# Only the owner may move a car.
+		if c == null or c.mine or not Net.players.has(slot) or Net.players[slot].peer != from:
+			continue
+		c.push_state(d)
+		c.control.fire = int(d["fire"]) & 1 != 0
+		var dir := Basis.from_euler(Vector3(float(d["pitch"]), float(d["yaw"]), 0.0)) * Vector3.FORWARD
+		c.control.aim = (d["p"] as Vector3) + dir * 60.0

@@ -1,0 +1,154 @@
+class_name Look
+## Fonts, colours and ready-made pieces, so that every screen looks like it came out of the same shop.
+
+const GREEN := Color("b8f12b")
+const AMBER := Color("f2b632")
+const RED := Color("e2401b")
+const PAPER := Color("e8dfc8")
+const INK := Color("1b1a18")
+const TAPE := Color("d9c98f")
+const DIM := Color("8d8574")
+const PANEL := Color(0.075, 0.068, 0.06, 0.93)
+
+static var big: FontFile = preload("res://assets/fonts/Anton-Regular.ttf")
+static var bold: FontFile = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+static var semi: FontFile = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
+static var text: FontFile = preload("res://assets/fonts/BarlowCondensed-Medium.ttf")
+static var hand: FontFile = preload("res://assets/fonts/PermanentMarker-Regular.ttf")
+static var _theme: Theme
+
+
+static func box(bg: Color, border := Color.TRANSPARENT, width := 0, pad := 14.0, round_ := 2) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(round_)
+	s.set_content_margin_all(pad)
+	s.content_margin_top = pad * 0.6
+	s.content_margin_bottom = pad * 0.6
+	return s
+
+
+static func theme() -> Theme:
+	if _theme:
+		return _theme
+	var t := Theme.new()
+	t.default_font = semi
+	t.default_font_size = 26
+	t.set_color("font_color", "Label", PAPER)
+	for c: String in ["Button", "OptionButton", "MenuButton"]:
+		t.set_font("font", c, bold)
+		t.set_font_size("font_size", c, 28)
+		t.set_color("font_color", c, PAPER)
+		t.set_color("font_hover_color", c, INK)
+		t.set_color("font_focus_color", c, INK)
+		t.set_color("font_pressed_color", c, INK)
+		t.set_color("font_hover_pressed_color", c, INK)
+		t.set_color("font_disabled_color", c, Color(DIM, 0.55))
+		t.set_stylebox("normal", c, box(Color(0.13, 0.12, 0.105, 0.94), Color(1, 1, 1, 0.07), 1))
+		t.set_stylebox("hover", c, box(AMBER))
+		t.set_stylebox("focus", c, box(AMBER))
+		t.set_stylebox("pressed", c, box(GREEN))
+		t.set_stylebox("hover_pressed", c, box(GREEN))
+		t.set_stylebox("disabled", c, box(Color(0.1, 0.095, 0.085, 0.75)))
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, Color(1, 1, 1, 0.06), 1, 28.0, 3))
+	t.set_stylebox("panel", "PopupMenu", box(Color(0.1, 0.09, 0.08, 0.98), AMBER, 1, 8.0))
+	t.set_font_size("font_size", "PopupMenu", 26)
+	t.set_color("font_hover_color", "PopupMenu", INK)
+	t.set_stylebox("hover", "PopupMenu", box(AMBER, Color.TRANSPARENT, 0, 4.0))
+	t.set_stylebox("normal", "LineEdit", box(Color(0.03, 0.03, 0.028, 0.95), Color(1, 1, 1, 0.14), 1))
+	t.set_stylebox("focus", "LineEdit", box(Color(0.03, 0.03, 0.028, 0.95), AMBER, 2))
+	t.set_font("font", "LineEdit", bold)
+	t.set_font_size("font_size", "LineEdit", 32)
+	t.set_color("font_color", "LineEdit", GREEN)
+	t.set_color("caret_color", "LineEdit", AMBER)
+	var groove := box(Color(1, 1, 1, 0.12), Color.TRANSPARENT, 0, 0.0)
+	groove.content_margin_top = 4
+	groove.content_margin_bottom = 4
+	var fill := box(AMBER, Color.TRANSPARENT, 0, 0.0)
+	fill.content_margin_top = 4
+	fill.content_margin_bottom = 4
+	t.set_stylebox("slider", "HSlider", groove)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	var knob := _knob(PAPER)
+	t.set_icon("grabber", "HSlider", knob)
+	t.set_icon("grabber_highlight", "HSlider", _knob(GREEN))
+	t.set_icon("grabber_disabled", "HSlider", knob)
+	t.set_stylebox("scroll", "VScrollBar", box(Color(1, 1, 1, 0.05), Color.TRANSPARENT, 0, 3.0))
+	t.set_stylebox("grabber", "VScrollBar", box(Color(1, 1, 1, 0.25), Color.TRANSPARENT, 0, 3.0))
+	t.set_stylebox("grabber_highlight", "VScrollBar", box(AMBER, Color.TRANSPARENT, 0, 3.0))
+	t.set_stylebox("grabber_pressed", "VScrollBar", box(AMBER, Color.TRANSPARENT, 0, 3.0))
+	t.set_constant("separation", "VBoxContainer", 10)
+	t.set_constant("separation", "HBoxContainer", 12)
+	_theme = t
+	return t
+
+
+static func _knob(c: Color) -> ImageTexture:
+	var img := Image.create(16, 30, false, Image.FORMAT_RGBA8)
+	img.fill(c)
+	return ImageTexture.create_from_image(img)
+
+
+static func label(s: String, size := 26, col := PAPER, font: Font = null) -> Label:
+	var l := Label.new()
+	l.text = s
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	if font:
+		l.add_theme_font_override("font", font)
+	return l
+
+
+static func button(s: String, action: Callable, size := 28) -> Button:
+	var b := Button.new()
+	b.text = s
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", size)
+	b.pressed.connect(func() -> void:
+		Sfx.ui("ui_click")
+		action.call())
+	b.mouse_entered.connect(func() -> void:
+		if not b.disabled:
+			b.grab_focus())
+	b.focus_entered.connect(func() -> void: Sfx.ui("ui_hover"))
+	return b
+
+
+## A strip of masking tape with something written on it.
+static func tape(s: String, size := 30, tilt := -1.5, col := TAPE) -> Control:
+	var t := Tape.new()
+	t.words = s
+	t.size_ = size
+	t.col = col
+	t.rotation_degrees = tilt
+	return t
+
+
+class Tape extends Control:
+	var words := ""
+	var size_ := 30
+	var col := TAPE
+
+	func _get_minimum_size() -> Vector2:
+		return Look.hand.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_) + Vector2(44, 14)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, get_combined_minimum_size())
+		Look.draw_tape(self, r, col)
+		draw_string(Look.hand, Vector2(22, r.size.y * 0.5 + size_ * 0.34), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, INK)
+
+
+static func draw_tape(c: CanvasItem, r: Rect2, col := TAPE) -> void:
+	# Torn at both ends.
+	var p := PackedVector2Array()
+	var n := maxi(5, int(r.size.y / 6.0))
+	for i in n + 1:
+		p.append(r.position + Vector2(3.0 if i % 2 == 0 else -2.0, r.size.y * i / n))
+	for i in range(n, -1, -1):
+		p.append(r.position + Vector2(r.size.x + (-3.0 if i % 2 == 0 else 3.0), r.size.y * i / n))
+	c.draw_colored_polygon(p, col)
+	c.draw_rect(Rect2(r.position + Vector2(4, r.size.y * 0.12), Vector2(r.size.x - 8, r.size.y * 0.1)), Color(1, 1, 1, 0.16))
+	c.draw_rect(Rect2(r.position + Vector2(4, r.size.y * 0.86), Vector2(r.size.x - 8, r.size.y * 0.08)), Color(0, 0, 0, 0.10))

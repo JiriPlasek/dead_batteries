@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "shrub_04_diff.jpg",
+   "nor": "shrub_04_nor_gl.jpg",
+   "arm": "shrub_04_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 16114,
+   "far_tris": 3359,
+   "size": [
+    0.584,
+    0.219,
+    0.146
+   ]
+  }
+ ]
+}

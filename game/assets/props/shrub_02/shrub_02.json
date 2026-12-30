@@ -1,0 +1,52 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "shrub_02_diff.jpg",
+   "nor": "shrub_02_nor_gl.jpg",
+   "arm": "shrub_02_arm.jpg",
+   "alpha": "cutout"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3720,
+   "far_tris": 839,
+   "size": [
+    1.312,
+    1.689,
+    1.641
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 3644,
+   "far_tris": 550,
+   "size": [
+    1.11,
+    1.506,
+    1.28
+   ]
+  },
+  {
+   "name": "v2",
+   "tris": 3226,
+   "far_tris": 773,
+   "size": [
+    1.767,
+    1.315,
+    2.285
+   ]
+  },
+  {
+   "name": "v3",
+   "tris": 3546,
+   "far_tris": 530,
+   "size": [
+    1.08,
+    1.229,
+    1.098
+   ]
+  }
+ ]
+}

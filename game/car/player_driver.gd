@@ -1,0 +1,73 @@
+class_name PlayerDriver
+extends Node
+## Turns keys, mouse and pad into car controls for the local player.
+
+var car: Car
+var cam: ChaseCam
+## Menus, the shop with focus and chat switch driving off.
+var active := true
+var _slide_on := false
+var _w_held := false
+var _s_held := false
+var _ping_rest := 0.0
+
+
+func _init() -> void:
+	process_physics_priority = -50
+
+
+func _physics_process(dt: float) -> void:
+	if car == null:
+		return
+	var c := car.control
+	if not active:
+		c.clear()
+		c.aim = cam.aim_point if cam else car.global_position - car.global_basis.z * 50.0
+		return
+	c.throttle = Input.get_action_strength(&"throttle") - Input.get_action_strength(&"brake")
+	c.steer = Input.get_axis(&"steer_left", &"steer_right")
+	c.jump = Input.is_action_pressed(&"jump")
+	c.boost = Input.is_action_pressed(&"boost")
+	if Settings.on("game/slide_toggle"):
+		if Input.is_action_just_pressed(&"slide"):
+			_slide_on = not _slide_on
+		c.slide = _slide_on
+	else:
+		c.slide = Input.is_action_pressed(&"slide")
+	c.fire = Input.is_action_pressed(&"fire")
+	c.special = Input.is_action_pressed(&"special")
+	c.use = Input.is_action_pressed(&"use")
+	if Input.is_action_just_pressed(&"jump"):
+		c.jump_pressed = true
+	c.use_pressed = Input.is_action_just_pressed(&"use")
+	if Input.is_action_just_pressed(&"special"):
+		c.special_pressed = true               # Stays until the arsenal has seen it.
+
+	# On a keyboard the throttle key also tips the nose. It only counts once it is pressed again in the air, so holding
+	# W off a ramp flies level instead of diving into the ground.
+	if Inputs.using_pad:
+		c.pitch = 0.0 if car.fresh else Input.get_axis(&"pitch_down", &"pitch_up")
+	else:
+		if car.grounded or car.fresh:
+			_w_held = Input.is_action_pressed(&"pitch_down")
+			_s_held = Input.is_action_pressed(&"pitch_up")
+		if _w_held and not Input.is_action_pressed(&"pitch_down"):
+			_w_held = false
+		if _s_held and not Input.is_action_pressed(&"pitch_up"):
+			_s_held = false
+		c.pitch = 0.0
+		if Input.is_action_pressed(&"pitch_down") and (not _w_held or c.jump_pressed):
+			c.pitch -= 1.0
+		if Input.is_action_pressed(&"pitch_up") and (not _s_held or c.jump_pressed):
+			c.pitch += 1.0
+	c.yaw = 0.0 if c.slide else c.steer
+	c.roll = c.steer if c.slide else 0.0
+	if Input.is_action_just_pressed(&"ping") and cam and _ping_rest <= 0.0:
+		_ping_rest = 0.6
+		Game.cars.tell_ping(car.slot, cam.aim_foe.pos if cam.aim_foe else cam.aim_point)
+	_ping_rest -= dt
+	if Input.is_action_just_pressed(&"ready"):
+		Game.run.say_ready()
+	if cam:
+		c.aim = cam.aim_point
+		cam.look_back = Input.is_action_pressed(&"look_back")

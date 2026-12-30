@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "quiver_tree_02_diff.jpg",
+   "nor": "quiver_tree_02_nor_gl.jpg",
+   "arm": "quiver_tree_02_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 16800,
+   "far_tris": 3360,
+   "size": [
+    0.872,
+    1.469,
+    0.881
+   ]
+  }
+ ]
+}

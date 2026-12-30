@@ -1,0 +1,165 @@
+class_name WorldSky
+extends Node3D
+## Sun, sky, haze and colour for each act.
+
+const LOOKS: Dictionary[String, Dictionary] = {
+	"desert": {
+		"sky": "res://assets/skies/kloppenheim_06_puresky.hdr", "sky_yaw": 22.0, "sky_energy": 0.95, "ambient": 0.85,
+		"sun": Color(1.0, 0.80, 0.58), "sun_energy": 3.3, "sun_size": 0.7,
+		"fog": Color(0.78, 0.63, 0.49), "fog_density": 0.0016, "fog_sun": 0.32, "fog_sky": 0.32, "aerial": 0.42, "fog_height": 6.0, "fog_height_density": 0.012,
+		"vol_density": 0.0022, "vol_albedo": Color(0.95, 0.80, 0.63), "exposure": 1.02, "white": 6.0, "contrast": 1.16, "saturation": 1.10,
+		"dust": Color(0.56, 0.41, 0.27), "dust_amount": 0.75, "lamps": 0.7},
+	"area": {
+		"sky": "res://assets/skies/rogland_clear_night.hdr", "sky_yaw": 0.0, "sky_energy": 0.32, "ambient": 0.75,
+		"sun": Color(0.55, 0.70, 1.0), "sun_energy": 0.75, "sun_size": 0.6,
+		"fog": Color(0.10, 0.16, 0.20), "fog_density": 0.0028, "fog_sun": 0.12, "fog_sky": 0.25, "aerial": 0.3, "fog_height": 4.0, "fog_height_density": 0.02,
+		"vol_density": 0.006, "vol_albedo": Color(0.55, 0.75, 0.8), "exposure": 1.15, "white": 5.0, "contrast": 1.08, "saturation": 1.1,
+		"dust": Color(0.30, 0.29, 0.27), "dust_amount": 0.5, "lamps": 1.6},
+	"floor": {
+		"sky": "", "sky_yaw": 0.0, "sky_energy": 1.0, "ambient": 1.0,
+		"sun": Color(1.0, 0.78, 0.5), "sun_energy": 1.6, "sun_size": 2.5,
+		"fog": Color(0.16, 0.10, 0.07), "fog_density": 0.0016, "fog_sun": 0.1, "fog_sky": 1.0, "aerial": 0.0, "fog_height": -20.0, "fog_height_density": 0.0,
+		"vol_density": 0.004, "vol_albedo": Color(0.9, 0.7, 0.5), "exposure": 1.1, "white": 6.0, "contrast": 1.08, "saturation": 1.05,
+		"dust": Color(0.36, 0.32, 0.28), "dust_amount": 0.5, "lamps": 1.2},
+}
+
+var env := Environment.new()
+var world := WorldEnvironment.new()
+var sun := DirectionalLight3D.new()
+var look: Dictionary = {}
+var _flash := 0.0
+
+
+func _init() -> void:
+	name = "Sky"
+	world.environment = env
+	add_child(world)
+	add_child(sun)
+
+
+func _ready() -> void:
+	Settings.changed.connect(func(k: String) -> void:
+		if k.begins_with("video/"):
+			_quality())
+
+
+func apply(act: String, to_sun: Vector3) -> void:
+	look = LOOKS[act]
+	var L := look
+	env.background_mode = Environment.BG_SKY if L["sky"] != "" else Environment.BG_COLOR
+	env.background_color = Color(0.045, 0.030, 0.022)
+	if L["sky"] != "":
+		var sky := Sky.new()
+		var pm := PanoramaSkyMaterial.new()
+		pm.panorama = load(L["sky"])
+		pm.energy_multiplier = L["sky_energy"]
+		sky.sky_material = pm
+		sky.radiance_size = Sky.RADIANCE_SIZE_256
+		env.sky = sky
+		env.sky_rotation = Vector3(0, deg_to_rad(L["sky_yaw"]), 0)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	else:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.75, 0.52, 0.36)
+	env.ambient_light_energy = L["ambient"]
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = L["exposure"]
+	env.tonemap_white = L["white"]
+	env.tonemap_agx_contrast = L.get("punch", 1.25)
+	env.adjustment_enabled = true
+	env.adjustment_contrast = L["contrast"]
+	env.adjustment_saturation = L["saturation"]
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = L["fog"]
+	env.fog_light_energy = 1.0
+	env.fog_density = L["fog_density"]
+	env.fog_sun_scatter = L["fog_sun"]
+	env.fog_sky_affect = L["fog_sky"]
+	env.fog_aerial_perspective = L["aerial"]
+	env.fog_height = L["fog_height"]
+	env.fog_height_density = L["fog_height_density"]
+	env.volumetric_fog_density = L["vol_density"]
+	env.volumetric_fog_albedo = L["vol_albedo"]
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 150.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_ambient_inject = 0.12
+	env.volumetric_fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_normalized = false
+	env.glow_intensity = 0.5
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.4
+	env.glow_hdr_scale = 1.6
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssil_radius = 5.0
+	env.ssil_intensity = 0.9
+	sun.light_color = L["sun"]
+	sun.light_energy = L["sun_energy"]
+	sun.light_angular_distance = L["sun_size"]
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_normal_bias = 1.6
+	sun.shadow_bias = 0.06
+	sun.shadow_opacity = 0.97
+	if to_sun.length() > 0.1:
+		sun.look_at_from_position(to_sun.normalized() * 10.0, Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("dust_colour", L["dust"])
+	RenderingServer.global_shader_parameter_set("dust_amount", L["dust_amount"])
+	RenderingServer.global_shader_parameter_set("lamp_power", L["lamps"])
+	var to := to_sun.normalized() if to_sun.length() > 0.1 else Vector3.UP
+	var sc: Color = L["sun"]
+	var fc: Color = L["fog"]
+	RenderingServer.global_shader_parameter_set("fx_sun", Vector4(to.x, to.y, to.z, 1.0))
+	RenderingServer.global_shader_parameter_set("fx_sun_colour", Vector4(sc.r, sc.g, sc.b, 1.0) * float(L["sun_energy"]) * 0.42)
+	RenderingServer.global_shader_parameter_set("fx_sky_colour", Vector4(fc.r, fc.g, fc.b, 1.0) * float(L["ambient"]) * 0.85)
+	RenderingServer.global_shader_parameter_set("fx_flashes", 1.0 if Settings.on("access/flashes") else 0.0)
+	_quality()
+
+
+func _quality() -> void:
+	Settings.apply_environment(env)
+	env.adjustment_brightness = Settings.pct("video/brightness")
+	var q := Settings.num("video/shadows")
+	sun.directional_shadow_max_distance = [110.0, 150.0, 190.0, 240.0][q]
+	sun.directional_shadow_split_1 = 0.055
+	sun.directional_shadow_split_2 = 0.16
+	sun.directional_shadow_split_3 = 0.42
+
+
+## Lightning, explosions in the sky, power cuts: a short push on the sunlight.
+func flash(amount: float) -> void:
+	_flash = maxf(_flash, amount if Settings.on("access/flashes") else amount * 0.25)
+
+
+var _inside := 0.0
+
+
+## 1 in a storm drain, 0 under the sky. Eyes adjust in about half a second.
+func set_inside(want: float, dt: float) -> void:
+	if absf(want - _inside) < 0.001 or look.is_empty():
+		return
+	_inside = move_toward(_inside, want, dt * 2.4)
+	var k := smoothstep(0.0, 1.0, _inside)
+	env.ambient_light_energy = lerpf(look["ambient"], 0.10, k)
+	env.fog_density = lerpf(look["fog_density"], 0.0004, k)
+	env.fog_height_density = lerpf(look["fog_height_density"], 0.0, k)
+	env.volumetric_fog_density = lerpf(look["vol_density"], 0.0025, k)
+	env.volumetric_fog_ambient_inject = lerpf(0.12, 0.0, k)
+	env.tonemap_exposure = lerpf(look["exposure"], float(look["exposure"]) * 1.5, k)
+	env.ssil_intensity = lerpf(0.9, 0.0, k)
+	env.ssao_intensity = lerpf(2.2, 0.0, k)         # In a pipe it takes everything outside the picture for a wall and blackens the edges.
+
+
+func _process(dt: float) -> void:
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - dt * (2.0 + _flash * 4.0))
+		sun.light_energy = float(look.get("sun_energy", 1.0)) * (1.0 + _flash * 2.5)

@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "dead_quiver_trunk_diff.jpg",
+   "nor": "dead_quiver_trunk_nor_gl.jpg",
+   "arm": "dead_quiver_trunk_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3000,
+   "far_tris": 500,
+   "size": [
+    0.306,
+    1.994,
+    0.268
+   ]
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+class_name CarTuning
+## Every number that decides how driving feels. Distances in metres, time in seconds.
+## The starting point is Rocket League's published car physics, scaled so that jumps, turns and nitro take the same time.
+
+const GRAVITY := 22.0
+
+# Ground
+const SPEED := 32.0                 ## Top speed on the throttle alone.
+const BOOST_SPEED := 55.0           ## Top speed on nitro.
+const HARD_SPEED := 78.0            ## Nothing may push the car faster than this.
+const ACCEL := 40.0
+const BRAKE := 68.0
+const COAST := 11.0
+const BOOST_ACCEL := 25.0
+const GRIP := 15.0                  ## How fast sideways speed dies, per second.
+const GRIP_SLIDE := 1.9
+const GRIP_RETURN := 0.22           ## Seconds for full grip to come back after a slide.
+const STEER_RATE := 17.0
+const SLIDE_TURN := 1.62
+const STICK := 11.0                 ## Pull towards the surface, so walls and loops hold.
+const STICK_WALL := 30.0            ## Extra when the surface is steep and the car is moving.
+## Speed to turn curvature (1 / radius).
+const TURN: Array[Vector2] = [Vector2(0, 0.165), Vector2(8, 0.125), Vector2(15, 0.088), Vector2(24, 0.060), Vector2(32, 0.045),
+	Vector2(45, 0.030), Vector2(55, 0.0235), Vector2(80, 0.016)]
+
+# Suspension
+const SPRING := 235.0               ## Per unit of mass, all wheels together.
+const DAMP_IN := 13.0
+const DAMP_OUT := 17.0
+const RAY_UP := 0.45                ## Ray start above the wheel centre.
+const SAG := 0.140                  ## (GRAVITY + STICK) / SPRING: how far it sits down at rest.
+const TRAVEL := 0.30
+const DROOP := 0.16
+
+# Air
+const JUMP := 9.2
+const JUMP_HOLD := 32.0
+const JUMP_HOLD_TIME := 0.20
+const SECOND_JUMP := 9.8
+const COYOTE := 0.10
+const DODGE_SPEED := 14.5
+const DODGE_TIME := 0.62
+const PITCH := 13.5
+const YAW := 9.5
+const ROLL := 34.0
+const PITCH_DAMP := 3.2
+const YAW_DAMP := 2.4
+const ROLL_DAMP := 4.8
+const MAX_SPIN := 5.6
+const AIR_BOOST := 34.0             ## About one and a half times gravity: enough to fly, never enough to hover.
+const AIR_THROTTLE := 3.0
+const LEVEL_FORCE := 26.0
+const LEVEL_DAMP := 7.0
+const SLAM_SPEED := 58.0
+
+# Battery
+const BOOST_COST := 30.0            ## Per second.
+const SLAM_COST := 14.0
+const SLIDE_GAIN := 15.0            ## Per second while the car is properly sideways.
+const TRICKLE := 5.0                ## Slow recovery so that nobody is ever stranded.
+const TRICKLE_DELAY := 1.2
+const KILL_GAIN := 1.6
+
+
+static func curvature(speed: float) -> float:
+	for i in range(1, TURN.size()):
+		if speed <= TURN[i].x:
+			return remap(speed, TURN[i - 1].x, TURN[i].x, TURN[i - 1].y, TURN[i].y)
+	return TURN[TURN.size() - 1].y

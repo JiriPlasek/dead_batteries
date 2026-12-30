@@ -1,0 +1,48 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "modular_electricity_poles_pieces_diff.jpg",
+   "nor": "modular_electricity_poles_pieces_nor_gl.jpg",
+   "arm": "modular_electricity_poles_pieces_arm.jpg",
+   "alpha": "opaque"
+  },
+  "m1": {
+   "diff": "modular_electricity_poles_diff.jpg",
+   "nor": "modular_electricity_poles_nor_gl.jpg",
+   "arm": "modular_electricity_poles_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 4000,
+   "far_tris": 666,
+   "size": [
+    1.2,
+    6.13,
+    1.957
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 4000,
+   "far_tris": 665,
+   "size": [
+    1.2,
+    6.13,
+    0.852
+   ]
+  },
+  {
+   "name": "v2",
+   "tris": 4000,
+   "far_tris": 666,
+   "size": [
+    1.287,
+    6.13,
+    0.852
+   ]
+  }
+ ]
+}

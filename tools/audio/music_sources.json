@@ -1,0 +1,784 @@
+[
+ {
+  "key": "km_i_knew_a_guy",
+  "title": "I Knew a Guy",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100199",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/I%20Knew%20a%20Guy.mp3",
+  "bpm": "75",
+  "length": "00:02:47"
+ },
+ {
+  "key": "km_cool_vibes",
+  "title": "Cool Vibes",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100863",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3",
+  "bpm": "83",
+  "length": "00:03:38"
+ },
+ {
+  "key": "km_deadly_roulette",
+  "title": "Deadly Roulette",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600033",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deadly%20Roulette.mp3",
+  "bpm": "104",
+  "length": "00:02:39"
+ },
+ {
+  "key": "km_smooth_lovin",
+  "title": "Smooth Lovin",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700077",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Smooth%20Lovin.mp3",
+  "bpm": "75",
+  "length": "00:04:19"
+ },
+ {
+  "key": "km_hard_boiled",
+  "title": "Hard Boiled",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700076",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hard%20Boiled.mp3",
+  "bpm": "126",
+  "length": "00:03:01"
+ },
+ {
+  "key": "km_dances_and_dames",
+  "title": "Dances and Dames",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100595",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dances%20and%20Dames.mp3",
+  "bpm": "120",
+  "length": "00:02:27"
+ },
+ {
+  "key": "km_lobby_time",
+  "title": "Lobby Time",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lobby%20Time.mp3",
+  "bpm": "128",
+  "length": "00:03:13"
+ },
+ {
+  "key": "km_night_on_the_docks_sax",
+  "title": "Night on the Docks - Sax",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100137",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20on%20the%20Docks%20-%20Sax.mp3",
+  "bpm": null,
+  "length": "00:02:54"
+ },
+ {
+  "key": "km_night_on_the_docks_trumpet",
+  "title": "Night on the Docks - Trumpet",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100136",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20on%20the%20Docks%20-%20Trumpet.mp3",
+  "bpm": null,
+  "length": "00:02:54"
+ },
+ {
+  "key": "km_surf_shimmy",
+  "title": "Surf Shimmy",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700018",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Surf%20Shimmy.mp3",
+  "bpm": "170",
+  "length": "00:02:03"
+ },
+ {
+  "key": "km_robo_western",
+  "title": "Robo-Western",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100675",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Robo-Western.mp3",
+  "bpm": "124",
+  "length": "00:01:01"
+ },
+ {
+  "key": "km_neo_western",
+  "title": "Neo Western",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100615",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Neo%20Western.mp3",
+  "bpm": "84",
+  "length": "00:02:26"
+ },
+ {
+  "key": "km_take_the_lead",
+  "title": "Take the Lead",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100695",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Take%20the%20Lead.mp3",
+  "bpm": "69",
+  "length": "00:03:45"
+ },
+ {
+  "key": "km_whiskey_on_the_mississippi",
+  "title": "Whiskey on the Mississippi",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100709",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Whiskey%20on%20the%20Mississippi.mp3",
+  "bpm": "90",
+  "length": "00:03:15"
+ },
+ {
+  "key": "km_hitman",
+  "title": "Hitman",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300013",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hitman.mp3",
+  "bpm": "76",
+  "length": "00:03:21"
+ },
+ {
+  "key": "km_local_forecast_elevator",
+  "title": "Local Forecast - Elevator",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3",
+  "bpm": "82",
+  "length": "00:03:09"
+ },
+ {
+  "key": "km_casa_bossa_nova",
+  "title": "Casa Bossa Nova",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Casa%20Bossa%20Nova.mp3",
+  "bpm": "116",
+  "length": "00:04:02"
+ },
+ {
+  "key": "km_bossabossa",
+  "title": "BossaBossa",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600055",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/BossaBossa.mp3",
+  "bpm": "77",
+  "length": "00:02:47"
+ },
+ {
+  "key": "km_hot_swing",
+  "title": "Hot Swing",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100202",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hot%20Swing.mp3",
+  "bpm": "144",
+  "length": "00:00:50"
+ },
+ {
+  "key": "km_mechanolith",
+  "title": "Mechanolith",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100879",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mechanolith.mp3",
+  "bpm": "141",
+  "length": "00:00:55"
+ },
+ {
+  "key": "km_voltaic",
+  "title": "Voltaic",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600056",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Voltaic.mp3",
+  "bpm": "120",
+  "length": "00:03:16"
+ },
+ {
+  "key": "km_cyborg_ninja",
+  "title": "Cyborg Ninja",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600008",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cyborg%20Ninja.mp3",
+  "bpm": "160",
+  "length": "00:03:00"
+ },
+ {
+  "key": "km_ouroboros",
+  "title": "Ouroboros",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400007",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ouroboros.mp3",
+  "bpm": "130",
+  "length": "00:02:42"
+ },
+ {
+  "key": "km_cephalopod",
+  "title": "Cephalopod",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200081",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cephalopod.mp3",
+  "bpm": "124",
+  "length": "00:04:08"
+ },
+ {
+  "key": "km_obliteration",
+  "title": "Obliteration",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700042",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Obliteration.mp3",
+  "bpm": "140",
+  "length": "00:02:29"
+ },
+ {
+  "key": "km_metalmania",
+  "title": "Metalmania",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700023",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Metalmania.mp3",
+  "bpm": "150",
+  "length": "00:03:10"
+ },
+ {
+  "key": "km_death_and_axes",
+  "title": "Death and Axes",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700049",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Death%20and%20Axes.mp3",
+  "bpm": "140",
+  "length": "00:02:48"
+ },
+ {
+  "key": "km_black_vortex",
+  "title": "Black Vortex",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300037",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Black%20Vortex.mp3",
+  "bpm": "163",
+  "length": "00:02:50"
+ },
+ {
+  "key": "km_volatile_reaction",
+  "title": "Volatile Reaction",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Volatile%20Reaction.mp3",
+  "bpm": "155",
+  "length": "00:02:45"
+ },
+ {
+  "key": "km_furious_freak",
+  "title": "Furious Freak",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600021",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Furious%20Freak.mp3",
+  "bpm": "160",
+  "length": "00:03:07"
+ },
+ {
+  "key": "km_gearhead",
+  "title": "Gearhead",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100221",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gearhead.mp3",
+  "bpm": "68",
+  "length": "00:02:19"
+ },
+ {
+  "key": "km_severe_tire_damage",
+  "title": "Severe Tire Damage",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500018",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Severe%20Tire%20Damage.mp3",
+  "bpm": "74",
+  "length": "00:06:52"
+ },
+ {
+  "key": "km_movement_proposition",
+  "title": "Movement Proposition",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100778",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Movement%20Proposition.mp3",
+  "bpm": "126",
+  "length": "00:02:21"
+ },
+ {
+  "key": "km_big_rock",
+  "title": "Big Rock",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100305",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Big%20Rock.mp3",
+  "bpm": "108",
+  "length": "00:03:51"
+ },
+ {
+  "key": "km_malt_shop_bop",
+  "title": "Malt Shop Bop",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100496",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Malt%20Shop%20Bop.mp3",
+  "bpm": "148",
+  "length": "00:02:46"
+ },
+ {
+  "key": "km_rynos_theme",
+  "title": "Rynos Theme",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600016",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Rynos%20Theme.mp3",
+  "bpm": "128",
+  "length": "00:03:06"
+ },
+ {
+  "key": "km_space_fighter_loop",
+  "title": "Space Fighter Loop",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100672",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Space%20Fighter%20Loop.mp3",
+  "bpm": "95",
+  "length": "00:01:41"
+ },
+ {
+  "key": "km_slow_burn",
+  "title": "Slow Burn",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100609",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Slow%20Burn.mp3",
+  "bpm": "84",
+  "length": "00:03:49"
+ },
+ {
+  "key": "bogart_german_industrial",
+  "title": "German Industrial Metal",
+  "author": "Bogart VGM",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://opengameart.org/content/german-industrial-metal",
+  "url": "https://opengameart.org/sites/default/files/German%20Industrial%20Metal_0.mp3",
+  "note": "Author asks for a link: https://www.facebook.com/BogartVGM/"
+ },
+ {
+  "key": "bogart_synthdestroyer",
+  "title": "Industrial Synthdestroyer",
+  "author": "Bogart VGM",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://opengameart.org/content/industrial-synthdestroyer",
+  "url": "https://opengameart.org/sites/default/files/industrial_synthdestroyer_0.mp3",
+  "note": "Author asks for a link: https://www.facebook.com/BogartVGM/"
+ },
+ {
+  "key": "bogart_overdrive",
+  "title": "Maximum Overdrive",
+  "author": "Bogart VGM",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://opengameart.org/content/maximum-overdrive",
+  "url": "https://opengameart.org/sites/default/files/maximum_overdrive_9.mp3",
+  "note": "Author asks for a link: https://www.facebook.com/BogartVGM/"
+ },
+ {
+  "key": "nene_boss6",
+  "title": "Boss Battle #6 Metal",
+  "author": "nene",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/boss-battle-6-metal",
+  "url": "https://opengameart.org/sites/default/files/Boss%20Battle%206%20Metal%20V2.wav"
+ },
+ {
+  "key": "nene_boss8_open",
+  "title": "Boss Battle #8 Metal (opening)",
+  "author": "nene",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/boss-battle-8-metal",
+  "url": "https://opengameart.org/sites/default/files/boss_battle_8_metal_opening.wav"
+ },
+ {
+  "key": "nene_boss8_loop",
+  "title": "Boss Battle #8 Metal",
+  "author": "nene",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/boss-battle-8-metal",
+  "url": "https://opengameart.org/sites/default/files/boss_battle_8_metal_loop.wav"
+ },
+ {
+  "key": "nene_boss9_open",
+  "title": "Boss Battle #9 [Metal] (opening)",
+  "author": "nene",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/boss-battle-9-metal",
+  "url": "https://opengameart.org/sites/default/files/boss_battle_9_metal_opening.wav"
+ },
+ {
+  "key": "nene_boss9_loop",
+  "title": "Boss Battle #9 [Metal]",
+  "author": "nene",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/boss-battle-9-metal",
+  "url": "https://opengameart.org/sites/default/files/boss_battle_9_metal_loop.wav"
+ },
+ {
+  "key": "owlish_wasp",
+  "title": "Race of the Wasp",
+  "author": "OwlishMedia",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/race-of-the-wasp",
+  "url": "https://opengameart.org/sites/default/files/Race%20of%20the%20Wasp.wav"
+ },
+ {
+  "key": "congus_midnight",
+  "title": "Midnight Drive",
+  "author": "congusbongus",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/midnight-drive",
+  "url": "https://opengameart.org/sites/default/files/midnight_drive.ogg"
+ },
+ {
+  "key": "congus_mustard",
+  "title": "Which Brand Of Mustard Shall I Buy",
+  "author": "congusbongus",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/which-brand-of-mustard-shall-i-buy",
+  "url": "https://opengameart.org/sites/default/files/which_brand_of_mustard_shall_i_buy.ogg"
+ },
+ {
+  "key": "tausdei_vice",
+  "title": "Vice Police",
+  "author": "Tausdei",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://opengameart.org/content/vice-police",
+  "url": "https://opengameart.org/sites/default/files/tausdei_-_vice_police.mp3"
+ },
+ {
+  "key": "palrom_butcher",
+  "title": "Butcher's Lair Fight Theme",
+  "author": "GTDStudio aka Palrom",
+  "licence": "OGA-BY 3.0",
+  "licence_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+  "page": "https://opengameart.org/content/butchers-lair-fight-theme",
+  "url": "https://opengameart.org/sites/default/files/Butcher%27s%20Lair_Fight_v2.wav"
+ },
+ {
+  "key": "palrom_cyborg",
+  "title": "Cyborg Factory Fight Theme",
+  "author": "GTDStudio aka Palrom",
+  "licence": "OGA-BY 3.0",
+  "licence_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+  "page": "https://opengameart.org/content/cyborg-factory-fight-theme",
+  "url": "https://opengameart.org/sites/default/files/Cyborg_Factory_Fight_0.wav"
+ },
+ {
+  "key": "palrom_biolab",
+  "title": "Biolab Fight Theme",
+  "author": "GTDStudio aka Palrom",
+  "licence": "OGA-BY 3.0",
+  "licence_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+  "page": "https://opengameart.org/content/biolab-fight-theme",
+  "url": "https://opengameart.org/sites/default/files/Biolab_Fight.wav"
+ },
+ {
+  "key": "tachyon_riffs",
+  "title": "Heavy Metal Riffs - 3HR.MT3",
+  "author": "Tri-Tachyon",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://opengameart.org/content/heavy-metal-riffs-3hrmt3",
+  "url": "https://opengameart.org/sites/default/files/3HR.MT_.3_2.mp3"
+ },
+ {
+  "key": "marcelo_black_rock",
+  "title": "Black Rock",
+  "author": "Marcelo Fernandez",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://opengameart.org/content/black-rock",
+  "url": "https://opengameart.org/sites/default/files/Black%20Rock.mp3",
+  "note": "http://www.marcelofernandezmusic.com"
+ },
+ {
+  "key": "patapsco_lrdg",
+  "title": "Long Range Desert Group",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-LongRangeDesertGroup.mp3"
+ },
+ {
+  "key": "patapsco_battery",
+  "title": "Open Letter to the Guy Who Left His Battery in My Sideyard",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-OpenLetterToTheGuyWhoLeftHisBatteryInMySideyard.mp3"
+ },
+ {
+  "key": "patapsco_western_grip",
+  "title": "Western Grip",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-WesternGrip.mp3"
+ },
+ {
+  "key": "patapsco_rattler",
+  "title": "The Rattler",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-TheRattler.mp3"
+ },
+ {
+  "key": "patapsco_blues_hammer",
+  "title": "Blues Hammer",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-BluesHammer.mp3"
+ },
+ {
+  "key": "patapsco_bulletproof",
+  "title": "Bulletproof Bully",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-BulletproofBully.mp3"
+ },
+ {
+  "key": "patapsco_shot_dark",
+  "title": "A Shot in the Dark",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-AShotInTheDark.mp3"
+ },
+ {
+  "key": "patapsco_wooly",
+  "title": "The Revenge of Wooly Doug",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-TheRevengeOfWoolyDoug.mp3"
+ },
+ {
+  "key": "patapsco_check_record",
+  "title": "Check the Record",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-CheckTheRecord.mp3"
+ },
+ {
+  "key": "patapsco_jolly",
+  "title": "Jolly Rancher",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-JollyRancher.mp3"
+ },
+ {
+  "key": "patapsco_gerry",
+  "title": "Gerry from Pikesville",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-GerryFromPikesville.mp3"
+ },
+ {
+  "key": "patapsco_jarlaxle",
+  "title": "Jarlaxle",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-Jarlaxle.mp3"
+ },
+ {
+  "key": "patapsco_compass",
+  "title": "The Death & the Compass",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-TheDeathTheCompass.mp3"
+ },
+ {
+  "key": "patapsco_huevos",
+  "title": "Huevos Sowebos",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-HuevosSowebos.mp3"
+ },
+ {
+  "key": "patapsco_tim",
+  "title": "Tim from Waverly",
+  "author": "El Patapsco",
+  "licence": "CC BY 2.5",
+  "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+  "page": "https://archive.org/details/ElPatapscoYamanoteLine",
+  "url": "https://archive.org/download/ElPatapscoYamanoteLine/ElPatapsco-TimFromWaverly.mp3"
+ },
+ {
+  "key": "pharaos_bucharest",
+  "title": "Mission Bucharest",
+  "author": "The Pharaos",
+  "licence": "Public domain (Creative Commons Public Domain Dedication)",
+  "licence_url": "https://creativecommons.org/licenses/publicdomain/",
+  "page": "https://archive.org/details/krypto002",
+  "url": "https://archive.org/download/krypto002/01_Mission_Bucharest.wav"
+ },
+ {
+  "key": "pharaos_investigation",
+  "title": "Investigation",
+  "author": "The Pharaos",
+  "licence": "Public domain (Creative Commons Public Domain Dedication)",
+  "licence_url": "https://creativecommons.org/licenses/publicdomain/",
+  "page": "https://archive.org/details/krypto002",
+  "url": "https://archive.org/download/krypto002/02_Investigation.wav"
+ },
+ {
+  "key": "pharaos_theme",
+  "title": "The Pharaos' Theme",
+  "author": "The Pharaos",
+  "licence": "Public domain (Creative Commons Public Domain Dedication)",
+  "licence_url": "https://creativecommons.org/licenses/publicdomain/",
+  "page": "https://archive.org/details/krypto002",
+  "url": "https://archive.org/download/krypto002/03_The_Pharaos_Theme.wav"
+ },
+ {
+  "key": "pharaos_warzaw",
+  "title": "Warzaw Express",
+  "author": "The Pharaos",
+  "licence": "Public domain (Creative Commons Public Domain Dedication)",
+  "licence_url": "https://creativecommons.org/licenses/publicdomain/",
+  "page": "https://archive.org/details/krypto002",
+  "url": "https://archive.org/download/krypto002/04_Warzaw_Express.wav"
+ },
+ {
+  "key": "dusky_office",
+  "title": "Office",
+  "author": "Dusky Dive",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://archive.org/details/a-780",
+  "url": "https://archive.org/download/a-780/03%20Office.flac"
+ },
+ {
+  "key": "dusky_road",
+  "title": "Road",
+  "author": "Dusky Dive",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://archive.org/details/a-780",
+  "url": "https://archive.org/download/a-780/01%20Road.flac"
+ },
+ {
+  "key": "astoria_wasteland",
+  "title": "Wasteland",
+  "author": "The Grand Astoria",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://archive.org/details/a-770",
+  "url": "https://archive.org/download/a-770/02%20Wasteland.flac"
+ },
+ {
+  "key": "astoria_riff",
+  "title": "Ten Years Anniversary Riff",
+  "author": "The Grand Astoria",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://archive.org/details/a-770",
+  "url": "https://archive.org/download/a-770/06%20Ten%20Years%20Anniversary%20Riff.flac"
+ }
+]

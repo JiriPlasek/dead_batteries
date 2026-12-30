@@ -1,0 +1,174 @@
+class_name Build
+## What one player has bolted on during this run, and the numbers that come out of it.
+
+const MK_DMG: Array[float] = [1.0, 1.38, 1.85, 2.4, 3.1]
+const MK_RATE: Array[float] = [1.0, 1.05, 1.1, 1.15, 1.22]
+const MAX_MK := 5
+const SIDE_MOUNTS := 3
+
+class Mount:
+	var id := ""
+	var mk := 1
+
+	func def() -> Content.Gun:
+		return Content.guns[id]
+
+var car := "repo"
+## 0 is the gun you aim. 1 to 3 shoot by themselves.
+var guns: Array[Mount] = []
+var items: Dictionary[String, int] = {}
+var special := ""
+
+var max_hp := 120.0
+var armour := 0.0
+var battery := 100.0
+var speed := 1.0
+var accel := 1.0
+var turn := 1.0
+var air := 1.0
+var jump := 1.0
+var dmg := 1.0
+var rate := 1.0
+var crit := 0.05
+var crit_mult := 2.0
+var special_rate := 1.0
+var aoe := 1.0
+var knock := 1.0
+var ram := 1.0
+var flip := 1.0
+var slam := 1.0
+var magnet := 1.0
+var cash := 1.0
+var price := 1.0
+var crate := 1.0
+var dot := 1.0
+var boost_cost := 1.0
+var _fx: Dictionary[String, float] = {}
+
+
+static func start(car_id: String) -> Build:
+	var b := Build.new()
+	b.car = car_id if Content.cars.has(car_id) else "repo"
+	var c := Content.cars[b.car]
+	var m := Mount.new()
+	m.id = c.gun
+	b.guns.append(m)
+	b.special = c.special
+	b.recompute()
+	return b
+
+
+## The summed value of a special effect over all copies, 0 when nothing provides it.
+func fx(key: String) -> float:
+	return _fx.get(key, 0.0)
+
+
+func count(item: String) -> int:
+	return items.get(item, 0)
+
+
+func add_item(id: String) -> void:
+	items[id] = count(id) + 1
+	if id == "receipt":
+		for other: String in items.keys():
+			if Content.items[other].rarity == Content.Rarity.COMMON:
+				items[other] += 1
+	recompute()
+
+
+## Where a newly bought gun would go: an upgrade of one you have, a free mount, or -1 when something must be replaced.
+func slot_for_gun(id: String) -> int:
+	for i in guns.size():
+		if guns[i].id == id and guns[i].mk < MAX_MK:
+			return i
+	return guns.size() if guns.size() < 1 + SIDE_MOUNTS else -1
+
+
+func add_gun(id: String, slot: int) -> void:
+	if slot < guns.size() and slot >= 0 and guns[slot].id == id:
+		guns[slot].mk = mini(guns[slot].mk + 1, MAX_MK)
+	else:
+		var m := Mount.new()
+		m.id = id
+		if slot >= 0 and slot < guns.size():
+			guns[slot] = m
+		elif guns.size() < 1 + SIDE_MOUNTS:
+			guns.append(m)
+	recompute()
+
+
+## Swap which gun you aim yourself.
+func promote(slot: int) -> void:
+	if slot > 0 and slot < guns.size():
+		var m := guns[0]
+		guns[0] = guns[slot]
+		guns[slot] = m
+
+
+func sell_value(slot: int) -> int:
+	return int(guns[slot].def().price * 0.4 * guns[slot].mk)
+
+
+func recompute() -> void:
+	var c := Content.cars[car]
+	var sum: Dictionary[String, float] = {}
+	var armour_left := 1.0
+	var tipsy_cap := 0.0
+	for id: String in items:
+		var it := Content.items[id]
+		var n := items[id] if it.cap == 0 else mini(items[id], it.cap)
+		for k: String in it.mods:
+			if k == "armour":
+				armour_left *= pow(1.0 - float(it.mods[k]), n)
+			else:
+				sum[k] = sum.get(k, 0.0) + float(it.mods[k]) * n
+	_fx = sum
+	var pc := func(k: String, low := 0.1) -> float: return maxf(low, 1.0 + sum.get(k, 0.0) / 100.0)
+	max_hp = maxf(20.0, (c.hp + sum.get("hp", 0.0)) * pc.call("hp%", 0.2))
+	armour = minf(1.0 - armour_left, 0.65)
+	battery = c.battery * pc.call("battery%")
+	speed = c.speed * minf(pc.call("speed%"), 1.7)
+	accel = c.accel * pc.call("accel%")
+	turn = c.turn
+	air = c.air
+	jump = minf(pc.call("jump%"), 2.2)
+	dmg = pc.call("dmg%")
+	rate = minf(pc.call("rate%"), 4.0)
+	crit = 0.05 + sum.get("crit", 0.0)
+	crit_mult = 2.0 + maxf(0.0, crit - 1.0)
+	special_rate = pc.call("special%")
+	aoe = minf(pc.call("aoe%"), 2.6)
+	knock = pc.call("knock%")
+	ram = pc.call("ram%") * (2.0 if car == "fat_tony" else 1.0)
+	flip = pc.call("flip%")
+	slam = pc.call("slam%")
+	magnet = minf(pc.call("magnet%"), 5.0)
+	cash = pc.call("cash%")
+	price = clampf(1.0 + sum.get("price%", 0.0) / 100.0, 0.4, 1.0)
+	crate = clampf(1.0 + sum.get("crate%", 0.0) / 100.0, 0.35, 1.0)
+	dot = pc.call("dot%")
+	boost_cost = clampf(1.0 + sum.get("boost_cost%", 0.0) / 100.0, 0.25, 1.0)
+
+
+func pack() -> Dictionary:
+	var g: Array = []
+	for m in guns:
+		g.append([m.id, m.mk])
+	return {"c": car, "g": g, "i": items.duplicate(), "s": special}
+
+
+static func unpack(d: Dictionary) -> Build:
+	var b := Build.new()
+	b.car = str(d.get("c", "repo"))
+	for g: Array in d.get("g", []):
+		if Content.guns.has(str(g[0])):
+			var m := Mount.new()
+			m.id = str(g[0])
+			m.mk = clampi(int(g[1]), 1, MAX_MK)
+			b.guns.append(m)
+	for k: String in d.get("i", {}):
+		if Content.items.has(k):
+			b.items[k] = int(d["i"][k])
+	b.special = str(d.get("s", ""))
+	b.recompute()
+	return b

@@ -1,0 +1,74 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "wild_rooibos_bush_diff.jpg",
+   "nor": "wild_rooibos_bush_nor_gl.jpg",
+   "arm": "wild_rooibos_bush_arm.jpg",
+   "alpha": "cutout"
+  },
+  "m1": {
+   "diff": "wild_rooibos_bush_diff.jpg",
+   "nor": "wild_rooibos_bush_nor_gl.jpg",
+   "arm": "wild_rooibos_bush_arm.jpg",
+   "alpha": "cutout"
+  },
+  "m2": {
+   "diff": "wild_rooibos_bush_diff.jpg",
+   "nor": "wild_rooibos_bush_nor_gl.jpg",
+   "arm": "wild_rooibos_bush_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 2541,
+   "far_tris": 555,
+   "size": [
+    0.697,
+    0.539,
+    0.843
+   ]
+  },
+  {
+   "name": "v1",
+   "tris": 2745,
+   "far_tris": 527,
+   "size": [
+    0.524,
+    0.541,
+    0.475
+   ]
+  },
+  {
+   "name": "v2",
+   "tris": 2731,
+   "far_tris": 427,
+   "size": [
+    0.425,
+    0.448,
+    0.472
+   ]
+  },
+  {
+   "name": "v3",
+   "tris": 2684,
+   "far_tris": 559,
+   "size": [
+    0.327,
+    0.42,
+    0.384
+   ]
+  },
+  {
+   "name": "v4",
+   "tris": 1193,
+   "far_tris": 261,
+   "size": [
+    0.278,
+    0.306,
+    0.166
+   ]
+  }
+ ]
+}

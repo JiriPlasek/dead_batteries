@@ -1,0 +1,699 @@
+class_name Car
+extends RigidBody3D
+## An RC car. The player who owns it simulates it here; everybody else sees it move along the states they receive.
+## The body is handled by hand (custom integrator): four springs, a steering model and Rocket League style air control.
+
+signal jumped(kind: String)
+signal landed(fall_speed: float, drop: float)
+signal slammed(power: float)
+signal bumped(strength: float, where: Vector3, normal: Vector3)
+signal flipped(dir: Vector3)
+signal downed
+signal revived
+
+const T := preload("res://car/car_tuning.gd")
+
+class Wheel:
+	var at := Vector3.ZERO
+	var radius := 0.4
+	var hit := false
+	var dist := 0.0
+	var squash := 0.0
+	var last := 0.0
+	var point := Vector3.ZERO
+	var normal := Vector3.UP
+	var spin := 0.0
+	var front := false
+
+var slot := 0
+var build: Build
+var def: Content.CarDef
+var control := CarInput.new()
+var look: Dictionary = {}
+
+## True on the machine that decides what this car does.
+var mine := false
+var alive := true
+
+var hp := 120.0
+var shield := 0.0
+var battery := 100.0
+var battery_free := 0.0            ## Seconds of free nitro (pickups, items).
+
+var grounded := false
+var fresh := false                     ## Just put down somewhere and not on its wheels yet: the keys don't tip it over.
+var wheels_down := 0
+var ground_normal := Vector3.UP
+var speed := 0.0                    ## Along the nose, signed.
+var sideways := 0.0
+var air_time := 0.0
+var top_height := 0.0
+var sliding := false
+var boosting := false
+var flipping := 0.0
+var slamming := false
+var stunned := 0.0
+var slowed := 0.0                   ## 0..1, from glue, acid and tractor beams.
+var hover := false
+var safe := 0.0                     ## Seconds in which nothing hurts.
+var last_hurt := -99.0
+var airbags := 0
+var down_t := 0.0                   ## Seconds since the battery died.
+var revive := 0.0                   ## How far the jump start has got, 0..1.
+var arsenal: Arsenal
+var steer_now := 0.0
+var in_pipe := false
+
+var wheels: Array[Wheel] = []
+var cols := CollisionShape3D.new()
+
+var _jump_t := -1.0
+var _since_jump := 9.0
+var _coyote := 0.0
+var _air_jumps := 1
+var _grip := T.GRIP
+var _flip_axis := Vector3.ZERO
+var _flip_t := 0.0
+var _flip_vy := 0.0
+var _boost_rest := 9.0
+var _roof_t := 0.0
+var _prev_v := Vector3.ZERO
+var _slam_from := 0.0
+var _want_xf: Transform3D
+var _want_v := Vector3.ZERO
+var _teleport := false
+var _push := Vector3.ZERO
+var _spin_push := Vector3.ZERO
+var _query := PhysicsRayQueryParameters3D.new()
+var _level_n := Vector3.UP
+var _level_t := 0.0
+var _rot_idle := 0.0
+var _thud := 0.0
+var _iinv := Vector3(1.0 / 1.6, 1.0 / 1.8, 1.0 / 0.75)
+var _last_ground := Vector3.ZERO
+var _last_ground_t := 0.0
+var _net: Array[Dictionary] = []
+
+
+func _init() -> void:
+	collision_layer = 2
+	collision_mask = 1 | 2 | 4
+	custom_integrator = true
+	continuous_cd = true
+	can_sleep = false
+	contact_monitor = true
+	max_contacts_reported = 6
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.52, 0)
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.12
+	pm.bounce = 0.18
+	physics_material_override = pm
+	add_child(cols)
+
+
+func setup(slot_: int, build_: Build, mine_: bool) -> void:
+	slot = slot_
+	mine = mine_
+	name = "Car%d" % slot
+	build = build_
+	def = Content.cars[build.car]
+	mass = 10.0 * def.mass
+	inertia = Vector3(1.6, 1.8, 0.75) * mass
+	var info := CarModels.info(build.car)
+	wheels.clear()
+	for k: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]:
+		var w := Wheel.new()
+		w.at = info["wheels"][k]
+		w.radius = info["radius"]
+		w.front = k.begins_with("wheel_f")
+		w.last = 0.0
+		wheels.append(w)
+	cols.shape = CarModels.hull(build.car)
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = not mine
+	_query.collision_mask = 1 | 4
+	_query.exclude = [get_rid()]
+	_query.hit_back_faces = true
+	refresh(true)
+
+
+## Call after anything changed in the build.
+func refresh(full := false) -> void:
+	var old := hp / maxf(max_hp(), 1.0)
+	build.recompute()
+	hp = max_hp() if full else clampf(maxf(hp, 0.0), 0.0, max_hp())
+	if not full and old >= 0.999:
+		hp = max_hp()
+	battery = build.battery if full else minf(battery, build.battery)
+	_air_jumps = air_jumps()
+
+
+func max_hp() -> float:
+	return build.max_hp if build else 100.0
+
+
+func air_jumps() -> int:
+	return 1 + int(build.fx("air_jumps")) + (1 if build.car == "low_life" else 0)
+
+
+# --- Being moved by the game ------------------------------------------------------------------------------------------
+
+func place(xf: Transform3D, v := Vector3.ZERO) -> void:
+	_want_xf = xf
+	_want_v = v
+	_teleport = true
+	if not mine or freeze:
+		global_transform = xf
+	reset_physics_interpolation()
+	air_time = 0.0
+	flipping = 0.0
+	slamming = false
+	fresh = true
+
+
+## An outside push: explosions, hooves, somebody bigger. v is a change of speed for a car of mass 1.
+func shove(v: Vector3, spin := Vector3.ZERO) -> void:
+	_push += v / sqrt(def.mass)
+	_spin_push += spin
+
+
+# --- Simulation -------------------------------------------------------------------------------------------------------
+
+func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
+	if not mine:
+		return
+	var dt := s.step
+	if _teleport:
+		_teleport = false
+		s.transform = _want_xf
+		s.linear_velocity = _want_v
+		s.angular_velocity = Vector3.ZERO
+		_prev_v = _want_v
+		for w in wheels:
+			w.last = 0.0
+		return
+	var xf := s.transform
+	var v := s.linear_velocity
+	var av := s.angular_velocity
+	var up := xf.basis.y
+	var fwd := -xf.basis.z
+	_contacts(s, v)
+
+	v.y -= T.GRAVITY * dt * _gravity_scale(v)
+	v += _push
+	av += _spin_push
+	_push = Vector3.ZERO
+	_spin_push = Vector3.ZERO
+	stunned = maxf(0.0, stunned - dt)
+	slowed = maxf(0.0, slowed - dt * 1.2)
+	_since_jump += dt
+
+	var c := control
+	if not alive or stunned > 0.0:
+		c = _idle
+		c.jump_pressed = false
+
+	# Springs
+	var space := s.get_space_state()
+	var com := xf * center_of_mass
+	wheels_down = 0
+	var nsum := Vector3.ZERO
+	var psum := Vector3.ZERO
+	var jumping := _since_jump < 0.09
+	for w in wheels:
+		var top := xf * (w.at + Vector3(0, T.RAY_UP, 0))
+		var reach := T.RAY_UP + w.radius + T.DROOP
+		_query.from = top
+		_query.to = top - up * reach
+		var hit := space.intersect_ray(_query)
+		w.hit = false
+		if hit.is_empty() or jumping:
+			w.squash = move_toward(w.squash, -T.DROOP, dt * 4.0)
+			w.last = 0.0
+			continue
+		var n: Vector3 = hit["normal"]
+		if n.dot(up) < 0.0:
+			n = -n
+		if n.dot(up) < 0.25:
+			w.last = 0.0
+			continue
+		var p: Vector3 = hit["position"]
+		w.dist = top.distance_to(p)
+		w.squash = T.RAY_UP + w.radius + T.SAG - w.dist
+		w.point = p
+		w.normal = n
+		if w.squash > -T.DROOP * 0.35:
+			w.hit = true
+			wheels_down += 1
+			nsum += n
+			psum += p
+		if w.squash > 0.0:
+			var arm := p - com
+			var pv := (v + av.cross(arm)).dot(n)
+			var f := T.SPRING * 0.25 * minf(w.squash, T.TRAVEL) - (T.DAMP_IN if pv < 0.0 else T.DAMP_OUT) * 0.25 * pv
+			if w.squash > T.TRAVEL * 0.8 and pv < 0.0:
+				f -= pv * 9.0
+			f = maxf(f, 0.0)
+			v += n * f * dt
+			av += _inv_inertia(xf.basis, arm.cross(n * f)) * dt
+
+	var was := grounded
+	grounded = wheels_down >= 3 or (wheels_down == 2 and was)
+	if wheels_down > 0:
+		ground_normal = ground_normal.lerp((nsum / wheels_down).normalized(), 0.55).normalized()
+
+	if grounded and not was:
+		_on_land(v, xf)
+	if grounded:
+		fresh = false
+		air_time = 0.0
+		_coyote = T.COYOTE
+		top_height = xf.origin.y
+		if _since_jump > 0.12:
+			_air_jumps = air_jumps()
+		flipping = 0.0
+		if ground_normal.y > 0.75 and speed_total() > 1.0:
+			_last_ground = xf.origin
+	else:
+		air_time += dt
+		_coyote -= dt
+		top_height = maxf(top_height, xf.origin.y)
+
+	speed = v.dot(fwd)
+	sideways = v.dot(xf.basis.x)
+	boosting = false
+
+	if grounded and _since_jump > 0.09:
+		_drive(v, av, xf, c, dt)
+		v = _v
+		av = _av
+	else:
+		_fly(v, av, xf, c, dt)
+		v = _v
+		av = _av
+
+	_jumps(v, av, xf, c, dt)
+	v = _v
+	av = _av
+	_battery(dt, c)
+
+	# Off its wheels and going nowhere: roll it back over.
+	if alive and wheels_down < 2 and s.get_contact_count() > 0 and v.length() < 4.0 and up.y < 0.55:
+		_roof_t += dt
+		if _roof_t > 0.7 or c.jump_pressed:
+			_roof_t = -0.4
+			v += Vector3.UP * 7.5
+			var ax := up.cross(Vector3.UP)
+			if ax.length() < 0.15:
+				ax = fwd
+			av = ax.normalized() * 5.2
+	elif _roof_t > 0.0:
+		_roof_t = 0.0
+	else:
+		_roof_t = minf(0.0, _roof_t + dt)
+
+	# A slam ends planted on the ground, not bouncing off it.
+	if _thud > 0.0:
+		_thud -= dt
+		if v.y > 0.0 and _since_jump > 0.2:
+			v.y *= 0.55
+
+	if v.length() > T.HARD_SPEED:
+		v = v.normalized() * T.HARD_SPEED
+	if av.length() > 14.0:
+		av = av.normalized() * 14.0
+	if not v.is_finite() or not av.is_finite():
+		v = Vector3.ZERO
+		av = Vector3.ZERO
+	s.linear_velocity = v
+	s.angular_velocity = av
+	_prev_v = v
+	c.jump_pressed = false
+
+
+var _v := Vector3.ZERO
+var _av := Vector3.ZERO
+var _idle := CarInput.new()
+
+
+func speed_total() -> float:
+	return linear_velocity.length()
+
+
+func _inv_inertia(b: Basis, t: Vector3) -> Vector3:
+	return b * ((b.transposed() * t) * _iinv)
+
+
+func _gravity_scale(v: Vector3) -> float:
+	if flipping > 0.0 and _flip_t < 0.22:
+		return 0.15
+	if hover or (build and build.fx("float") > 0.0 and control.jump and v.y < 0.0 and not grounded and not slamming):
+		return 0.32
+	return 1.0
+
+
+func _drive(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> void:
+	var n := ground_normal
+	var fwd := (-xf.basis.z - n * (-xf.basis.z).dot(n)).normalized()
+	var right := fwd.cross(n).normalized()
+	var vf := v.dot(fwd)
+	var vr := v.dot(right)
+	var top := T.SPEED * build.speed * (1.0 - slowed * 0.6)
+	var max_boost := T.BOOST_SPEED * lerpf(1.0, build.speed, 0.6)
+
+	# Along the nose
+	var a := 0.0
+	var push := c.throttle
+	if c.boost and battery > 0.5 and alive:
+		boosting = true
+		if push > -0.1:
+			push = 1.0
+	if absf(push) > 0.02:
+		if vf * push < -0.4:
+			a = signf(push) * T.BRAKE
+		else:
+			var x := absf(vf) / top
+			var pull := T.ACCEL * build.accel * (1.0 - 0.72 * clampf(x / 0.86, 0.0, 1.0))
+			if x > 0.86:
+				pull *= clampf((1.0 - x) / 0.14, 0.0, 1.0)
+			a = push * pull
+			if push < 0.0 and vf < -15.0:
+				a = 0.0
+		if absf(vf) > top and vf * push > 0.0 and not boosting:
+			a = -signf(vf) * 5.0
+	else:
+		a = -signf(vf) * minf(T.COAST, absf(vf) / dt * 0.5)
+	if boosting and vf < max_boost:
+		a += T.BOOST_ACCEL * build.accel * clampf((max_boost - vf) / 5.0, 0.0, 1.0)
+	vf += a * dt
+
+	# Sideways
+	sliding = c.slide and absf(vf) + absf(vr) > 4.0
+	if sliding:
+		_grip = T.GRIP_SLIDE
+	else:
+		_grip = move_toward(_grip, T.GRIP, (T.GRIP - T.GRIP_SLIDE) / T.GRIP_RETURN * dt)
+	var before := vr
+	vr *= exp(-_grip * dt)
+	# What grip takes from the side it gives to the front, so leaving a slide is an exit, not a stop.
+	if absf(vf) > 3.0 and c.throttle > 0.1:
+		vf += signf(vf) * (absf(before) - absf(vr)) * 0.42
+	var vn := v.dot(n)
+	v = fwd * vf + right * vr + n * vn
+
+	# Hold on to walls and loops
+	var steep := 1.0 - n.y
+	v -= n * (T.STICK + T.STICK_WALL * steep * clampf(v.length() / 11.0, 0.0, 1.0)) * dt
+
+	# Steering
+	steer_now = move_toward(steer_now, c.steer, dt * 9.0)
+	var k := T.curvature(absf(vf)) * build.turn
+	if sliding:
+		k *= T.SLIDE_TURN
+	var want := -steer_now * vf * k
+	if build.fx("tipsy") > 0.0 and absf(vf) > 8.0:
+		want += sin(Time.get_ticks_msec() * 0.0011 + slot) * 0.16 * minf(build.fx("tipsy"), 3.0)
+	var yaw := av.dot(n)
+	yaw += (want - yaw) * (1.0 - exp(-T.STEER_RATE * (0.55 if sliding else 1.0) * dt))
+	# Keep the wheels flat on whatever they stand on
+	var rest := av - n * av.dot(n)
+	rest += xf.basis.y.cross(n) * 34.0 * dt
+	rest *= exp(-5.5 * dt)
+	av = n * yaw + rest
+	_v = v
+	_av = av
+
+
+func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> void:
+	sliding = false
+	_grip = T.GRIP
+	steer_now = move_toward(steer_now, c.steer, dt * 9.0)
+	var fwd := -xf.basis.z
+	if c.boost and battery > 0.5 and alive and not slamming:
+		boosting = true
+		var cap := T.BOOST_SPEED * lerpf(1.0, build.speed, 0.6)
+		var add := fwd * T.AIR_BOOST * lerpf(1.0, build.air, 0.5) * dt
+		var nv := v + add
+		if nv.length() > cap and nv.length() > v.length():
+			nv = nv.normalized() * maxf(v.length(), cap)
+		v = nv
+	v += fwd * c.throttle * T.AIR_THROTTLE * dt
+
+	if flipping > 0.0:
+		_flip_t += dt
+		flipping -= dt
+		if _flip_t < 0.16:
+			v.y = lerpf(v.y, _flip_vy, 1.0 - exp(-22.0 * dt))
+		av = _flip_axis * (TAU / T.DODGE_TIME) * (1.0 if flipping > 0.0 else 0.12)
+	elif slamming:
+		v.y = maxf(minf(v.y, -20.0) - 160.0 * dt, -T.SLAM_SPEED)
+		var tilt := xf.basis.y.cross(Vector3.UP)
+		av += (tilt * 80.0 - av * 14.0) * dt
+	else:
+		var b := xf.basis
+		var p := av.dot(b.x)
+		var y := av.dot(b.y)
+		var r := av.dot(b.z)
+		var A := build.air
+		p += (c.pitch * T.PITCH * A - p * T.PITCH_DAMP * (1.0 - absf(c.pitch))) * dt
+		y += (-c.yaw * T.YAW * A - y * T.YAW_DAMP * (1.0 - absf(c.yaw))) * dt
+		r += (-c.roll * T.ROLL * A - r * T.ROLL_DAMP) * dt
+		av = b.x * p + b.y * y + b.z * r
+		if av.length() > T.MAX_SPIN * maxf(1.0, A):
+			av = av.normalized() * T.MAX_SPIN * maxf(1.0, A)
+		_rot_idle = _rot_idle + dt if absf(c.pitch) + absf(c.yaw) + absf(c.roll) < 0.12 else 0.0
+		if (Settings.on("game/air_assist") or slot != Net.my_slot) and _rot_idle > 0.12 and alive:
+			_level_t -= dt
+			if _level_t <= 0.0:
+				_level_t = 0.05
+				_level_n = _landing_normal(v, xf.origin)
+			var k := clampf((_rot_idle - 0.12) * 4.0, 0.0, 1.0)
+			var tilt := xf.basis.y.cross(_level_n)
+			if xf.basis.y.dot(_level_n) < -0.7:
+				tilt = xf.basis.z
+			var flat := av - xf.basis.y * av.dot(xf.basis.y)
+			av += (tilt * T.LEVEL_FORCE - flat * T.LEVEL_DAMP) * k * dt
+	_v = v
+	_av = av
+
+
+## The slope of the ground this jump is going to end on.
+func _landing_normal(v: Vector3, from: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var p := from
+	var t := 0.0
+	while t < 1.6:
+		var q := p + v * 0.16
+		v.y -= T.GRAVITY * 0.16
+		_query.from = p
+		_query.to = q
+		var hit := space.intersect_ray(_query)
+		if not hit.is_empty():
+			var n: Vector3 = hit["normal"]
+			return n if n.y > -0.2 else Vector3.UP
+		p = q
+		t += 0.16
+	return Vector3.UP
+
+
+func _jumps(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> void:
+	var up := xf.basis.y
+	if _jump_t >= 0.0:
+		_jump_t += dt
+		if c.jump and _jump_t < T.JUMP_HOLD_TIME and not grounded:
+			v += up * T.JUMP_HOLD * build.jump * dt
+		elif _jump_t > 0.05:
+			_jump_t = -1.0
+	if c.jump_pressed and alive and not slamming:
+		if (grounded or _coyote > 0.0) and _since_jump > 0.15:
+			v += (ground_normal * 0.75 + up * 0.25).normalized() * T.JUMP * sqrt(build.jump)
+			_since_jump = 0.0
+			_jump_t = 0.0
+			_coyote = 0.0
+			grounded = false
+			jumped.emit("jump")
+		elif not grounded and _air_jumps > 0 and flipping <= 0.0:
+			_air_jumps -= 1
+			var stick := Vector2(c.steer, c.pitch)
+			if stick.length() > 0.4:
+				_flip(v, xf, stick.normalized())
+				v = _v
+			else:
+				v.y = maxf(v.y, v.y * 0.35)
+				v += up * T.SECOND_JUMP * sqrt(build.jump)
+				_since_jump = 0.0
+				jumped.emit("double")
+	if c.use_pressed and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 2.2:
+		var cost := T.SLAM_COST * maxf(0.2, 1.0 + build.fx("slam_cost%") / 100.0)
+		if battery >= cost * 0.5:
+			battery = maxf(0.0, battery - cost)
+			slamming = true
+			_slam_from = xf.origin.y
+			flipping = 0.0
+			v = Vector3(v.x * 0.45, minf(v.y, 0.0), v.z * 0.45)
+			jumped.emit("slam")
+	_v = v
+	_av = av
+
+
+func _flip(v: Vector3, xf: Transform3D, stick: Vector2) -> void:
+	# stick.y > 0 is nose up (backwards).
+	var f := -xf.basis.z
+	f.y = 0.0
+	f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD
+	var r := f.cross(Vector3.UP)
+	var dir := (r * stick.x - f * stick.y).normalized()
+	var along := Vector3(v.x, 0, v.z).dot(dir)
+	var gain := T.DODGE_SPEED
+	if along < -4.0:
+		gain *= 1.3
+	v += dir * gain
+	flipping = T.DODGE_TIME
+	_flip_t = 0.0
+	_flip_vy = maxf(v.y * 0.25, 0.8)
+	_flip_axis = Vector3.UP.cross(dir).normalized()
+	_v = v
+	flipped.emit(dir)
+	jumped.emit("flip")
+
+
+func _air_height(p: Vector3) -> float:
+	_query.from = p
+	_query.to = p + Vector3.DOWN * 60.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(_query)
+	return 60.0 if hit.is_empty() else p.y - (hit["position"] as Vector3).y
+
+
+func _on_land(v: Vector3, xf: Transform3D) -> void:
+	var fall := -_prev_v.dot(ground_normal)
+	var drop := top_height - xf.origin.y
+	if slamming:
+		_slam_done(xf.origin.y)
+	if air_time > 0.12:
+		landed.emit(fall, drop)
+
+
+func _slam_done(y: float) -> void:
+	slamming = false
+	_thud = 0.16
+	slammed.emit(clampf((_slam_from - y) / 14.0, 0.25, 2.2))
+
+
+func _battery(dt: float, c: CarInput) -> void:
+	battery_free = maxf(0.0, battery_free - dt)
+	if boosting:
+		_boost_rest = 0.0
+		if battery_free <= 0.0:
+			battery = maxf(0.0, battery - T.BOOST_COST * build.boost_cost * dt)
+	else:
+		_boost_rest += dt
+		if _boost_rest > T.TRICKLE_DELAY:
+			charge(T.TRICKLE * dt)
+	if sliding and absf(sideways) > 5.0 and grounded:
+		charge(T.SLIDE_GAIN * clampf(absf(sideways) / 14.0, 0.3, 1.2) * dt)
+	charge(build.fx("batt_regen") * dt)
+
+
+func charge(amount: float) -> void:
+	battery = clampf(battery + amount, 0.0, build.battery)
+
+
+func _contacts(s: PhysicsDirectBodyState3D, v: Vector3) -> void:
+	var n := s.get_contact_count()
+	if n == 0:
+		return
+	var dv := (v - _prev_v)
+	if slamming and v.y > -6.0 and air_time > 0.1:
+		_slam_done(s.transform.origin.y)
+	if dv.length() > 5.0:
+		bumped.emit(dv.length(), s.get_contact_local_position(0), s.get_contact_local_normal(0))
+
+
+## Somewhere safe to come back to after leaving the table.
+func safe_spot() -> Vector3:
+	return _last_ground
+
+
+# --- Seen from elsewhere ------------------------------------------------------------------------------------------------
+
+## A state from the owner: t (host time), p, q, v, w and flags. Kept for a moment and played back slightly late.
+func push_state(d: Dictionary) -> void:
+	if not _net.is_empty() and float(d["t"]) <= float(_net[_net.size() - 1]["t"]):
+		return
+	_net.append(d)
+	while _net.size() > 12:
+		_net.pop_front()
+
+
+func net_gap() -> float:
+	return 99.0 if _net.is_empty() else Net.now() - float(_net[_net.size() - 1]["t"])
+
+
+func _physics_process(dt: float) -> void:
+	if mine:
+		_last_ground_t += dt
+		return
+	_play_back(dt)
+
+
+func _play_back(_dt: float) -> void:
+	if _net.is_empty():
+		return
+	var t := Net.now() - 0.09
+	var a: Dictionary = _net[0]
+	var b: Dictionary = _net[_net.size() - 1]
+	for i in range(_net.size() - 1, 0, -1):
+		if float(_net[i - 1]["t"]) <= t:
+			a = _net[i - 1]
+			b = _net[i]
+			break
+	var ta := float(a["t"])
+	var tb := float(b["t"])
+	var pos: Vector3
+	var rot: Quaternion
+	var vel: Vector3
+	if t <= tb and tb > ta:
+		var k := clampf((t - ta) / (tb - ta), 0.0, 1.0)
+		var d := tb - ta
+		var pa: Vector3 = a["p"]
+		var pb: Vector3 = b["p"]
+		if pa.distance_squared_to(pb) > 900.0:
+			pos = pb
+			reset_physics_interpolation()
+		else:
+			pos = pa.cubic_interpolate(pb, pa - (a["v"] as Vector3) * d, pb + (b["v"] as Vector3) * d, k)
+		rot = (a["q"] as Quaternion).slerp(b["q"], k)
+		vel = (a["v"] as Vector3).lerp(b["v"], k)
+	else:
+		var over := clampf(t - tb, 0.0, 0.22)
+		vel = b["v"]
+		pos = (b["p"] as Vector3) + vel * over
+		rot = b["q"]
+	global_transform = Transform3D(Basis(rot), pos)
+	linear_velocity = vel
+	var f := int(b["f"])
+	var was_down := grounded
+	grounded = f & 1 != 0
+	boosting = f & 2 != 0
+	sliding = f & 4 != 0
+	if grounded and not was_down and air_time > 0.15:
+		landed.emit(maxf(0.0, -_prev_v.y), maxf(0.0, top_height - pos.y))
+	_prev_v = vel
+	top_height = pos.y if grounded else maxf(top_height, pos.y)
+	slamming = f & 16 != 0
+	in_pipe = f & 32 != 0
+	steer_now = float(b["s"])
+	if alive:
+		hp = maxf(float(b["hp"]), 1.0)
+	battery = float(b["b"])
+	speed = vel.dot(-global_transform.basis.z)
+	sideways = vel.dot(global_transform.basis.x)
+	air_time = 0.0 if grounded else air_time + _dt
+	for w in wheels:
+		w.hit = grounded
+		w.squash = T.SAG if grounded else -T.DROOP
+
+
+func flags() -> int:
+	return (1 if grounded else 0) | (2 if boosting else 0) | (4 if sliding else 0) | (8 if alive else 0) | (16 if slamming else 0) | (32 if in_pipe else 0)
