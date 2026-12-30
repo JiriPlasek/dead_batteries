@@ -48,7 +48,7 @@ func _think() -> void:
 	if car.battery < 25.0 or car.hp < car.max_hp() * 0.4:
 		var best := 60.0
 		for d: Loot.Drop in Game.loot.drops.values():
-			if d.kind != Loot.Kind.COIN and d.claimed <= 0.0:
+			if d.kind != Loot.Kind.COIN and d.claimed <= 0.0 and d.pos.y - Game.ground(d.pos) < 3.5:
 				var q := d.pos.distance_to(p)
 				if q < best:
 					best = q

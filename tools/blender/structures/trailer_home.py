@@ -8,7 +8,7 @@ from kit import Matrix, Vector, cuts, fbm, lerp, linspace, mat_rot, rad, rect
 
 IDS = ["trailer_home_a", "trailer_home_b"]
 SHOTS = {
-    "trailer_home_a": dict(views=[(32, 9, 19.5, (0.2, 0.6, 1.7), 36), (-146, 20, 19, (0.2, 0, 1.6), 36)], cars=[(-3.6, 4.6, 0.0, 74), (4.6, 0.0, 3.36, 84)]),
+    "trailer_home_a": dict(views=[(32, 9, 19.5, (0.2, 0.6, 1.7), 36), (-146, 20, 19, (0.2, 0, 1.6), 36)], cars=[(-3.6, 4.6, 0.0, 74), (4.6, 0.0, 3.2, 84)]),
     "trailer_home_b": dict(views=[(24, 11, 19.5, (0.2, 0.2, 1.8), 36), (-152, 22, 18.5, (0, 0, 1.6), 36)], cars=[(0.15, 0.6, 0.07, 6)]),
 }
 HW, F0, FT, EV = 1.62, 0.70, 0.84, 2.84        # half width, underside, floor, foot of the roof curve
@@ -45,10 +45,18 @@ def roof(s, x0, x1, torn=None, step=1.05, seed=1):
             x += torn[0] * j0[i]
         dent = -0.02 * max(0.0, fbm((x, RL[i][0], seed), 0.9, 2, seed)) if 3 < i < n - 4 else 0
         return (x, RL[i][0], RL[i][1] + dent)
+
+    def I(x, i):            # inside of the skin
+        return Vector(P(x, i)) - (Vector((0, 0, 0.03)) if 2 < i < n - 3 else Vector((0, math.copysign(0.03, RL[int(i)][0]), 0)))
     with v.part():
         v.grid(P, xs, list(range(n)), "metal_white_rust", smooth=True)
-        v.grid(lambda x, i: Vector(P(x, i)) - Vector((0, 0, 0.03)) if 2 < i < n - 3 else Vector(P(x, i)) - Vector((0, math.copysign(0.03, RL[int(i)][0]), 0)), xs, list(range(n)),
-               "metal_grey", smooth=True, flip=True)
+        v.grid(I, xs, list(range(n)), "metal_grey", smooth=True, flip=True)
+        for x, o in ((xs[0], -1), (xs[-1], 1)):
+            for i in range(n - 1):
+                v.face([P(x, i), P(x, i + 1), I(x, i + 1), I(x, i)], "metal_white_rust", out=(o, 0, 0), wear=0.9)
+        for i in (0, n - 1):
+            for a, b in zip(xs, xs[1:]):
+                v.face([P(a, i), P(b, i), I(b, i), I(a, i)], "metal_white_rust", out=(0, 0, -1), wear=0.6)
     for x in xs[1:-1]:
         v.sweep([(0.016, 0.0), (0.0, 0.016), (-0.016, 0.0)], [(x, y, z) for y, z in RL[1:-1]], "metal_white_rust", open_prof=True,
                 ups=[(0, y, 0.6 * (z - EV) + 0.05) for y, z in RL[1:-1]], wear=0.8)
@@ -58,10 +66,11 @@ def bulge(g, x, sx, mat):
     """The half moon between wall and roof at one end."""
     q = [(x, y, z) for y, z in RL]
     g.face(q, mat, out=(sx, 0, 0), wear=0.2)
+    g.face([(x - 0.03 * sx, y, z) for y, z in RL], "plywood", out=(-sx, 0, 0), dirt=0.8)
 
 
 def siding(v, p0, p1, holes, seed, ragged=(), tear=0.5):
-    kw = dict(joints=False, seg=1.6, lap=0.014, loose=0.03, ragged_at=ragged, tear=tear)
+    kw = dict(joints=False, seg=1.6, lap=0.014, loose=0.03, ragged_at=ragged, tear=tear, inside="metal_grey" if ragged else None)
     parts.clapboard(v, p0, p1, F0, F0 + 0.8, holes, mat="metal_blue", seed=seed, **kw)
     parts.clapboard(v, p0, p1, F0 + 0.8, EV - 0.04, holes, mat="metal_white_rust", seed=seed + 1, **kw)
 
@@ -107,7 +116,11 @@ def awning(v, x, z, w, d=0.75, drop=0.42, n=9, mats=("metal_green", "metal_white
             v.face(q, m, out=(0, 0.4, 1), grain=(0, 1, 0), wear=0.2)
             v.face([(a, b, c - 0.012) for a, b, c in q], m, out=(0, -0.4, -1), grain=(0, 1, 0))
             v.face([q[3], q[2], (q[2][0], q[2][1], q[2][2] - 0.12), (q[3][0], q[3][1], q[3][2] - (0.08 if i % 3 else 0.12))], m, out=(0, 1, 0), wear=0.6)
-            v.face([(a, b - 0.004, c) for a, b, c in (q[3], q[2], (q[2][0], q[2][1], q[2][2] - 0.12), (q[3][0], q[3][1], q[3][2] - 0.1))], m, out=(0, -1, 0))
+            v.face([(a, b - 0.004, c) for a, b, c in (q[3], q[2], (q[2][0], q[2][1], q[2][2] - 0.12), (q[3][0], q[3][1], q[3][2] - (0.08 if i % 3 else 0.12)))], m, out=(0, -1, 0))
+            t = Vector((0, 0, 0.032 if i % 2 else 0.012))
+            for (a, b), o in (((q[0], q[3]), -1), ((q[1], q[2]), 1)):
+                if i % 2 or (i == 0 and o < 0) or (i == n - 1 and o > 0):
+                    v.face([a, b, Vector(b) - t, Vector(a) - t], m, out=(o, 0, 0), wear=0.6)
     for sx in (-1, 1):
         v.rod((x + sx * w * 0.46, 0.01, z - drop - 0.25), (x + sx * w * 0.46, d - 0.05, z - drop - 0.01), 0.012, 5, "metal_dark_rust")
 
@@ -149,7 +162,8 @@ def build_a():
         with v.facing((x, sy * HW, z), (0, sy)):
             if kind == "louvre":
                 parts.louvre_window(v, w, h, k.get("n", 7), depth=0.0, gone=k.get("gone", ()), mat="metal_grey")
-                v.face([(-w / 2, -0.3, 0), (w / 2, -0.3, 0), (w / 2, -0.3, h), (-w / 2, -0.3, h)], "fabric", out=(0, 1, 0), dirt=0.6)
+                for y_, o in ((-0.074, 1), (-0.078, -1)):
+                    v.face([(-w / 2, y_, 0), (w / 2, y_, 0), (w / 2, y_, h), (-w / 2, y_, h)], "fabric", out=(0, o, 0), dirt=0.6)
             else:
                 parts.window(v, w, h, 2, 1, "metal_grey", 0.02, k.get("st", ("ok", "ok")), 3, None, boards=k.get("boards"))
             parts.frame_rect(v, -w / 2 - 0.05, -0.05, w / 2 + 0.05, h + 0.05, 0.05, 0.05, "metal_white_rust", 0.02)
@@ -382,7 +396,7 @@ def build_b():
             v.box(0.8, 0.8, 0.03, (0, 0, 0.72), "metal_yellow_rust", c=0.008)
             v.lathe([(0.24, 0), (0.22, 0.03), (0.03, 0.06), (0.03, 0.71)], 9, "chrome")
         parts.can(v, -3.6, 0.7, FT + 0.735)
-        v.cable((-3.2, 0, EV + 0.38), (-2.3, 0.3, 1.9), 0.12, 0.008, 6, 3)
+        v.cable((-3.2, 0, TOP - 0.03), (-2.3, 0.3, 1.9), 0.12, 0.008, 6, 3)
         v.ball(0.05, (-2.3, 0.3, 1.87), 7, 5, "glass_dark")
     with v.at(m=MR):
         with v.facing((4.9, HW, zw), (0, 1)):
@@ -390,7 +404,7 @@ def build_b():
         with v.facing((4.5, -HW, 1.7), (0, -1)):
             parts.louvre_window(v, 1.2, 0.7, 6, depth=0.0, gone=(1, 4), mat="metal_grey")
         # bedroom and what used to be the bathroom
-        v.box(1.45, 1.95, 0.22, (5.4, -0.45, FT + 0.12), "planks_dark", base=True, c=0.01)
+        v.box(1.45, 1.95, 0.34, (5.4, -0.45, FT), "planks_dark", base=True, c=0.01)
         with v.at(5.38, -0.42, FT + 0.34, rz=3):
             v.box(1.4, 1.9, 0.2, (0, 0, 0), "fabric", base=True, c=0.05, step=0.5)
             v.box(0.5, 0.34, 0.12, (0.35, -0.72, 0.2), "plastic_white", base=True, c=0.05)
@@ -434,7 +448,7 @@ def build_b():
         o = kit.blob(0, 0, 1.5, 1.1, 4, 18, 0.35)
         v.region(o, (), "fabric", 0.8, 0.004)
     for x, y, rz, w, h, m_ in ((-1.6, 3.0, 24, 1.9, 0.9, "metal_blue"), (2.7, 3.1, -38, 1.5, 1.0, "metal_white_rust"), (-2.2, -3.0, 70, 1.7, 0.8, "metal_white_rust")):
-        with v.at(x, y, 0.03, rz=rz, rx=2):
+        with v.at(x, y, 0.0, rz=rz, rx=2):
             v.sheet(w, h, m_, 0.01, 5, 2, bend=lambda a, b, w=w: 0.05 + 0.12 * math.sin(a / w * 5 + b) * math.sin(b / 0.9 * 3))
     with v.at(2.9, 2.35, 0.0, rz=35):          # hob
         v.box(0.6, 0.6, 0.85, (0, 0, 0), "plastic_white", base=True, c=0.02)

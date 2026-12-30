@@ -2,7 +2,9 @@
 the front.  Every flash is its own gas simulation: hot jets leave a bore and some side ports. The picture is a long
 exposure, light is added up while the jets shoot out, which gives the streaky tongues of real flash photographs.
 
-    python muzzle.py [--n 192] [--only 0,3] [--quick]"""
+    python muzzle.py [--n 192] [--only 0,3 [--patch]] [--quick]
+
+--patch puts the flashes named by --only into the finished file; without it they only go to preview pages (muzzle_wip_*)."""
 import argparse
 import time
 
@@ -10,7 +12,7 @@ import numpy as np
 from scipy import ndimage as ndi
 
 from fluid import Fluid
-from fxlib import SHOTS, bleed, cell_fade, channels_view, check_margins, down, pack, save_png, sheet, smoothstep
+from fxlib import SHOTS, bleed, cell_fade, channels_view, check_margins, down, load_png, pack, save_png, sheet, smoothstep, unpack
 
 CELL = 256
 SS = 2
@@ -27,7 +29,7 @@ def unit(v):
 SIDE = [
     dict(seed=11, bore=(0.74, 0.032, 0.05), ports=[(82, 48, 0.32, .022), (264, 43, 0.27, .022), (170, 60, .24, .02)], shutter=(0.15, 1.0)),
     dict(seed=12, bore=(0.58, 0.032, 0.10), ports=[(95, 30, 0.44, .022), (275, 36, 0.38, .024)], shutter=(0.1, 0.9)),
-    dict(seed=13, bore=(0.86, 0.027, 0.03), ports=[(78, 72, 0.25, .020), (282, 62, 0.32, .022)], shutter=(0.25, 1.0)),
+    dict(seed=13, bore=(0.86, 0.027, 0.03), ports=[(78, 52, 0.30, .020), (282, 60, 0.32, .022)], shutter=(0.25, 1.0)),
     dict(seed=14, bore=(0.52, 0.038, 0.26), ports=[(100, 22, 0.32, .022), (250, 26, 0.30, .022), (330, 20, .3, .02)], shutter=(0.25, 0.85)),
     dict(seed=15, bore=(0.78, 0.030, 0.05), ports=[(86, 58, 0.36, .023), (268, 55, 0.24, .021), (290, 30, .40, .020)], shutter=(0.1, 1.0)),
     dict(seed=16, bore=(0.60, 0.031, 0.12), ports=[(262, 46, 0.42, .024), (80, 28, .32, .020)], shutter=(0.3, 1.0)),
@@ -78,9 +80,9 @@ def simulate(spec, front, n):
         for (p, d, reach, wid, gap) in jets:
             v = reach * (46.0 if len(em) == 0 and not front else 62.0) * blow * (1 + 0.25 * np.sin(17 * x * 6.28 + reach * 40))
             vmax = max(vmax, v)
-            for q in range(3):                              # short nozzle so the jet leaves straight
-                c = p + d * (q * wid * 0.9)
-                em.append([*(c * n), max(wid * n * (1 + 0.15 * q), 1.3), *(d * v * n), 0.6, 0.5, 1.0 if blow > 0.05 else 0, 1.0, 0.95])
+            for q in range(5):                              # a nozzle that opens like a cone: the gas leaves the bore narrow, straight and then spreads
+                c = p + d * (wid * (0.10 + 0.62 * q))
+                em.append([*(c * n), max(wid * n * (0.30 + 0.21 * q), 1.1), *(d * v * n), 0.6, 0.5, 1.0 if blow > 0.05 else 0, 1.0, 0.95])
         dt = min(3.2 / max(f.max_vel(), vmax * n, 1.0), 0.004)
         f.step(dt, buoy=(0, 0), confine=(22.0, 1500.0 * n), stir=(900.0 * n * (1 - 0.6 * x), 8 / (0.13 * n), 0.9), stir_speed=20.0,
                burn=(60, 0.55, 0.3, 1.1), cool=(13.0, 12.0, 0.0, 0.0), vary=(0.8, 8 / (0.10 * n), t * 40, 0.0), diffuse=(0, 30 * (n / 128) ** 2, 0),
@@ -136,6 +138,8 @@ def sparks(spec, jets, front, n=CELL * SS):
 
 def develop(light, spk, spec, front):
     """Film response: light to heat (G) and opacity (A)."""
+    if not front:                                           # nothing shines out of the back of the barrel
+        light = light * smoothstep(MUZZLE - 0.004, MUZZLE + 0.024, (np.arange(light.shape[1]) + 0.5) / light.shape[1])[None]
     ref = np.percentile(light[light > light.max() * 0.02], 97.5)
     e = light / ref
     # local contrast: long exposures of thin gas are soft, real ones keep sharp filaments
@@ -149,7 +153,7 @@ def develop(light, spk, spec, front):
     a = down(a, SS)
     a = np.clip((a - 0.012) / 0.988, 0, 1)
     g = ga / np.maximum(down(1 - np.exp(-2.6 * e ** 0.85), SS), 1e-4)
-    a = a * cell_fade(CELL, 0.03, 0.05)
+    a = a * cell_fade(CELL, 0.03, 0.05) * smoothstep(0.08, 0.42, g)      # gas that does not glow is not there: no grey rim when alpha blended
     gb = bleed(g[..., None], a, reach=5)[..., 0] * smoothstep(0.0, 0.03, a)
     out = np.zeros((CELL, CELL, 4), np.float32)
     out[..., 1] = np.clip(gb, 0, 1)
@@ -161,6 +165,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=192)
     ap.add_argument("--only", default="")
+    ap.add_argument("--patch", action="store_true")
     ap.add_argument("--quick", action="store_true")
     a = ap.parse_args()
     specs = [(s, False) for s in SIDE] + [(s, True) for s in FRONT]
@@ -172,6 +177,11 @@ if __name__ == "__main__":
         light, jets, steps = simulate(spec, front, 128 if a.quick else a.n)
         out.append(develop(light, sparks(spec, jets, front), spec, front))
     print(f"{len(out)} flashes, {time.time() - t0:.1f} s, alpha at the border {check_margins(out, 0.02):.3f}")
+    if a.patch and not a.quick:
+        old = [c.copy() for c in unpack(load_png("muzzle.png"), 4, 4)]
+        for i, f in zip(pick, out):
+            old[i] = f
+        out = old
     tag = "" if len(out) == 16 and not a.quick else "_wip"
     sheet(out, 4, f"{SHOTS}/muzzle{tag}_sheet.jpg", (0.05, 0.05, 0.05), mode="premult")
     sheet(out, 4, f"{SHOTS}/muzzle{tag}_alpha.jpg", (0.05, 0.05, 0.05), mode="alpha")

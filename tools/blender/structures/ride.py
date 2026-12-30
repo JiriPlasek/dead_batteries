@@ -276,15 +276,18 @@ def facets(P, rows, cols):
     return round(big, 2), round(long_, 2)
 
 
-def round_shell(g, r0, r1, za, ys, n=96, hole=None, half=0, rows=None, step=0.5, seed=3, mat="concrete", ends=(True, True)):
+def round_shell(g, r0, r1, za, ys, n=96, hole=None, half=0, rows=None, step=0.5, seed=3, mat="concrete", ends=(True, True), trim=None):
     """Closed tube along Y between the radii r0 and r1 with its axis at height za, made for driving inside and on top. hole = outline
     of an opening in the crown, unrolled: (way round at the middle radius, y); it has to lie within `half` corners each side of the
-    crown and between the numbers rows = (first, last) of ys. Meant for collision."""
+    crown and between the numbers rows = (first, last) of ys. trim(k, sign) gives y of the two ends at corner k (0 = crown).
+    Meant for collision."""
     rm, t = (r0 + r1) / 2, (r1 - r0) / 2
     top = n // 2
 
     def P(k, y, r):
         a = kit.TAU * (k % n) / n - math.pi / 2
+        if trim and y in (ys[0], ys[-1]):
+            y = trim((top - k) % n, -1 if y == ys[0] else 1)
         return Vector((r * math.cos(a), y, za + r * math.sin(a)))
     with g.part(b=0.4):
         for i, (y0, y1) in enumerate(zip(ys, ys[1:])):
@@ -317,4 +320,4 @@ def round_shell(g, r0, r1, za, ys, n=96, hole=None, half=0, rows=None, step=0.5,
         m = len(hole)
         for i in range(m):
             j = (i + 1) % m
-            g.face([(*hole[i], -t), (*hole[j], -t), (*hole[j], t), (*hole[i], t)], mat, out=(hole[i][0] - nor[i][0], hole[i][1] - nor[i][1], 0))
+            g.face([(*hole[i], -t), (*hole[j], -t), (*hole[j], t), (*hole[i], t)], mat, out=(nor[i][0] - hole[i][0], nor[i][1] - hole[i][1], 0))

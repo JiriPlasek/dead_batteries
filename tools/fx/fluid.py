@@ -6,6 +6,7 @@
 import os
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
 from clgpu import Context
 
@@ -196,14 +197,16 @@ class Fluid:
         return R[("img1", w)]
 
     def prep(self, smoke=(0.3, 0.0, 1.0, 1.0), flame=(0.0, 0.1, 1.0, 1.0), emission=(4.0, 1.0, 1.0, 0.0), tear=(0, 0, 1)):
-        """tear = (how much 0..1, share of the smoke that is gone 0..1, softness): erosion along threads drawn out by the flow."""
+        """tear = (how much 0..1, share of the smoke that is gone 0..1, softness[, by rank]): erosion along threads drawn out by the flow."""
         R = self._rbuf()
         fl = lambda t: tuple(float(q) for q in t) + (0.0,) * (4 - len(t))
+        ranked, tear = (tear, (0, 0, 1)) if len(tear) > 3 and tear[3] else (None, tear[:3])
         if tear[0] > 0:
             H = R.setdefault("hist", self.cl.floats(256))
             self.cl.fill(H, 0.0)
             self.run("strength_hist", self.n, self.S, H, 0.15)
-            c = np.cumsum(self.cl.read(H, np.int32).astype(float))
+            h = self.cl.read(H, np.int32).astype(float)
+            c = np.cumsum(h)
             if c[-1] > 0:
                 q = lambda f: float(np.interp(f * c[-1], c, np.arange(1, 257) / 256.0))
                 share, soft = tear[1], tear[2]
@@ -213,6 +216,23 @@ class Fluid:
             else:
                 tear = (0, 0, 1)
         self.run("prep", self.n, self.S, R["sig"], R["emi"], fl(smoke), fl(flame), fl(emission), fl(tear))
+        if ranked and ranked[0] > 0:
+            H = R.setdefault("ranks", self.cl.floats(1024))
+            self.cl.fill(H, 0.0)
+            self.run("rank_hist", self.n, self.S, R["sig"], H, 256.0 / max(smoke[0], 1e-9))
+            c = np.concatenate([[0.0], np.cumsum(self.cl.read(H, np.int32).astype(float))])
+            R["cdf"] = self.cl.upload((c / max(c[-1], 1.0)).astype(np.float32), R.get("cdf"))
+            self.run("rank_tear", self.n, self.S, R["sig"], R["cdf"], float(ranked[0]), float(ranked[1] - ranked[2]), float(ranked[1] + ranked[2]))
+
+    def thin_strays(self, much, radius=0.05, lo=0.05, hi=0.35):
+        """Clouds dissolve from the outside in: smoke with little other smoke within `radius` (part of the width) fades first."""
+        if much <= 0:
+            return
+        R = self._rbuf()
+        self.run("down4", (self.nx // 4, self.ny // 4, self.nz // 4), R["sig"], R["low"])
+        q = gaussian_filter(self.cl.read(R["low"], shape=(self.nz // 4, self.ny // 4, self.nx // 4)), radius * self.nx / 4, mode="nearest", truncate=3)
+        self.cl.upload((q / max(float(q.max()), 1e-9)).astype(np.float32), R["low"])
+        self.run("thin_strays", self.shape, R["sig"], R["low"], float(much), float(lo), float(hi))
 
     def max_sig(self):
         self.run("row_max_abs", (self.ny, self.nz), self.R["sig"], self.rows)

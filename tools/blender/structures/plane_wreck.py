@@ -13,9 +13,9 @@ from kit import Vector, clamp, cuts, lerp, linspace, rad
 IDS = ["plane_body", "plane_nose", "plane_tail", "plane_wing"]
 RI, RO, RM = 3.2, 3.36, 3.28
 SHOTS = {
-    "plane_body": dict(views=[(52, 11, 23, (0, 0, 2.9), 34), (3, 2, 14.5, (0.1, 0, 2.9), 26)], cars=[(0.3, 0.4, 0.04, 0), (6.8, -4.0, 0, 12)]),
-    "plane_nose": dict(views=[(38, 9, 19, (0, 0, 2.7), 34), (-152, 9, 16.5, (0, -0.8, 2.6), 34)], cars=[(5.6, 0.5, 0, 20)]),
-    "plane_tail": dict(views=[(40, 8, 26, (0, 0, 4.2), 34), (-128, 9, 25, (0, 0, 4.2), 34)], cars=[(6.2, 3.8, 0, 28)]),
+    "plane_body": dict(views=[(52, 11, 25, (0, 0.5, 2.7), 34), (5, 6, 19.5, (0.1, 1.5, 2.5), 28)], cars=[(0.3, 0.4, 0.04, 0), (6.8, -4.0, 0, 12)]),
+    "plane_nose": dict(views=[(38, 9, 19, (0, 0, 2.7), 34), (-152, 10, 19, (0, -2.0, 2.2), 34)], cars=[(5.6, 0.5, 0, 20)]),
+    "plane_tail": dict(views=[(30, 9, 26, (0, 1.0, 3.9), 34), (-128, 9, 25, (0, 0, 4.2), 34)], cars=[(6.2, 3.8, 0, 28)]),
     "plane_wing": dict(views=[(-152, 24, 18, (0, 0, 1.0), 34), (52, 8, 16.5, (0, 0.6, 1.3), 34)], cars=[(0.1, -3.4, 0.42, 0, 12.0, 0), (5.6, 3.0, 0, 20)]),
 }
 TOP, RED, BARE = "plaster_white", "metal_red", "steel_brushed"
@@ -51,6 +51,17 @@ def ring(st, y, n, shrink=0.0, jag=None):
     return [Vector((w * math.sin(kit.TAU * k / n), y + (jag[k] if jag else 0.0), zc + h * math.cos(kit.TAU * k / n))) for k in range(n)]
 
 
+def jag_col(jag, m):
+    """The torn edge for a collision ring of m corners; the floor keeps its straight edge."""
+    n, out = len(jag), []
+    for k in range(m):
+        q = k * n / m
+        i = int(q)
+        a = abs((360.0 * k / m + 180) % 360 - 180)
+        out.append(lerp(jag[i % n], jag[(i + 1) % n], q - i) * (1 - kit.smooth(85, 110, a)))
+    return out
+
+
 def skin(g, rows, mat, sg=1, skip=None, dirt=1.0, wear=0.06, smooth=True):
     """Faces between rings; mat = name or f(i, k); sg = -1 looks inward."""
     n = len(rows[0])
@@ -74,8 +85,8 @@ def skin(g, rows, mat, sg=1, skip=None, dirt=1.0, wear=0.06, smooth=True):
                 g.face(f, m, uv, smooth=smooth, out=((f[0] + f[2]) / 2 - (cen[i] + cen[i + 1]) / 2) * sg, wear=wear, dirt=dirt)
 
 
-def frame_ring(v, pts, depth, w=0.045, mat="metal_green", up=None):
-    """Z frame inside the hull: pts lie on the inner edge; the frame reaches `depth` outward."""
+def frame_ring(v, pts, depth, w=0.045, mat="metal_green", up=None, close=False):
+    """Z frame inside the hull: pts lie on the inner edge; the frame reaches `depth` outward. close: one can look at it from outside."""
     P = [Vector(p) for p in pts]
     c = up or Vector((0, P[0].y, sum(p.z for p in P) / len(P)))
     with v.part():
@@ -87,6 +98,8 @@ def frame_ring(v, pts, depth, w=0.045, mat="metal_green", up=None):
             v.face([a - t, a + t, b + t, b - t], mat, smooth=False, out=-(na + nb), wear=0.5)
             v.face([a - t, b - t, b - t + nb, a - t + na], mat, out=(0, -1, 0), dirt=0.8)
             v.face([a + t, b + t, b + t + nb, a + t + na], mat, out=(0, 1, 0), dirt=0.8)
+            if close:
+                v.face([a - t + na, a + t + na, b + t + nb, b - t + nb], mat, out=na + nb, wear=0.5)
 
 
 def seat(v, c=None, mat="fabric"):
@@ -122,6 +135,127 @@ def petals(v, items, mat=TOP):
                     s * k * y * y / L), back="metal_grey")
 
 
+def mouth(v, c, st, M, y, n, m, **k):
+    """The sheet for a piece that lies at an angle: st = its stations, M = where it lies, y = where the lining starts."""
+    def low(q, y, side):
+        r = [M @ p for p in ring(st, y, q, 0.16)]
+        i = min(range(q), key=lambda j: r[j].z)
+        return [r[(i + j) % q] for j in range(-side, side + 1)]
+    return tongue(v, c, low(n, y, n // 8), low(m, 0.0, m // 8), M.to_3x3() @ Vector((0, -1, 0)), **k)
+
+
+def tongue(v, c, A, Ac, ax, L=3.1, drop=0.1, seed=1, plates=0.34, marks=0.15):
+    """Belly skin torn open and driven flat: a sheet from the edge of the hold floor out to the ground, so that wheels roll in without
+    a bump. A, Ac = that edge in order round the bottom (visible, collision), ax = way out of the hull. The sheet leaves the hull
+    along ax, runs out level and dips `drop` below the ground at its end."""
+    ax = Vector(ax).normalized()
+    fl = Vector((ax.x, ax.y, 0)).normalized()
+    rng = kit.random.Random(seed)
+    n = 28
+    T = linspace(0, 1, n + 1)
+    ease = lambda t: 2 * t * t if t < 0.5 else 1 - 2 * (1 - t) ** 2      # two even arcs, no hard spot
+
+    def surf(E):
+        lo = min(range(len(E)), key=lambda i: E[i].z)
+        lat = Vector((-fl.y, fl.x, 0))
+        lat = lat if (E[-1] - E[0]).dot(lat) > 0 else -lat
+        l = [0.0]
+        for a, b in zip(E, E[1:]):
+            l.append(l[-1] + (b - a).length)
+        l = [q - l[lo] for q in l]
+        out = []
+        for t in T:
+            row = []
+            for p, q in zip(E, l):
+                k = L * (1 - 0.1 * min(1.0, abs(q) / 2.4) ** 2) * (1 + 0.03 * math.sin(q * 3.1 + seed))
+                b = Vector((E[lo].x, E[lo].y, 0.014)) + lat * (q * 1.02)
+                x = (p + ax * (k * t)).lerp(b + fl * (k * t), ease(t))
+                row.append(x - Vector((0, 0, (drop + 0.014 + 0.012 * math.sin(q * 2.3 + seed * 2)) * ease(clamp((t - 0.55) / 0.45)))))
+            out.append(row)
+        return l, out
+    l, S = surf(A)
+    m = len(A) - 1
+    acc = [0.0]
+    for a, b in zip(S, S[1:]):
+        acc.append(acc[-1] + (b[m // 2] - a[m // 2]).length)
+    nor = [[((S[min(i + 1, n)][k] - S[max(i - 1, 0)][k]).cross(S[i][min(k + 1, m)] - S[i][max(k - 1, 0)])).normalized() for k in range(m + 1)] for i in range(n + 1)]
+    nor = [[q if q.z > 0 else -q for q in r] for r in nor]
+    tone = {}
+    with v.part():
+        for i in range(n):
+            for k in range(m):
+                mid = abs(l[k] + l[k + 1]) / 2
+                v._b = tone.setdefault((int((l[k] + 9) / 1.1), i // 10), rng.random())
+                mat = "metal_plate" if mid < 1.5 and acc[i] < plates * L else "metal_green"
+                f = [S[i][k], S[i][k + 1], S[i + 1][k + 1], S[i + 1][k]]
+                w = 0.75 * math.exp(-((mid - 0.85) / 0.3) ** 2) * T[i]
+                v.face(f, mat, [(l[k], acc[i]), (l[k + 1], acc[i]), (l[k + 1], acc[i + 1]), (l[k], acc[i + 1])], smooth=True, out=(0, 0, 1), wear=0.12 + w)
+                if mid > 1.2 and T[i] < 0.75:                    # the middle lies on the ground
+                    g = [p - q * 0.014 for p, q in zip(f, (nor[i][k], nor[i][k + 1], nor[i + 1][k + 1], nor[i + 1][k]))]
+                    v.face(g, BARE, smooth=True, out=(0, 0, -1), dirt=0.7)
+        for k in (0, m):                    # torn sides
+            for i in range(n):
+                v.face([S[i][k], S[i + 1][k], S[i + 1][k] - nor[i + 1][k] * 0.014, S[i][k] - nor[i][k] * 0.014], "steel", wear=1.0, out=(S[i][k] - S[i][m // 2]))
+
+    it = []
+    for k, sg in ((0, -1), (m, 1)):         # and what is left of the seam they came from
+        i = 1
+        while i < n - 9:
+            e = S[i + 1][k] - S[i][k]
+            if rng.random() < 0.8:
+                it.append((S[i][k] - nor[i][k] * 0.006, e, (S[i][k] - S[i][k - sg]), nor[i][k], rng.uniform(0.25, 0.6), rng.uniform(0.12, 0.4), rng.uniform(-0.9, 0.5)))
+            i += rng.randint(2, 4)
+    petals(v, it, "metal_green")
+
+    def strip(i0, i1, k, w, h, mat):        # flattened stringers and a lap joint
+        with v.part(b=0.5):
+            for i in range(i0, i1):
+                a, b = S[i][k] + nor[i][k] * h, S[i + 1][k] + nor[i + 1][k] * h
+                s_ = (S[i][min(k + 1, m)] - S[i][max(k - 1, 0)]).normalized() * w / 2
+                v.face([a - s_, a + s_, b + s_, b - s_], mat, smooth=True, out=(0, 0, 1), wear=0.5)
+    for k in range(1, m, 3):
+        if abs(l[k]) > 0.4:
+            strip(rng.randint(0, 3), rng.randint(n - 8, n - 3), k, 0.035, 0.004, "metal_dark_rust")
+    i = n // 3
+    with v.part(b=0.5):
+        for k in range(m):
+            a, b = S[i][k] + nor[i][k] * 0.005, S[i][k + 1] + nor[i][k + 1] * 0.005
+            v.face([a - ax * 0.02, b - ax * 0.02, b + ax * 0.02, a + ax * 0.02], "metal_dark_rust", smooth=True, out=(0, 0, 1))
+    if marks is not None:                   # they did drive in
+        ks = [k for k in range(m + 1) if abs(l[k] - marks) < 1.12]
+        a0, a1 = l[ks[0]], l[ks[-1]]
+        with v.part():
+            for i in range(1, n - 3):
+                for k in ks[:-1]:
+                    f = [S[i][k] + nor[i][k] * 0.007, S[i][k + 1] + nor[i][k + 1] * 0.007, S[i + 1][k + 1] + nor[i + 1][k + 1] * 0.007, S[i + 1][k] + nor[i + 1][k] * 0.007]
+                    uv = [((l[q] - a0) / (a1 - a0), (T[j] - T[1]) / (T[n - 3] - T[1])) for q, j in ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))]
+                    v.face(f, "sign_skid", uv, smooth=True, out=(0, 0, 1))
+    l, S = surf(Ac)
+    m = len(Ac) - 1
+    low = lambda p: Vector((p.x, p.y, -0.4))
+    with c.part():
+        for i in range(n):
+            for k in range(m):
+                a, b, d, e = S[i][k], S[i][k + 1], S[i + 1][k + 1], S[i + 1][k]
+                for t in ((a, b, d), (a, d, e)):
+                    c.face(t, smooth=True, out=(0, 0, 1))
+                    c.face([low(p) for p in t], out=(0, 0, -1))
+            for k, q in ((0, m // 2), (m, m // 2)):
+                a, b = S[i][k], S[i + 1][k]
+                c.face([a, b, low(b)], out=a - S[i][q])
+                c.face([a, low(b), low(a)], out=a - S[i][q])
+        for i, d in ((0, -1), (n, 1)):
+            for k in range(m):
+                a, b = S[i][k], S[i][k + 1]
+                c.face([a, b, low(b)], out=fl * d)
+                c.face([a, low(b), low(a)], out=fl * d)
+    ks = [k for k in range(m + 1) if abs(l[k]) < 1.7]
+    return ride.facets(lambda i, k: S[i][k], n + 1, m + 1), "in the middle", ride.facets(lambda i, k: S[i][ks[k]], n + 1, len(ks))
+
+
+BELLY = 41.25                                   # half the opening angle of the sheet, seen from the axis of the hull
+
+
 # ------------------------------------------------------------------------------------------------- body
 
 def body():
@@ -141,7 +275,7 @@ def body():
             k = (round(math.pi * RM, 3), sg)
         if k not in edge:
             n = kit.fbm((k[0] * 0.55, sg * 7.0, 1.3), 1.0, 3, 4) * 2 - 1
-            edge[k] = sg * (6.72 + 0.75 * n + rng.uniform(-0.2, 0.2))
+            edge[k] = sg * lerp(6.72 + 0.75 * n + rng.uniform(-0.2, 0.2), 6.8, kit.smooth(118, 180 - BELLY, abs(math.degrees(px / RM))))
         return edge[k]
     tear = kit.dens(kit.ccw(kit.blob(1.25, 1.25, 1.75, 2.75, 31, 22, 0.42)), 0.42)
     wins = [-5.05 + 1.27 * k for k in range(9)]
@@ -178,15 +312,16 @@ def body():
                         for i in range(m):
                             j = (i + 1) % m
                             v.face([(*h_[i], 0.088), (*h_[j], 0.088), (*big[j], 0.086), (*big[i], 0.086)], "steel", out=(0, 0, 1), wear=0.6)
-                            v.face([(*h_[i], 0.088), (*h_[j], 0.088), (*h_[j], -0.05), (*h_[i], -0.05)], "metal_grey", out=(cx - h_[i][0], cy - h_[i][1], 0))
+                            v.face([(*h_[i], 0.088), (*h_[j], 0.088), (*h_[j], 0.052), (*h_[i], 0.052)], "metal_grey", out=(cx - h_[i][0], cy - h_[i][1], 0))
+                            v.face([(*h_[i], 0.052), (*h_[j], 0.052), (*big[j], 0.06), (*big[i], 0.06)], "metal_grey", out=(0, 0, -1), wear=0.4)
                         if rng.random() < 0.55:
-                            v.face([(*p, 0.045) for p in kit.ccw(h_)], "glass_dirty", out=(0, 0, 1))
-                            v.face([(*p, 0.04) for p in kit.ccw(h_)], "glass_dirty", out=(0, 0, -1))
+                            v.face([(*p, 0.066) for p in kit.ccw(h_)], "glass_dirty", out=(0, 0, 1))
+                            v.face([(*p, 0.06) for p in kit.ccw(h_)], "glass_dirty", out=(0, 0, -1))
             if mat == TOP:
                 nor = kit.offset(tear, 1.0)
                 for i in range(len(tear)):
                     j = (i + 1) % len(tear)
-                    v.face([(*tear[i], dent(*tear[i], 0.08)), (*tear[j], dent(*tear[j], 0.08)), (*tear[j], dent(*tear[j], 0.068)), (*tear[i], dent(*tear[i], 0.068))], "steel", wear=1.0, out=(tear[i][0] - nor[i][0], tear[i][1] - nor[i][1], 0))
+                    v.face([(*tear[i], dent(*tear[i], 0.08)), (*tear[j], dent(*tear[j], 0.08)), (*tear[j], dent(*tear[j], 0.068)), (*tear[i], dent(*tear[i], 0.068))], "steel", wear=1.0, out=(nor[i][0] - tear[i][0], nor[i][1] - tear[i][1], 0))
     # curled skin round the tear and at the ends
     it = []
     nor = kit.offset(tear, 1.0)
@@ -204,10 +339,10 @@ def body():
         ks.sort()
         it = []
         for k in ks[::3]:
-            p = roll((k[0], edge[k], 0.075))
+            p = roll((k[0], edge[k] - sg * 0.14, dent(k[0], edge[k] - sg * 0.14, 0.076)))
             a = k[0] / RM
             e = Vector((math.cos(a), 0, -math.sin(a)))
-            it.append((p, e, (0, sg, 0), (math.sin(a), 0, math.cos(a)), rng.uniform(0.4, 0.95), rng.uniform(0.3, 0.7), rng.uniform(-0.8, 0.9)))
+            it.append((p, e, (0, sg, 0), (math.sin(a), 0, math.cos(a)), rng.uniform(0.4, 0.95), rng.uniform(0.42, 0.85), rng.uniform(-0.8, 0.9)))
         petals(v, it, BARE)
 
     # frames and stringers
@@ -219,12 +354,12 @@ def body():
         for a in linspace(rad(-104), rad(104), 31):
             if in_tear(a, y):
                 if len(run) > 1:
-                    frame_ring(v, run, 0.112, up=Vector((0, y, ZA)))
+                    frame_ring(v, run, 0.112, up=Vector((0, y, ZA)), close=True)
                 run = []
                 continue
             run.append(Vector((RI * math.sin(a), y, ZA + RI * math.cos(a))))
         if len(run) > 1:
-            frame_ring(v, run, 0.112, up=Vector((0, y, ZA)))
+            frame_ring(v, run, 0.112, up=Vector((0, y, ZA)), close=abs(y) > 5.5 or len(run) < 31)
     for a_ in range(-96, 97, 12):
         a = rad(a_)
         r = RI + 0.082
@@ -235,17 +370,18 @@ def body():
         cut.append(6.7 + rng.uniform(-0.2, 0.75))
         for y0, y1 in zip(cut[::2], cut[1::2]):
             v.bar((r * math.sin(a), y0, ZA + r * math.cos(a)), (r * math.sin(a), y1, ZA + r * math.cos(a)), 0.03, 0.045, "metal_green", up=(math.sin(a), 0, math.cos(a)))
-    for y, a0, L, k in ((-0.32, -4, 1.5, 0.5), (1.6, 44, 1.3, -0.7), (2.56, -8, 1.1, 0.9), (0.64, 40, 0.8, 0.6)):       # frames broken in the tear
-        a = rad(a0)
-        p = Vector((RI * math.sin(a), y, ZA + RI * math.cos(a)))
-        sg = 1 if a0 < 20 else -1
+    for y, sg, L, k in ((fy[7], 1, 1.8, 0.5), (fy[9], -1, 1.6, -0.7), (fy[10], 1, 1.4, 0.9), (fy[8], -1, 1.2, 0.6)):       # frames broken in the tear
+        ins = [a for a in linspace(rad(-70), rad(100), 171) if in_tear(a, y)]
+        a = ins[0] - rad(8) if sg > 0 else ins[-1] + rad(8)
+        p = Vector(((RI + 0.056) * math.sin(a), y, ZA + (RI + 0.056) * math.cos(a)))
         t = Vector((math.cos(a), 0, -math.sin(a))) * sg
         n = Vector((math.sin(a), 0, math.cos(a)))
         v.sweep([(-0.02, -0.06), (0.02, -0.06), (0.02, 0.06), (-0.02, 0.06)], [p, p + t * L * 0.5 + n * 0.02, p + t * L * 0.85 + n * 0.35 * k + Vector((0, 0.1, 0)), p + t * L + n * 0.8 * k + Vector((0, 0.2, 0))], "metal_green", up=n, wear=0.6)
     # lining of the hold: what the wheels run on
     n = 44
     A = linspace(rad(180 - 82), rad(180 + 82), n + 1)
-    ys = linspace(-6.85, 6.85, 17)
+    ys = linspace(-6.8, 6.8, 17)
+    jut = lambda i, f: 0.18 * math.sin(i * f + (1 if f > 2 else 0)) * kit.smooth(BELLY, BELLY + 12, abs(math.degrees(A[i]) - 180))
     dead = {(0, 1), (0, 4), (10, 2), (10, 6), (1, 7), (9, 0), (0, 6), (10, 3)}
     tone = {}
     with v.part():
@@ -255,20 +391,29 @@ def body():
                 if key in dead:
                     continue
                 v._b = tone.setdefault(key, rng.random())
-                e0 = 0.18 * math.sin(i * 1.7) if j == 0 else 0.0
-                e1 = 0.18 * math.sin(i * 2.3 + 1) if j == 15 else 0.0
-                f = [(A[i], ys[j] + e0), (A[i + 1], ys[j] + (0.18 * math.sin((i + 1) * 1.7) if j == 0 else 0)), (A[i + 1], ys[j + 1] + (0.18 * math.sin((i + 1) * 2.3 + 1) if j == 15 else 0)), (A[i], ys[j + 1] + e1)]
+                f = [(A[i], ys[j] + (jut(i, 1.7) if j == 0 else 0)), (A[i + 1], ys[j] + (jut(i + 1, 1.7) if j == 0 else 0)), (A[i + 1], ys[j + 1] + (jut(i + 1, 2.3) if j == 15 else 0)), (A[i], ys[j + 1] + (jut(i, 2.3) if j == 15 else 0))]
                 mid = abs((A[i] + A[i + 1]) / 2 - math.pi)
                 m = "metal_plate" if mid < rad(27) else ("metal_grey" if tone[key] < 0.12 else "metal_green")
                 P = [Vector((RI * math.sin(a), y, ZA + RI * math.cos(a))) for a, y in f]
-                v.face(P, m, [(a * RI, y) for a, y in f], smooth=True, out=Vector((0, 0, ZA)) - Vector(((P[0].x + P[2].x) / 2, 0, (P[0].z + P[2].z) / 2)))
+                o = Vector((0, 0, ZA)) - Vector(((P[0].x + P[2].x) / 2, 0, (P[0].z + P[2].z) / 2))
+                v.face(P, m, [(a * RI, y) for a, y in f], smooth=True, out=o)
+                if j in (0, 1, 14, 15):
+                    v.face([p - o.normalized() * 0.008 for p in P], "metal_green", [(a * RI, y) for a, y in f], smooth=True, out=-o, dirt=0.6)
     for a in (rad(180 - 27), rad(180 + 27)):
         with v.part(b=0.5):
             for y0, y1 in zip(ys, ys[1:]):
                 q = [(RI - 0.004) * math.sin(a), (RI - 0.004) * math.cos(a)]
                 d = 0.02
                 v.face([Vector((q[0] + sx * d, y, ZA + q[1])) for sx, y in ((-1, y0), (1, y0), (1, y1), (-1, y1))], "metal_dark_rust", out=(0, 0, 1), smooth=True)
-    ride.round_shell(c, RI, RO, ZA, linspace(-6.8, 6.8, 13), 96, tear, 26, (3, 11), 0.55)
+    def end(k, sg):                 # the crown is torn further back than the floor
+        a = (360.0 * k / 96 + 180) % 360 - 180          # degrees from the top
+        n = kit.fbm((rad(a) * RM * 0.55, sg * 7.0, 1.3), 1.0, 3, 4) * 2 - 1
+        return sg * lerp(min(6.8, 6.72 + 0.75 * n), 6.8, kit.smooth(80, 100, abs(a)))
+    ride.round_shell(c, RI, RO, ZA, linspace(-6.8, 6.8, 13), 96, tear, 26, (3, 11), 0.55, trim=end)
+    for sg in (-1, 1):
+        at = lambda a: Vector((RI * math.sin(a), sg * 6.8, ZA + RI * math.cos(a)))
+        q = tongue(v, c, [at(a) for a in A if abs(math.degrees(a) - 180) < BELLY + 0.2], [at(rad(180 + 3.75 * k)) for k in range(-11, 12)], (0, sg, 0), seed=3 + sg)
+        print("RIDE plane_body sheet", sg, q)
     # oxygen: for those who still need it
     for y, a, L in ((-5.6, -22, 0.95), (-4.7, 18, 0.8), (-3.7, -16, 1.05), (-2.8, 20, 0.7), (4.9, -24, 0.9), (5.8, 14, 1.0), (-0.5, -34, 0.85)):
         p = Vector((RI * math.sin(rad(a)), y, ZA + RI * math.cos(rad(a)) + 0.03))
@@ -285,9 +430,8 @@ def body():
                     x0, x1 = lerp(deg(a0), deg(a1), i / na), lerp(deg(a0), deg(a1), (i + 1) / na)
                     p0, p1 = lerp(y0, y1, j / ny), lerp(y0, y1, (j + 1) / ny)
                     f = [(x, y, 0.08 + 0.018 * (kit.fbm((x * 0.7, y * 0.7, 2), 1.0, 2, 9) * 2 - 1) + 0.012) for x, y in ((x0, p0), (x1, p0), (x1, p1), (x0, p1))]
-                    up = a0 > 0            # right side of the plane: the text runs from the nose to the tail
-                    uv = [((1 - j / ny) if up else j / ny, 1 - i / na if up else i / na), ((1 - j / ny) if up else j / ny, 1 - (i + 1) / na if up else (i + 1) / na),
-                          ((1 - (j + 1) / ny) if up else (j + 1) / ny, 1 - (i + 1) / na if up else (i + 1) / na), ((1 - (j + 1) / ny) if up else (j + 1) / ny, 1 - i / na if up else i / na)]
+                    right = a0 > 0          # right side of the plane: the text runs from the tail to the nose, on the left the other way
+                    uv = [(b / ny if right else 1 - b / ny, 1 - a / na if right else a / na) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
                     v.face(f, "sign_" + name, uv, smooth=True, out=(0, 0, 1))
     lay("airline", -54, -40, -4.4, 3.0)
     lay("vulture", 24, 54, -5.6, -3.9, 5, 5)
@@ -368,7 +512,7 @@ def wing_root(v, c, sg, rng):
         v.ibeam((sg * 3.0, y, z + 0.05), (sg * L, y + rng.uniform(-0.1, 0.1), z - rng.uniform(0.0, 0.2)), 0.12, th * 1.2, 0.02, 0.025, "metal_green", up=(0, 0, 1))
     for k in range(5):
         y = y0 - ch * rng.uniform(0.1, 0.9)
-        v.tube([(sg * 4.0, y, z + 0.05), (sg * 4.5, y + rng.uniform(-0.1, 0.1), z), (sg * rng.uniform(4.6, 4.95), y + rng.uniform(-0.3, 0.3), z - rng.uniform(0.1, 0.6))], 0.018, 5, ("rubber", "metal_dark_rust", "steel")[k % 3])
+        v.tube([(sg * 2.86, y, z + 0.03), (sg * 4.5, y + rng.uniform(-0.1, 0.1), z), (sg * rng.uniform(4.6, 4.95), y + rng.uniform(-0.3, 0.3), z - rng.uniform(0.1, 0.6))], 0.018, 5, ("rubber", "metal_dark_rust", "steel")[k % 3])
     c.box(1.5, ch - 0.3, 0.42, (sg * 3.7, y0 - ch / 2, z + 0.02))
 
 
@@ -398,6 +542,7 @@ def nose():
     ys = [0.0, 0.5, 1.2, 2.0, 2.8, 3.4, 3.75, 4.05, 4.35, 4.65, 4.95, 5.4, 6.0, 6.6, 7.2, 7.8, 8.3, 8.7, 8.95, 9.1]
     jag = [0.55 * (kit.fbm((k * 0.45, 3, 1), 1.0, 2, 4) * 2 - 1) + rng.uniform(-0.18, 0.18) for k in range(n)]
     deg = lambda k: (360.0 * (k + 0.5) / n + 180) % 360 - 180
+    jag = [j * (1 - kit.smooth(108, 126, abs(deg(k - 0.5)))) for k, j in enumerate(jag)]
 
     def paint(i, k):
         a = abs(deg(k))
@@ -424,10 +569,11 @@ def nose():
                 v.face([rows[0][k], rows[0][q], inn[0][q], inn[0][k]], "steel", out=(0, -1, 0), wear=1.0)
         # collision: hull, room behind the cockpit
         m = 32
-        co = [ring(NOSE, y, m) for y in (0.0, 1.5, 3.0, 3.75, 4.95, 6.0, 7.2, 8.3, 8.95)]
+        jc = jag_col(jag, m)
+        co = [ring(NOSE, y, m, 0.0, None if y else jc) for y in (0.0, 1.5, 3.0, 3.75, 4.95, 6.0, 7.2, 8.3, 8.95)]
         skin(c, co, "steel")
         c.face(co[-1], "steel", out=(0, 1, 0))
-        ci = [ring(NOSE, y, m, 0.16) for y in (0.0, 1.3, 2.55)]
+        ci = [ring(NOSE, y, m, 0.16, None if y else jc) for y in (0.0, 1.3, 2.55)]
         skin(c, ci, "steel", -1)
         c.face(ci[-1], "steel", out=(0, -1, 0))
         for k in range(m):
@@ -505,9 +651,10 @@ def nose():
                 for k in range(n):
                     if abs(deg(k)) < 125:
                         v.face([r[k], r[(k + 1) % n], r2[(k + 1) % n], r2[k]], "metal_dark_rust", smooth=True, out=(r[k].x, 0, r[k].z + 0.5), dirt=0.6)
-    # earth pushed up is the lead's terrain; loose bits here
-    for x, y, r, lay_ in ((2.9, -4.4, 150, 86), (-2.7, -4.7, 30, 0)):
-        with vc.at(x, y, 0.3 if lay_ else 0.0, rz=r, rx=-lay_):
+    print("RIDE plane_nose sheet", mouth(v, c, NOSE, tilt, 0.05, n, 32, L=3.2, drop=0.17, seed=5, marks=None))
+    # loose bits, sunk in a little
+    for x, y, r, lay_ in ((3.7, -5.0, 150, 86), (-3.7, -5.3, 30, 0)):
+        with vc.at(x, y, 0.2 if lay_ else -0.08, rz=r, rx=-lay_):
             seat(v, None if lay_ else c)
     for k in range(6):
         v.stain((rng.uniform(-2.5, 2.5), rng.uniform(1, 5), rng.uniform(0, 0.8)), (0.9, 0.9, 0.5), rng.uniform(0.2, 0.45))
@@ -525,10 +672,11 @@ def tail():
     rng = v.rng
     n = 48
     # stations run from the torn front backwards, so turn the piece round: y' -> 5.4 - y
-    M = kit.Matrix.Translation((0.0, 5.3, RI - 0.05)) @ kit.mat_rot(0, 0, 180) @ kit.mat_rot(-2.0, 7.0, 0)
+    M = kit.Matrix.Translation((0.0, 5.3, RI + 0.01)) @ kit.mat_rot(0, 0, 180) @ kit.mat_rot(-2.0, 7.0, 0)
     ys = [0.0, 0.5, 1.3, 2.2, 3.2, 4.2, 5.2, 6.2, 7.2, 8.2, 9.1, 9.9, 10.6, 11.0]
     jag = [0.6 * (kit.fbm((k * 0.45, 8, 1), 1.0, 2, 14) * 2 - 1) + rng.uniform(-0.2, 0.2) for k in range(n)]
     deg = lambda k: (360.0 * (k + 0.5) / n + 180) % 360 - 180
+    jag = [j * (1 - kit.smooth(108, 126, abs(deg(k - 0.5)))) for k, j in enumerate(jag)]
 
     def paint(i, k):
         a = abs(deg(k))
@@ -544,10 +692,11 @@ def tail():
                 q = (k + 1) % n
                 v.face([rows[0][k], rows[0][q], inn[0][q], inn[0][k]], "steel", out=(0, -1, 0), wear=1.0)
         m = 32
-        co = [ring(TAIL, y, m) for y in (0.0, 1.3, 2.7, 4.1, 5.5, 7.0, 8.5, 10.0, 11.0)]
+        jc = jag_col(jag, m)
+        co = [ring(TAIL, y, m, 0.0, None if y else jc) for y in (0.0, 1.3, 2.7, 4.1, 5.5, 7.0, 8.5, 10.0, 11.0)]
         skin(c, co, "steel")
         c.face(co[-1], "steel", out=(0, 1, 0))
-        ci = [ring(TAIL, y, m, 0.16) for y in (0.0, 1.3, 2.6, 4.0)]
+        ci = [ring(TAIL, y, m, 0.16, None if y else jc) for y in (0.0, 1.3, 2.6, 4.0)]
         skin(c, ci, "steel", -1)
         c.face(ci[-1], "steel", out=(0, -1, 0))
         for k in range(m):
@@ -567,9 +716,7 @@ def tail():
         z = curve_at(TAIL, 4.0)
         cz, rr = (z[0] + z[1]) / 2, (z[0] - z[1]) / 2 - 0.05
         with v.at(0, 4.0, cz, rx=90):
-            v.lathe([(rr * t, 0.9 * (t * t - 1)) for t in (1.0, 0.86, 0.68, 0.48, 0.26, 0.02)][::-1], 28, "metal_green", smooth=True)
-            for a in range(0, 180, 45):
-                pass
+            v.lathe([(rr * t, 0.9 * (t * t - 1)) for t in (1.0, 0.86, 0.68, 0.48, 0.26, 0.0015)], 28, "metal_green", smooth=True)
         # fin with rudder
         def plane(y0, z0, y1, z1, c0, c1, t0, t1, rowsn=5):
             out = []
@@ -618,6 +765,10 @@ def tail():
                 z_ = 1.35 + 0.1 * t - droop * max(0.0, t - 0.2) ** 1.5
                 out.append([Vector((sg * (x + (rng.uniform(-0.3, 0.25) if torn and i == N_ else 0)), le + (le - y), z_ + h)) for y, h in foil(le, ch, th)])
             loft(v, out, lambda i, k: RED if i == 3 else BARE, (False, not torn))
+            if torn:
+                inn = [[p + (sum(r, Vector()) / len(r) - p) * 0.05 for p in r] for r in out[-3:]]
+                loft_in(v, inn)
+                v.face(inn[0], "metal_green", out=(sg, 0, 0), dirt=0.5)
             P = [(sg * (0.75 + span * t), 7.6 + t, 1.35 + 0.1 * t - droop * max(0.0, t - 0.2) ** 1.5) for t in (0, 0.33, 0.66, 1.0)]
             for (x0, a0, z0), (x1, a1, z1), c0, c1 in zip(P, P[1:], (2.7, 2.3, 1.9), (2.3, 1.9, 1.5)):
                 with c.part():
@@ -651,13 +802,14 @@ def tail():
             it.append((rows[0][k], (math.cos(a), 0, -math.sin(a)), (0, -1, 0), (math.sin(a), 0, math.cos(a)), rng.uniform(0.4, 0.95), rng.uniform(0.3, 0.8), rng.uniform(-0.8, 0.9)))
         petals(v, it, BARE)
         for a, y0, L in ((-60, -0.2, 0.9), (30, -0.3, 1.2), (75, 0.0, 0.8), (-15, 0.0, 0.7)):          # cables
-            p = Vector((3.25 * math.sin(rad(a)), y0 + 0.3, 3.25 * math.cos(rad(a))))
-            v.tube([p, p + Vector((0, -0.35, -0.05)), p + Vector((0.1, -0.5, -L * 0.6)), p + Vector((0.05, -0.45, -L))], 0.02, 5, "rubber")
+            p = Vector((3.32 * math.sin(rad(a)), y0 + 0.5, 3.32 * math.cos(rad(a))))
+            v.tube([p, p + Vector((0, -0.55, -0.05)), p + Vector((0.1, -0.7, -L * 0.6)), p + Vector((0.05, -0.65, -L))], 0.02, 5, "rubber")
         for a, y in ((-74, 1.3), (-74, 2.6), (74, 1.3), (74, 2.6)):
             z = curve_at(TAIL, y)
             with v.facing((z[2] * math.sin(rad(a)) * 1.003, y, (z[0] + z[1]) / 2 + (z[0] - z[1]) / 2 * math.cos(rad(a))), (1 if a > 0 else -1, 0), tilt=15), v.at(rx=90):
                 v.plate(kit.rrect(-0.31, -0.38, 0.31, 0.38, 0.16, 2), 0.02, "steel", z=-0.02)
                 v.plate(kit.rrect(-0.25, -0.32, 0.25, 0.32, 0.13, 2), 0.03, "glass_dark", z=-0.035)
+    print("RIDE plane_tail sheet", mouth(v, c, TAIL, M, 0.05, n, 32, L=3.2, drop=0.17, seed=8, marks=None))
     for k in range(6):
         v.stain((rng.uniform(-2.5, 2.5), rng.uniform(1, 5), rng.uniform(0, 0.8)), (0.9, 0.9, 0.5), rng.uniform(0.2, 0.45))
     return s
@@ -757,9 +909,9 @@ def wing():
     top = T(ye, 0.3)
     ax = Vector((top.x + 0.7, ye, 1.0))
     with vc.at(ax.x, ax.y, ax.z, rz=-90, rx=-6):             # local +Y = forward
-        prof = [(0.5, -2.7), (0.72, -1.7), (0.84, -0.6), (0.88, 0.3), (0.9, 0.62), (0.84, 0.72), (0.76, 0.66)]
+        prof = [(0.004, -2.55), (0.44, -2.6), (0.5, -2.7), (0.72, -1.7), (0.84, -0.6), (0.88, 0.3), (0.9, 0.62), (0.84, 0.72), (0.76, 0.66), (0.79, 0.1)]
         with v.at(rx=-90):
-            v.lathe(prof, 24, BARE, mats=[BARE, BARE, RED, BARE, BARE, "metal_dark_rust"], wear=0.1)
+            v.lathe(prof, 24, BARE, mats=["iron_dark", "iron_dark", BARE, BARE, RED, BARE, BARE, "metal_dark_rust", "metal_dark_rust"], wear=0.1)
             v.lathe([(0.004, 0.1), (0.78, 0.1)][::-1], 24, "iron_dark")
         with c.at(rx=-90):
             c.cyl(0.86, 3.3, (0, 0, -2.6), 12)

@@ -126,7 +126,7 @@ def material(name, diff=None, nor=None, arm=None, alpha="opaque", double_sided=F
         if alpha == "cutout":
             g = nt.nodes.new("ShaderNodeMath")
             g.operation = "GREATER_THAN"
-            g.inputs[1].default_value = 0.5
+            g.inputs[1].default_value = 0.4  # as in the game (body_model.gd)
             nt.links.new(t.outputs[1], g.inputs[0])
             nt.links.new(g.outputs[0], p.inputs["Alpha"])
         elif alpha == "blend":

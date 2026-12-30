@@ -7,7 +7,7 @@ import parts
 from kit import Vector, cuts, fbm, lerp, linspace, rad, rect
 
 IDS = ["chapel"]
-SHOTS = {"chapel": dict(views=[(33, 6, 27, (0.2, 0.8, 5.6), 34), (-141, 15, 25, (0, -0.6, 4.9), 34)], cars=[(0.1, 9.2, 0.0, 178), (0.2, -8.7, 0, 171)])}
+SHOTS = {"chapel": dict(views=[(33, 6, 30, (0.2, 0.8, 6.3), 34), (-141, 15, 28.5, (0, -0.6, 5.6), 34)], cars=[(0.1, 9.2, 0.0, 178), (0.2, -8.7, 0, 171)])}
 W, D0, D1 = 3.5, -5.6, 5.4         # half width, back, front
 EAVE, PITCH, FL = 3.6, 42.0, 0.28
 TP = math.tan(rad(PITCH))
@@ -243,6 +243,7 @@ def BUILD(_):
         with v.at(0, 0, 1.62):
             v.lathe([(0.3, 0), (0.27, 0.05), (0.19, 0.22), (0.17, 0.36), (0.08, 0.44), (0.004, 0.46)], 12, "metal_dark_rust", wear=[1, 0.2, 0, 0, 0])
             v.rod((0, 0, 0.45), (0, 0, 0.8), 0.03, 5, "iron_dark")
+            v.bar((-hb + 0.06, 0, 0.8), (hb - 0.06, 0, 0.8), 0.12, 0.12, "planks_dark")
         # cornice and flared spire
         v.box(2 * hb + 0.4, 2 * hb + 0.4, 0.12, (0, 0, h1), "planks_white", base=True, c=0.02, grain=(1, 0, 0), step=1.2)
         prof = [(hb + 0.24, h1 + 0.12), (hb - 0.06, h1 + 0.42), (hb - 0.24, h1 + 0.95), (0.42, h1 + 2.4), (0.05, h2)]
@@ -257,8 +258,8 @@ def BUILD(_):
                         g.face([(p[0] * r0, p[1] * r0, z0), (q[0] * r0, q[1] * r0, z0), (q[0] * r1, q[1] * r1, z1), (p[0] * r1, p[1] * r1, z1)], "roof_shingle",
                                [(-r0, vv), (r0, vv), (r1, vv + L), (-r1, vv + L)], wear=0.15)
                         vv += L
+                g.face([(x * prof[0][0], y * prof[0][0], prof[0][1]) for x, y in ((1, 1), (1, -1), (-1, -1), (-1, 1))], "planks_white")
                 if g is c:
-                    g.face([(x * prof[0][0], y * prof[0][0], prof[0][1]) for x, y in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
                     g.face([(x * prof[-1][0], y * prof[-1][0], prof[-1][1]) for x, y in ((1, -1), (1, 1), (-1, 1), (-1, -1))])
         with v.at(0, 0, h2 - 0.1, ry=-15, rx=4):
             v.box(0.09, 0.07, 1.25, (0, 0, 0), "metal_dark_rust", base=True, c=0.012)
@@ -272,7 +273,7 @@ def BUILD(_):
     with vc.at(4.9, 7.1, 0, rz=-16, ry=-2):
         c.box(1.9, 0.16, 2.3, (0, 0, 0), base=True)
         for x in (-0.86, 0.86):
-            v.box(0.12, 0.12, 2.3, (x, 0, -0.1), "planks_white", base=True, c=0.012, uvrand=True)
+            v.box(0.12, 0.12, 2.43, (x, 0, -0.1), "planks_white", base=True, c=0.012, uvrand=True)
         v.box(1.62, 0.09, 1.2, (0, 0, 1.45), "planks_dark", grain=(1, 0, 0), c=0.01)
         v.sign("chapel_notice", 1.55, 1.09, 0.0475, 0.9, nx=2)
         for sx in (1, -1):

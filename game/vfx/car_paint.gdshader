@@ -133,7 +133,7 @@ void fragment() {
 	r = mix(r, 0.95, d);
 	m *= 1.0 - d;
 	// Whoever was in the way
-	float bl = smoothstep(1.02 - blood * 0.62, 1.10 - blood * 0.62, n1 * 0.55 + n2 * 0.35 + low * 0.22 - u.z * 0.20);
+	float bl = smoothstep(1.02 - blood * 0.62, 1.10 - blood * 0.62, n1 * 0.55 + n2 * 0.35 + low * 0.22 - u.z * 0.20) * step(0.001, blood);
 	c = mix(c, vec3(0.16, 0.004, 0.004) * (0.6 + 0.6 * n2), bl * 0.95);
 	r = mix(r, 0.16, bl);
 	m *= 1.0 - bl;

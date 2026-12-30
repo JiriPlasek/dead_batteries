@@ -137,7 +137,7 @@ def BUILD(i):
                 for yy in (-0.25, 0.25):
                     v.box(0.64, 0.03, 0.52, (0, yy, -0.01), "metal_dark_rust", base=True)
     for k in range(6 + 4 * big):
-        x, y, a, q = rng.uniform(-W, W), -y0 + rng.uniform(0.6, 1.6), rng.uniform(0, 3.1), rng.uniform(0.6, 1.6)
+        x, y, a, q = rng.uniform(-W + 0.4, W - 1.6), -y0 - rng.uniform(-0.25, 1.9), rng.uniform(-0.45, 0.45), rng.uniform(0.6, 1.5)
         v.board((x, y, 0.03), (x + math.cos(a) * q, y + math.sin(a) * q, 0.04), 0.16, 0.025, "planks_raw", jag=(0.05, 0.2))
     v.stain((0, y0 + 0.4, 0), (W, 1.2, 0.5), 0.4)
     return s

@@ -10,12 +10,9 @@ The sign pictures in `game/assets/structures/signs/` are drawn by `tools/blender
 |---|---|---|---|
 | [Rye](https://github.com/google/fonts/tree/main/ofl/rye) | Nicole Fally | western slab capitals | SIL Open Font Licence 1.1 |
 | [Alfa Slab One](https://github.com/google/fonts/tree/main/ofl/alfaslabone) | JM Solé | fat slab capitals | SIL Open Font Licence 1.1 |
-| [Bevan](https://github.com/google/fonts/tree/main/ofl/bevan) | Vernon Adams | slab capitals | SIL Open Font Licence 1.1 |
 | [Lobster](https://github.com/google/fonts/tree/main/ofl/lobster) | Impallari Type | brush script | SIL Open Font Licence 1.1 |
 | [Yesteryear](https://github.com/google/fonts/tree/main/ofl/yesteryear) | Astigmatic | chrome script | SIL Open Font Licence 1.1 |
 | [Oleo Script](https://github.com/google/fonts/tree/main/ofl/oleoscript) | soytutype fonts | script | SIL Open Font Licence 1.1 |
-| [Monoton](https://github.com/google/fonts/tree/main/ofl/monoton) | Vernon Adams | neon outlines | SIL Open Font Licence 1.1 |
-| [Limelight](https://github.com/google/fonts/tree/main/ofl/limelight) | Nicole Fally, Sorkin Type | cinema letters | SIL Open Font Licence 1.1 |
 | [Anton](https://github.com/google/fonts/tree/main/ofl/anton) | Vernon Adams | condensed poster letters | SIL Open Font Licence 1.1 |
 | [League Gothic](https://github.com/google/fonts/tree/main/ofl/leaguegothic) | Tyler Finck, Caroline Hadilaksono, Micah Rich | condensed gothic | SIL Open Font Licence 1.1 |
 | [Bebas Neue](https://github.com/google/fonts/tree/main/ofl/bebasneue) | Ryoichi Tsunekawa | condensed capitals | SIL Open Font Licence 1.1 |
@@ -26,20 +23,9 @@ The sign pictures in `game/assets/structures/signs/` are drawn by `tools/blender
 | [Gochi Hand](https://github.com/google/fonts/tree/main/ofl/gochihand) | HT Fonts | handwriting | SIL Open Font Licence 1.1 |
 | [Knewave](https://github.com/google/fonts/tree/main/ofl/knewave) | Tyler Finck | fat brush | SIL Open Font Licence 1.1 |
 | [Bowlby One](https://github.com/google/fonts/tree/main/ofl/bowlbyone) | Vernon Adams | fat gothic | SIL Open Font Licence 1.1 |
-| [Sancreek](https://github.com/google/fonts/tree/main/ofl/sancreek) | Vernon Adams | western capitals | SIL Open Font Licence 1.1 |
 | [Holtwood One SC](https://github.com/google/fonts/tree/main/ofl/holtwoodonesc) | Vernon Adams | wood type | SIL Open Font Licence 1.1 |
-| [Old Standard TT](https://github.com/google/fonts/tree/main/ofl/oldstandardtt) | Alexey Kryukov | book face | SIL Open Font Licence 1.1 |
-| [Courier Prime](https://github.com/google/fonts/tree/main/ofl/courierprime) | Alan Dague-Greene | typewriter | SIL Open Font Licence 1.1 |
 | [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) | Natanael Gama | carved capitals | SIL Open Font Licence 1.1 |
-| [Kaushan Script](https://github.com/google/fonts/tree/main/ofl/kaushanscript) | Impallari Type | brush script | SIL Open Font Licence 1.1 |
 | [Passion One](https://github.com/google/fonts/tree/main/ofl/passionone) | Fontstage | fat gothic | SIL Open Font Licence 1.1 |
-| [Carter One](https://github.com/google/fonts/tree/main/ofl/carterone) | Vernon Adams | brush letters | SIL Open Font Licence 1.1 |
 | [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) | Vernon Adams, Kalapi Gajjar, Cyreal | gothic | SIL Open Font Licence 1.1 |
-| [Bungee](https://github.com/google/fonts/tree/main/ofl/bungee) | David Jonathan Ross | sign letters | SIL Open Font Licence 1.1 |
-| [Bungee Inline](https://github.com/google/fonts/tree/main/ofl/bungeeinline) | David Jonathan Ross | sign letters | SIL Open Font Licence 1.1 |
-| [Shrikhand](https://github.com/google/fonts/tree/main/ofl/shrikhand) | Jonny Pinhorn | fat italic | SIL Open Font Licence 1.1 |
-| [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | Jeremy Tribby | small print | SIL Open Font Licence 1.1 |
 | [Racing Sans One](https://github.com/google/fonts/tree/main/ofl/racingsansone) | Impallari Type | speed letters | SIL Open Font Licence 1.1 |
-| [Amatic SC](https://github.com/google/fonts/tree/main/ofl/amaticsc) | Vernon Adams, Ben Nathan, Thomas Jockin | thin hand capitals | SIL Open Font Licence 1.1 |
 | [Playfair Display SC](https://github.com/google/fonts/tree/main/ofl/playfairdisplaysc) | Claus Eggers Sørensen | book capitals | SIL Open Font Licence 1.1 |
-| [Vast Shadow](https://github.com/google/fonts/tree/main/ofl/vastshadow) | Nicole Fally | shadow slab | SIL Open Font Licence 1.1 |

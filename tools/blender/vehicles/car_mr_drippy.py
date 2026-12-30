@@ -12,7 +12,7 @@ from kit import *  # noqa: E402,F403
 AF, AR = 1.25, -1.17
 RT = 0.42
 XF, XR = 0.80, 0.81
-HATCH = (-1.44, -0.12, 1.085, 1.625)
+HATCH = (-1.44, -0.26, 1.085, 1.625)  # starts far enough back for the gun beside the door
 
 
 def cage():
@@ -225,7 +225,7 @@ def kitchen():
     for y in (-0.12, 0.12):
         m += [cyl(0.034, 0.09, 10, mat="metal").move(0.20, y, 0.235), cyl(0.018, 0.05, 6, mat="metal", r2=0.026).move(0.20, y, 0.170), rod((0.21, y, 0.26), (0.285, y, 0.33), 0.008, 5, "chrome"),
               ball(0.022, 7, 5, "light_rear").move(0.288, y, 0.334)]
-    g.append(join(m).move(0.30, -0.42, z0 - 0.02))
+    g.append(join(m).move(0.30, -0.53, z0 - 0.02))
     # stacks of wafer cones and a cleaver on the counter
     for y, nn in ((-0.86, 3), (-0.955, 2), (-0.91, 4)):
         for i in range(nn):
@@ -436,7 +436,7 @@ def main():
     sh = 0.965
     b = side_bracket(0.40, 0.27, 0.30, 0.016).move(0.842, 0.40, sh)
     H += [b, b.mirror()]
-    m = truck_mirror(0.24, 0.11).move(0.815, 0.76, 1.42)
+    m = truck_mirror(0.21, 0.11).move(0.815, 1.50, 1.085)  # at the front corner, below the line of the guns
     H += [m, m.mirror()]
     for s in (1, -1):
         H.append(place(exhaust_tip(0.045, 0.40), (s * 0.44, -2.12, 0.395), (0, -1, 0.0), (0, 0, 1)))

@@ -60,7 +60,7 @@ def BUILD(_):
     # tail vane with a word of warning on both sides
     tl = -2.75
     v.bar((0, -0.2, HUB[2] + 0.06), (0, tl, HUB[2] + 0.12), 0.05, 0.07, "metal_dark_rust")
-    v.rod((0, -0.2, HUB[2] + 0.4), (0, tl + 0.5, HUB[2] + 0.62), 0.014, 5, "metal_dark_rust")
+    v.rod((0, -0.02, HUB[2] + 0.34), (0, tl + 0.33, HUB[2] + 0.5), 0.014, 5, "metal_dark_rust")
     w, h = 1.7, 0.85
     with v.at(0, tl - 0.25, HUB[2] + 0.12, rx=1.5):
         for sx in (1, -1):
@@ -69,7 +69,7 @@ def BUILD(_):
         for y in (-0.6, 0.0, 0.6):
             v.box(0.03, 0.035, h + 0.02, (0, y, 0), "metal_dark_rust")
     c.box(0.06, w + 0.9, h, (0, tl + 0.05, HUB[2] + 0.12))
-    v.tube([(0.02, tl + 0.55, HUB[2] - 0.05), (0.05, -1.0, HUB[2] - 0.35), (0.05, -0.2, HUB[2] - 0.5)], 0.008, 4, "metal_dark_rust")
+    v.tube([(0.02, tl + 0.55, HUB[2] - 0.05), (0.05, -1.0, HUB[2] - 0.35), (0.04, -0.05, HUB[2] - 0.5)], 0.008, 4, "metal_dark_rust")
     # ---------- fan
     f = s.node("fan", HUB)
     hx, hy, hz = HUB
@@ -102,6 +102,12 @@ def BUILD(_):
                 m = "metal_white_rust" if i % 5 else "metal_rust"
                 f.grid(B, us, vs, m, smooth=True, flip=True, wear=lambda u, q: 0.7 if abs(q) > 0.9 or u > 0.9 else 0)
                 f.grid(lambda u, q: B(u, q, -0.008), us, vs, m, smooth=True, wear=lambda u, q: 0.7 if abs(q) > 0.9 or u > 0.9 else 0)
+                mid = sum((Vector(B(u, q)) for u in (us[0], us[-1]) for q in (-1, 1)), Vector()) / 4
+                for s0, s1 in [((p, e), (q, e)) for p, q in zip(us, us[1:]) for e in (-1, 1)] + [((e, p), (e, q)) for p, q in zip(vs, vs[1:]) for e in (us[0], us[-1])]:
+                    p, q = Vector(B(*s0)), Vector(B(*s1))
+                    o = (p + q) / 2 - mid
+                    o = Vector((o.x, 0, 0)) if s0[0] == s1[0] else Vector((0, o.y, o.z))
+                    f.face([p, q, B(*s1, -0.008), B(*s0, -0.008)], m, out=o, wear=0.7)
     # ---------- pump rod, pump, tank that has not seen water
     v.rod((0, 0.02, ZT - 0.6), (0.0, 0.02, 1.7), 0.02, 5, "planks_dark", caps=False)
     v.box(0.9, 0.9, 0.2, (0, 0, -0.05), "concrete_dirty", base=True, c=0.03)
@@ -112,7 +118,7 @@ def BUILD(_):
     with vc.at(2.75, 0.75, -0.06, ry=1.5):
         v.lathe([(R - 0.02, 0.05), (R, 0.06), (R, H), (R + 0.035, H + 0.02), (R + 0.03, H + 0.05), (R - 0.03, H + 0.05), (R - 0.025, H), (R - 0.025, 0.1)], 32, "corrugated", smooth=True, wear=[0, 0, 0.8, 1, 0.8, 0, 0], uvr=R)
         v.region(kit.circle(R - 0.02, 32), (), "concrete_dirty", 0.7, 0.12, dirt=0.6)
-        c.lathe([(R - 0.05, 0.12), (R + 0.03, -0.2), (R + 0.03, H + 0.05), (R - 0.05, H + 0.05), (R - 0.05, 0.12)], 20)
+        c.lathe([(0.004, -0.2), (R + 0.03, -0.2), (R + 0.03, H + 0.05), (R - 0.05, H + 0.05), (R - 0.05, 0.12), (0.004, 0.12)], 20, caps=True)
         v.board((-1.2, 0.5, H + 0.06), (1.1, 0.85, H + 0.06), 0.2, 0.03, "planks_dark")
     v.stain((0, 0, 0.6), (0.7, 0.7, 1.2), 0.3)
     v.stain((0, 0.2, HUB[2]), (0.5, 0.8, 0.5), 0.4)

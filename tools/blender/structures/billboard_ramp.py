@@ -39,11 +39,15 @@ def BUILD(_):
     for i in range(5, n, 6):
         f = fr[i]
         v.channel(f.at(-W + 0.05, -0.15), f.at(W - 0.05, -0.15), 0.07, 0.15, 0.012, "metal_rust", up=f.n, step=3.2)
+    lamps = []
     for j, x in enumerate((-5.3, -2.65, 0.0, 2.65, 5.3)):
         a, b = next(i for i, q in enumerate(fr) if q.p.z > 0.55), n - 2
         p, q = fr[a].at(x, -0.38), fr[b].at(x, -0.38)
         d = (q - p).normalized()
         v.ibeam(p, q + d * (0.9 if j % 2 else 0.2), 0.24, 0.3, 0.018, 0.024, "metal_rust", up=fr[b].n, step=2.5)
+        if j % 2:
+            nn = fr[b].n
+            lamps.append(kit.Matrix.Translation(q + d * 0.72 - nn * 0.155) @ kit.Matrix(((-nn).cross(d), -nn, d)).transposed().to_4x4())
         # its own back braces are what holds it up
         for t, y in ((0.93, 0.35), (0.5, 0.15)):
             if (j, t) == (3, 0.93):
@@ -54,11 +58,11 @@ def BUILD(_):
             c.bar(foot, h, 0.2, 0.22, up=(1, 0, 0))
             v.box(0.75, 0.75, 0.5, (foot.x, foot.y, -0.38), "concrete_dirty", base=True, c=0.03, uvrand=True)
         if j < 4:
-            h0, h1 = p.lerp(q, 0.9), Vector((x + 2.65, fr[b].p.y - 0.6, 0.15))
+            h0, h1 = p.lerp(q, 0.9), Vector((x + 2.65, fr[b].p.y - 0.6, -0.05))
             v.rod(h0 - fr[b].n * 0.3, h1, 0.022, 5, "metal_dark_rust")
     # lamps bent under it, loose boards
-    for x in (-3.8, 3.6):
-        with v.at(x, y0 - 0.15 + 12.3, 2.4, rx=100):
+    for m in lamps:
+        with v.at(m=m):
             parts.lamp_gooseneck(v, 1.1, 0.4, 0.24, lit=False)
     for i in range(9):
         x, y, a, L = rng.uniform(-7.6, 7.6), rng.uniform(5.7, 7.4), rng.uniform(0, 3.1), rng.uniform(0.8, 2.2)

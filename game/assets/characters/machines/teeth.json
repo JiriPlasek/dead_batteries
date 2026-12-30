@@ -18,6 +18,7 @@
   ]
  },
  "triangles": 5924,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
  "nodes": [
   {
    "name": "body",
@@ -82,6 +83,11 @@
     0.0,
     0.74,
     -0.62
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
    ]
   }
  ],

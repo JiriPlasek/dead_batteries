@@ -70,6 +70,64 @@ def subdivide(part, bones, levels=1, simple=False):
     return p
 
 
+def neat(part, dist=.0004):
+    """Triangles without slivers, twin faces, edges with more than two faces or sheets that only touch in a corner,
+    so that reduction does not get stuck."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    n = len(part.co)
+    t = part.lv[part.tris()]
+    pr = cKDTree(part.co).query_pairs(dist, output_type="ndarray")
+    if len(pr):  # only along edges: two walls close together stay apart
+        E = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1)
+        pr = pr[np.isin(pr[:, 0] * n + pr[:, 1], E[:, 0] * n + E[:, 1])]
+    lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(n, n)), directed=False)[1] if len(pr) else np.arange(n)
+    first = np.zeros(lab.max() + 1, int)
+    first[lab[::-1]] = np.arange(n)[::-1]
+    t = first[lab[t]]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    _, inv, cnt = np.unique(np.sort(t, 1), axis=0, return_inverse=True, return_counts=True)
+    t = t[cnt[inv.ravel()] == 1]
+    # one vertex per fan of faces
+    m = len(t)
+    c = np.concatenate([np.stack([t[:, i], t[:, j], np.arange(m) * 3 + i, np.arange(m) * 3 + j], 1) for i, j in ((0, 1), (1, 2), (2, 0))])
+    k = np.sort(c[:, :2], 1) @ np.array([n, 1])
+    o = np.argsort(k, kind="stable")
+    c, k = c[o], k[o]
+    st = np.nonzero(np.r_[True, k[1:] != k[:-1]])[0]
+    ln = np.diff(np.r_[st, len(k)])
+    i = st[ln == 2]
+    x, y = [c[i]], [c[i + 1]]
+    P = part.co
+    for s_, l in zip(st[ln > 2], ln[ln > 2]):  # bodies touching along an edge: join the faces of the same body
+        g = c[s_:s_ + l]
+        fw = [q for q in g if q[0] == g[0][0]]
+        bw = [q for q in g if q[0] != g[0][0]]
+        ax = norm(P[g[0][1]] - P[g[0][0]])
+        inn = lambda q: (lambda d: norm(d - d @ ax * ax))(P[t[q[2] // 3]].mean(0) - P[q[0]])
+        for q in fw:
+            if not bw:
+                break
+            d1 = inn(q)
+            n1 = np.cross(P[q[1]] - P[q[0]], d1)
+            n1 = norm(n1)
+            an = [np.arctan2(-(inn(w) @ n1), inn(w) @ d1) % (2 * np.pi) for w in bw]
+            w = bw.pop(int(np.argmin(an)))
+            x.append(q[None])
+            y.append(w[None])
+    x, y = np.concatenate(x), np.concatenate(y)
+    i = x
+    flip = x[:, 0] != y[:, 0]
+    a0, a1 = x[:, 2], np.where(flip, y[:, 3], y[:, 2])
+    b0, b1 = x[:, 3], np.where(flip, y[:, 2], y[:, 3])
+    fan = connected_components(coo_matrix((np.ones(2 * len(i)), (np.r_[a0, b0], np.r_[a1, b1])), shape=(3 * m, 3 * m)), directed=False)[1]
+    _, first = np.unique(fan, return_index=True)
+    src = t.ravel()[first]
+    q = mh.Part(part.name, part.co[src], np.full(m, 3), fan, None, part.W[src], part.mat, None, {k_: v[src] for k_, v in part.extra.items()})
+    return q
+
+
 def decimate(part, tris, bones, importance=None, planar=None):
     """Edge-collapse to about `tris` triangles. importance: per-vertex 0..1 (1 = keep detail)."""
     if part.ntris() <= tris:
@@ -177,22 +235,108 @@ def _islands(me, uvl):
     return connected_components(m.T @ m, directed=False)[1]
 
 
-def unwrap(parts, scales, size=1024, pad=5, smart=(), angle=66, sew=True):
-    """Joins the low parts, unwraps each along its old seams (or by smart projection for names in `smart`),
-    scales islands by importance and packs one atlas. Returns the joined Part with the new UVs."""
-    done = []
-    for p in parts:
+def _flatten(p, method="MINIMUM_STRETCH"):
+    """Unwraps a part along the borders of p.chart; charts that fold over are divided again."""
+    from . import charts
+    for attempt in range(5):
         o = _obj(p, None)
+        me = o.data
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        c = p.chart
+        for e in bm.edges:
+            f = e.link_faces
+            e.seam = bool(len(f) != 2 or c[f[0].index] != c[f[1].index])
+        bm.to_mesh(me)
+        bm.free()
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
-        if p.name in smart:
-            bpy.ops.uv.smart_project(angle_limit=np.radians(angle), island_margin=0.0, area_weight=0.6, correct_aspect=False, scale_to_bounds=False)
-        else:
-            bpy.ops.uv.select_all(action="SELECT")
-            bpy.ops.uv.seams_from_islands(mark_seams=True, mark_sharp=False)
-            bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=False, correct_aspect=False, margin=0.0)
+        bpy.ops.uv.select_all(action="SELECT")
+        kw = dict(iterations=24, no_flip=True) if method == "MINIMUM_STRETCH" else {}
+        bpy.ops.uv.unwrap(method=method, fill_holes=False, correct_aspect=False, margin=0.0, **kw)
         bpy.ops.object.mode_set(mode="OBJECT")
         q = mh.from_object(o, None, p.name, p.mat, W=p.W)
+        bpy.data.objects.remove(o)
+        t = q.lv.reshape(-1, 3)
+        uv = q.uv.reshape(-1, 3, 2)
+        a3 = np.linalg.norm(np.cross(q.co[t[:, 1]] - q.co[t[:, 0]], q.co[t[:, 2]] - q.co[t[:, 0]]), axis=1)
+        d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+        a2 = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+        bad = []
+        for k in np.unique(c):
+            m = c == k
+            sg = np.sign(np.sum(a2[m]))
+            flip = a3[m][a2[m] * sg <= 0].sum() / max(a3[m].sum(), 1e-12)
+            r = np.abs(a2[m]) / np.maximum(a3[m], 1e-12)
+            r = r / max(np.average(r, weights=a3[m]), 1e-12)
+            thin = np.average(r < .12, weights=a3[m])
+            if m.sum() > 1 and (flip > .01 or thin > .08 or _overlap(uv[m]) > .02):
+                bad.append(k)
+        if not bad or attempt == 4:
+            for k in np.unique(c):  # what the solver gave up on is laid flat as it is
+                m = c == k
+                r = np.abs(a2[m]).sum() / max(a3[m].sum(), 1e-14)
+                e = np.ptp(uv[m].reshape(-1, 2), 0).max()
+                if not r > 1e-6 or e * e > 400 * np.abs(a2[m]).sum():
+                    P = q.co[t[m]]
+                    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]).sum(0)
+                    n = norm(n) if np.linalg.norm(n) > 1e-14 else np.array([0, 0, 1.0])
+                    x = norm(np.cross(n, [.3, .2, .9]))
+                    uv[m] = np.stack([P @ x, P @ np.cross(n, x)], -1)
+            q.uv = uv.reshape(-1, 2)
+            return q, len(np.unique(c)), len(bad)
+        p.chart = charts.split(p, c.copy(), bad, 46 - 8 * attempt)
+
+
+def _overlap(uv, n=220):
+    """Share of a chart that lies on top of itself."""
+    from . import atlas
+    lo, hi = uv.reshape(-1, 2).min(0), uv.reshape(-1, 2).max(0)
+    q = ((uv - lo) / max((hi - lo).max(), 1e-12) * (n - 2) + 1).astype(np.float64)
+    cov = _cover(q, n)
+    return (cov > 1).sum() / max((cov > 0).sum(), 1)
+
+
+def _cover(q, n):
+    c = np.zeros((n, n), int)
+    for (x0, y0), (x1, y1), (x2, y2) in q:
+        d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(d) < 1e-9:
+            continue
+        xa, xb = int(min(x0, x1, x2)), int(max(x0, x1, x2)) + 1
+        ya, yb = int(min(y0, y1, y2)), int(max(y0, y1, y2)) + 1
+        Y, X = np.mgrid[ya:yb + 1, xa:xb + 1]
+        px, py = X + .5, Y + .5
+        a = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / d
+        b = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / d
+        m = (a > 1e-6) & (b > 1e-6) & (1 - a - b > 1e-6)
+        c[np.clip(Y[m], 0, n - 1), np.clip(X[m], 0, n - 1)] += 1
+    return c
+
+
+def unwrap(parts, scales, size=1024, pad=5, smart=(), angle=66, sew=True, tight=False):
+    """Joins the low parts, unwraps each along its old seams (or by smart projection for names in `smart`, or along
+    the charts in part.chart), scales islands by importance and packs one atlas. Returns the joined Part with the new UVs."""
+    done = []
+    for p in parts:
+        if getattr(p, "chart", None) is not None:
+            q, nc, nb_ = _flatten(p)
+            if nb_:
+                print("  %s: %d of %d charts still fold" % (p.name, nb_, nc))
+            o = _obj(q, None)
+        else:
+            o = _obj(p, None)
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            if p.name in smart:
+                bpy.ops.uv.smart_project(angle_limit=np.radians(angle), island_margin=0.0, area_weight=0.6, correct_aspect=False, scale_to_bounds=False)
+            else:
+                bpy.ops.uv.select_all(action="SELECT")
+                bpy.ops.uv.seams_from_islands(mark_seams=True, mark_sharp=False)
+                bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=False, correct_aspect=False, margin=0.0)
+            bpy.ops.object.mode_set(mode="OBJECT")
+            q = mh.from_object(o, None, p.name, p.mat, W=p.W)
         q.isl = _islands(o.data, o.data.uv_layers.active)
         bpy.data.objects.remove(o)
         # equal texel density inside the part, island by island
@@ -204,7 +348,7 @@ def unwrap(parts, scales, size=1024, pad=5, smart=(), angle=66, sew=True):
         a2 = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0])
         ni = q.isl.max() + 1
         s3, s2 = np.bincount(q.isl, a3, ni), np.bincount(q.isl, a2, ni)
-        k = np.sqrt(s3 / np.maximum(s2, 1e-14)) * scales.get(p.name, 1.0)
+        k = np.sqrt(np.minimum(s3 / np.maximum(s2, 1e-14), 1e4 * np.median(s3 / np.maximum(s2, 1e-14)))) * scales.get(p.name, 1.0)
         fs = getattr(p, "face_scale", None)
         if fs is not None:
             k = k * (np.bincount(q.isl, a3 * fs, ni) / np.maximum(np.bincount(q.isl, a3, ni), 1e-14))
@@ -212,8 +356,27 @@ def unwrap(parts, scales, size=1024, pad=5, smart=(), angle=66, sew=True):
         cnt = np.bincount(li, minlength=ni)
         cen = np.stack([np.bincount(li, uv[:, c], ni) / cnt for c in (0, 1)], -1)
         q.uv = (uv - cen[li]) * k[li][:, None]
+        T, C, fi = q.uv.reshape(-1, 3, 2), q.co[q.lv].reshape(-1, 3, 3), q.isl
+        for i in range(ni):  # an island far longer than its piece of the body was unwrapped into nonsense
+            m = fi == i
+            s_ = scales.get(p.name, 1.0) * (fs[m].mean() if fs is not None else 1)
+            if np.ptp(T[m].reshape(-1, 2), 0).max() > 2.2 * s_ * np.linalg.norm(np.ptp(C[m].reshape(-1, 3), 0)):
+                n_ = norm(np.cross(C[m][:, 1] - C[m][:, 0], C[m][:, 2] - C[m][:, 0]).sum(0))
+                x_ = norm(np.cross(n_, [.31, .22, .92]))
+                T[m] = np.stack([C[m] @ x_, C[m] @ np.cross(n_, x_)], -1) * s_
+        q.uv = T.reshape(-1, 2)
         done.append(q)
     j = join(done)
+    if tight:
+        from . import packer
+        isl = np.concatenate([q.isl + o_ for q, o_ in zip(done, np.cumsum([0] + [q.isl.max() + 1 for q in done[:-1]]))])
+        T = j.uv.reshape(-1, 3, 2)
+        sc, pl = packer.pack([T[isl == k] for k in range(isl.max() + 1)], size, pad)
+        for k, (R, off) in enumerate(pl):
+            T[isl == k] = T[isl == k] @ R * sc + off
+        r = mh.Part("atlas", j.co, j.lt, j.lv, T.reshape(-1, 2), j.W, extra=j.extra)
+        r.pid, r.nisl = j.pid, isl.max() + 1
+        return r
     o = _obj(j, None)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")

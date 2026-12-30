@@ -10,8 +10,10 @@ signal player_joined(slot: int)
 signal player_left(slot: int, who: String)
 signal chat_line(slot: int, text: String)
 signal address_known
+signal join_progress(text: String)
 
 const PORT := 27115
+const SPARE_PORT := 27125              ## When something else on this computer has the first one.
 const BEACON_PORT := 27116
 const MAX_PLAYERS := 8
 const PROTOCOL := 1
@@ -51,9 +53,13 @@ var my_slot := -1
 var online := false
 ## True once the host accepted us (or we are the host).
 var active := false
+## How friends get in. off: nobody can. asking: still finding out. open: the router lets everybody through.
+## note: with the code, the two games find each other. hard: the same, but this connection makes it difficult.
+## home: only from this network.
+var door := "off"
+var door_secs := 0.0                   ## Since the table was opened.
 var external_ip := ""
-var upnp_state := "off"
-var upnp_mapped := false
+var external_port := 0
 var port := PORT
 ## The host closes the door to brand new players only when the table is full; joining mid-run is allowed.
 var found_games: Dictionary[String, Dictionary] = {}
@@ -65,8 +71,12 @@ var _ping_t := 0.0
 var _beacon: PacketPeerUDP
 var _beacon_t := 0.0
 var _listen: PacketPeerUDP
-var _upnp: UPNP
-var _upnp_thread: Thread
+var _stun: Stun
+var _doorman: Doorman
+var _caller: Caller
+var _session := 0                      ## Counts tables, so that a slow router's answer never lands on the next one.
+var _close_door := Callable()          ## Undoes what the router was asked to do.
+var _closing := -1
 var _join_deadline := 0.0
 
 
@@ -76,6 +86,13 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void: _fail("Nobody answered. Check the code, and that the host is still there."))
 	multiplayer.server_disconnected.connect(func() -> void: _end("The host has gone home."))
+
+
+func _exit_tree() -> void:
+	leave()
+	Sticky.finish()
+	if _closing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_closing)
 
 
 func is_host() -> bool:
@@ -125,15 +142,22 @@ func host(open_to_others: bool, on_port := PORT) -> Error:
 	leave()
 	port = on_port
 	if open_to_others:
-		var peer := ENetMultiplayerPeer.new()
-		var err := peer.create_server(port, 24)
+		var err := OK
+		if _may_go_outside():
+			# First ask how the internet sees this port, then open the table on it.
+			_stun = Stun.new()
+			err = _stun.start(port)
+			door = "asking"
+		else:
+			err = _open_table()
+			door = "home"
 		if err != OK:
+			_stun = null
+			door = "off"
 			return err
-		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
-		multiplayer.multiplayer_peer = peer
 		online = true
+		door_secs = 0.0
 		_start_beacon()
-		_start_upnp()
 	active = true
 	my_slot = 0
 	var p := _make_player(0, 1, my_look())
@@ -142,10 +166,46 @@ func host(open_to_others: bool, on_port := PORT) -> Error:
 	return OK
 
 
-func join(address: String, on_port := PORT) -> Error:
+func _open_table() -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	# More chairs than players: callers trying several ways in at once take a few for a moment.
+	var err := peer.create_server(port, 64)
+	if err != OK:
+		return err
+	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+	multiplayer.multiplayer_peer = peer
+	return OK
+
+
+## Automated tests stay on this computer unless they say otherwise.
+func _may_go_outside() -> bool:
+	return App.has("internet") or not (App.is_test_run() or App.has("no-upnp"))
+
+
+## Joins whoever this code or address belongs to, by whatever way there is.
+func call_up(address: String, on_port := PORT, by_code := true) -> Error:
+	if is_private(address) or not address.is_valid_ip_address() or not _may_go_outside():
+		return join(address, on_port)
+	leave()
+	_caller = Caller.new()
+	_caller.progress.connect(func(t: String) -> void: join_progress.emit(t))
+	_caller.failed.connect(func(why: String) -> void: _fail(why))
+	_caller.found.connect(func(ip: String, p: int, local: int) -> void:
+		print("[net] line open after %.1f s: %s" % [_caller.secs, _caller.how])
+		join_progress.emit("Asking for a chair...")
+		var err := join(ip, p, local)
+		if err != OK:
+			_fail("Found a way in, but could not use it: %s." % error_string(err)))
+	var err := _caller.start(address, on_port, to_code(address, on_port), by_code)
+	if err != OK:
+		_caller = null
+	return err
+
+
+func join(address: String, on_port := PORT, from_port := 0) -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(address, on_port)
+	var err := peer.create_client(address, on_port, 0, 0, 0, from_port)
 	if err != OK:
 		return err
 	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
@@ -158,14 +218,25 @@ func join(address: String, on_port := PORT) -> Error:
 func leave() -> void:
 	stop_listening()
 	_stop_beacon()
+	_session += 1
+	if _doorman:
+		_doorman.close()
+	_doorman = null
+	if _stun:
+		_stun.stop()
+	_stun = null
+	if _caller:
+		_caller.stop()
+	_caller = null
 	if online:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	if upnp_mapped and _upnp:
-		_upnp.delete_port_mapping(port, "UDP")
-	upnp_mapped = false
-	upnp_state = "off"
+	if _close_door.is_valid():
+		_closing = WorkerThreadPool.add_task(_close_door)
+	_close_door = Callable()
+	door = "off"
 	external_ip = ""
+	external_port = 0
 	online = false
 	active = false
 	my_slot = -1
@@ -382,6 +453,19 @@ func _process(dt: float) -> void:
 	if _join_deadline > 0.0 and Time.get_ticks_msec() * 0.001 > _join_deadline:
 		_fail("Nobody answered. Check the code, and that the host is still there.")
 		return
+	door_secs += dt
+	# Held here because any of them can be the reason that we leave, and then nobody else holds them.
+	var caller := _caller
+	var stun := _stun
+	var doorman := _doorman
+	if caller:
+		caller.poll(dt)
+	if stun:
+		stun.poll(dt)
+		if stun.done and _stun == stun:
+			_outside_known()
+	if doorman:
+		doorman.poll(dt)
 	_poll_beacons(dt)
 	if online and active and not multiplayer.is_server():
 		_ping_t -= dt
@@ -420,7 +504,8 @@ func _pong(sent: float, host_now: float) -> void:
 func _start_beacon() -> void:
 	_beacon = PacketPeerUDP.new()
 	_beacon.set_broadcast_enabled(true)
-	_beacon.set_dest_address("255.255.255.255", BEACON_PORT)
+	# Tests keep to this computer: somebody on the same network may be looking for a real table.
+	_beacon.set_dest_address("127.0.0.1" if App.is_test_run() else "255.255.255.255", BEACON_PORT)
 
 
 func _stop_beacon() -> void:
@@ -466,32 +551,123 @@ func _poll_beacons(dt: float) -> void:
 				found_games.erase(k)
 
 
-## Asks the home router to let friends in. Runs on a thread because routers think slowly.
-func _start_upnp() -> void:
-	if App.is_test_run() or App.has("no-upnp"):
+# --- Letting friends in from outside ------------------------------------------------------------------------------------------
+
+## We know how the internet sees us, or that it does not. Opens the table and waits for friends with the code.
+func _outside_known() -> void:
+	var s := _stun
+	_stun = null
+	var err := _open_table()
+	if err != OK:
+		_end("The port for the table was taken at the last moment. Try again.")
 		return
-	upnp_state = "asking"
-	_upnp = UPNP.new()
-	_upnp_thread = Thread.new()
-	_upnp_thread.start(_upnp_work.bind(port))
+	external_ip = s.ip
+	external_port = s.port
+	print("[net] seen from outside: ", "yes" if s.ip != "" else "no", ", port number changes: ", s.fickle)
+	if external_ip != "":
+		door = "hard" if s.fickle else "note"
+		var ways: Array[Array] = [[external_ip, external_port]]
+		if external_port != port:
+			ways.append([external_ip, port])
+		ways.append_array(Doorman.own_ways(port))
+		_doorman = Doorman.new()
+		_doorman.fickle = s.fickle
+		_doorman.open((multiplayer.multiplayer_peer as ENetMultiplayerPeer).host, to_code(external_ip, external_port), ways, s.keep)
+		address_known.emit()
+	# Otherwise the router is our last hope, and the code waits for its answer: it must not change once it is on the screen.
+	_ask_router()
 
 
-func _upnp_work(p: int) -> void:
-	var ok := false
-	var ip := ""
-	if _upnp.discover(2500, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and _upnp.get_gateway() and _upnp.get_gateway().is_valid_gateway():
-		ok = _upnp.add_port_mapping(p, p, "Dead Batteries", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
-		ip = _upnp.query_external_address()
-	_upnp_done.call_deferred(ok, ip)
+## Friends with the code can get in right now, as far as we can tell.
+func door_ready() -> bool:
+	return door == "open" or door == "home" or (_doorman != null and _doorman.listening())
 
 
-func _upnp_done(ok: bool, ip: String) -> void:
-	_upnp_thread.wait_to_finish()
-	if not online:
+## What to tell friends. Empty while we don't know yet.
+func code() -> String:
+	if not online or door == "asking":
+		return ""
+	if external_ip != "":
+		return to_code(external_ip, external_port)
+	return to_code(lan_ip(), port)
+
+
+## Asks the home router to let everybody through. Runs on a thread because routers think slowly.
+func _ask_router() -> void:
+	var t := Thread.new()
+	var for_session := _session
+	var p := port
+	t.start(func() -> void:
+		var got := _router_work(p)
+		_router_done.call_deferred(t, for_session, got))
+
+
+## [opened, outside address, outside port, how to close it again]
+func _router_work(p: int) -> Array:
+	var u := UPNP.new()
+	if u.discover(2000, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() and u.get_gateway().is_valid_gateway():
+		# For four hours, so that nothing stays open if we never get to close it. Some routers only know "for ever".
+		if u.add_port_mapping(p, p, "Dead Batteries", "UDP", 14400) == UPNP.UPNP_RESULT_SUCCESS \
+				or u.add_port_mapping(p, p, "Dead Batteries", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS:
+			return [true, u.query_external_address(), p, func() -> void: u.delete_port_mapping(p, "UDP")]
+	# The other way routers can be asked: NAT-PMP, always at the router's own address, which usually ends in 1 or 254.
+	for a in IP.get_local_addresses():
+		if a.count(".") != 3 or not is_private(a) or a.begins_with("127.") or a.begins_with("169.254.") or a.begins_with("100."):
+			continue
+		for last: String in [".1", ".254"]:
+			var gate := a.substr(0, a.rfind(".")) + last
+			var who := _nat_pmp(gate, PackedByteArray([0, 0]), 12)
+			if who.is_empty():
+				continue
+			var ask := func(secs: int) -> PackedByteArray:
+				var b := StreamPeerBuffer.new()
+				b.big_endian = true
+				b.put_u32(0x00010000)
+				b.put_u16(p)
+				b.put_u16(p if secs > 0 else 0)
+				b.put_u32(secs)
+				return _nat_pmp(gate, b.data_array, 16)
+			var got: PackedByteArray = ask.call(14400)
+			if not got.is_empty():
+				return [true, "%d.%d.%d.%d" % [who[8], who[9], who[10], who[11]], got[10] * 256 + got[11], func() -> void: ask.call(0)]
+	return [false, "", 0, Callable()]
+
+
+static func _nat_pmp(gate: String, what: PackedByteArray, size: int) -> PackedByteArray:
+	var u := PacketPeerUDP.new()
+	if u.connect_to_host(gate, 5351) != OK:
+		return PackedByteArray()
+	for i in 3:
+		u.put_packet(what)
+		for k in 16:
+			OS.delay_msec(15)
+			while u.get_available_packet_count() > 0:
+				var d := u.get_packet()
+				if d.size() >= size and d[1] == what[1] + 128 and d[2] == 0 and d[3] == 0:
+					return d
+	return PackedByteArray()
+
+
+func _router_done(t: Thread, session: int, got: Array) -> void:
+	t.wait_to_finish()
+	if session != _session or not online:
+		if (got[3] as Callable).is_valid():
+			_closing = WorkerThreadPool.add_task(got[3])
 		return
-	upnp_mapped = ok
-	external_ip = ip
-	upnp_state = "open" if ok and ip.is_valid_ip_address() and not is_private(ip) else "closed"
+	print("[net] router opened the door: ", got[0])
+	if got[0]:
+		_close_door = got[3]
+		var ip := str(got[1])
+		if external_ip == "" and ip.is_valid_ip_address() and not is_private(ip):
+			external_ip = ip
+			external_port = int(got[2])
+		# A router behind another router opens a door that leads to a corridor.
+		if ip != "" and ip == external_ip:
+			door = "open"
+			if _doorman:
+				_doorman.ways.push_front([ip, int(got[2])])
+	if door == "asking":
+		door = "home"
 	address_known.emit()
 
 
@@ -535,7 +711,7 @@ static func from_code(text: String) -> Dictionary:
 		var ip := "127.0.0.1" if hp[0] == "LOCALHOST" else hp[0]
 		if not ip.is_valid_ip_address():
 			return {}
-		return {"ip": ip, "port": int(hp[1]) if hp.size() > 1 and hp[1].is_valid_int() else PORT}
+		return {"ip": ip, "port": int(hp[1]) if hp.size() > 1 and hp[1].is_valid_int() else PORT, "typed": true}
 	t = t.replace("-", "").replace(" ", "").replace("0", "O").replace("1", "I").replace("O", "Q").replace("I", "J")
 	if t.length() != 10:
 		return {}

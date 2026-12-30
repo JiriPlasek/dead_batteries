@@ -200,7 +200,7 @@ def window():
     hole = [(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k) for p, q, k in ((a, b, rng.uniform(-0.11, 0.13)) for a, b in zip(hole, nor))]
     n = len(hole)
     nor = kit.offset(hole, 1.0)
-    dr = [(nor[i][0] - hole[i][0], nor[i][1] - hole[i][1]) for i in range(n)]       # out of the hole's outline
+    dr = [(hole[i][0] - nor[i][0], hole[i][1] - nor[i][1]) for i in range(n)]       # from the opening into the concrete
     for g in (v, c):
         with g.warp(roll), g.part(b=0.4):
             for h, m, dn in ((-T / 2, "concrete_dirty", True), (T / 2, "concrete", False)):
@@ -330,6 +330,24 @@ def mouth():
             for r, sg in ((S[0], -1), (S[-1], 1)):
                 for k in range(len(r) - 1):
                     g.face([r[k][0], r[k + 1][0], r[k + 1][0] + r[k + 1][1] * TW, r[k][0] + r[k][1] * TW], "concrete", out=(0, sg, 0), wear=0.6)
+    # cut-off wall below the edge, for places where the ground in front lies lower
+    side = [(half(y) + 1.9, y, 0.375 + lift(y) - 0.25) for y in linspace(YH, YE - 0.08, 8)]
+    wy = side[-1][1]
+    front = [(q, wy, (R - math.sqrt(R * R - max(0.0, abs(q) - half(YE)) ** 2)) - 0.24) for q in linspace(side[-1][0], -side[-1][0], 13)[1:-1]]
+    way = side + front + [(-x, y, z) for x, y, z in reversed(side)]
+    inn = [(x - 0.35 * (1 if x > 0 else -1), y, z) for x, y, z in side[:-1]] + [(q[0] * 0.95, wy - 0.35, q[2]) for q in [side[-1]] + front + [(-side[-1][0], wy, side[-1][2])]] + [(-(x - 0.35), y, z) for x, y, z in reversed(side[:-1])]
+    low = lambda p: (p[0], p[1], -2.0)
+    with v.part(), c.part():
+        for a, b, d, e in zip(way, way[1:], inn, inn[1:]):
+            o = (Vector(a) + Vector(b) - Vector(d) - Vector(e)) / 2
+            o.z = 0
+            v.face([a, b, low(b), low(a)], "concrete", out=o)
+            c.face([a, b, low(b), low(a)], out=o)
+            c.face([d, e, low(e), low(d)], out=-o)
+            c.face([a, b, e, d], out=(0, 0, 1))
+            c.face([low(a), low(b), low(e), low(d)], out=(0, 0, -1))
+        for a, d in ((way[0], inn[0]), (way[-1], inn[-1])):
+            c.face([a, d, low(d), low(a)], out=(0, -1, 0))
     # headwall
     X, Z, TH = 9.2, 12.0, 0.7
     w, e = half(YH), lift(YH)
@@ -337,7 +355,7 @@ def mouth():
     hole = [(w + r * math.sin(f), -(R + e - r * math.cos(f))) for f in linspace(0, math.pi, 41)] + [(-w - r * math.sin(f), -(R + e - r * math.cos(f))) for f in linspace(math.pi, 0, 41)]
     for g in (v, c):
         with g.at(0, YH - 0.05, 0, rx=-90):
-            g.slab([(-X, 0.8), (-X, -Z), (X, -Z), (X, 0.8)], TH, "concrete_panel", holes=[hole], step=0.9, c=0.0)
+            g.slab([(-X, 2.0), (-X, -Z), (X, -Z), (X, 2.0)], TH, "concrete_panel", holes=[hole], step=0.9, c=0.0)
     for a, b in ((-X - 0.08, -3.4), (-3.38, 3.1), (3.12, X + 0.08)):
         vc.box(b - a, TH + 0.24, 0.24, ((a + b) / 2, YH - 0.05 - TH / 2, Z + 0.12), "concrete", c=0.025, step=0.9)
     # expansion joints and cracks on what is driven on
@@ -376,7 +394,7 @@ def mouth():
     px = linspace(-X + 0.25, X - 0.25, 9)
     for k, x in enumerate(px):
         lean = (0.0, 0.0) if k not in (5, 6) else (0.35 if k == 5 else 0.62, 0.12)
-        v.tube([(x, yy, zt - 0.05), (x + lean[1], yy + lean[0], zt + 1.0 - lean[0] * 0.3)], 0.028, 6, "metal_yellow_rust")
+        v.tube([(x, yy, zt - 0.02), (x + lean[1], yy + lean[0], zt + 1.0 - lean[0] * 0.3)], 0.028, 6, "metal_yellow_rust")
         if k < 8 and k != 2:
             n_ = (0.0, 0.0) if k + 1 not in (5, 6) else (0.35 if k + 1 == 5 else 0.62, 0.12)
             for t in ((0.52, 1.0) if k != 6 else (1.0,)):
@@ -386,8 +404,8 @@ def mouth():
     for y in linspace(0, YE, 5):
         v.stain((0, y, 0), (2.8 + half(y) * 0.6, 1.7, 0.9), rng.uniform(0.3, 0.45))
     for k in range(10):
-        x = rng.choice((-1, 1)) * (half(6.5) + rng.uniform(0.6, 2.2))
-        v.chunk(rng.uniform(0.05, 0.14), (x, rng.uniform(5.5, 7.4), R - math.sqrt(R * R - (abs(x) - half(6.5)) ** 2) + 0.04), "concrete_dirty", seed=k)
+        y, t = rng.uniform(5.5, 7.4), rng.uniform(0.5, 1.9)
+        v.chunk(rng.uniform(0.05, 0.14), (rng.choice((-1, 1)) * (half(y) + t), y, R - math.sqrt(R * R - t * t) + lift(y)), "concrete_dirty", seed=k, rest=0.4)
     return s
 
 

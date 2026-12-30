@@ -17,6 +17,7 @@ const EXECUTE := 512
 const DOT := 1024
 const PIERCE_SHIELD := 2048
 const LIFT := 4096
+const HALVED := 8192                ## Divorce papers, final version: this one pays double.
 
 var id := 0
 var def: Content.EnemyDef
@@ -75,10 +76,17 @@ var row := 0.0
 var rate := 1.0
 var last_hit := -9.0
 var hit_by := -1
+var bowled: Dictionary[int, bool] = {}     ## Whom it already knocked over on this flight.
 var seen := 0.0
 var snaps: Array[PackedFloat32Array] = []     ## t, x, y, z, yaw
 var doomed := 0.0                  ## Dead on my screen, not confirmed yet.
 var node: Node3D                   ## Vehicles, drones and other things that are one model each.
+
+# One piece of somebody much bigger: a capsule, `size` thick, that follows the model.
+var boss: Boss
+var part := -1
+var cap_a := Vector3.ZERO
+var cap_b := Vector3.ZERO
 
 
 func flying() -> bool:
@@ -95,3 +103,8 @@ func radius() -> float:
 
 func top() -> float:
 	return def.height * size
+
+
+## From a point to the surface of this piece.
+func skin(p: Vector3) -> float:
+	return p.distance_to(Geometry3D.get_closest_point_to_segment(p, cap_a, cap_b)) - size

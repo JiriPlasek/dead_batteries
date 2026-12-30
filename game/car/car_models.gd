@@ -2,7 +2,10 @@ class_name CarModels
 ## Reads the numbers that come with each car model: where wheels, guns and lights go, and a hull to collide with.
 
 const PATH := "res://assets/vehicles/%s.%s"
+## The models are built as big as the real thing. On the map they drive this much smaller, among people who are not.
+const SIZE := 0.65
 
+static var _raw: Dictionary[String, Dictionary] = {}
 static var _info: Dictionary[String, Dictionary] = {}
 static var _hulls: Dictionary[String, Shape3D] = {}
 
@@ -11,10 +14,24 @@ static func has_model(id: String) -> bool:
 	return ResourceLoader.exists(PATH % [id, "glb"])
 
 
+## Measurements on the map.
 static func info(id: String) -> Dictionary:
 	if _info.has(id):
 		return _info[id]
-	var size: Vector3 = Content.cars[id].size if Content.cars.has(id) else Vector3(1.9, 1.3, 4.2)
+	var r := raw(id)
+	var out := {"radius": float(r["radius"]) * SIZE, "size": (r["size"] as Vector3) * SIZE, "min_y": float(r["min_y"]) * SIZE, "wheels": {}, "mounts": {}}
+	for part: String in ["wheels", "mounts"]:
+		for k: String in r[part]:
+			out[part][k] = (r[part][k] as Vector3) * SIZE
+	_info[id] = out
+	return out
+
+
+## Measurements of the model itself.
+static func raw(id: String) -> Dictionary:
+	if _raw.has(id):
+		return _raw[id]
+	var size: Vector3 = Content.cars[id].size / SIZE if Content.cars.has(id) else Vector3(1.9, 1.3, 4.2)
 	var hx := size.x * 0.43
 	var hz := size.z * 0.3
 	var out := {
@@ -39,7 +56,7 @@ static func info(id: String) -> Dictionary:
 				var mx := _v3(j["body_aabb"]["max"])
 				out["size"] = Vector3(mx.x - mn.x, mx.y, mx.z - mn.z)
 				out["min_y"] = mn.y
-	_info[id] = out
+	_raw[id] = out
 	return out
 
 
@@ -53,11 +70,11 @@ static func hull(id: String) -> Shape3D:
 		return _hulls[id]
 	var i := info(id)
 	var s: Vector3 = i["size"]
-	var lo := maxf(float(i["min_y"]), 0.24)
+	var lo := maxf(float(i["min_y"]), 0.24 * SIZE)
 	var x := s.x * 0.44
 	var z := s.z * 0.5
 	var pts := PackedVector3Array()
-	for e: Vector3 in [Vector3(x * 0.72, lo, z * 0.66), Vector3(x, lo + 0.28, z * 0.96), Vector3(x, s.y * 0.62, z * 0.97), Vector3(x * 0.74, s.y, z * 0.55)]:
+	for e: Vector3 in [Vector3(x * 0.72, lo, z * 0.66), Vector3(x, lo + 0.28 * SIZE, z * 0.96), Vector3(x, s.y * 0.62, z * 0.97), Vector3(x * 0.74, s.y, z * 0.55)]:
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
 				pts.append(Vector3(e.x * sx, e.y, e.z * sz))

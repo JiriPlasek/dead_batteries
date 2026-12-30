@@ -84,7 +84,8 @@ def window(g, w, h, nx=2, nz=1, mat="metal_white_rust", depth=0.12, states=None,
         g.box(w + 0.16, depth + 0.14, 0.07, (0, -depth / 2 + 0.04, -0.035), sill, c=0.012, uvrand=True)
     for b in boards or ():
         x0, z0, x1, z1 = b[:4]
-        g.board((x0, 0.02, z0), (x1, 0.02, z1), b[4] if len(b) > 4 else 0.2, 0.025, b[5] if len(b) > 5 else "planks_raw", up=(0, 1, 0))
+        yy = 0.02 if max(abs(x0), abs(x1)) > w / 2 - 0.01 else y + 0.036
+        g.board((x0, yy, z0), (x1, yy, z1), b[4] if len(b) > 4 else 0.2, 0.025, b[5] if len(b) > 5 else "planks_raw", up=(0, 1, 0))
 
 
 def louvre_window(g, w, h, n=8, mat="metal_white_rust", depth=0.08, seed=1, gone=(), glass="glass_dirty"):
@@ -263,7 +264,8 @@ def antenna(g, x, y, z, h=2.2, seed=1):
             L = lerp(0.62, 0.3, i / 6)
             if i == 4:
                 continue
-            g.rod((x_, -L, h - 0.09 + rng.uniform(-0.05, 0.05)), (x_, L, h - 0.09 + rng.uniform(-0.08, 0.05)), 0.007, 3, "steel")
+            zb, d = lerp(h - 0.1, h - 0.06, (x_ + 0.7) / 1.45) + 0.012, rng.uniform(-0.05, 0.05)
+            g.rod((x_, -L, zb - d), (x_, L, zb + d), 0.007, 3, "steel")
 
 
 def aircon(g, w=0.72, h=0.46, d=0.5, seed=1, c=None, mat="metal_white_rust", inset=0.12):
@@ -307,6 +309,7 @@ def lamp_gooseneck(g, reach=0.7, up=0.45, r=0.2, lit=True, mat="metal_green"):
     with g.at(0, reach, pts[-1][2] - 0.02, rx=-14):
         g.lathe([(r, -0.19), (r * 0.82, -0.09), (0.05, 0.0), (0.04, 0.05), (0.004, 0.06)], 12, mat, wear=[1, 0, 0, 0])
         g.lathe([(0.04, 0.0), (r * 0.8, -0.092), (r * 0.98, -0.19)], 12, "metal_white_rust")
+        g.cyl(0.027, 0.07, (0, 0, -0.07), 6, "iron_dark", caps=False)
         g.ball(0.055, (0, 0, -0.1), 8, 5, "lamp_warm" if lit else "plastic_white")
 
 
@@ -331,7 +334,8 @@ def tyre(g, r=0.36, w=0.22, at=(0, 0, 0), axis=(0, 0, 1), n=16, mat="rubber", ri
     with g.at(m=Matrix.Translation(at) @ frame(axis, kit.Y if abs(axis[2]) > 0.9 else kit.Z)):
         g.lathe(pr, n, mat, wear=[0, 0, 0.5, 0, 0.5, 0, 0, 0])
         if rim:
-            g.lathe([(0.05, 0.03), (0.1, 0.05), (a, 0.0), (a * 1.02, b * 0.6)], n, rim)
+            g.lathe([(0.004, 0.05), (0.1, 0.05), (a, 0.0), (a * 1.02, b * 0.6)][::-1], n, rim)
+            g.lathe([(0.004, 0.03), (0.1, 0.03), (a, -0.02), (a * 1.02, -b * 0.6)], n, rim)
 
 
 def can(g, x, y, z, r=0.05, h=0.12, mat="metal_white_rust", n=7, tip=False):
@@ -382,7 +386,7 @@ def rubble(g, pts, r=(0.08, 0.3), n=20, mat=("concrete_cracked",), seed=1, z=0.0
         b = rng.choice(pts)
         q = r[0] + (r[1] - r[0]) * rng.random() ** 2.2
         x, y = rng.uniform(b[0], b[2]), rng.uniform(b[1], b[3])
-        g.chunk(q, (x, y, z + q * 0.25), rng.choice(mat), flat=0.6)
+        g.chunk(q, (x, y, z), rng.choice(mat), flat=0.6, rest=0.2)
 
 
 def soda_machine(v, c):
@@ -521,8 +525,9 @@ def crack_line(a, b, amp, n, seed, z=None):
     return out
 
 
-def ladder(g, p0, p1, w=0.4, n=(0, 1, 0), pitch=0.32, r=0.016, mat="metal_rust", rail=0.045, gone=()):
-    """Two rails and rungs from p0 up to p1; n = direction to the climber."""
+def ladder(g, p0, p1, w=0.4, n=(0, 1, 0), pitch=0.32, r=0.016, mat="metal_rust", rail=0.045, gone=(), fix=(0.0, 0.0), pole=False, every=2.4):
+    """Two rails and rungs from p0 up to p1; n = direction to the climber. fix = distance to what is behind it, at the foot and at
+    the top: a pair of brackets every few metres, or one on a cross bar when it hangs on a pole."""
     if g.iscol:
         return
     p0, p1 = Vector(p0), Vector(p1)
@@ -536,6 +541,14 @@ def ladder(g, p0, p1, w=0.4, n=(0, 1, 0), pitch=0.32, r=0.016, mat="metal_rust",
             continue
         q = p0 + d * pitch * i
         g.rod(q - s, q + s, r, 5, mat, caps=False)
+    m = max(2, round((p1 - p0).length / every)) if fix[0] else 0
+    for i in range(m):
+        t = (i + 0.35) / m
+        q, b = p0.lerp(p1, t), Vector(n).normalized() * -lerp(fix[0], fix[1], t)
+        if pole:
+            g.bar(q - s, q + s, 0.045, 0.012, mat, up=n)
+        for e in ((Vector(),) if pole else (-s, s)):
+            g.bar(q + e, q + e + b, 0.012, 0.045, mat, up=d)
 
 
 def chain(g, p0, p1, w=0.03, mat="metal_dark_rust"):
@@ -555,9 +568,10 @@ def footing(vc, x, y, w=0.7, d=0.7, h=0.22, mat="concrete_dirty"):
 # ---------------------------------------------------------------- wood
 
 def clapboard(g, p0, p1, z0, z1, holes=(), half=None, mat="planks_white", pitch=0.2, gone=0.03, seed=1, seg=1.8, ragged_at=(), lap=0.022, joints=True, loose=0.05,
-              tear=0.45):
+              tear=0.45, inside=None):
     """Overlapping boards on a wall from p0 to p1 (outside on the right hand side). holes: (a0, a1, z0, z1) along the wall, half(z): half
-    width of a gable around the middle, ragged_at: (hole index) whose board ends are splintered."""
+    width of a gable around the middle, ragged_at: (hole index) whose board ends are splintered; inside = material of the back of
+    those pieces, for siding that is torn off its wall."""
     if g.iscol:
         return
     rng = random.Random(seed)
@@ -619,6 +633,12 @@ def clapboard(g, p0, p1, z0, z1, holes=(), half=None, mat="planks_white", pitch=
                         g.face(q4, mat, [(u0, xa + off), (u0, xb + off), (u1, xb + off), (u1, xa + off)], out=out, wear=[0.45, 0.45, 0.0, 0.0])
                         g.face([lo0 + A - d * ex0, lo1 + B + d * ex1, P0 + d * xb + B, P0 + d * xa + A], mat, [(u0, xa + off), (u0, xb + off), (u0 + 0.03, xb + off), (u0 + 0.03, xa + off)],
                                out=(0, 0, -1), dirt=0.6)
+                        if inside and ((ja and m == 0) or (jb and m == len(xs) - 2)):
+                            b4 = [lo0 + A - d * ex0 - out * 0.004, lo1 + B + d * ex1 - out * 0.004, hi1 + C - out * 0.004, hi0 + D - out * 0.004]
+                            g.face(b4, inside, out=-out, dirt=0.7)
+                            for on, i, j, o in ((ex0, 0, 3, -d), (ex1, 1, 2, d)):
+                                if on:
+                                    g.face([q4[i], q4[j], b4[j], b4[i]], mat, out=o, wear=1.0)
                 x += w
 
 
@@ -659,7 +679,16 @@ def wbeam(g, path, flip=False, mat="metal_white_rust", z=0.0):
     k = -1 if flip else 1
     pr = [(a * k, b) for a, b in W_PROFILE]
     g.sweep(pr, path, mat, open_prof=True, flip=flip, wear=lambda i: 0.8 if i in (0, 1, 2, 6, 7, 8) else 0.15, smooth=False)
-    g.sweep([(a - 0.006 * k, b) for a, b in pr], path, mat, open_prof=True, flip=not flip, wear=0.2, smooth=False)
+    bk = [(a - 0.006 * k, b) for a, b in pr]
+    g.sweep(bk, path, mat, open_prof=True, flip=not flip, wear=0.2, smooth=False)
+    for q in ((bk[0], pr[0]), (pr[-1], bk[-1])):            # thickness of the sheet along the edges and at the ends
+        g.sweep(q, path, mat, open_prof=True, flip=flip, wear=0.8, smooth=False)
+    P = [Vector(p) for p in path]
+    for p, t in ((P[0], P[0] - P[1]), (P[-1], P[-1] - P[-2])):
+        x = (t if p is P[-1] else -t).cross(kit.Z).normalized()
+        y = x.cross(t if p is P[-1] else -t).normalized()
+        for i in range(len(pr) - 1):
+            g.face([p + x * a + y * b for a, b in (pr[i], pr[i + 1], bk[i + 1], bk[i])], mat, out=t, wear=0.8)
 
 
 def rail_post(g, x, y, z, sx, h=0.72, mat="metal_rust", lean=(0, 0), below=0.6):
@@ -724,8 +753,9 @@ def closed_plate(g, outline, t, step=1.0, height=None, mat="concrete", side=None
     return O
 
 
-def mound(g, cx, cy, rx, ry, h, seed=1, mat="asphalt", n=24, m=6, rough=0.2, lump=0.08, foot=0.05, dirt=1.0):
-    """Heap of gravel or earth. The same call builds the visible heap and a closed collision with exactly the same surface."""
+def mound(g, cx, cy, rx, ry, h, seed=1, mat="asphalt", n=24, m=6, rough=0.2, lump=0.08, foot=0.05, dirt=1.0, deep=0.0):
+    """Heap of gravel or earth. The same call builds the visible heap and a closed collision with exactly the same surface. deep =
+    how far its rim goes on down below the level ground, for places that slope."""
     O = [Vector((x, y, 0)) for x, y in kit.blob(cx, cy, rx, ry, seed, n, rough)]
     C = Vector((cx, cy, 0))
 
@@ -740,6 +770,8 @@ def mound(g, cx, cy, rx, ry, h, seed=1, mat="asphalt", n=24, m=6, rough=0.2, lum
             out.append(Vector((p.x, p.y, z)))
         return out
     R = [ring(j) for j in range(m)]
+    if deep:
+        R.insert(0, [p + (p - C).normalized() * deep * 0.9 - Vector((0, 0, deep)) for p in R[0]])
     top = sum(R[-1], Vector()) / n
     top.z = max(top.z, (max(p.z for p in R[-1]) + top.z) / 2) + 0.02 * h
     with g.part():
@@ -751,7 +783,7 @@ def mound(g, cx, cy, rx, ry, h, seed=1, mat="asphalt", n=24, m=6, rough=0.2, lum
         for i in range(n):
             g.face([R[-1][i], R[-1][(i + 1) % n], top], mat, out=(0, 0, 1), smooth=True, dirt=dirt)
         if g.iscol:
-            B = [Vector((p.x, p.y, -0.35)) for p in R[0]]
+            B = [Vector((p.x, p.y, -0.35 - deep)) for p in R[0]]
             for i in range(n):
                 k = (i + 1) % n
                 g.face([R[0][i], R[0][k], B[k], B[i]], out=(R[0][i] + R[0][k]) / 2 - C + Vector((0, 0, foot)))

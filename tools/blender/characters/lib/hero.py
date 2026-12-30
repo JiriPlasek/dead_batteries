@@ -12,9 +12,9 @@ HB, HI = skel.HERO_NAMES, skel.HERO_IDX
 MORPHS = {
     "blink": {"eye-left-closure": 1.0, "eye-right-closure": 1.0},
     "angry": {"eyebrows-left-down": 1.0, "eyebrows-right-down": 1.0, "nose-left-elevation": 0.7, "nose-right-elevation": 0.7, "eye-left-slit": 0.35, "eye-right-slit": 0.35,
-              "mouth-retraction": 0.5, "mouth-upward-retraction": 0.35, "nose-left-dilatation": 0.6, "nose-right-dilatation": 0.6},
+              "mouth-upward-retraction": 0.55, "mouth-depression-retraction": 0.40, "mouth-retraction": 0.10, "nose-left-dilatation": 0.6, "nose-right-dilatation": 0.6},
     "pain": {"eyebrows-left-inner-up": 0.8, "eyebrows-right-inner-up": 0.8, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-closure": 0.85, "eye-right-closure": 0.85,
-             "nose-compression": 0.6, "mouth-depression-retraction": 0.8, "neck-platysma": 0.7, "mouth-retraction": 0.6},
+             "nose-compression": 0.6, "mouth-depression-retraction": 0.8, "neck-platysma": 0.3, "mouth-retraction": 0.6},
     "grin": {"mouth-corner-puller": 1.0, "eye-left-slit": 0.45, "eye-right-slit": 0.45, "mouth-part-later": 0.3, "eyebrows-left-extern-up": 0.3, "eyebrows-right-extern-up": 0.3},
 }
 
@@ -81,8 +81,8 @@ def rim(p, t=0.010, name=None):
     return Part(name or p.name, co, lt, lv, np.concatenate([p.uv, uv]), np.concatenate([p.W, p.W[v]]), p.mat, extra={q: np.concatenate([w, w[v]]) for q, w in p.extra.items()})
 
 
-def outside(p, others, gap=0.005, tries=3):
-    """Pushes a garment out until it clears what lies underneath."""
+def outside(p, others, gap=0.005, tries=3, where=None):
+    """Pushes a garment out until it clears what lies underneath. where(co): weight."""
     from .atlas import HighPart
     H = [HighPart(q) for q in others]
     for _ in range(tries):
@@ -95,9 +95,29 @@ def outside(p, others, gap=0.005, tries=3):
             s = np.sum((p.co - c) * m, -1)
             near = np.linalg.norm(p.co - c, axis=1) < 0.05
             move = np.maximum(move, np.where(near, gap - s, 0))
+        if where is not None:
+            move = move * np.asarray(where(p.co), float)
         if move.max() < 1e-4:
             break
         p.co = p.co + n * np.clip(move, 0, 0.03)[:, None]
+    return p
+
+
+def inside(p, others, gap=0.004, tries=3, where=None):
+    """Pulls an under-garment in where another one lies over it. where(co): weight."""
+    from .atlas import HighPart
+    H = [HighPart(q) for q in others]
+    for _ in range(tries):
+        n = p.vnormals()
+        for h in H:
+            i, b, d = h.lookup(p.co, n, 10, 0.0)
+            c = np.einsum("nkc,nk->nc", np.stack([h.A[i], h.B[i], h.C[i]], 1), b)
+            m = h.normal(i, b)
+            q = p.co - c
+            s = np.sum(q * m, -1)
+            over = np.linalg.norm(q - s[:, None] * m, axis=1) < 0.35 * np.abs(s) + 0.0015  # really below it, not beside its edge
+            k = 1.0 if where is None else np.asarray(where(p.co), float)
+            p.co = p.co - m * (k * np.where(over & (np.abs(s) < 0.05), np.clip(s + gap, 0, 0.04), 0))[:, None]
     return p
 
 
@@ -202,7 +222,7 @@ def export(cid, hair, mats, notes="", out=OUT_HUMANS):
     names = list(HB)
     R = np.stack([anim.CR[HI[n]] for n in names])
     P = np.stack([np.asarray(d["J"][n], float) for n in names])
-    w = glb.Writer(cid)
+    w = glb.Writer("rig")  # the same name in every file: the tracks of anim_library.glb go by it
     sid = w.skeleton(names, list(skel.HERO_PARENT), R, P)
     body, cloth, tris = [], [], {}
     morphs = sorted(MORPHS)
@@ -241,6 +261,9 @@ def _offsets(p, A, k):
         return z, z
     from scipy.spatial import cKDTree
     D = np.stack([A.extra["m%s_%s" % (a, k)] for a in "xyz"], -1)
+    # collars stay where they are, so the neck may not swell
+    lowb = [HI[b] for b in ("Neck", "UpperChest", "Chest", "LeftShoulder", "RightShoulder")]
+    D = D * (1 - 0.7 * np.clip(A.W[:, lowb].sum(1), 0, 1))[:, None]
     _, i = cKDTree(A.co).query(p["co"])
     d = D[i]
     q0, q1 = Part("", A.co, A.lt, A.lv, None, A.W), Part("", A.co + D, A.lt, A.lv, None, A.W)

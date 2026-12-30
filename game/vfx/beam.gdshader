@@ -1,6 +1,6 @@
 shader_type spatial;
 // Lines of light between two points: x runs along, the quad turns to face the camera.
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 varying vec4 look;
@@ -21,6 +21,9 @@ void vertex() {
 	float len = length(d);
 	vec2 n = textureLod(noise, vec2(u * len * 0.045 + seed, seed * 3.7 + floor(TIME * 30.0) * 0.173), 0.0).rg - 0.5;
 	p += (side * n.x + up2 * n.y) * jag * env * 2.0;
+	// Never thinner than a few pixels: a flash of lightning with holes in it is a dotted line.
+	float px = distance(p, CAMERA_POSITION_WORLD) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * 1080.0);
+	w = max(w, px * 5.0);
 	p += side * (UV.y - 0.5) * w;
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	MODELVIEW_MATRIX = mat4(1.0);
@@ -31,6 +34,6 @@ void fragment() {
 	float y = abs(UV.y - 0.5) * 2.0;
 	float glow = exp(-y * y * 7.0) * (1.0 - y);
 	float core = smoothstep(0.24, 0.10, y);
-	ALBEDO = (look.rgb * glow * 2.2 + mix(look.rgb, vec3(1.0), 0.75) * core * 5.0) * look.a;
-	ALPHA = 1.0;
+	ALBEDO = (look.rgb * glow * 2.0 + mix(look.rgb, vec3(1.0), 0.6) * core * 3.6) * look.a;
+	ALPHA = clamp(glow * 0.85 + core * 0.5, 0.0, 1.0) * look.a;
 }

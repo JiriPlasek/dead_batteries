@@ -1,0 +1,17 @@
+# Files that are not used by the game yet and would only make the download larger. The build script puts them into the
+# export filter and prints them, so that this list cannot be forgotten. Take a line out as soon as something needs it.
+assets/characters/crowd/*.glb                        never: the game uses the baked ones
+assets/characters/humans/*                           0.3: the people around the table
+assets/audio/music/brawl*                            0.3: the fist fight
+assets/audio/music/boss1*                            0.2: Big Earl
+assets/audio/music/act2*                             0.4
+assets/audio/music/act3*                             0.4
+assets/audio/music/boss2*                            0.4
+assets/audio/music/boss3*                            0.4
+assets/characters/machines/landlord*                 0.4
+assets/characters/machines/dustin*                   0.4
+assets/characters/machines/strider*                  0.4
+assets/characters/machines/abductor*                 0.4
+assets/characters/machines/teeth*                    0.4
+assets/skies/rogland_clear_night*                    0.4
+assets/skies/wasteland_clouds_puresky*               not used

@@ -1,0 +1,840 @@
+{
+ "materials": {
+  "shell": {
+   "diff": "big_earl_shell_diff.jpg",
+   "nor": "big_earl_shell_nor.png",
+   "arm": "big_earl_shell_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "plastic"
+  },
+  "guts": {
+   "diff": "big_earl_guts_diff.jpg",
+   "nor": "big_earl_guts_nor.png",
+   "arm": "big_earl_guts_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.807,
+ "notes": "Rest pose = the statue, so the plates close without gaps until he moves. All points are in model metres (1.8 m tall), Godot axes: x to his right, y up, -z in front of him, origin between the boots. impact / impact_point: the main blow of a clip, events: all of them. Every plate_* mesh hangs on exactly one bone (meshes.<name>.bone); centre and size are those of the rest pose. Legs gone: hide plate_shin_l/r and scale the bones shin_l and shin_r to about 0.001 (boots and shins of shell_body and guts collapse into the knee, the stumps with bare steel stay on the thighs); no clip has scale tracks. The bones gun and cig have rotation and translation tracks in every clip. Extra bones beyond the list: thumb_2, index_2, fingers_2 (outer finger joints) and cig (cigarette, child of head).",
+ "clips": {
+  "statue": {
+   "length": 0.033,
+   "loop": false,
+   "note": "one pose, hand up"
+  },
+  "wake": {
+   "length": 3.5,
+   "loop": false,
+   "impact": 3.3,
+   "events": [
+    {
+     "time": 2.067,
+     "what": "left boot tears loose",
+     "point": [
+      -0.134,
+      0.0,
+      -0.055
+     ]
+    },
+    {
+     "time": 2.4,
+     "what": "left boot lands",
+     "point": [
+      -0.151,
+      0.0,
+      -0.04
+     ]
+    },
+    {
+     "time": 2.967,
+     "what": "right boot tears loose",
+     "point": [
+      0.134,
+      0.0,
+      -0.055
+     ]
+    },
+    {
+     "time": 3.3,
+     "what": "right boot lands",
+     "point": [
+      0.156,
+      0.0,
+      -0.062
+     ]
+    }
+   ],
+   "impact_point": [
+    0.156,
+    0.0,
+    -0.062
+   ],
+   "cracks_start": 0.2
+  },
+  "idle": {
+   "length": 4.0,
+   "loop": true
+  },
+  "walk": {
+   "length": 1.8,
+   "loop": true,
+   "impact": 0.933,
+   "events": [
+    {
+     "time": 0.033,
+     "what": "left boot lands",
+     "point": [
+      -0.128,
+      0.0,
+      -0.263
+     ]
+    },
+    {
+     "time": 0.933,
+     "what": "right boot lands",
+     "point": [
+      0.129,
+      0.0,
+      -0.263
+     ]
+    }
+   ],
+   "impact_point": [
+    0.129,
+    0.0,
+    -0.263
+   ],
+   "metres_per_cycle": 0.96
+  },
+  "stomp": {
+   "length": 1.6,
+   "loop": false,
+   "impact": 1.033,
+   "events": [
+    {
+     "time": 1.033,
+     "what": "right boot slams down",
+     "point": [
+      0.15,
+      0.0,
+      -0.34
+     ]
+    }
+   ],
+   "impact_point": [
+    0.15,
+    0.0,
+    -0.34
+   ]
+  },
+  "death": {
+   "length": 4.0,
+   "loop": false,
+   "impact": 3.367,
+   "events": [
+    {
+     "time": 0.433,
+     "what": "left boot catches him",
+     "point": [
+      -0.171,
+      0.0,
+      0.209
+     ]
+    },
+    {
+     "time": 1.1,
+     "what": "right boot catches him",
+     "point": [
+      0.165,
+      0.0,
+      -0.23
+     ]
+    },
+    {
+     "time": 2.0,
+     "what": "knees hit the ground",
+     "point": [
+      -0.002,
+      0.0,
+      -0.185
+     ]
+    },
+    {
+     "time": 3.367,
+     "what": "face and chest hit the ground",
+     "point": [
+      0.033,
+      0.0,
+      -1.206
+     ]
+    }
+   ],
+   "impact_point": [
+    0.033,
+    0.0,
+    -1.206
+   ]
+  },
+  "stagger": {
+   "length": 1.2,
+   "loop": false,
+   "impact": 1.1,
+   "events": [
+    {
+     "time": 0.4,
+     "what": "left boot catches him",
+     "point": [
+      -0.173,
+      0.0,
+      0.224
+     ]
+    },
+    {
+     "time": 1.1,
+     "what": "left boot back in place",
+     "point": [
+      -0.151,
+      0.0,
+      -0.04
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.151,
+    0.0,
+    -0.04
+   ]
+  },
+  "laugh": {
+   "length": 2.0,
+   "loop": false,
+   "beats": [
+    0.5,
+    0.7,
+    0.9,
+    1.1,
+    1.3,
+    1.5
+   ]
+  },
+  "gun_draw": {
+   "length": 0.7,
+   "loop": false,
+   "impact": 0.7,
+   "events": [
+    {
+     "time": 0.3,
+     "what": "hand on the grip",
+     "point": [
+      0.229,
+      1.014,
+      0.095
+     ]
+    },
+    {
+     "time": 0.7,
+     "what": "on target"
+    }
+   ]
+  },
+  "gun_aim": {
+   "length": 0.033,
+   "loop": false,
+   "note": "one pose, barrel level",
+   "muzzle": [
+    0.084,
+    1.362,
+    -0.93
+   ]
+  },
+  "gun_shoot": {
+   "length": 0.45,
+   "loop": false,
+   "impact": 0.032,
+   "events": [
+    {
+     "time": 0.032,
+     "what": "shot",
+     "point": [
+      0.086,
+      1.372,
+      -0.924
+     ]
+    }
+   ],
+   "impact_point": [
+    0.086,
+    1.372,
+    -0.924
+   ]
+  },
+  "gun_holster": {
+   "length": 0.7,
+   "loop": false,
+   "impact": 0.5,
+   "events": [
+    {
+     "time": 0.5,
+     "what": "gun back in the holster"
+    }
+   ]
+  },
+  "lasso_spin": {
+   "length": 1.0,
+   "loop": true,
+   "rope": {
+    "hand": "hand_r",
+    "centre": [
+     0.326,
+     1.745,
+     -0.123
+    ],
+    "radius": 0.114,
+    "seconds_per_turn": 1.0,
+    "direction": "counter-clockwise seen from above, the hand is in front of him at 0.0 s and at his left at 0.25 s"
+   }
+  },
+  "lasso_low": {
+   "length": 1.0,
+   "loop": true,
+   "rope": {
+    "hand": "hand_r",
+    "centre": [
+     0.228,
+     0.497,
+     -0.438
+    ],
+    "radius": 0.151,
+    "seconds_per_turn": 1.0,
+    "direction": "counter-clockwise seen from above, the hand is in front of him at 0.0 s and at his left at 0.25 s"
+   }
+  },
+  "ground_punch": {
+   "length": 1.5,
+   "loop": false,
+   "impact": 0.8,
+   "events": [
+    {
+     "time": 0.8,
+     "what": "right fist hits the ground",
+     "point": [
+      0.043,
+      0.0,
+      -0.622
+     ]
+    }
+   ],
+   "impact_point": [
+    0.043,
+    0.0,
+    -0.622
+   ]
+  },
+  "sweep_kick": {
+   "length": 1.3,
+   "loop": false,
+   "impact": 0.667,
+   "events": [
+    {
+     "time": 0.433,
+     "what": "boot starts its sweep on his right",
+     "point": [
+      0.489,
+      0.042,
+      -0.115
+     ]
+    },
+    {
+     "time": 0.667,
+     "what": "boot passes in front",
+     "point": [
+      0.114,
+      0.063,
+      -0.509
+     ]
+    },
+    {
+     "time": 0.867,
+     "what": "boot ends on his left",
+     "point": [
+      -0.328,
+      0.06,
+      -0.335
+     ]
+    }
+   ],
+   "impact_point": [
+    0.114,
+    0.063,
+    -0.509
+   ]
+  },
+  "flick": {
+   "length": 1.2,
+   "loop": false,
+   "impact": 0.833,
+   "events": [
+    {
+     "time": 0.333,
+     "what": "takes the cigarette",
+     "point": [
+      -0.04,
+      1.387,
+      -0.144
+     ]
+    },
+    {
+     "time": 0.833,
+     "what": "cigarette leaves the fingers",
+     "point": [
+      0.11,
+      1.216,
+      -0.692
+     ]
+    }
+   ],
+   "impact_point": [
+    0.11,
+    1.216,
+    -0.692
+   ],
+   "note": "after the release the bone cig flies on in an arc; hide the mesh cigarette at the impact time if a projectile takes over, and keep it hidden: in every other clip it is back in his mouth"
+  },
+  "throw": {
+   "length": 1.4,
+   "loop": false,
+   "impact": 0.833,
+   "events": [
+    {
+     "time": 0.733,
+     "what": "left boot steps forward",
+     "point": [
+      -0.155,
+      0.0,
+      -0.29
+     ]
+    },
+    {
+     "time": 0.833,
+     "what": "leaves the right hand",
+     "point": [
+      0.173,
+      1.423,
+      -0.735
+     ]
+    }
+   ],
+   "impact_point": [
+    0.173,
+    1.423,
+    -0.735
+   ]
+  },
+  "kneel_fall": {
+   "length": 2.0,
+   "loop": false,
+   "impact": 1.233,
+   "events": [
+    {
+     "time": 0.667,
+     "what": "stumps hit the ground",
+     "point": [
+      0.007,
+      0.0,
+      -0.014
+     ]
+    },
+    {
+     "time": 1.233,
+     "what": "hands hit the ground",
+     "point": [
+      0.002,
+      0.0,
+      -0.584
+     ]
+    }
+   ],
+   "impact_point": [
+    0.002,
+    0.0,
+    -0.584
+   ]
+  },
+  "crawl": {
+   "length": 1.6,
+   "loop": true,
+   "impact": 0.833,
+   "events": [
+    {
+     "time": 0.033,
+     "what": "left hand lands",
+     "point": [
+      -0.325,
+      0.0,
+      -0.719
+     ]
+    },
+    {
+     "time": 0.833,
+     "what": "right hand lands",
+     "point": [
+      0.328,
+      0.0,
+      -0.709
+     ]
+    }
+   ],
+   "impact_point": [
+    0.328,
+    0.0,
+    -0.709
+   ],
+   "metres_per_cycle": 0.46
+  },
+  "crawl_slam_l": {
+   "length": 1.3,
+   "loop": false,
+   "impact": 0.767,
+   "events": [
+    {
+     "time": 0.767,
+     "what": "left hand slams down",
+     "point": [
+      -0.13,
+      0.0,
+      -0.825
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.13,
+    0.0,
+    -0.825
+   ]
+  },
+  "crawl_slam_r": {
+   "length": 1.3,
+   "loop": false,
+   "impact": 0.767,
+   "events": [
+    {
+     "time": 0.767,
+     "what": "right hand slams down",
+     "point": [
+      0.13,
+      0.0,
+      -0.825
+     ]
+    }
+   ],
+   "impact_point": [
+    0.13,
+    0.0,
+    -0.825
+   ]
+  },
+  "crawl_death": {
+   "length": 3.0,
+   "loop": false,
+   "impact": 1.733,
+   "events": [
+    {
+     "time": 0.5,
+     "what": "left arm gives way",
+     "point": [
+      -0.324,
+      0.0,
+      -0.619
+     ]
+    },
+    {
+     "time": 1.733,
+     "what": "chest hits the ground",
+     "point": [
+      -0.037,
+      0.0,
+      -0.206
+     ]
+    },
+    {
+     "time": 2.333,
+     "what": "head drops to the side",
+     "point": [
+      0.009,
+      0.0,
+      -0.885
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.037,
+    0.0,
+    -0.206
+   ]
+  }
+ },
+ "meshes": {
+  "guts": {
+   "tris": 13848
+  },
+  "shell_body": {
+   "tris": 13898,
+   "bones": [
+    "chest",
+    "fingers_2_l",
+    "fingers_2_r",
+    "fingers_l",
+    "fingers_r",
+    "foot_l",
+    "foot_r",
+    "hand_l",
+    "hand_r",
+    "head",
+    "hips",
+    "index_2_l",
+    "index_2_r",
+    "index_l",
+    "index_r",
+    "jaw",
+    "neck",
+    "thumb_2_l",
+    "thumb_2_r",
+    "thumb_l",
+    "thumb_r",
+    "upper_arm_l",
+    "upper_arm_r"
+   ]
+  },
+  "plate_hat": {
+   "tris": 2150,
+   "bone": "head",
+   "centre": [
+    -0.005,
+    1.643,
+    -0.015
+   ],
+   "size": [
+    0.652,
+    0.288,
+    0.659
+   ]
+  },
+  "plate_face": {
+   "tris": 2448,
+   "bone": "head",
+   "centre": [
+    0.001,
+    1.491,
+    -0.104
+   ],
+   "size": [
+    0.186,
+    0.258,
+    0.14
+   ]
+  },
+  "plate_chest": {
+   "tris": 1594,
+   "bone": "chest",
+   "centre": [
+    0.005,
+    1.216,
+    -0.07
+   ],
+   "size": [
+    0.467,
+    0.351,
+    0.174
+   ]
+  },
+  "plate_belly": {
+   "tris": 1440,
+   "bone": "spine",
+   "centre": [
+    -0.015,
+    0.971,
+    -0.076
+   ],
+   "size": [
+    0.39,
+    0.231,
+    0.179
+   ]
+  },
+  "plate_back": {
+   "tris": 1340,
+   "bone": "chest",
+   "centre": [
+    -0.001,
+    1.154,
+    0.064
+   ],
+   "size": [
+    0.47,
+    0.467,
+    0.152
+   ]
+  },
+  "plate_shoulder_l": {
+   "tris": 478,
+   "bone": "clavicle_l",
+   "centre": [
+    -0.218,
+    1.288,
+    0.007
+   ],
+   "size": [
+    0.13,
+    0.196,
+    0.185
+   ]
+  },
+  "plate_shoulder_r": {
+   "tris": 474,
+   "bone": "clavicle_r",
+   "centre": [
+    0.22,
+    1.294,
+    0.004
+   ],
+   "size": [
+    0.127,
+    0.196,
+    0.172
+   ]
+  },
+  "plate_forearm_l": {
+   "tris": 948,
+   "bone": "forearm_l",
+   "centre": [
+    -0.266,
+    1.033,
+    -0.073
+   ],
+   "size": [
+    0.264,
+    0.27,
+    0.237
+   ]
+  },
+  "plate_forearm_r": {
+   "tris": 928,
+   "bone": "forearm_r",
+   "centre": [
+    0.459,
+    1.356,
+    -0.056
+   ],
+   "size": [
+    0.184,
+    0.29,
+    0.189
+   ]
+  },
+  "plate_thigh_l": {
+   "tris": 1008,
+   "bone": "thigh_l",
+   "centre": [
+    -0.098,
+    0.623,
+    -0.007
+   ],
+   "size": [
+    0.194,
+    0.449,
+    0.243
+   ]
+  },
+  "plate_thigh_r": {
+   "tris": 1026,
+   "bone": "thigh_r",
+   "centre": [
+    0.105,
+    0.623,
+    -0.01
+   ],
+   "size": [
+    0.206,
+    0.454,
+    0.254
+   ]
+  },
+  "plate_shin_l": {
+   "tris": 1132,
+   "bone": "shin_l",
+   "centre": [
+    -0.111,
+    0.284,
+    -0.004
+   ],
+   "size": [
+    0.177,
+    0.36,
+    0.222
+   ]
+  },
+  "plate_shin_r": {
+   "tris": 1144,
+   "bone": "shin_r",
+   "centre": [
+    0.108,
+    0.286,
+    -0.006
+   ],
+   "size": [
+    0.181,
+    0.357,
+    0.211
+   ]
+  },
+  "cigarette": {
+   "tris": 80,
+   "bone": "cig",
+   "centre": [
+    -0.056,
+    1.418,
+    -0.158
+   ],
+   "size": [
+    0.05,
+    0.045,
+    0.089
+   ]
+  },
+  "revolver": {
+   "tris": 1050,
+   "bone": "gun",
+   "centre": [
+    0.225,
+    0.819,
+    -0.006
+   ],
+   "size": [
+    0.046,
+    0.283,
+    0.136
+   ]
+  }
+ },
+ "points": {
+  "muzzle": {
+   "bone": "gun",
+   "at_rest": [
+    0.23,
+    0.657,
+    -0.035
+   ]
+  },
+  "cigarette_tip": {
+   "bone": "cig",
+   "at_rest": [
+    -0.072,
+    1.409,
+    -0.19
+   ]
+  }
+ }
+}

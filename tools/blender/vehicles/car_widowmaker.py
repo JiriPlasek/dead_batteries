@@ -271,7 +271,7 @@ def extras():
             C.append(hexbolt(0.010, None, "metal", False).xf(T(x, -2.034, z), R("x", 90)))
     m = {"mount_roof": (0, -0.19, zr), "mount_left": (-0.855, ys, sh), "mount_right": (0.855, ys, sh), "mount_rear": (0, -1.62, zd),
          "exhaust_l": (-0.458, -1.18, 1.215), "exhaust_r": (0.458, -1.18, 1.215), "antenna": (0.457, -0.82, 1.505),
-         "headlight_l": (-0.205, 2.02, 0.905), "headlight_r": (0.205, 2.02, 0.905)}
+         "headlight_l": (-0.205, 2.045, 0.905), "headlight_r": (0.205, 2.045, 0.905)}
     return join(join(g), both(join(P)), join(C)), m
 
 

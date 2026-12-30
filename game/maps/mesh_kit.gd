@@ -54,6 +54,22 @@ class Out:
 			out[k * 4 + 3] = -1.0
 		return out
 
+	func join(other: Out) -> void:
+		var base := v.size()
+		v.append_array(other.v)
+		n.append_array(other.n)
+		uv.append_array(other.uv)
+		c.append_array(other.c)
+		for k in other.i:
+			i.append(base + k)
+
+	## One triangle, turned so that it is seen from the side its normals point to.
+	func tri(a: int, b: int, d: int) -> void:
+		if (v[b] - v[a]).cross(v[d] - v[a]).dot(n[a] + n[b] + n[d]) > 0.0:
+			i.append_array([a, d, b])
+		else:
+			i.append_array([a, b, d])
+
 	func faces() -> PackedVector3Array:
 		var f := PackedVector3Array()
 		f.resize(i.size())
@@ -90,8 +106,79 @@ static func sweep(frames: Array[Transform3D], profile: PackedVector2Array, norma
 			var b := g * np + k
 			if skip.is_valid() and skip.call((o.v[a] + o.v[b + 1]) * 0.5):
 				continue
-			o.i.append_array([a, a + 1, b, a + 1, b + 1, b])
+			o.tri(a, a + 1, b)
+			o.tri(a + 1, b + 1, b)
 	return o
+
+
+## Drags straight pieces of a cross-section along a line, with hard edges between them. pieces: [from, to] in across/up; the side
+## that is seen is on the left when walking from the one to the other with the frame's -z ahead. UVs are in metres.
+static func extrude(frames: Array[Transform3D], pieces: Array, shade: Callable) -> Out:
+	var o := Out.new()
+	var run := PackedFloat32Array([0.0])
+	for f in range(1, frames.size()):
+		run.append(run[f - 1] + frames[f].origin.distance_to(frames[f - 1].origin))
+	var u := 0.0
+	for k in pieces.size():
+		var a: Vector2 = pieces[k][0]
+		var b: Vector2 = pieces[k][1]
+		var side := (b - a).orthogonal().normalized() * -1.0
+		var base := o.v.size()
+		for f in frames.size():
+			var t := frames[f]
+			var nn := (t.basis * Vector3(side.x, side.y, 0.0)).normalized()
+			var col: Color = shade.call(k, run[f])
+			for q: Vector2 in [a, b]:
+				o.v.append(t * Vector3(q.x, q.y, 0.0))
+				o.n.append(nn)
+				o.uv.append(Vector2(u + (0.0 if q == a else a.distance_to(b)), run[f]))
+				o.c.append(col)
+		for f in frames.size() - 1:
+			var i0 := base + f * 2
+			o.tri(i0, i0 + 1, i0 + 2)
+			o.tri(i0 + 1, i0 + 3, i0 + 2)
+		u += a.distance_to(b)
+	return o
+
+
+## Closes one end of something dragged along a line.
+static func cap(o: Out, at: Transform3D, ring: PackedVector2Array, start: bool, col: Color) -> void:
+	var base := o.v.size()
+	var nn := at.basis.z.normalized() * (1.0 if start else -1.0)
+	for q in ring:
+		o.v.append(at * Vector3(q.x, q.y, 0.0))
+		o.n.append(nn)
+		o.uv.append(q)
+		o.c.append(col)
+	var t := Geometry2D.triangulate_polygon(ring)
+	for k in range(0, t.size(), 3):
+		o.tri(base + t[k], base + t[k + 1], base + t[k + 2])
+
+
+## A flat band lying on the line, from x0 to x1 across, `y` above it.
+static func strip(o: Out, frames: Array, x0: float, x1: float, y: float, u: Vector2, v: Array, col: Color) -> void:
+	var base := o.v.size()
+	for f in frames.size():
+		var t: Transform3D = frames[f]
+		for k in 2:
+			o.v.append(t * Vector3(x0 if k == 0 else x1, y, 0.0))
+			o.n.append(t.basis.y.normalized())
+			o.uv.append(Vector2(u.x if k == 0 else u.y, float(v[f])))
+			o.c.append(col)
+	for f in frames.size() - 1:
+		var i0 := base + f * 2
+		o.tri(i0, i0 + 1, i0 + 2)
+		o.tri(i0 + 1, i0 + 3, i0 + 2)
+
+
+## A place on a line of frames that stand about a metre apart, `s` metres from its start.
+static func along(frames: Array[Transform3D], s: float) -> Transform3D:
+	for f in frames.size() - 1:
+		var d := frames[f].origin.distance_to(frames[f + 1].origin)
+		if s <= d or f == frames.size() - 2:
+			return frames[f].interpolate_with(frames[f + 1], clampf(s / maxf(d, 0.001), 0.0, 1.0))
+		s -= d
+	return frames[0]
 
 
 ## A rounded square around the table, clockwise seen from above. x points outwards.

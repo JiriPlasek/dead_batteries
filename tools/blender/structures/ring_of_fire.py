@@ -52,6 +52,8 @@ def ring(s, cz, supports):
         zz = math.sqrt((R + 0.52) ** 2 - x * x)
         v.box(0.1, 0.66, 0.1, (x, 0, cz + zz + 0.02), "metal_rust")
         v.bar((x, 0, cz + zz), (x, 0, cz + R + 1.8), 0.09, 0.2, "metal_rust")
+        for z in (cz + R + 1.0, cz + R + 1.65):
+            v.box(0.07, 0.7, 0.07, (x, 0, z), "metal_rust")
     c.box(4.6, 0.86, 1.1, (0, 0, cz + R + 1.32))
 
 
@@ -87,15 +89,22 @@ def BUILD(i):
                         v.box(0.56, 0.32, 0.17, (0, 0, 0), "fabric", c=0.06, uvrand=True)
         for y in (-2.1, 2.1):
             v.ibeam((-x1 - 0.55, y, 0.05), (x1 + 0.55, y, 0.05), 0.16, 0.14, 0.012, 0.016, "metal_rust", step=3)
+            for x in (-x1 - 0.55, -1.6, 1.6, x1 + 0.55):          # packed up with sleepers where the ground is not level
+                for k in range(2):
+                    v.box(*((0.8, 0.26, 0.25) if k else (0.26, 0.8, 0.25)), (x, y, -0.27 - 0.25 * k), "planks_dark", base=True, uvrand=True)
         for sg in (-1, 1):          # foot of the ring
             zz = cz - math.sqrt((R + 0.52) ** 2 - 1.35 ** 2)
             for q in (-1, 1):
                 v.rod((sg * 1.35, q * 0.3, zz + 0.03), (sg * 2.2, q * 2.1, 0.12), 0.05, 6, "metal_red")
                 c.bar((sg * 1.35, q * 0.3, zz + 0.03), (sg * 2.2, q * 2.1, 0.12), 0.1, 0.1)
             v.box(0.16, 0.74, 0.1, (sg * 1.35, 0, zz - 0.02), "metal_dark_rust", c=0.01)
-        bottle(v, c, 5.2, -0.6, 0.0)
-        bottle(v, c, 5.55, -0.35, 0.0, "metal_rust")
-        with v.at(4.9, 0.7, 0.14, rx=90, rz=70):
+        for k in range(5):          # the gas stands on a few boards
+            v.board((4.9 + 0.21 * k, -0.98 + 0.05 * (k % 2), 0.035), (4.9 + 0.21 * k, 1.5 - 0.07 * (k % 3), 0.035), 0.19, 0.03, "planks_dark", jag=(0.03, 0.05))
+        for y in (-0.75, 0.3, 1.25):
+            v.box(1.1, 0.16, 0.45, (5.32, y, -0.43), "planks_dark", base=True, grain=(1, 0, 0))
+        bottle(v, c, 5.2, -0.6, 0.05)
+        bottle(v, c, 5.55, -0.35, 0.05, "metal_rust")
+        with v.at(5.04, 1.4, 0.19, rx=90, rz=-5):
             v.lathe([(0.004, 0.0), (0.13, 0.0), (0.14, 0.03), (0.14, 1.15), (0.1, 1.28), (0.04, 1.33), (0.004, 1.4)], 11, "metal_red")
         v.tube([(5.2, -0.6, 1.45), (5.05, -0.35, 1.7), (4.85, -0.1, 1.2), (4.7, 0.0, 2.6), (R + 0.75, 0.05, 4.6), (R + 0.2, 0, 5.0)], 0.022, 5, "rubber")
         kit.write_json("ring_of_fire", {"about": "Middle of the ring, clear radius and the axis cars fly along, Godot axes.", "centre": kit.godot((0, 0, cz)), "radius": R, "axis": [0, 0, -1]})

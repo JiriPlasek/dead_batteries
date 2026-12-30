@@ -2,6 +2,8 @@ class_name CarFx
 extends Node3D
 ## Dust, flames, skid marks and noise of one car.
 
+const K := CarModels.SIZE
+
 var car: Car
 var vis: CarVisual
 var motor: AudioStreamPlayer3D
@@ -54,7 +56,7 @@ func _ready() -> void:
 	glow.omni_range = 7.0
 	glow.light_energy = 0.0
 	glow.visible = false
-	glow.position = Vector3(0, 0.6, 2.8)
+	glow.position = Vector3(0, 0.6, 2.8) * K
 	add_child(glow)
 	car.jumped.connect(_on_jump)
 	car.landed.connect(_on_land)
@@ -88,10 +90,10 @@ func _on_jump(kind: String) -> void:
 			Sfx.at("jump", p)
 			for i in 6:
 				var a := TAU * i / 6.0
-				Game.vfx.dust(p + Vector3(cos(a), 0.1, sin(a)), Vector3(cos(a) * 3.0, 0.6, sin(a) * 3.0), 0.8, 0.45, 0.4)
+				Game.vfx.dust(p + Vector3(cos(a), 0.1, sin(a)) * K, Vector3(cos(a) * 2.6, 0.6, sin(a) * 2.6), 0.6, 0.45, 0.4)
 		"double":
 			Sfx.at("double_jump", p)
-			Game.vfx.shock(p - car.global_basis.y * 0.4, 2.6, Color(0.6, 0.8, 1.0, 0.7), 0.25)
+			Game.vfx.shock(p - car.global_basis.y * 0.25, 1.9, Color(0.6, 0.8, 1.0, 0.7), 0.25)
 		"flip":
 			Sfx.at("flip", p)
 		"slam":
@@ -105,7 +107,7 @@ func _on_land(fall: float, drop: float) -> void:
 		var n := clampi(int(fall * 0.8), 4, 18)
 		for i in n:
 			var a := TAU * i / n
-			Game.vfx.dust(p + Vector3(cos(a), 0.1, sin(a)) * 1.2, Vector3(cos(a), 0.15, sin(a)) * fall * 0.45 + car.linear_velocity * 0.25, 0.7 + fall * 0.04, 0.55, 0.5)
+			Game.vfx.dust(p + Vector3(cos(a), 0.1, sin(a)) * 1.2 * K, Vector3(cos(a), 0.15, sin(a)) * fall * 0.4 + car.linear_velocity * 0.25, 0.5 + fall * 0.035, 0.55, 0.5)
 		if car.slot == Net.my_slot:
 			Game.cam.shake(clampf(fall * 0.014, 0.0, 0.5))
 			Game.cam.dip(clampf(fall * 0.012, 0.0, 0.3))
@@ -149,7 +151,7 @@ func _process(dt: float) -> void:
 		if f.visible:
 			var mat := f.material_override as ShaderMaterial
 			mat.set_shader_parameter("burn", _burn)
-			mat.set_shader_parameter("reach", 2.3 + v * 0.03)
+			mat.set_shader_parameter("reach", 2.5 + v * 0.035)
 	glow.visible = _burn > 0.05
 	glow.light_energy = _burn * 2.6 * randf_range(0.85, 1.15)
 	if car.boosting:
@@ -158,9 +160,9 @@ func _process(dt: float) -> void:
 			_flame = 0.028
 			var back := car.global_basis.z
 			for f in flames:
-				Game.vfx.ember(f.global_position + back * 0.6, Color(0.5, 0.7, 1.0) if randf() < 0.5 else Color(1.0, 0.6, 0.25), car.linear_velocity * 0.45 + back * 9.0)
+				Game.vfx.ember(f.global_position + back * 0.4, Color(0.5, 0.7, 1.0) if randf() < 0.5 else Color(1.0, 0.6, 0.25), car.linear_velocity * 0.45 + back * 9.0)
 			if not car.grounded:
-				Game.vfx.smoke(car.global_position + back * 2.6 + Vector3.UP * 0.5, 0.5, 0.16, Color(0.6, 0.6, 0.62), car.linear_velocity * 0.2)
+				Game.vfx.smoke(car.global_position + back * 2.6 * K + Vector3.UP * 0.35, 0.36, 0.16, Color(0.6, 0.6, 0.62), car.linear_velocity * 0.2)
 
 	# Dust and marks
 	if car.grounded and v > 5.0 and not car.in_pipe and car.ground_normal.y > 0.35:
@@ -169,9 +171,9 @@ func _process(dt: float) -> void:
 		if _dust <= 0.0:
 			_dust = 1.0
 			var side := 1.0 if randf() < 0.5 else -1.0
-			var at := car.global_transform * Vector3(0.75 * side, 0.12, 1.35)
+			var at := car.global_transform * (Vector3(0.75 * side, 0.12, 1.35) * K)
 			var kick := car.global_basis.z * v * 0.16 + car.global_basis.x * -car.sideways * 0.2 + Vector3.UP * randf_range(0.8, 2.2) + car.linear_velocity * 0.18
-			Game.vfx.dust(at, kick, 0.55 + rough * 0.65, clampf(0.16 + rough * 0.26, 0.0, 0.62), 0.45 + rough * 0.3)
+			Game.vfx.dust(at, kick, 0.42 + rough * 0.5, clampf(0.16 + rough * 0.26, 0.0, 0.62), 0.45 + rough * 0.3)
 			if car.sliding and randf() < 0.35:
 				Game.vfx._emit(&"rock_0", at, kick * 1.6 + Vector3(randf_range(-1, 1), 3.0, randf_range(-1, 1)), Color.WHITE, randf_range(0.15, 0.45), 0.3, 12.0)
 		_track -= dt
@@ -179,22 +181,22 @@ func _process(dt: float) -> void:
 			_track = 0.05
 			var hard := clampf((absf(car.sideways) - 2.5) / 9.0, 0.0, 1.0) * 0.4 + (0.10 if car.boosting else 0.0) + 0.045
 			for i in 2:
-				var w := car.global_transform * Vector3(-0.8 if i == 0 else 0.8, 0.0, 1.2)
+				var w := car.global_transform * (Vector3(-0.8 if i == 0 else 0.8, 0.0, 1.2) * K)
 				if _marks[i] != Vector3.INF and _marks[i].distance_squared_to(w) < 40.0 and Game.arena.paint:
-					Game.arena.paint.track(_marks[i], w, 0.34, hard)
+					Game.arena.paint.track(_marks[i], w, 0.34 * K, hard)
 				_marks[i] = w
 	else:
 		_marks = [Vector3.INF, Vector3.INF]
 	if car.slamming:
-		Game.vfx.beam(car.global_position + Vector3.UP * 5.0, car.global_position, 0.5, Color(1.0, 0.7, 0.35), 0.05)
+		Game.vfx.beam(car.global_position + Vector3.UP * 5.0, car.global_position, 0.36, Color(1.0, 0.7, 0.35), 0.05)
 	# Broken cars smoke; dead ones burn.
 	_smoke -= dt
 	var hurt := 1.0 - car.hp / maxf(car.max_hp(), 1.0)
 	if hurt > 0.55 and _smoke <= 0.0:
 		_smoke = 0.1 if not car.alive else lerpf(0.3, 0.09, (hurt - 0.55) / 0.45)
-		var at := car.global_transform * Vector3(randf_range(-0.4, 0.4), 1.1, -1.2)
-		Game.vfx.smoke(at, 0.55 if car.alive else 0.9, 0.4, Color(0.1, 0.1, 0.1), Vector3.UP * 1.5 + car.linear_velocity * 0.3)
+		var at := car.global_transform * (Vector3(randf_range(-0.4, 0.4), 1.1, -1.2) * K)
+		Game.vfx.smoke(at, 0.42 if car.alive else 0.75, 0.4, Color(0.1, 0.1, 0.1), Vector3.UP * 1.5 + car.linear_velocity * 0.3)
 		if hurt > 0.8:
-			Game.vfx.flame(at, 0.35, Vector3.UP + car.linear_velocity * 0.6)
+			Game.vfx.flame(at, 0.26, Vector3.UP + car.linear_velocity * 0.6)
 		if randf() < 0.4:
 			Game.vfx.sparks(at, Vector3.UP, 2, Color(0.6, 0.85, 1.0))

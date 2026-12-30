@@ -2,6 +2,7 @@
 # A full table: by default eight people. One sits down late, one leaves early. Then the host goes home.
 #   tools/dev/net_party.sh [secs] [wave] [people] [bots]
 cd "$(dirname "$0")/../.."
+mkdir -p .cache/devdata; export APPDATA="$(cygpath -w "$PWD/.cache/devdata")"          # Never the real save folder.
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"
 S=${1:-45}; W=${2:-2}; N=${3:-8}; B=${4:-0}
 P=$((27700 + $$ % 200))

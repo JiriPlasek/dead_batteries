@@ -153,6 +153,94 @@ def ambience():
     print("ambience: %.1f MB" % (total / 1e6))
 
 
+def voice():
+    """Dale: every line there, right text, right length, same loudness, nothing cut off, understood by the recogniser."""
+    import make_voice as mv
+    f = os.path.join(J, "voice.json")
+    js = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+    lines = json.load(open(mv.LINES, encoding="utf-8"))
+    state = json.load(open(mv.STATE, encoding="utf-8")) if os.path.exists(mv.STATE) else {}
+    n = total = secs = 0
+    lo, hi, worst = 99.0, -99.0, 1.0
+    for e, ls in lines.items():
+        have = {o["text"]: o for o in js.get(e, [])}
+        for i, t in enumerate(ls):
+            id = "%s_%d" % (e, i + 1)
+            o = have.get(t)
+            if not o:
+                fault(id, "not made yet: " + t)
+                continue
+            p = os.path.join(A, "voice", o["file"])
+            if not os.path.exists(p):
+                fault(id, "file missing")
+                continue
+            n += 1
+            total += os.path.getsize(p)
+            x, sr = sf.read(p, dtype="float32", always_2d=True)
+            if sr != 44100 or x.shape[1] != 1:
+                fault(id, "format")
+            x = x[:, 0].astype(np.float64)
+            secs += len(x) / sr
+            if abs(o["secs"] - len(x) / sr) > 0.01:
+                fault(id, "secs %.2f but the file is %.2f s" % (o["secs"], len(x) / sr))
+            l = mv.active(x)
+            lo, hi = min(lo, l), max(hi, l)
+            if abs(l - mv.LUFS) > 0.8:
+                fault(id, "%.1f LUFS" % l)
+            if np.abs(x).max() > 0.95:
+                fault(id, "peak %.2f" % np.abs(x).max())
+            if np.abs(x[-441:]).max() > 0.01:
+                fault(id, "cut off at the end")
+            s = state.get(id, {})
+            worst = min(worst, s.get("alike", 0))
+            if s.get("alike", 0) < mv.PASS:
+                fault(id, "recogniser heard: %s   for: %s" % (s.get("heard"), t))
+            # talking speed: something is wrong with a line that is far too short or long for its words
+            q = (len(x) / sr - 0.7) / max(1, len(t))
+            if not 0.035 < q < 0.21:
+                fault(id, "%.2f s for %d letters" % (len(x) / sr, len(t)))
+    for e in js:
+        if e not in lines:
+            fault(e, "in voice.json but no longer in dale_lines.json")
+    print("voice: %d of %d lines, %d events, %.0f s, %.1f MB, %.1f to %.1f LUFS, worst recognised %.2f" % (n, sum(map(len, lines.values())), len(js), secs, total / 1e6, lo, hi, worst))
+
+
+def on_beat(k, e, m):
+    """The last boss moves to the beat: is the json true? Bars, loop points, and every kick against the grid."""
+    import grid
+    P = 60 / e["bpm"]
+    B = P * e["beats_per_bar"]
+    first = e["first_beat"]
+    bars = (e["loop_end"] - first) / B
+    if abs(bars - round(bars)) * B > 0.0005:
+        fault(k, "loop_end is %.4f bars after the first beat" % bars)
+    ls = (e["loop_start"] - first) / B
+    if abs(ls - round(ls)) * B > 0.0005:
+        fault(k, "loop_start is %.4f bars after the first beat" % ls)
+    at = [b for b, _ in e["sections"]]
+    if at[0] != 1 or at != sorted(set(at)) or at[-1] > round(bars) or {n for _, n in e["sections"]} - {"intro", "build", "drop", "break", "outro"}:
+        fault(k, "sections wrong: %s" % e["sections"])
+    if len(e["kicks"]) != round(bars) * e["beats_per_bar"]:
+        fault(k, "kicks has %d letters for %d bars" % (len(e["kicks"]), round(bars)))
+    for x, y, t in e.get("words", []):
+        if not (0 <= x < y <= e["loop_end"] + 0.05 and t.strip()):
+            fault(k, "words wrong: %s" % [x, y, t])
+    i = np.array([j for j, c in enumerate(e["kicks"]) if c == "x"])
+    text = "%.2f bpm, %d bars, loop from bar %d, %d kicks" % (e["bpm"], round(bars), round(ls) + 1, len(i))
+    for band in ("attack", "body"):
+        lag, q, tpl = grid.fit(grid.curve(m, band), first + i * P)
+        ok = (q > 0.85) & np.isfinite(lag)
+        if ok.sum() < 12:
+            continue
+        start = grid.start(tpl)
+        off = lag[ok] + (start if band == "attack" else 0)
+        drift = np.polyfit(i[ok], lag[ok], 1)[0] * len(e["kicks"])
+        text += "; %s of %d kicks: %s%.2f ms rms, worst %.2f, drift %.2f ms" % (band, ok.sum(), "start %.1f ms after the grid, " % start if band == "attack" else "", lag[ok].std(), np.abs(lag[ok]).max(), drift)
+        if band == "attack" and (np.abs(off).max() > 5 or abs(drift) > 2):
+            fault(k, "kicks up to %.1f ms off the grid" % np.abs(off).max())
+    return text
+
+
 MUSIC = "menu act1 boss1 act2 boss2 act3 boss3 shop brawl victory defeat".split()
 
 
@@ -179,7 +267,7 @@ def music():
             fault(k, "json lacks " + ", ".join(miss))
         i, lra = lab.lufs(x)
         pk = dsp.peak_db(x)
-        if abs(i + e["db"] + 16) > 0.5:
+        if abs(i + e["db"] - (-14 if k.startswith("boss3") else -16)) > 0.5:
             fault(k, "%.1f LUFS with its db" % (i + e["db"]))
         if pk + max(e["db"], 0) > -0.3:
             fault(k, "peak %.1f" % pk)
@@ -225,7 +313,7 @@ def music():
             text = "loop %6.1f s  click %.2f  beat off by %2.0f ms (elsewhere up to %2.0f)  level %+.1f dB" % ((len(x) - s) / sr, c, off, usual, lev[1] - lev[0])
             if off > max(35, 1.6 * usual):
                 fault(k, "the beat stumbles by %.0f ms at the join" % off)
-            if abs(lev[1] - lev[0]) > 4:
+            if abs(lev[1] - lev[0]) > 4 and "sections" not in e:      # from a drop into a break it is meant to
                 fault(k, "level changes by %.1f dB over the join" % (lev[1] - lev[0]))
         else:
             text = "plays once, last 50 ms at %.0f dB" % (20 * np.log10(np.sqrt(np.mean(m[-2205:] ** 2)) + 1e-9))
@@ -234,6 +322,10 @@ def music():
         if len(low) and low[0] * 0.1 > 1 and low[0] < len(r) - 15:
             text += "  (silent at %.1f s)" % (low[0] * 0.1)
         print("  %-9s %6.1f s  %.1f LUFS  range %4.1f  peak %5.1f  %s" % (k, len(x) / sr, i, lra, pk, text), flush=True)
+        if "sections" in e:
+            print("            " + on_beat(k, e, m), flush=True)
+        elif k.startswith("boss3"):
+            fault(k, "the game needs its beat, there is none in the json")
     print("music: %d tracks, %.1f MB" % (len(js), total / 1e6))
 
 

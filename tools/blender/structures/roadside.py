@@ -226,7 +226,7 @@ def skull_post(s):
                     v.rivet((x, 0.012, dz), (0, 1, 0), 0.014, 0.012, "metal_rust")
     # what is left of a fence
     P = lambda a, r, z: (r * math.cos(a), r * math.sin(a), z)
-    coil = [P(0.6 * i, 0.15 + 0.012 * i + 0.03 * math.sin(i * 1.9), 0.62 - 0.017 * i) for i in range(20)] + [(0.62, 0.35, 0.16), (1.0, 0.72, 0.05), (1.25, 1.15, 0.03), (1.1, 1.5, 0.015)]
+    coil = [P(0.6 * i, 0.15 + 0.012 * i + 0.03 * math.sin(i * 1.9), 0.62 - 0.017 * i) for i in range(20)] + [(0.6, 0.33, 0.13), (0.86, 0.6, 0.03), (1.0, 0.82, -0.12)]
     v.tube(coil, 0.006, 3, "metal_dark_rust", caps=False)
     for p, q in list(zip(coil, coil[1:]))[1::3]:
         m = Vector(p).lerp(Vector(q), 0.5)
@@ -243,13 +243,13 @@ def stones(v, seed, n=9, ry=0.92):
     r = kit.random.Random(seed)
     for i in range(n):
         a = math.tau * (i + r.uniform(-0.25, 0.25)) / n
-        v.chunk(r.uniform(0.08, 0.15), (0.46 * math.cos(a), 0.4 + ry * math.sin(a), 0.03), "concrete_dirty", seed=seed * 7 + i, flat=0.75)
+        v.chunk(r.uniform(0.1, 0.17), (0.46 * math.cos(a), 0.4 + ry * math.sin(a), -0.01), "concrete_dirty", seed=seed * 7 + i, flat=1.15)
 
 
 def grave_a(s, v, c, vc):
     """Bob: three planks on two stakes."""
     for g in (v, c):
-        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.17, 11, "adobe", 16, 3, 0.12)
+        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.17, 11, "adobe", 16, 3, 0.12, deep=0.25)
     stones(v, 3)
     with vc.at(0, -0.62, 0, rx=5, ry=-4):
         for x in (-0.3, 0.3):
@@ -267,7 +267,7 @@ def grave_a(s, v, c, vc):
 def grave_b(s, v, c, vc):
     """Marge: a stone with a chipped shoulder."""
     for g in (v, c):
-        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.12, 23, "adobe", 16, 3, 0.12)
+        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.12, 23, "adobe", 16, 3, 0.12, deep=0.25)
     stones(v, 8, 6)
     out = [(0, 0), (1, 0), (1, 0.8), (0.985, 0.88), (0.94, 0.95), (0.86, 0.99), (0.7, 1.0), (0.3, 1.0), (0.17, 0.97), (0.15, 0.9), (0.09, 0.885), (0.03, 0.84), (0.0, 0.76)]
     W = 0.94
@@ -278,8 +278,8 @@ def grave_b(s, v, c, vc):
         c.box(W + 0.16, 0.34, 0.3, (0, -0.085, -0.28), base=True)
     v.chunk(0.09, (0.62, -0.42, 0.03), "concrete_dirty", seed=4)
     # flowers that did not make it
-    with v.at(-0.24, -0.3, 0.02):
-        v.lathe([(0.035, 0.1), (0.05, 0.11), (0.055, 0.24)], 9, "metal_rust")
+    with v.at(-0.24, -0.3, -0.06):
+        v.lathe([(0.035, 0.06), (0.05, 0.11), (0.055, 0.24), (0.05, 0.24), (0.047, 0.2), (0.003, 0.2)], 9, "metal_rust", mats=["metal_rust"] * 4 + ["adobe"])
         for i in range(5):
             a = i * 1.3
             v.tube([(0, 0, 0.12), (0.05 * math.cos(a), 0.05 * math.sin(a), 0.32), (0.15 * math.cos(a), 0.15 * math.sin(a), 0.4 - 0.05 * (i % 3))], 0.004, 3, "planks_dark", caps=False)
@@ -288,7 +288,7 @@ def grave_b(s, v, c, vc):
 def grave_c(s, v, c, vc):
     """The one with the debt: two boards nailed to a cross, a boot on top."""
     for g in (v, c):
-        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.2, 37, "adobe", 16, 3, 0.12)
+        parts.mound(g, 0, 0.42, 0.46, 0.92, 0.2, 37, "adobe", 16, 3, 0.12, deep=0.25)
     stones(v, 15, 8)
     with vc.at(0, -0.62, 0, rx=-4, ry=7):
         v.board((0.0, -0.03, -0.5), (0.0, -0.03, 1.42), 0.17, 0.04, "planks_dark", up=(0, 1, 0), seg=3, jag=(0.0, 0.05))
@@ -342,7 +342,7 @@ def street_light(s):
     # lamp head hanging from the end of the arm
     e, d = Vector(path[-1]), (Vector(path[-1]) - Vector(path[-2])).normalized()
     with v.at(m=kit.Matrix.Translation(e) @ kit.frame(d, (1, 0, 0))):
-        v.lathe([(0.045, -0.1), (0.075, -0.08), (0.08, 0.06), (0.13, 0.12), (0.3, 0.2), (0.34, 0.32), (0.345, 0.34)], 16, "metal_green", wear=[0.3, 0.1, 0.1, 0.05, 0.1, 0.8])
+        v.lathe([(0.045, -0.1), (0.075, -0.08), (0.08, 0.06), (0.13, 0.12), (0.3, 0.2), (0.34, 0.32), (0.345, 0.34), (0.33, 0.34)], 16, "metal_green", wear=[0.3, 0.1, 0.1, 0.05, 0.1, 0.8, 0.8])
         v.lathe([(0.33, 0.34), (0.32, 0.32), (0.27, 0.215), (0.09, 0.14), (0.004, 0.135)], 16, "plaster_white")
         v.cyl(0.05, 0.08, (0, 0, 0.13), 10, "metal_dark_rust")
         v.ball(0.105, (0, 0, 0.29), 12, 8, "lamp_warm", sz=1.15)
@@ -355,6 +355,10 @@ def street_light(s):
                     q = [(r0 * math.cos(a0), r0 * math.sin(a0), z0), (r0 * math.cos(a1), r0 * math.sin(a1), z0), (r1 * math.cos(a1), r1 * math.sin(a1), z1), (r1 * math.cos(a0), r1 * math.sin(a0), z1)]
                     v.face(q, "glass_dirty", smooth=True, out=(math.cos(a0), math.sin(a0), 0.4), wear=0.3)
                     v.face([tuple(Vector(p) * 0.985) for p in q], "glass_dirty", smooth=True, out=(-math.cos(a0), -math.sin(a0), -0.4))
+                    for i, j, on in ((3, 0, a0 == A[0]), (1, 2, a1 == A[-1]), (2, 3, r1 < 0.2)):
+                        if on:
+                            v.face([q[i], q[j], tuple(Vector(q[j]) * 0.985), tuple(Vector(q[i]) * 0.985)], "glass_dirty", wear=1.0,
+                                   out=Vector(q[i]) + Vector(q[j]) - Vector(q[(j + 1) % 4]) - Vector(q[(j + 2) % 4]))
     c.ball(0.36, tuple(e + d * 0.24), 8, 5)
     bulb = e + d * 0.29
     kit.write_json("street_light_old", {"bulb": kit.godot(bulb), "direction": kit.godot(d)})

@@ -11,7 +11,7 @@ KEYS                          Keyboard and mouse     Gamepad
   Drive                       W A S D                RT, LT, left stick
   Jump, jump again, flip      Space                  A
   Nitro, also in the air      Shift                  B
-  Powerslide, roll in the air Ctrl                   X
+  Drift (hold), roll in air   Ctrl                   X
   Slam down, in the air       E                      Y
   Gun / special               Left / right button    RB / LB
   Show the others something   Q                      D-pad up
@@ -20,13 +20,27 @@ KEYS                          Keyboard and mouse     Gamepad
   Chat                        Enter
   All of it can be changed under Settings.
 
-ONLINE
-  One of you picks HOST A TABLE and reads out the code. The others pick JOIN A TABLE.
-  On the same network the table shows up in the list by itself.
-  Over the internet the host's router has to let the game in. Most do that by themselves (UPnP). If the menu says the
-  port could not be opened: forward UDP port 27115 to the host's computer in the router's settings.
-  Windows may ask about the firewall the first time you host: allow it.
-  Empty seats can be filled with bots. People can join while a run is going.
+PLAYING OVER THE INTERNET
+  1. One of you picks HOST A TABLE and sends the others the green code.
+  2. The others pick JOIN A TABLE and type or paste the code. That is all: no addresses, nothing to set on the router.
+  Everybody needs the same version of the game. If Windows asks about the firewall, allow it.
+  On the same home network the table also shows up in the list by itself.
+  Empty chairs can be filled with bots, and people can sit down while a run is going.
+
+  If it does not work:
+  - Let the other one host. Sometimes only one of two routers is difficult.
+  - The menu tells the host what kind of router it found. A few connections (some mobile and dormitory networks) hand out
+    a new number for every visitor. If both of you have one of those, no direct way exists. Then either forward UDP port
+    27115 to the host's computer in the router's settings, or use a private network program such as Tailscale and type
+    the host's address there instead of the code.
+
+  What the game talks to while a table is open:
+  - A public STUN server of Cloudflare or Google, to find out what your router looks like from outside.
+  - Three public message boards (broker.emqx.io, broker.hivemq.com, test.mosquitto.org), where host and guest leave each
+    other a note about how to be reached. The notes are encrypted with the code; without the code they cannot be read.
+  - After that only the players' computers talk to each other. As in every game without servers of its own, the people at
+    your table can find out your internet address, so give the code to people you know.
+  Playing alone or with bots uses none of this.
 
 IF SOMETHING GOES WRONG
   The log is here:  %APPDATA%\Dead Batteries\logs\godot.log

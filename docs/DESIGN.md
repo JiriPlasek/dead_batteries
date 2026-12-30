@@ -35,13 +35,13 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 | Phase | Length |
 |---|---|
 | Wave 1 | 75 s |
-| Shop | 25 s (ends early when everyone is ready) |
+| Shop | up to 45 s (ends when everyone is ready) |
 | Wave 2 | 90 s |
-| Shop | 25 s |
+| Shop | up to 45 s |
 | Wave 3 | 105 s |
-| Shop | 25 s |
+| Shop | up to 45 s |
 | Wave 4 | 120 s |
-| Shop | 30 s |
+| Shop | up to 50 s |
 | Boss | about 2 to 2.5 min |
 
 4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight.
@@ -60,12 +60,13 @@ The reference is Rocket League: the car is a body you throw around, and the grou
 - **Jump**, and **jump again** in the air. A second jump with a direction is a **flip** that hits like a truck.
 - **Nitro** drains the battery. It pushes along the nose, so it also flies.
 - **Air control** on pitch, yaw and roll. With no input the car gently rights itself for landing (can be turned off).
-- **Powerslide** gives battery back while you hold the angle.
+- **Drift**: hold the key and the back comes round, let go and it bites. Holding the angle gives battery back.
 - **Slam**: in the air, dive straight down and send out a shock wave that grows with height.
 - **Walls** are roads. Quarter pipes, full pipes, loops and the table rim are all drivable at speed.
 - **Ramming** scales with speed. At top speed small enemies simply come apart.
+- **Jumps with a name.** Some gaps have a board in front of them with a name and one to five skulls. Leave the ground in the right place, land in the right place and everybody is paid, once per jump and wave. The hard ones also have something useful at the far end. `tools/dev/jumps.gd` drives every one of them with the real car and prints at which speeds it works; a jump nobody can make does not ship.
 
-Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from powerslides and from kills.
+Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from drifting and from kills.
 
 Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at 120 Hz. All tuning lives in one file, `game/car/car_tuning.gd`.
 
@@ -77,7 +78,7 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 | Steer / air yaw | A, D | Left stick |
 | Jump, flip | Space | A |
 | Nitro | Shift | B |
-| Powerslide / air roll | Ctrl | X |
+| Drift while held / air roll | Ctrl | X |
 | Aim | Mouse | Right stick |
 | Main gun | Left button | RB |
 | Special | Right button | LB |
@@ -112,6 +113,10 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 
 **Rarity** is shown by colour, shape and word: Common, Uncommon, Rare, Epic, Legendary.
 
+**You can see it.** Everything that is fired is an object with a size, a speed and a trail, not a flash. What wants to hurt you has a red edge, what you want to have a gold or green one and a glow that shows over a hill. Both can be made stronger, weaker or another colour.
+
+**Sizes.** Cars are 65% and enemies 110% of the size they were first built at (`CarModels.SIZE`, `Content.FOE_SIZE`), which makes the map larger and the crowd more of a crowd.
+
 ## 5. Acts
 
 Every map is 448 by 448 metres inside a drivable rim, and is laid out as linked lines for speed: a pipe feeds a ramp, which feeds a roof, which feeds a bowl.
@@ -132,7 +137,13 @@ The desert folds itself into a military base at night. Something has crashed in 
 The table gives way. Everybody falls off.
 *Lines:* orange toy track with loop and jumps, cardboard tubes, book stairs, skateboard ramp, a record player that spins, a fan that lifts you, mousetraps as launch pads.
 *Enemies:* Cockroach, Spider, plastic soldiers, Chatterteeth, Fly, Rat (elite).
-*Boss:* **Dustin**, a robot vacuum with kitchen knives taped to it. His weak spot is his battery.
+*Boss, and the last one of the evening:* **Dustin**, a robot vacuum with kitchen knives, a battered party speaker and a strip of LEDs taped to it. He plays hardstyle: fast, distorted, far too loud, and it comes out of *him*. The fight is on the beat:
+
+- The kick drum pumps the speaker cones, the lights and the knives. Shock waves leave him on the kick, so you jump in time.
+- The build-up is the warning, the drop is the charge. You can hear what is coming before you see it. (With the sound off you can see it: the lights count the bars.)
+- The quiet bars are the breather: he stops to find his next song, his lid opens and his battery is showing. That is the weak spot.
+- Every third of his life the tempo goes up. The last third is gabber.
+- Everybody at the table hears the same beat at the same moment, because it runs on the shared clock.
 
 ### Table events
 Between and during waves the room interferes: a sneeze, a bumped table, falling ash, a spilt beer, a power cut, happy hour (double money). Always announced, always fair, and they hurt the enemies too.
@@ -159,19 +170,22 @@ A gore setting can reduce blood and turn the x-rays off.
 
 ## 8. Online
 
-- One player hosts; up to 8 play. Join by LAN list, by join code (the host opens its port with UPnP), or through Steam when Steam is running.
+- One player hosts; up to 8 play. Join by LAN list, by code, or, in the Steam version, through a Steam lobby.
+- **The code is all a friend needs.** The code is also a key: host and guest leave each other encrypted notes about how they can be reached on a public message board, both send first so that both routers let the answer in, and from then on they talk directly (`game/net/`: `stun`, `mailbox`, `doorman`, `caller`). If the router can open a port by itself, the game asks for that too. What cannot work: two routers that both invent a new number for every visitor, and no IPv6.
+- The public boards are free test servers without any promise. Good enough for test builds; the Steam version has to use Steam's own lobbies and relay.
 - **Your car is yours.** Each player simulates their own car, so driving never feels laggy. The host runs enemies, waves, money, loot and results. Your hits count when you see them hit; you are hurt only by what reaches you on your screen.
 - Empty seats can be filled with bots, which drive, shoot, shop, vote and fight.
-- Someone leaving never stops the run. Someone joining late gets a car at the next break. If the host leaves, everybody keeps what they earned.
+- Someone leaving never stops the run. Someone joining late gets a car straight away and most of the money the others have made. If the host leaves, everybody keeps what they earned.
 
 ## 9. Look and sound
 
 - Scanned real-world materials, low light, dirt in the corners. Nothing pure white, nothing clean.
 - Interface as shop ephemera: price stickers, masking tape with marker, blister cards, receipts. Accents: battery green `#B8F12B`, money amber `#F2B632`, danger red `#E2401B`, paper `#E8DFC8`, ink `#1B1A18`.
 - Fonts: Anton for shouting, Barlow Condensed for reading, Permanent Marker for Dale.
+- **No lessons.** Nobody has to read anything before driving. A key you have not used gets one short line when it would help, and it goes the moment you press it.
 - Electric motor whine rather than engines. Real recorded impacts. Dale on a bad speaker.
 
-**Comfort and access.** Camera shake, flashes, gore, motion blur, field of view, aim assist, subtitles, remapping, hold or toggle, colour-independent rarity marks, separate volumes.
+**Comfort and access.** Camera shake, flashes, gore, motion blur, field of view, aim assist, subtitles, remapping, outlines, colour-independent rarity marks, separate volumes.
 
 ## 10. Decisions taken without asking
 

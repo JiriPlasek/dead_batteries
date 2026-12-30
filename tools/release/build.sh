@@ -8,6 +8,16 @@ V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
 echo "Dead Batteries $V"
 python3 tools/credits.py
 tools/dev/check.sh | tail -1
+python3 - <<'PY'
+import re
+rows = [l.split(None, 1) for l in open("tools/release/leave_out.txt", encoding="utf-8") if l.strip() and l[0] != "#"]
+p = "game/export_presets.cfg"
+s = open(p, encoding="utf-8").read()
+s = re.sub(r'exclude_filter=".*"', 'exclude_filter="%s"' % ",".join(r[0] for r in rows), s)
+open(p, "w", encoding="utf-8", newline="\n").write(s)
+for r in rows:
+    print("  left out: %-46s %s" % (r[0], r[1].strip()))
+PY
 W="builds/$V"
 rm -rf "$W"; mkdir -p "$W"
 .cache/bin/hidden_run.exe -t 900 "$(cygpath -w "$G")" --headless --path "$(cygpath -m "$PWD/game")" --export-release Windows "$(cygpath -m "$PWD/$W/DeadBatteries.exe")" > .cache/export.log 2>&1 || true

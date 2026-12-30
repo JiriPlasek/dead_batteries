@@ -3,6 +3,7 @@ class_name CarTuning
 ## The starting point is Rocket League's published car physics, scaled so that jumps, turns and nitro take the same time.
 
 const GRAVITY := 22.0
+const SIZE := CarModels.SIZE
 
 # Ground
 const SPEED := 32.0                 ## Top speed on the throttle alone.
@@ -20,17 +21,17 @@ const SLIDE_TURN := 1.62
 const STICK := 11.0                 ## Pull towards the surface, so walls and loops hold.
 const STICK_WALL := 30.0            ## Extra when the surface is steep and the car is moving.
 ## Speed to turn curvature (1 / radius).
-const TURN: Array[Vector2] = [Vector2(0, 0.165), Vector2(8, 0.125), Vector2(15, 0.088), Vector2(24, 0.060), Vector2(32, 0.045),
-	Vector2(45, 0.030), Vector2(55, 0.0235), Vector2(80, 0.016)]
+const TURN: Array[Vector2] = [Vector2(0, 0.22), Vector2(8, 0.158), Vector2(15, 0.104), Vector2(24, 0.067), Vector2(32, 0.048),
+	Vector2(45, 0.031), Vector2(55, 0.0240), Vector2(80, 0.016)]
 
 # Suspension
-const SPRING := 235.0               ## Per unit of mass, all wheels together.
-const DAMP_IN := 13.0
-const DAMP_OUT := 17.0
-const RAY_UP := 0.45                ## Ray start above the wheel centre.
-const SAG := 0.140                  ## (GRAVITY + STICK) / SPRING: how far it sits down at rest.
-const TRAVEL := 0.30
-const DROOP := 0.16
+const SPRING := 235.0 / SIZE        ## Per unit of mass, all wheels together.
+const DAMP_IN := 16.0
+const DAMP_OUT := 21.0
+const RAY_UP := 0.45 * SIZE         ## Ray start above the wheel centre.
+const SAG := 0.140 * SIZE           ## (GRAVITY + STICK) / SPRING: how far it sits down at rest.
+const TRAVEL := 0.30 * SIZE
+const DROOP := 0.16 * SIZE
 
 # Air
 const JUMP := 9.2

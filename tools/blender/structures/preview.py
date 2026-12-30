@@ -1,5 +1,5 @@
 """Photographs an exported structure the way the game will show it: real textures by material name, vertex colours for
-grime and wear, low warm sun, a 4.2 m car for scale. Used by build.py; also runs alone:
+grime and wear, low warm sun, a 2.8 m car for scale. Used by build.py; also runs alone:
 
   blender -b --factory-startup -P preview.py -- <id> [--col] [--clay] [--view az,el,dist,x,y,z[,lens]] [--out name] [--size WxH]
 
@@ -209,8 +209,8 @@ def ground(z=0.0, hole=None, size=420.0):
     return ob
 
 
-def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, col=(0.30, 0.035, 0.02)):
-    """A 4.2 x 1.9 x 1.35 m stand-in, facing +Y."""
+def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, k=0.66, col=(0.30, 0.035, 0.02)):
+    """A stand-in, facing +Y: 2.8 x 1.25 x 0.9 m, the size of the cars now (k = 1 is the 4.2 m car of the first build)."""
     g = kit.Geo("car")
     with g.at(0, 0, 0):
         g.box(1.78, 4.2, 0.42, (0, 0, 0.56), "metal_red", c=0.09)
@@ -226,7 +226,7 @@ def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, col=(0.30, 0.035, 0.02)):
         c = {"metal_red": (col, 0.35, 0.3), "rubber": ((0.012, 0.012, 0.012), 0.8, 0), "glass_dark": ((0.01, 0.012, 0.014), 0.08, 0.3),
              "chrome": ((0.7, 0.7, 0.7), 0.1, 1)}[m]
         ob.data.materials[i] = simple("car_" + m, *c)
-    ob.matrix_world = Matrix.Translation((x, y, z)) @ kit.mat_rot(rx, ry, rz)
+    ob.matrix_world = Matrix.Translation((x, y, z)) @ kit.mat_rot(rx, ry, rz) @ Matrix.Scale(k, 4)
     return ob
 
 
@@ -277,7 +277,8 @@ def camera(az, el, dist, at, lens=35.0):
 
 
 def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
-    """shots: dict(views=[(az, el, dist, (x, y, z)[, lens])], cars=[(x, y, z, rz[, rx[, ry]])], ground=0, hole=None, sun=(az, el))"""
+    """shots: dict(views=[(az, el, dist, (x, y, z)[, lens])], cars=[(x, y, z, rz[, rx[, ry]])], ground=0, hole=None, sun=(az, el),
+    with=[(id, (x, y, z, rz))], stage=function that builds something round it into a Geo)"""
     kit.reset()
     for gid, m in [(name, None)] + list(shots.get("with", ())) + list(extra):
         before = set(bpy.data.objects)
@@ -287,6 +288,10 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
                 o.matrix_world = Matrix.Translation(m[:3]) @ kit.mat_rot(*(m[4:6] if len(m) > 5 else (0, 0)), m[3]) @ o.matrix_world
             if o.type == "MESH":
                 o.hide_render = o.name.split(".")[0].endswith("_col") != col
+    if shots.get("stage") and not col:           # what the game builds round the piece, only for the picture
+        g = kit.Geo("stage_")
+        shots["stage"](g)
+        kit.mesh_object(g, ground=shots.get("ground", 0.0), rays=16)
     for m in list(bpy.data.materials):
         if m.name.split(".")[0] in kit.MATERIALS or m.name.startswith("sign_"):
             shade(m, clay)

@@ -13,7 +13,9 @@ class Barrel:
 	var loop: AudioStreamPlayer3D
 	var loop_id := ""
 	var loud := 0.0
-	var last := Vector3.ZERO
+	var last := Vector3.ZERO           ## Where the burning spot is (magnifying glass).
+	var glass: SunSpot
+	var echo := 0.0                    ## Seconds until Player Two pulls the trigger.
 
 var car: Car
 var vis: CarVisual
@@ -42,6 +44,8 @@ func rebuild() -> void:
 	for b in barrels:
 		if b.loop:
 			b.loop.queue_free()
+		if is_instance_valid(b.glass):
+			b.glass.queue_free()
 	barrels.clear()
 	for g in car.build.guns:
 		var b := Barrel.new()
@@ -164,6 +168,12 @@ func _run(i: int, dt: float) -> void:
 		b.charge = 0.0
 		b.count += 1
 		_shoot(i, m, g, b, from, model)
+		if i == 0 and car.build.fx("echo") > 0.0:
+			b.echo = clampf(step * 0.5, 0.035, 0.14)
+	elif b.echo > 0.0:
+		b.echo -= dt
+		if b.echo <= 0.0 and car.alive:
+			_shoot(i, m, g, b, from, model, car.build.fx("echo"))
 	_drone(b, g, wants and b.cool < step * 1.5, dt)
 	if not wants:
 		b.heat = maxf(0.0, b.heat - dt * 1.4)
@@ -190,17 +200,17 @@ func _spread(dir: Vector3, degrees: float) -> Vector3:
 	return (dir + (side * cos(a) + up * sin(a)) * tan(r)).normalized()
 
 
-func _shoot(i: int, m: Build.Mount, g: Content.Gun, b: Barrel, from: Vector3, model: GunModel) -> void:
+func _shoot(i: int, m: Build.Mount, g: Content.Gun, b: Barrel, from: Vector3, model: GunModel, part := 1.0) -> void:
 	var main := i == 0
 	var dir := (b.aim - from).normalized()
 	if dir == Vector3.ZERO:
 		dir = -car.global_basis.z
-	var dmg := g.dmg * Build.MK_DMG[m.mk - 1] * (1.0 if main else 0.5)
+	var dmg := g.dmg * Build.MK_DMG[m.mk - 1] * (1.0 if main else 0.5) * part
 	var flags := 0
 	if model:
 		model.kick(clampf(g.dmg * g.count * 0.0022, 0.03, 0.26))
 	var me := car.slot == Net.my_slot and main
-	if g.kind not in ["flame", "beam", "lens"]:
+	if g.kind not in ["flame", "beam", "lens", "finger", "wasps"]:
 		Sfx.at(g.sfx, from, 0.0 if main else -6.0)
 	if car.mine and car.build.fx("tenth") > 0.0 and b.count % 10 == 0:
 		dmg *= 1.0 + car.build.fx("tenth")
@@ -212,14 +222,19 @@ func _shoot(i: int, m: Build.Mount, g: Content.Gun, b: Barrel, from: Vector3, mo
 			if g.id == "staple_gun" and m.mk >= 5:
 				flags |= Foe.SLOW
 			Game.vfx.flash(from, dir, 0.5 if main else 0.35, g.colour)
-			_bullet(from, _spread(dir, g.spread), g, dmg, flags, g.pierce + (1 if g.id == "nail_gun" and m.mk >= 3 else 0), Color(1.0, 0.35, 0.1) if flags & Foe.IGNITE else g.colour)
+			_bullet(from, _spread(dir, g.spread), g, dmg, flags, g.pierce + (1 if g.id == "nail_gun" and m.mk >= 3 else 0))
 			if me:
 				Game.cam.kick(0.0022, randf_range(-0.0012, 0.0012))
 		"pellets":
 			Game.vfx.flash(from, dir, 1.3 if main else 0.9, g.colour)
-			Game.vfx.smoke(from + dir * 0.6, 0.5, 0.35, Color(0.5, 0.48, 0.45), dir * 5.0)
+			Game.vfx.sparks(from + dir * 0.4, dir * 2.2, 9 if main else 5, Color(1.0, 0.5, 0.15))
+			for k in 3:
+				Game.vfx.smoke(from + dir * (0.5 + k * 0.5), 0.45 + k * 0.2, 0.34, Color(0.5, 0.48, 0.45), dir * (4.0 + k * 3.0))
 			for k in g.count + (3 if m.mk >= 3 else 0):
-				_bullet(from, _spread(dir, g.spread), g, dmg, flags, 0, g.colour)
+				_bullet(from, _spread(dir, g.spread), g, dmg, flags, 0)
+			if model:
+				var out := model.global_basis.x.normalized()
+				Game.vfx.casing(from - dir * 0.7 + out * 0.1, out * 3.6 + Vector3.UP * 5.0 + car.linear_velocity * 0.8)
 			if m.mk >= 5 and b.count % 3 == 0:
 				b.cool = 0.13
 			if car.mine:
@@ -268,7 +283,7 @@ func _shoot(i: int, m: Build.Mount, g: Content.Gun, b: Barrel, from: Vector3, mo
 		"papers":
 			for k in g.count + (2 if m.mk >= 3 else 0):
 				Game.shots.launch("papers", from, _spread(dir, 16.0) * g.speed * 0.6 + Vector3.UP * 5.0, car.slot, car.mine, g, m.mk, dmg,
-					{"aoe": g.aoe * car.build.aoe, "homing": 5.5, "life": 3.2, "target": b.target if not main else _under(from, dir)})
+					{"aoe": g.aoe * car.build.aoe, "homing": 5.5, "life": 3.2, "flags": Foe.HALVED if m.mk >= 5 else 0, "target": b.target if not main else _under(from, dir)})
 		"wasps":
 			for k in g.count + (1 if m.mk >= 3 else 0):
 				Game.shots.launch("wasp", from, _spread(dir, 30.0) * g.speed, car.slot, car.mine, g, m.mk, dmg,
@@ -288,34 +303,36 @@ func _world(a: Vector3, b: Vector3) -> Dictionary:
 
 # --- Straight lines ------------------------------------------------------------------------------------------------------------------------
 
-func _bullet(from: Vector3, dir: Vector3, g: Content.Gun, dmg: float, flags: int, pierce: int, col: Color) -> void:
+func _bullet(from: Vector3, dir: Vector3, g: Content.Gun, dmg: float, flags: int, pierce: int) -> void:
 	var end := from + dir * g.range_m
 	var hit := _world(from, end)
-	var reach := g.range_m
 	if not hit.is_empty():
 		end = hit["position"]
-		reach = from.distance_to(end)
-	var stopped := false
-	for h: Array in Game.horde.along(from, dir, reach, 0.14):
-		var f: Foe = h[1]
-		var p := from + dir * float(h[0])
-		if car.mine:
-			strike(car.slot, f, dmg * (1.0 if float(h[0]) < g.range_m * 0.6 else 0.7), flags, dir, g.knock)
-		_flesh(f, p, dir)
-		pierce -= 1
-		if pierce < 0:
-			end = p
-			stopped = true
-			break
-	Game.vfx.tracer(from, end, col, 0.07 if g.dmg < 8.0 else 0.10)
-	if not stopped and not hit.is_empty():
-		_hit_world(hit, dir, dmg, flags, g.knock)
+	Game.rounds.fire(self, g, from, dir, end, hit, Game.horde.along(from, dir, from.distance_to(end), 0.14), dmg, flags, pierce)
+
+
+## One of my rounds has got to somebody.
+func arrive(r: Rounds.Round, f: Foe, p: Vector3) -> void:
+	if car.mine:
+		strike(car.slot, f, r.dmg * (1.0 if r.gone < r.gun.range_m * 0.6 else 0.7), r.flags, r.dir, r.gun.knock)
+	_flesh(f, p, r.dir)
+
+
+## ... or to a wall.
+func arrive_world(r: Rounds.Round) -> void:
+	if is_instance_valid(r.world["collider"]):
+		_hit_world(r.world, r.dir, r.dmg, r.flags, r.gun.knock)
 
 
 func _flesh(f: Foe, p: Vector3, dir: Vector3) -> void:
 	if f.def.stuff == "metal":
 		Game.vfx.sparks(p, -dir, 4)
 		Sfx.at("bullet_impact_metal", p)
+	elif f.def.stuff == "shell":
+		if randf() < 0.4:
+			Game.vfx.chunks("shell", p, -dir * 4.0, 1)
+		Game.vfx.dust(p, -dir * 2.0, 0.6, 0.5, 0.35)
+		Sfx.at("block_hit", p, -6.0, randf_range(1.2, 1.5))
 	elif f.def.brain == "shield" and Vector3(-sin(f.show_yaw), 0, -cos(f.show_yaw)).dot(-dir) > 0.45:
 		pass
 	else:
@@ -343,8 +360,9 @@ func _rail(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, dmg: flo
 		end = hit["position"]
 		_hit_world(hit, dir, dmg, 0, g.knock)
 		Game.vfx.explosion(end, 1.6, false, true)
-	Game.vfx.beam(from, end, 0.55, g.colour, 0.38, 0.0)
-	Game.vfx.beam(from, end, 0.22, Color(0.7, 0.95, 1.0), 0.5, 0.5)
+	Game.vfx.beam(from, end, 1.1, Color(0.1, 0.6, 1.0), 0.42, 0.0)
+	Game.vfx.beam(from, end, 0.3, Color(0.45, 0.9, 1.0), 0.55, 0.6)
+	Game.trails.leave(from, end, 0.05, 0.05, Color(0.2, 0.7, 1.0, 0.0), 0.75, 1.0, 0.75)
 	Game.vfx.flash(from, dir, 1.9, g.colour)
 	Game.vfx.light(from.lerp(end, 0.4), g.colour, 5.0, 16.0, 0.2)
 	for h: Array in Game.horde.along(from, dir, from.distance_to(end), 0.45):
@@ -388,8 +406,10 @@ func _solder(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, b: Bar
 	for h: Array in got:
 		if car.mine:
 			strike(car.slot, h[1], dmg * k, Foe.IGNITE if randf() < 0.06 + b.heat * 0.1 else 0, dir, g.knock)
-	Game.vfx.beam(from, end, 0.14 + b.heat * 0.16, g.colour, 0.09, 0.03)
-	Game.vfx.sparks(end, -dir, 3)
+	Game.vfx.beam(from, end, 0.30 + b.heat * 0.26, Color(1.0, 0.24 + b.heat * 0.14, 0.05), 0.09, 0.02)
+	Game.trails.dot(from, 0.4 + b.heat * 0.3, Color(1.0, 0.4, 0.1))
+	Game.trails.leave(end, end + Vector3.UP * 0.01, 0.55 + b.heat * 0.5, 0.55 + b.heat * 0.5, Color(1.0, 0.35, 0.08, 0.0), 0.07)
+	Game.vfx.sparks(end, -dir, 4)
 	Game.vfx.light(end - dir * 0.3, g.colour, 1.6 + b.heat * 2.0, 5.0, 0.1)
 	if got.is_empty() and not hit.is_empty():
 		if hit["collider"] is Object and (hit["collider"] as Object).has_method(&"shot_at"):
@@ -410,8 +430,8 @@ func _chain(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, b: Barr
 	for k in g.count + (2 if m.mk >= 3 else 0):
 		seen[f.id] = true
 		var p := f.centre()
-		Game.vfx.beam(at, p, 0.17, g.colour, 0.13, 0.55)
-		Game.vfx.beam(at, p, 0.08, Color(0.8, 0.95, 1.0), 0.09, 0.8)
+		Game.vfx.beam(at, p, 0.34, Color(0.2, 0.5, 1.0), 0.15, 0.55)
+		Game.vfx.beam(at, p, 0.16, Color(0.45, 0.75, 1.0), 0.10, 0.95)
 		Game.vfx.sparks(p, Vector3.UP, 3, g.colour)
 		if car.mine:
 			var dead := strike(car.slot, f, dmg * pow(0.86, k), Foe.PIERCE_SHIELD | (Foe.STUN if randf() < 0.12 else 0), (p - at).normalized(), g.knock)

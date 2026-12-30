@@ -20,7 +20,8 @@ import kit  # noqa: E402
 ORDER = ["gas_station", "earl_plinth", "price_sign", "diner", "motel", "pool", "chapel", "trailer_home", "shack", "outhouse",
          "water_tower", "windpump",
          "bridge", "billboard", "billboard_ramp", "drive_in", "projector_booth", "speaker_post", "stunt_ramp", "loop", "ring_of_fire", "grandstand",
-         "pipes", "railway", "plane_wreck", "quarry", "dump_truck", "roadside"]
+         "pipes", "railway", "plane_wreck", "quarry", "dump_truck", "roadside",
+         "flyover", "showground", "car_transporter", "loose_things", "saloon"]
 
 
 def modules():

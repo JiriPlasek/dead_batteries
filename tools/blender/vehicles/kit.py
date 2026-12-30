@@ -20,7 +20,8 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-OUT_VEHICLES = os.path.join(ROOT, "game", "assets", "vehicles")
+ASSETS = os.environ.get("ASSETS_OUT") or os.path.join(ROOT, "game", "assets")  # another folder for a trial build
+OUT_VEHICLES = os.path.join(ASSETS, "vehicles")
 OUT_GUNS = os.path.join(ROOT, "game", "assets", "guns")
 OUT_PICKUPS = os.path.join(ROOT, "game", "assets", "pickups")
 
@@ -1460,15 +1461,15 @@ class Surf:
     def cut(self, fn, where=None, snap=0.22, faces=None):
         """Insert the curve fn = 0. Returns (inside faces, outside faces, curve edges)."""
         bm = self.bm
-        fs = set(self.faces(where) if faces is None else faces)
-        vs = list({v for f in fs for v in f.verts})
+        fs = dict.fromkeys(self.faces(where) if faces is None else faces)  # not sets: their order changes from run to run
+        vs = list(dict.fromkeys(v for f in fs for v in f.verts))
         bm.verts.index_update()
         co = np.array([v.co[:] for v in vs])
         d = np.asarray(fn(co), float)
         d[np.abs(d) < 1e-7] = 0.0
         dv = dict(zip(vs, d.tolist()))
         rim = {v for v in vs if any(f not in fs for f in v.link_faces)}
-        es = list({e for f in fs for e in f.edges})
+        es = list(dict.fromkeys(e for f in fs for e in f.edges))
 
         def roots(pairs):
             a = np.array([p.co[:] for p, _ in pairs])
@@ -1557,7 +1558,7 @@ class Surf:
         ins = set(inside)
         outs = set(outside)
         curve = []
-        for e in {e for f in inside for e in f.edges}:
+        for e in dict.fromkeys(e for f in inside for e in f.edges):
             lf = e.link_faces
             if len(lf) == 2 and ((lf[0] in ins) != (lf[1] in ins)) and (lf[0] in outs or lf[1] in outs):
                 if abs(dv.get(e.verts[0], 1)) < 1e-6 and abs(dv.get(e.verts[1], 1)) < 1e-6:
@@ -1763,8 +1764,8 @@ class Surf:
         for f in outs:
             f[self.side] = 2
         cs = set(curve)
-        kill = set()
-        for v in {v for e in curve for v in e.verts}:
+        kill = {}
+        for v in dict.fromkeys(v for e in curve for v in e.verts):
             p = np.array(v.co)
             for f in v.link_faces:
                 for e in f.edges:
@@ -1777,7 +1778,7 @@ class Surf:
                     d = q1 - q0
                     t = min(1.0, max(0.0, float((p - q0) @ d) / max(float(d @ d), 1e-12)))
                     if np.linalg.norm(p - q0 - d * t) < gap:
-                        kill.add(e)
+                        kill[e] = True
         for e in kill:
             if e.is_valid and len(e.link_faces) == 2 and e.link_faces[0] is not e.link_faces[1]:
                 try:
@@ -1788,7 +1789,7 @@ class Surf:
         outs[:] = [f for f in bm.faces if f[self.side] == 2]
 
     def remove(self, faces):
-        bmesh.ops.delete(self.bm, geom=list({f for f in faces if f.is_valid}), context="FACES")
+        bmesh.ops.delete(self.bm, geom=list(dict.fromkeys(f for f in faces if f.is_valid)), context="FACES")
 
     def hem(self, t, mat="plastic"):
         """Close the gap between the outside and the inside along edges the shell was born with."""
@@ -1925,6 +1926,8 @@ LOOK = {
     "fabric": ("4d4436", 0.0, 0.95, 0.0), "glow": ("7dff3a", 0.0, 0.4, 5.0), "paper": ("ddd3b8", 0.0, 0.9, 0.0), "red": ("a8150e", 0.1, 0.35, 0.0),
     "yellow": ("d79a12", 0.1, 0.4, 0.0), "copper": ("b5653a", 1.0, 0.3, 0.0), "brass": ("b98e3a", 1.0, 0.28, 0.0), "white": ("cfcabc", 0.0, 0.5, 0.0),
     "bone": ("cbbf9f", 0.0, 0.7, 0.0),
+    # driven by their own shaders in the game; the file carries a plain glowing version
+    "led_strip": ("ff1f7a", 0.0, 0.3, 3.0), "strobe_glass": ("8fc8ff", 0.0, 0.08, 1.2), "battery_glow": ("54ff4a", 0.0, 0.3, 3.0),
     # not in the game's table when this was written
     "rust": ("5a2c17", 0.15, 0.88, 0.0), "flesh": ("8f2f2b", 0.0, 0.22, 0.0), "plastic_green": ("39461f", 0.0, 0.5, 0.0), "glass_clear": ("5a6460", 0.0, 0.05, 0.0),
     "gun_metal": ("9c9c9e", 1.0, 0.4, 0.0), "gun_dark": ("454547", 0.8, 0.45, 0.0), "gun_painted": ("ce843a", 0.0, 0.4, 0.0), "label": ("cb504e", 0.0, 0.5, 0.0),
@@ -1934,6 +1937,8 @@ PREVIEW = {n: (srgb(c), m, r) for n, (c, m, r, _) in LOOK.items()}
 
 # materials you can look through; the game keeps the one in the file, so their vertex colour stays white
 SEE_THROUGH = {"glass_clear": 0.20}
+# lamps with a material of their own: emission goes into the file and the vertex colour stays neutral (its brightness is the wear given to the faces)
+OWN_LIGHT = ("led_strip", "strobe_glass", "battery_glow")
 
 
 def get_material(name):
@@ -1949,6 +1954,9 @@ def get_material(name):
     b.inputs["Roughness"].default_value = rough
     if name in SEE_THROUGH:
         b.inputs["Alpha"].default_value = SEE_THROUGH[name]
+    if name in OWN_LIGHT:
+        b.inputs["Emission Color"].default_value = (*col, 1)
+        b.inputs["Emission Strength"].default_value = LOOK[name][3]
     m.diffuse_color = (*col, 1)
     return m
 
@@ -2030,10 +2038,11 @@ def uncover(openness, lid, v, ev, geo, keep=0.82, long_=0.035):
     return out
 
 
-def finish(name, geo, ao_rays=40, reach=0.7, blockers=None, ao=True, origin=None, ao_gain=1.0, grime=None):
+def finish(name, geo, ao_rays=40, reach=0.7, blockers=None, ao=True, origin=None, ao_gain=1.0, grime=None, uv_of=None):
     """Turn a Geo into a Blender object ready for export.
 
     grime(points, normals) -> 0..1 darkens the openness channel, which is where the game puts dirt.
+    uv_of(points) -> (n, 2) replaces the box projection.
     """
     geo = geo.clean()
     if origin is not None:
@@ -2111,6 +2120,8 @@ def finish(name, geo, ao_rays=40, reach=0.7, blockers=None, ao=True, origin=None
     for k, (a, b) in enumerate(((1, 2), (0, 2), (0, 1))):
         s = ax == k
         uv[s, 0], uv[s, 1] = p[s, a], p[s, b]
+    if uv_of is not None:
+        uv = np.asarray(uv_of(geo.v if origin is None else geo.v + np.asarray(origin, float)), float)[lv]
     ul = me.uv_layers.new(name="UVMap")
     ul.data.foreach_set("uv", uv.reshape(-1))
 
@@ -2164,6 +2175,9 @@ def finish(name, geo, ao_rays=40, reach=0.7, blockers=None, ao=True, origin=None
     rgb = np.stack([occ, wear, part, np.ones(nv)], 1)
     clear = [i for q, m in zip(geo.f, geo.m) if m in SEE_THROUGH for i in q]
     rgb[clear] = 1.0
+    for q, m, w in zip(geo.f, geo.m, geo.w):
+        if m in OWN_LIGHT:
+            rgb[list(q), :3] = w
     ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", rgb.reshape(-1))
     me.color_attributes.active_color = ca

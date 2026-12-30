@@ -5,10 +5,16 @@ extends Node3D
 
 signal collected(kind: int, slot: int, value: int)
 
-enum Kind { COIN, AA, D, HEAL }
+enum Kind { COIN, AA, D, HEAL, CRATE }
 
 const CAP := 420
 const LIFE := 45.0
+## Per kind: the line around it, the light behind it, how wide that light is, how tall the column above it, how big it is drawn.
+const LINE: Array[Color] = [Color(1.0, 0.93, 0.62), Color(0.93, 1.0, 0.75), Color(0.93, 1.0, 0.75), Color(1.0, 0.95, 0.93), Color(1.0, 0.85, 0.6)]
+const GLOW: Array[Color] = [Color(1.0, 0.66, 0.08), Color(0.5, 1.0, 0.08), Color(0.5, 1.0, 0.08), Color(1.0, 0.16, 0.3), Color(1.0, 0.55, 0.1)]
+const GLOW_WIDE: Array[float] = [1.5, 2.1, 3.0, 3.3, 3.6]
+const COLUMN: Array[float] = [0.0, 0.0, 10.0, 16.0, 28.0]
+const DRAWN: Array[float] = [0.86, 0.95, 0.85, 1.1, 1.0]
 
 class Drop:
 	var id := 0
@@ -29,6 +35,8 @@ var spot_kind: PackedInt32Array = []
 var _spot_t: PackedFloat32Array = []
 var _next := 1
 var _mm: Array[MultiMesh] = []
+var _halo: MultiMesh
+var _column: MultiMesh
 var _suck := false
 var _chain := 0
 var _chain_t := 0.0
@@ -40,7 +48,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	for k: String in ["coin", "battery_aa", "battery_d", "wrench_heal"]:
+	_halo = _lights(preload("res://vfx/halo.gdshader"), CAP + 160)
+	_column = _lights(preload("res://vfx/beacon.gdshader"), 96)
+	for k: String in ["coin", "battery_aa", "battery_d", "medkit", "crate"]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _mesh(k)
@@ -51,12 +61,38 @@ func _ready() -> void:
 		mi.custom_aabb = AABB(Vector3(-300, -80, -300), Vector3(600, 300, 600))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.material_overlay = Outline.thing(LINE[_mm.size()], 1.25)
 		add_child(mi)
 		_mm.append(mm)
 
 
+func _lights(shader: Shader, most: int) -> MultiMesh:
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	q.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = q
+	mm.instance_count = most
+	mm.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-300, -80, -300), Vector3(600, 300, 600))
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mm
+
+
 static func _mesh(k: String) -> Mesh:
 	var p := "res://assets/pickups/%s.glb" % k
+	if k == "medkit" and not ResourceLoader.exists(p):
+		p = "res://assets/pickups/wrench_heal.glb"
+	if k == "crate":
+		return _crate_mesh(p)
 	if ResourceLoader.exists(p):
 		var root := (load(p) as PackedScene).instantiate()
 		var ms := root.find_children("*", "MeshInstance3D", true, false)
@@ -67,9 +103,14 @@ static func _mesh(k: String) -> Mesh:
 				var m := mesh.surface_get_material(i)
 				if m is BaseMaterial3D:
 					var bm := m.duplicate() as BaseMaterial3D
+					# The medkit brings a picture of what glows on it. Everything else glows a little all over.
 					bm.emission_enabled = true
-					bm.emission = bm.albedo_color
-					bm.emission_energy_multiplier = 0.25
+					if bm.emission_texture == null:
+						bm.emission = bm.albedo_color
+						bm.emission_energy_multiplier = 0.55 if k == "coin" else 0.35
+					else:
+						bm.emission = Color.WHITE
+						bm.emission_energy_multiplier = 1.3
 					mesh.surface_set_material(i, bm)
 			root.free()
 			return mesh
@@ -99,6 +140,32 @@ static func _mesh(k: String) -> Mesh:
 			c.height = 0.5
 			c.material = Shots._plain(Color("c8201a"), 0.2, 0.4, Color(0.4, 0.02, 0.02))
 	return c
+
+
+## Base and lid in one piece, as long as it is shut.
+static func _crate_mesh(p: String) -> Mesh:
+	if not ResourceLoader.exists(p):
+		var b := BoxMesh.new()
+		b.size = Vector3(1.5, 1.1, 1.1)
+		b.material = Shots._plain(Color("6b4a2a"), 0.0, 0.8, Color(0.1, 0.05, 0.02))
+		return b
+	var root := (load(p) as PackedScene).instantiate() as Node3D
+	var out := ArrayMesh.new()
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var xf := mi.transform
+		var up := mi.get_parent()
+		while up and up != root and up is Node3D:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		for i in mi.mesh.get_surface_count():
+			var st := SurfaceTool.new()
+			st.append_from(mi.mesh, i, xf)
+			st.commit(out)
+			var src := mi.mesh.surface_get_material(i)
+			out.surface_set_material(out.get_surface_count() - 1, CarVisual.part_material(src.resource_name) if src and CarVisual.PARTS.has(src.resource_name.get_slice(".", 0).to_lower()) else src)
+	root.free()
+	return out
 
 
 func clear() -> void:
@@ -135,6 +202,9 @@ func lay_out(data: MapData) -> void:
 		var b: Array = data.layout["bridge"]["b"]
 		var m := Vector2((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5)
 		add.call(Vector3(m.x, maxf(data.height(a[0], a[1]), data.height(b[0], b[1])) + 7.5, m.y), Kind.D)
+	# What waits where a jump comes down, or in the middle of it.
+	for p: Array in data.layout.get("prizes", []):
+		add.call(Vector3(p[1], p[2], p[3]), int(p[0]))
 	var tries := 0
 	var big := 0
 	while big < 7 and tries < 400:
@@ -194,7 +264,9 @@ func _drop_one(kind: int, at: Vector3, id: int, seed_: int) -> void:
 	_rng.seed = seed_
 	var d := Drop.new()
 	d.id = id
-	d.kind = clampi(kind, 0, 3) as Kind
+	d.kind = clampi(kind, 0, 4) as Kind
+	if d.kind == Kind.CRATE:
+		d.life = 1e8                          # Nobody loses a crate to the clock.
 	d.pos = at
 	var a := _rng.randf() * TAU
 	d.vel = Vector3(cos(a) * 3.0, 9.0, sin(a) * 3.0)
@@ -240,7 +312,7 @@ func _lying_about(raw: PackedByteArray, next: int) -> void:
 	while i.get_available_bytes() >= 21:
 		var d := Drop.new()
 		d.id = i.get_u32()
-		d.kind = clampi(i.get_u8(), 0, 3) as Kind
+		d.kind = clampi(i.get_u8(), 0, 4) as Kind
 		d.value = i.get_u16()
 		d.fixed = i.get_16()
 		d.pos = Vector3(i.get_float(), i.get_float(), i.get_float())
@@ -276,7 +348,7 @@ func _claim(id: int, slot: int) -> void:
 	if d.kind == Kind.COIN and Game.run:
 		Game.run.income(d.value, slot)
 	if d.fixed >= 0 and d.fixed < _spot_t.size():
-		_spot_t[d.fixed] = 22.0 if d.kind == Kind.AA else 45.0
+		_spot_t[d.fixed] = 22.0 if d.kind == Kind.AA else (45.0 if d.kind != Kind.CRATE else 1e9)      # One crate per act.
 
 
 @rpc("authority", "call_local", "reliable", 5)
@@ -299,6 +371,8 @@ func _taken(id: int, slot: int) -> void:
 					c.battery_free = maxf(c.battery_free, 3.0)
 				Kind.HEAL:
 					Game.cars.heal(slot, c.max_hp() * 0.25)
+	if d.kind == Kind.CRATE and Game.hud:
+		Game.hud.note("A crate for everybody", Content.RARITY_COLOURS[4])
 	collected.emit(d.kind, slot, d.value)
 
 
@@ -312,6 +386,10 @@ func _show_taken(d: Drop, slot: int) -> void:
 		else:
 			Sfx.at("coin_pickup", d.pos, -10.0)
 		Game.vfx.sparks(d.pos, Vector3.UP, 3, Color(1.0, 0.8, 0.3))
+	elif d.kind == Kind.CRATE:
+		Sfx.ui("cash_big")
+		Game.vfx.sparks(d.pos, Vector3.UP, 26, Color(1.0, 0.65, 0.2))
+		Game.vfx.shock(d.pos, 6.0, Color(1.0, 0.65, 0.2), 0.4)
 	else:
 		if me:
 			Sfx.ui("battery_pickup")
@@ -376,10 +454,10 @@ func _physics_process(dt: float) -> void:
 				best = c
 		if best == null:
 			continue
-		var reach := (6.5 if d.kind == Kind.COIN else 3.4) * (best.build.magnet if d.kind == Kind.COIN else 1.0)
-		if d.fixed < 0 and (bd < reach * reach or (_suck and d.kind == Kind.COIN)):
+		var reach := (6.5 if d.kind == Kind.COIN else (5.0 if d.kind == Kind.CRATE else 3.4)) * (best.build.magnet if d.kind == Kind.COIN else 1.0)
+		if d.fixed < 0 and (bd < reach * reach or (_suck and d.kind in [Kind.COIN, Kind.CRATE])):
 			d.pull = minf(d.pull + dt * 3.0, 1.0)
-			var to := best.global_position + Vector3.UP * 0.6 - d.pos
+			var to := best.middle() - d.pos
 			var sp := (10.0 + best.speed_total() + 34.0 * d.pull) * dt
 			d.pos += to.limit_length(sp)
 			d.still = true
@@ -393,13 +471,17 @@ func _physics_process(dt: float) -> void:
 
 
 func _full(c: Car, k: Kind) -> bool:
+	if k == Kind.CRATE:
+		return false
 	if k == Kind.HEAL:
 		return c.hp >= c.max_hp() - 0.5
 	return c.battery >= c.build.battery - 2.0
 
 
 func _process(_dt: float) -> void:
-	var n: Array[int] = [0, 0, 0, 0]
+	var n: Array[int] = [0, 0, 0, 0, 0]
+	var halos := 0
+	var columns := 0
 	var t := Time.get_ticks_msec() * 0.001
 	for d: Drop in drops.values():
 		if d.claimed > 0.0:
@@ -408,16 +490,31 @@ func _process(_dt: float) -> void:
 		var mm := _mm[d.kind]
 		if i >= mm.instance_count:
 			continue
-		var s := 1.0
+		var s := DRAWN[d.kind]
 		if d.life < 1e8 and d.t > d.life - 4.0:
-			s = 0.6 + 0.4 * absf(sin(d.t * 9.0))
+			s *= 0.6 + 0.4 * absf(sin(d.t * 9.0))
 		var b: Basis
+		var low := 0.0
 		if d.kind == Kind.COIN:
-			b = Basis(Vector3.UP, t * 3.4 + d.id) * Basis(Vector3.RIGHT, PI * 0.5)
-			s *= 0.62 + clampf(d.value * 0.012, 0.0, 0.35)
+			b = Basis(Vector3.UP, t * 3.4 + d.id)
+			s *= 1.0 + clampf(d.value * 0.014, 0.0, 0.5)
+			low = 0.55 * s                        # Its origin is where it would stand.
+		elif d.kind == Kind.CRATE:
+			b = Basis(Vector3.UP, t * 0.9 + d.id)
 		else:
-			b = Basis(Vector3.UP, t * 1.8 + d.id) * Basis(Vector3.RIGHT, 0.5)
-		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s), d.pos + Vector3.UP * sin(t * 2.4 + d.id) * 0.12))
+			b = Basis(Vector3.UP, t * 1.8 + d.id) * Basis(Vector3.RIGHT, 0.5 if d.kind != Kind.HEAL else 0.12)
+		var at := d.pos + Vector3.UP * (sin(t * 2.4 + d.id) * 0.12)
+		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s), at - Vector3.UP * low))
 		n[d.kind] += 1
-	for k in 4:
+		if halos < _halo.instance_count:
+			_halo.set_instance_transform(halos, Transform3D(Basis.from_scale(Vector3.ONE * GLOW_WIDE[d.kind] * s), at))
+			_halo.set_instance_color(halos, Color(GLOW[d.kind], 0.85 + 0.15 * sin(t * 4.0 + d.id * 1.7)))
+			halos += 1
+		if COLUMN[d.kind] > 0.0 and columns < _column.instance_count:
+			_column.set_instance_transform(columns, Transform3D(Basis.from_scale(Vector3(0.55, COLUMN[d.kind], 0.55)), at))
+			_column.set_instance_color(columns, GLOW[d.kind])
+			columns += 1
+	for k in 5:
 		_mm[k].visible_instance_count = n[k]
+	_halo.visible_instance_count = halos
+	_column.visible_instance_count = columns

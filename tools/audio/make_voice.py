@@ -29,11 +29,12 @@ JSON = os.path.join(dsp.ROOT, "game", "audio", "voice.json")
 OUT = os.path.join(dsp.ROOT, "game", "assets", "audio", "voice")
 STATE = os.path.join(dsp.HERE, "voice_state.json")
 
-RECIPE = 1                                # raise it when the sound of all lines should be made again
+RECIPE = 2                                # raise it when the sound of all lines should be made again
 VOICE = {"bm_lewis": 1.0}                 # may be a mixture
 SPEED = 0.96
 TAPE = 0.955                              # played back a little slow: deeper, heavier, more tired
 LUFS = -16.0
+THREADS = 5
 PASS = 0.86                               # how much of the line the recogniser must have understood
 
 FIRST = """wave_start wave_last wave_clear act1_start car_down car_down_solo revive last_standing left_table roadkill big_air
@@ -49,9 +50,10 @@ SAY = {
     # menu, lobby
     "Shop's shut. Table's open.": "Shop's shut. {0.65} Table's open.",
     "Evening. Wipe your feet. Not on that. That's a village.": "Evening. {0.6} Wipe your feet. {0.8} Not on that. {0.45} That's a village.",
-    "Dale's Hobby Hole. Yes, I know. I named it before the internet.": "Dale's Hobby Hole. {0.6} Yes, I know. {0.5} I named it before the internet.",
+    "Dale's Hobby Hole. Yes, I know. I named it before the internet.": "Dale's Hobby [Hole](/hˈQᵊl/). {0.6} Yes, I know. {0.5} I named it before the internet.",
     "Another one. Lovely.": "Another one. {0.65} Lovely.",
     "Oh good. You.": "Oh good. {0.7} You.",
+    "Gently. That cactus is hand painted.": "Gently. {0.5} [That](/ðˈat/) cactus is hand painted.",
     # acts and waves
     "Area fifty-one and a half. The half was a budget thing.": "Area fifty one and a half. {0.65} The half was a budget thing.",
     "Nineteen years. Nineteen years, that table.": "Nineteen years. {0.8} Nineteen years, that table.",
@@ -67,6 +69,7 @@ SAY = {
     "They'll be sweeping that up for a week. I say they. I mean me.": "They'll be sweeping that up for a week. {0.6} I say [they](/ðˈA/). {0.45} I mean [me](/mˈiː/).",
     # shop
     "Twenty-five seconds. I've had longer relationships. Not many.": "Twenty-five seconds. I've had longer relationships. {0.8} Not many.",
+    "Everything's priced to go. Mostly because it's evidence.": "Everything's priced to go. {0.6} Mostly because it's [evidence](/ˈɛvədəns/).",
     "Come back when you've got money. Or a sad story. No, money.": "Come back when you've got money. {0.5} Or a sad story. {0.8} No, money.",
     "That's bolted on. Well. It's on.": "That's bolted on. {0.7} Well. {0.5} It's on.",
     "Not a toy, that. Well. It is. That's what worries me.": "Not a toy, that. {0.65} Well. {0.45} It is. {0.6} That's what worries me.",
@@ -79,6 +82,7 @@ SAY = {
     "They had families. I painted them.": "They had families. {0.8} I painted them.",
     "That's a lot of dead. Keep it up.": "That's a lot of dead. {0.65} Keep it up.",
     "Straight under. Lovely.": "Straight under. {0.55} Lovely.",
+    "That car's held together by paint.": "[That](/ðˈat/) car's held together by paint.",
     "Down he comes. Like my marriage.": "Down he comes. {0.7} Like my marriage.",
     "Everyone's dead except you. Awkward.": "Everyone's dead except you. {0.8} Awkward.",
     "It's all on you. God help us.": "It's all on [you](/jˈuː/). {0.7} God help us.",
@@ -103,10 +107,12 @@ SAY = {
     "Seconds out. Dignity out.": "Seconds out. {0.6} Dignity out.",
     "No biting. I can't stress that enough. Again.": "No biting. I can't stress that enough. {0.75} Again.",
     "That was a bone. That was definitely a bone.": "That was a bone. {0.7} That was definitely a bone.",
-    "Asleep. Technically.": "Asleep. {0.7} Technically.",
+    "Asleep. Technically.": "[Asleep](/ˌɐslˈiːp/). {0.7} Technically.",
+    "He's gone to see his nan.": "He's gone to [see](/sˌiː/) his [nan](/nˈanː/).",
     "Still got it. Ow. Still got it.": "Still [got](/ɡˈɒt/) it. {0.45} Ow! {0.7} Still [got](/ɡˈɒt/) it.",
     # the table and the end
     "Cover your mouth. Cover your. Oh, for God's sake.": "Cover your mouth. {0.35} Cover your— {0.6} Oh, for God's sake.",
+    "That's a flood. That's a lager flood.": "That's a flood. {0.6} That's a [lager](/lˈɑːɡɐ/) [flood](/flˌʌd/).",
     "That's hot. That's hot. Move.": "That's hot. {0.3} That's hot. {0.35} Move.",
     "Lights are gone. Carry on. They will.": "Lights are gone. Carry on. {0.75} They will.",
     "I didn't build that bit. I did not build that bit.": "I didn't build that bit. {0.8} I did [not](/nˈɒt/) build that bit.",
@@ -120,6 +126,8 @@ SAY = {
 # --- words to sounds -----------------------------------------------------------------------------------------------
 
 _g2p = None
+WORDS = {"batteries": "bˈatəɹiz"}         # words the dictionary gets wrong (it said "batter-ees")
+NAMES = {"August"}                         # words that really are names when a sentence starts with them
 PARTICLES = {"up", "down", "on", "off", "out", "in", "go", "are", "am", "is", "be", "over", "was"}
 
 
@@ -132,7 +140,14 @@ def phonemes(text):
         EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
         from misaki import en, espeak
         _g2p = en.G2P(trf=False, british=True, fallback=espeak.EspeakFallback(british=True))
+        for w, ps in WORDS.items():
+            _g2p.lexicon.golds[w] = _g2p.lexicon.golds[w.capitalize()] = ps
     from misaki.en import apply_stress
+    # a capital letter can turn the first word into a name: "More of them" came out as "Mori of them"
+    w = re.match(r"[A-Z][a-z]+", text)
+    gold = _g2p.lexicon.golds
+    if w and w[0] not in NAMES and w[0].lower() in gold and gold.get(w[0], gold[w[0].lower()]) != gold[w[0].lower()]:
+        text = text[0].lower() + text[1:]
     _, toks = _g2p(text)
     words = [i for i, t in enumerate(toks) if any(c.isalnum() for c in t.text)]
     for i in words:
@@ -158,85 +173,40 @@ def tts():
         import onnxruntime as rt
         from kokoro_onnx import Kokoro
         o = rt.SessionOptions()
-        o.intra_op_num_threads = max(2, (os.cpu_count() or 8) // 2)
+        o.intra_op_num_threads = THREADS
         d = os.path.join(dsp.DL, "kokoro")
         _tts = Kokoro.from_session(rt.InferenceSession(os.path.join(d, "kokoro-v1.0.onnx"), o, providers=["CPUExecutionProvider"]), os.path.join(d, "voices-v1.0.bin"))
     return _tts
 
 
-def gaps(x, share):
-    """The pauses between sentences as (start, end) in samples. `share` says how much of the talking should lie before
-    each of them (counted in sounds), so a long comma or the stop inside a word is not taken for a full stop."""
-    h = int(0.005 * SR)
-    n = len(x) // h
-    e = np.sqrt(np.mean(x[: n * h].reshape(n, h) ** 2, axis=1) + 1e-12)
-    e = 20 * np.log10(e / np.percentile(e, 98))
-    best = None
-    for floor, least in ((-34, 14), (-30, 10), (-26, 7), (-22, 5)):
-        q = e < floor
-        runs, i = [], 0
-        while i < n:
-            if q[i]:
-                j = i
-                while j < n and q[j]:
-                    j += 1
-                if i > 0 and j < n and j - i >= least:
-                    runs.append((i, j))
-                i = j
-            else:
-                i += 1
-        talk = np.cumsum(~q) / max(1, np.sum(~q))          # share of the talking done so far
-        runs = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:9])
-        from itertools import combinations
-        for c in combinations(runs, len(share)):
-            off = max(abs(talk[a] - w) for (a, b), w in zip(c, share))
-            v = sum(min((b - a) * 0.005, 0.4) for a, b in c) / len(share) - 1.5 * off
-            if off < 0.2 and (best is None or v > best[0]):
-                best = (v, c)
-        if best is not None and best[0] > 0:
-            break
-    return [(a * h, b * h) for a, b in best[1]] if best else []
+def sentence(text, voice, speed):
+    """One sentence, dry, 44.1 kHz, cut tight. Said on its own: together, short ones run into each other."""
+    from scipy import signal
+    k = tts()
+    v = sum(w * k.voices[n] for n, w in voice.items())
+    x, _ = k.create(phonemes(text), v, speed=speed, is_phonemes=True, trim=False)
+    x = signal.resample_poly(np.asarray(x, dtype=np.float64), 147, 80)            # 24 kHz to 44.1 kHz
+    x = dsp.hp(dsp.rate(x, TAPE), 60).astype(np.float64)
+    a = np.nonzero(np.abs(x) > 0.02 * np.abs(x).max())[0]
+    x = x[max(0, a[0] - int(0.025 * SR)): a[-1] + int(0.07 * SR)]
+    return _soft(x * g(-20 - active(x)))
 
 
 def speech(say, voice=None, speed=SPEED):
-    """Dry voice at 44.1 kHz, with the pauses a tired man leaves."""
+    """The whole line, with the pauses a tired man leaves between his sentences."""
     want = [float(p) for p in re.findall(r"\{([\d.]+)\}", say)]
-    marks = re.split(r"\s*\{[\d.]+\}\s*", say)
-    parts = [re.split(r"(?<=[.?!—])\s+", m.strip()) for m in marks]
-    pause = []                                             # one entry per join between sentences
-    for i, p in enumerate(parts):
-        pause += [None] * (len(p) - 1)
-        if i < len(want):
-            pause.append(want[i])
-    sent = [s for p in parts for s in p]
-    k = tts()
-    v = sum(w * k.voices[n] for n, w in (voice or VOICE).items())
-    ps = [phonemes(t) for t in sent]
-    x, sr = k.create(" ".join(ps), v, speed=speed, is_phonemes=True, trim=False)
-    from scipy import signal
-    x = signal.resample_poly(np.asarray(x, dtype=np.float64), 147, 80)            # 24 kHz to 44.1 kHz
-    x = dsp.rate(x, TAPE).astype(np.float64)
-    x = dsp.hp(x, 60).astype(np.float64)
-    a = np.nonzero(np.abs(x) > 0.02 * np.abs(x).max())[0]
-    x = x[max(0, a[0] - int(0.03 * SR)): a[-1] + int(0.09 * SR)]
-    size = np.cumsum([sum(c.isalpha() or c == "\u02d0" for c in p) for p in ps])
-    found = gaps(x, [v / size[-1] for v in size[:-1]]) if pause else []
-    if found:
-        out, at = [], 0
-        for i, ((s, e), w) in enumerate(zip(found, pause)):
-            words = len(sent[i].split())
-            t = w if w is not None else 0.40 + 0.03 * min(words, 5) + (0.10 if i == len(pause) - 1 else 0.0)
-            keep = int(min(0.06, (e - s) / SR / 3) * SR)   # the voice's own last and first breath stays
-            out += [x[at:s + keep], np.zeros(max(0, int(t * SR) - 2 * keep))]
-            at = e - keep
-        out.append(x[at:])
-        x = np.concatenate([_soft(o) for o in out])
-    elif pause:
-        speech.missed = len(pause)
-    return x / (np.abs(x).max() + 1e-9)
-
-
-speech.missed = 0
+    sent, pause = [], []
+    for i, m in enumerate(re.split(r"\s*\{[\d.]+\}\s*", say)):
+        p = re.split(r"(?<=[.?!\u2014])\s+", m.strip())
+        pause += [None] * (len(p) - 1) + ([want[i]] if i < len(want) else [])
+        sent += p
+    out = []
+    for i, t in enumerate(sent):
+        out.append(sentence(t, voice or VOICE, speed))
+        if i < len(pause):
+            w = pause[i] if pause[i] is not None else 0.42 + 0.03 * min(len(t.split()), 5) + (0.08 if i == len(pause) - 1 else 0.0)
+            out.append(np.zeros(int(max(0.0, w - 0.095) * SR)))                   # 95 ms of quiet come with the sentences
+    return np.concatenate(out)
 
 
 def _soft(x, ms=6):
@@ -294,7 +264,7 @@ def tannoy(dry, seed, squeal=False):
     # mains hum of a tired amplifier, always there while the button is down
     hum = sum(a * np.sin(2 * np.pi * 50 * k * t + p) for k, a, p in ((2, 1.0, 0.3), (3, 0.5, 1.9), (4, 0.7, 0.8), (6, 0.5, 2.2), (7, 0.25, 0.1), (8, 0.35, 1.2), (12, 0.2, 2.9)))
     hum = hum * (1 + 0.12 * np.sin(2 * np.pi * 0.7 * t + 6 * r.random()))
-    line += hum * g(-39) + r.normal(size=n) * g(-58)
+    line += hum * g(-44) + r.normal(size=n) * g(-60)
     if squeal:
         m = int(0.42 * SR)
         s = np.arange(m) / SR
@@ -302,8 +272,8 @@ def tannoy(dry, seed, squeal=False):
         f = 2140 + 25 * np.sin(2 * np.pi * 5.5 * s)
         line[int(0.03 * SR):int(0.03 * SR) + m] += np.sin(2 * np.pi * np.cumsum(f) / SR) * w * g(-24)
     a, b = switch(seed), switch(seed + 1, 0.8)
-    line[: len(a)] += a * g(-6)
-    line[-len(b):] += b * g(-8)
+    line[: len(a)] += a * g(-4)
+    line[-len(b):] += b * g(-6)
     line[:44] *= np.linspace(0, 1, 44)
     # amplifier driven a bit too hard, then the horn
     y = dsp.bell(dsp.hp(line, 220), 2400, 4.0, 0.8)
@@ -330,7 +300,7 @@ def in_person(dry, seed):
 def finish(y):
     y = y * g(LUFS - active(y))
     for _ in range(3):
-        z = np.asarray(dsp.limit(y, -1.5, 2.0, 60.0), dtype=np.float64)
+        z = np.asarray(dsp.limit(y, -2.0, 2.0, 60.0), dtype=np.float64)
         d = LUFS - active(z)
         if abs(d) < 0.15:
             break
@@ -387,7 +357,7 @@ def hear(x):
     global _asr
     if _asr is None:
         from faster_whisper import WhisperModel
-        _asr = WhisperModel(os.path.join(dsp.DL, "whisper_small"), device="cpu", compute_type="int8", cpu_threads=max(2, (os.cpu_count() or 8) // 2))
+        _asr = WhisperModel(os.path.join(dsp.DL, "whisper_small"), device="cpu", compute_type="int8", cpu_threads=THREADS)
     from scipy import signal
     y = signal.resample_poly(np.asarray(x, dtype=np.float64), 160, 441).astype(np.float32)
     y = np.concatenate([np.zeros(4000, np.float32), y, np.zeros(8000, np.float32)])
@@ -444,20 +414,19 @@ def main():
                 continue
             best = None
             for speed in (SPEED, SPEED * 0.93, SPEED * 1.06, SPEED * 0.87):
-                speech.missed = 0
                 y = make(id, e, SAY.get(text, text), speed)
                 h = hear(y)
                 a = alike(text, h)
                 if best is None or a > best[0] + 0.02:
-                    best = (a, y, h, speed, speech.missed)
+                    best = (a, y, h, speed)
                 if a >= PASS:
                     break
-            a, y, h, speed, missed = best
+            a, y, h, speed = best
             dsp.write_ogg(path, y, 5.0)
             z, sr = sf.read(path, dtype="float32")
             state[id] = {"key": k, "text": text, "secs": round(len(z) / sr, 3), "alike": round(a, 3), "heard": h, "speed": round(speed, 3)}
             made += 1
-            print("%s %-20s %5.2f s  %.2f%s  %s%s" % ("ok  " if a >= PASS else "WEAK", id, len(z) / sr, a, "" if speed == SPEED else " (speed %.2f)" % speed, text if a >= PASS else text + "   HEARD: " + h, "   [%d pause not found]" % missed if missed else ""), flush=True)
+            print("%s %-20s %5.2f s  %.2f%s  %s" % ("ok  " if a >= PASS else "WEAK", id, len(z) / sr, a, "" if speed == SPEED else " (speed %.2f)" % speed, text if a >= PASS else text + "   HEARD: " + h), flush=True)
         publish()
     # forget lines that no longer exist
     live = {"%s_%d" % (e, i + 1) for e in lines for i in range(len(lines[e]))}

@@ -7,6 +7,7 @@ const RECORD := 41                   ## Bytes in one car's state.
 
 const REVIVE_SECS := 3.0
 const REVIVE_REACH := 5.5
+const FALL_OFF := 2.4                ## Seconds after which a dead car leaves a place nobody can drive to.
 
 signal spawned(slot: int)
 signal gone(slot: int)
@@ -57,6 +58,7 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 	c.look = p.worn if p else {}
 	var v := CarVisual.make(build.car, c.look)
 	v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	v.scale = Vector3.ONE * CarModels.SIZE
 	v.add_headlights()
 	v.bolt(build)
 	c.add_child(v)
@@ -64,6 +66,8 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 	visuals[slot] = v
 	c.arsenal = Arsenal.make(c, v)
 	c.add_child(c.arsenal)
+	c.gadgets = Gadgets.make(c, v)
+	c.add_child(c.gadgets)
 	c.add_child(CarFx.make(c, v))
 	c.landed.connect(func(_fall: float, drop: float) -> void:
 		if c.mine:
@@ -126,6 +130,15 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 			Game.shots.blast(c.global_position, 14.0, 40.0, 26.0, slot, Foe.LIFT)
 			return
 		c.hp = 0.0
+		if int(c.build.fx("lives")) > c.lives_used:
+			# The payphone rings. It is for you.
+			c.lives_used += 1
+			revive(slot, 0.5)
+			tell_shock(slot, 9.0)
+			Game.shots.blast(c.global_position, 9.0, 20.0, 18.0, slot, Foe.LIFT)
+			if slot == Net.my_slot and Game.hud:
+				Game.hud.word(c.global_position + Vector3.UP * 2.4, "CHARGES REVERSED", Color(0.7, 1.0, 0.3))
+			return
 		_down.rpc(slot, cause)
 
 
@@ -188,6 +201,8 @@ func _watch_downed(dt: float) -> void:
 		if c.alive or c.down_t <= 0.0:
 			continue
 		c.down_t += dt
+		if c.mine and c.down_t >= FALL_OFF and c.down_t - dt < FALL_OFF:
+			_fall_off(c)
 		var help := 0
 		for o: Car in all.values():
 			if o != c and o.alive and o.global_position.distance_squared_to(c.global_position) < REVIVE_REACH * REVIVE_REACH and o.speed_total() < 14.0:
@@ -200,6 +215,19 @@ func _watch_downed(dt: float) -> void:
 				revive(c.slot, 0.5)
 		else:
 			c.revive = maxf(0.0, c.revive - dt * 0.4)
+
+
+## A dead battery on top of a rock, a roof or a motorway would be out of everybody's reach. Gravity helps.
+func _fall_off(c: Car) -> void:
+	var d := Game.arena.map.data
+	var p := c.global_position
+	if d.tunnel_at(p) >= 0.0 or (p.y - d.height(p.x, p.z) < 2.6 and Game.horde.flow.on_land(p.x, p.z)):
+		return
+	var q := Game.horde.flow.nearest_land(p.x, p.z)
+	if q == Vector2.INF:
+		return
+	Game.vfx.smoke(p + Vector3.UP * 0.5, 2.4, 0.6)
+	c.place(Transform3D(Basis(Vector3.UP, c.global_basis.get_euler().y), Vector3(q.x, maxf(d.height(q.x, q.y) + 1.6, minf(p.y, d.height(q.x, q.y) + 7.0)), q.y)))
 
 
 func _slam(c: Car, power: float) -> void:
@@ -306,6 +334,21 @@ func _shock(slot: int, r: float) -> void:
 	Sfx.at("slam_impact", c.global_position)
 
 
+## Mall Katana: every flip lets go of a blade.
+func tell_blade(slot: int, from: Vector3, dir: Vector3) -> void:
+	_blade.rpc(slot, from, dir)
+
+
+@rpc("any_peer", "call_local", "unreliable", 4)
+func _blade(slot: int, from: Vector3, dir: Vector3) -> void:
+	var c := get_car(slot)
+	if c == null or not _from_owner(slot) or not from.is_finite() or not dir.is_finite() or dir.length() < 0.1:
+		return
+	Game.shots.launch("blade", from, dir.normalized() * 62.0, slot, c.mine, null, 1, 75.0 * maxf(c.build.fx("blade_flip"), 1.0),
+		{"pierce": 99, "size": 1.7, "life": 0.8, "knock": 7.0, "flags": Foe.BLEED | Foe.PIERCE_SHIELD})
+	Sfx.at("shot_saw", from, -3.0, 1.4)
+
+
 ## Drags enemies towards a place for a while. The host does the dragging.
 func tell_pull(p: Vector3, r: float, secs: float) -> void:
 	_pull.rpc_id(1, p, r, secs)
@@ -335,6 +378,22 @@ func _run_pulls(dt: float) -> void:
 			f.vel = f.vel.lerp(to.normalized() * minf(to.length() * 4.0, 24.0), 1.0 - exp(-9.0 * dt))
 
 
+## Tractor Beam: whoever is behind a car on nitro comes along. On the host.
+func _run_tractors(dt: float) -> void:
+	for c: Car in all.values():
+		if not c.alive or not c.boosting or c.build.fx("drag") <= 0.0:
+			continue
+		var back := c.global_position + c.global_basis.z * 8.0
+		for f in Game.horde.near(back, 11.0):
+			if f.def.mass > 1.2 or f.boss:
+				continue
+			var to := c.global_position + c.global_basis.z * 3.5 - f.pos
+			to.y = 0.0
+			f.vel = f.vel.lerp(c.linear_velocity * 0.9 + to.normalized() * minf(to.length() * 3.0, 16.0), 1.0 - exp(-7.0 * dt))
+			if f.hit_by < 0:
+				f.hit_by = c.slot
+
+
 ## The build changed (shop, crate, gift): tell everybody, so that they see it bolted on.
 func tell_build(slot: int) -> void:
 	_build.rpc(slot, builds[slot].pack())
@@ -352,6 +411,7 @@ func _build(slot: int, d: Dictionary) -> void:
 	c.refresh()
 	c.arsenal.rebuild()
 	visuals[slot].bolt(b)
+	c.gadgets.refit()
 
 
 func _physics_process(dt: float) -> void:
@@ -361,6 +421,8 @@ func _physics_process(dt: float) -> void:
 		_fetch_fallen()
 	if not _pulls.is_empty():
 		_run_pulls(dt)
+	if multiplayer.is_server():
+		_run_tractors(dt)
 	if not Net.online or _tick % SEND_EVERY != 0:
 		return
 	var out := StreamPeerBuffer.new()

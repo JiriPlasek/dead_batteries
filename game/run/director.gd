@@ -10,6 +10,7 @@ var wave := 0                          ## Counted over the whole run.
 var players := 1
 var purse := 0.0
 var elite_t := 25.0
+var boss := false                      ## Somebody bigger is on the table: only a few come to watch.
 var rng := RandomNumberGenerator.new()
 var _pool: Array[Content.EnemyDef] = []
 var _seen: Dictionary[String, bool] = {}
@@ -21,6 +22,7 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 	players = players_
 	purse = 9.0 + 3.0 * players
 	elite_t = 28.0
+	boss = false
 	_pool.clear()
 	for e in Content.enemy_list:
 		if e.act == act and e.from_wave <= in_act and HordeView.has_look(e):
@@ -31,12 +33,24 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 	h.calm = false
 
 
+## The small fry during a boss fight: something to run over for coins and batteries, never the main problem.
+func begin_boss(act_: int, wave_: int, players_: int) -> void:
+	begin(act_, wave_, 1, players_)
+	boss = true
+	purse = 0.0
+	_pool = _pool.filter(func(e: Content.EnemyDef) -> bool: return e.brain in ["walk", "run", "boom", "leap"])
+
+
 ## How many may be alive at once.
 func ceiling() -> int:
+	if boss:
+		return mini(7 + 3 * players, 28)
 	return mini(roundi((26.0 + 9.0 * wave) * (0.62 + 0.38 * players)), 200)
 
 
 func flow_rate() -> float:
+	if boss:
+		return 0.8 + 0.4 * players
 	return (2.3 + 0.8 * wave) * (0.62 + 0.42 * players)
 
 
@@ -47,7 +61,7 @@ func run(dt: float, share: float) -> void:
 	elite_t -= dt
 	var alive := Game.horde.count()
 	var room := ceiling() - alive
-	if alive < 5 + players * 2 and purse < 12.0:
+	if not boss and alive < 5 + players * 2 and purse < 12.0:
 		purse += 6.0 * dt
 	if room <= 0 or purse < 1.0:
 		return
@@ -62,7 +76,7 @@ func run(dt: float, share: float) -> void:
 		return
 	_pack(e, n)
 	purse -= n * e.cost
-	if elite_t <= 0.0 and wave >= 2:
+	if elite_t <= 0.0 and wave >= 2 and not boss:
 		elite_t = 32.0
 		var big := _pool.filter(func(x: Content.EnemyDef) -> bool: return x.brain in ["walk", "run", "shoot"])
 		if not big.is_empty():

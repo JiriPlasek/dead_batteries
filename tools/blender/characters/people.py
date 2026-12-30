@@ -19,7 +19,7 @@ WHO = {
                  "cheek/*-cheek-trans-down": 0.2, "nose/nose-point-up": 0.25, "nose/nose-width2-incr": 0.25, "chin/chin-jaw-drop-incr": 0.25, "neck/neck-double-incr": 0.25, "hip/hip-scale-horiz-incr": 0.3,
                  "eyebrows/eyebrows-angle-down": 0.25, "mouth/mouth-upperlip-volume-decr": 0.3},
         rest={"eye-left-slit": 0.45, "eye-right-slit": 0.50, "eyebrows-left-inner-up": 0.25, "eyebrows-right-inner-up": 0.2, "mouth-depression": 0.08}, asym=(6, 0.20), teeth="teeth_shape02",
-        skin=("middleage_caucasian_female", None, 0.0)),
+        skin=("middleage_caucasian_female", "old_caucasian_female", 0.35)),
     # has forgiven worse than this
     "father_mike": dict(
         macro=dict(gender=1, age=0.90, muscle=0.42, weight=0.62, height=0.55, proportions=0.42),
@@ -35,7 +35,7 @@ WHO = {
         targets={"head/head-invertedtriangular": 0.6, "head/head-fat-decr": 0.35, "eyes/*-eye-bag-incr": 0.65, "eyes/*-eye-scale-incr": 0.35, "nose/nose-scale-vert-incr": 0.4, "nose/nose-point-width-decr": 0.3,
                  "nose/nose-hump-incr": 0.35, "ears/*-ear-wing-incr": 0.75, "ears/*-ear-scale-incr": 0.35, "chin/chin-prominent-decr": 0.5, "chin/chin-height-decr": 0.2, "mouth/mouth-upperlip-volume-decr": 0.35, "mouth/mouth-lowerlip-volume-decr": 0.3,
                  "neck/neck-scale-horiz-decr": 0.5, "neck/neck-scale-vert-incr": 0.35, "neck/neck-trans-forward": 0.4, "cheek/*-cheek-inner-decr": 0.7, "torso/torso-vshape-decr": 0.4},
-        rest={"eyebrows-left-inner-up": 0.55, "eyebrows-right-inner-up": 0.45, "eye-left-slit": 0.2, "mouth-part-later": 0.25}, asym=(31, 0.35), teeth="teeth_shape06",
+        rest={"eyebrows-left-inner-up": 0.55, "eyebrows-right-inner-up": 0.45, "eye-left-slit": 0.2, "mouth-part-later": 0.25}, asym=(31, 0.35), teeth="teeth_shape05",
         skin=("young_caucasian_male", "middleage_caucasian_male", 0.30)),
     # 31 fights, 27 wins, chartered
     "svetlana": dict(
@@ -45,7 +45,7 @@ WHO = {
                  "torso/measure-shoulder-dist-incr": 0.5, "torso/torso-muscle-dorsi-incr": 0.4, "neck/neck-scale-horiz-incr": 0.35, "hands/*-hand-scale-incr": 0.35, "eyebrows/eyebrows-trans-down": 0.3,
                  "asym/asym-nose-1-l": 0.75, "asym/asym-nose-3-r": 0.5, "mouth/mouth-lowerlip-volume-incr": 0.2},
         rest={"eyebrows-left-down": 0.25, "eyebrows-right-down": 0.25, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-compression": 0.15}, asym=(41, 0.18), teeth="teeth_shape01",
-        skin=("middleage_caucasian_female", "young_caucasian_female", 0.45)),
+        skin=("middleage_caucasian_female", "old_caucasian_female", 0.25)),
     # knows a man
     "terry": dict(
         macro=dict(gender=1, age=0.80, muscle=0.36, weight=0.26, height=0.46, proportions=0.35),

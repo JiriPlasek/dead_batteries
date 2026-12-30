@@ -11,8 +11,10 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gunkit as gk  # noqa: E402
 
-LIMIT = {"coin": 700, "battery_aa": 900, "battery_d": 900}
-NODE_LIMIT = {"wasp": 300, "finger": 6000}
+LIMIT = {"coin": 700, "battery_aa": 900, "battery_d": 900, "medkit": 2500}
+# these bring their own maps instead of vertex colours, and these materials
+TEXTURED = {"medkit": {"medkit"}, "banknote": {"banknote"}, "blister_pack": {"blister", "bubble", "chrome"}}
+NODE_LIMIT = {"wasp": 300, "finger": 6000, "point": 9000, "flat": 9000}
 
 
 def tris(o):
@@ -33,18 +35,21 @@ for path in sys.argv[sys.argv.index("--") + 1:]:
     gk.reset()
     bpy.ops.import_scene.gltf(filepath=path)
     name = os.path.splitext(os.path.basename(path))[0]
-    gun = os.path.basename(os.path.dirname(path)) == "guns" and name != "projectiles"
+    gun = os.path.basename(os.path.dirname(path)) == "guns" and name not in ("projectiles", "giant_hands")
     obs = {o.name: o for o in bpy.context.scene.objects}
     ms = [o for o in obs.values() if o.type == "MESH"]
     bad = []
     lo, hi = bounds(ms)
     n = sum(tris(o) for o in ms)
     mats = {m.name.split(".")[0] for m in bpy.data.materials if m.users}
-    extra = mats - (gk.GUN_MATS if gun else gk.PICKUP_MATS)
+    extra = mats - (gk.GUN_MATS if gun else gk.HAND_MATS if name == "giant_hands" else TEXTURED[name] if name in TEXTURED else gk.PICKUP_MATS)
     if extra:
         bad.append("materials %s" % sorted(extra))
     for o in ms:
-        if not o.data.color_attributes:
+        if name in TEXTURED:
+            im = [n.image for m in o.data.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]
+            print("VERIFY       maps", [(i.name, tuple(i.size)) for i in im])
+        elif not o.data.color_attributes:
             bad.append("%s has no vertex colour" % o.name)
         if any(abs(q - 1) > 1e-4 for q in o.scale) or any(abs(q) > 1e-4 for q in o.rotation_quaternion[1:]):
             bad.append("%s has a transform %s %s" % (o.name, tuple(o.scale), tuple(o.rotation_quaternion)))
@@ -85,6 +90,8 @@ for path in sys.argv[sys.argv.index("--") + 1:]:
     if not gun:
         for o in sorted(ms, key=lambda q: q.name):
             l, h = bounds([o])
+            if name == "giant_hands":
+                print("VERIFY       %-14s Godot AABB x %.2f..%.2f  y %.2f..%.2f  z %.2f..%.2f" % (o.name, l.x, h.x, l.z, h.z, -h.y, -l.y))
             print("VERIFY       %-14s %5d tris  %.3f x %.3f x %.3f  origin %s  parent %s  %s" % (
                 o.name, tris(o), *(h - l), tuple(round(q, 3) for q in o.matrix_world.translation), o.parent.name if o.parent else "-",
                 ",".join(sorted({m.name.split(".")[0] for m in o.data.materials}))))

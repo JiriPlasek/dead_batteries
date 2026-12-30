@@ -23,6 +23,17 @@ canyon = Path([(-122, -126), (-72, -112), (-12, -119), (48, -112), (96, -84), (1
                (158, 86), (157, 124), (141, 158)])
 tunnel = Path([(-94, 103.5), (-81, 94.4), (-45, 72), (8, 56), (62, 40), (100, 26), (118, 21), (124, 20)])
 
+# Interstate 0: a motorway nobody finished. It starts on a bank of earth and stops in mid-air, pointing at the motel.
+fly = Path([(-86, 54), (-63, 70), (-38, 82), (-14, 90), (10, 95.5), (34, 98.6), (47, 99), (59, 99)])
+FLY_Y = 8.0
+
+
+def fly_s(x):
+    return float(np.interp(x, fly.xz[:, 0], fly.s))
+
+
+FLY_BANK = fly_s(-38)
+
 rd, rs, rside, _ = road.field()
 cd, cs, cside, ci = canyon.field()
 td, ts, tside, _ = tunnel.field()
@@ -37,6 +48,10 @@ dunes = smooth(120, 170, X) * smooth(20, 70, Z) + smooth(-120, -170, X) * smooth
 wind = noise(16, SEED + 9) * 4.0
 ripple = np.abs(np.sin((X * 0.86 + Z * 0.5 + wind * 1.6) / 11.5))
 h += dunes * (1.0 - ripple ** 1.3) * 2.6
+# The dirt jumps in the west and everything under the motorway stand on level ground.
+h = flatten(h, box_dist(-164, -72, 32, 30, 0), 0.4, 14.0)
+fd, fs, fside, _ = fly.field()
+h = flatten(h, np.maximum(fd - 12.0, 0.0), 0.0, 16.0)
 
 # Dry lake: dead flat, a little lower.
 lake = np.hypot((X - 4) / 66.0, (Z - 160) / 38.0)
@@ -55,6 +70,49 @@ def mesa(h, cx, cz, r, top, seed, wall=11.0):
     crown = smooth(r - 1.0, r - 10.0, d) * (fbm(22, 2, seed + 70) * 0.8 + 0.5)
     k = smooth(r + wall + 6, r + wall - 0.5, d)
     return lerp(h, body + crown + lerp(h, 0.0, k) * (1 - k), np.maximum(k, 0)), d
+
+
+def pillar(h, cx, cz, r, top, floor, seed, lean=5.0):
+    """A needle of rock with a flat head: nearly sheer, with a skirt of rubble at the foot."""
+    a = np.arctan2(Z - cz, X - cx)
+    wob = 1.0 + 0.05 * np.sin(a * 3 + seed) + 0.04 * np.sin(a * 5 + seed * 2.1) + 0.03 * np.sin(a * 9 + seed * 1.3)
+    out = np.hypot(X - cx, Z - cz) / wob - r
+    reach = (top - floor - 3.2) / lean
+    cliff = top - lean * np.maximum(out, 0.0)
+    rubble = np.where(out < reach + 6.0, floor + 3.2 - 0.62 * np.maximum(out - reach, 0.0), -99.0)
+    return np.maximum(h, np.where(out < 0, top + fbm(9, 2, int(seed * 10) + 300) * 0.15, np.maximum(cliff, rubble))), out
+
+
+def earth(h, pts, half, side):
+    """A bank of earth: flat on top along the line through pts (x, y, z), falling off to the sides and round both ends."""
+    p = Path(pts)
+    d, s, _, _ = p.field()
+    t = np.interp(s, p.s, ndimage.gaussian_filter1d(p.y, 5, mode="nearest"))
+    return np.maximum(h, t - np.maximum(d - half, 0.0) * side)
+
+
+def dirt_jump(h, x, z, yaw, shape, half, side=0.9):
+    """Shovelled earth along a straight line from (x, z). shape: pieces of ("up", metres, height) = curved like a skateboard
+    ramp, ("to", metres, height) = straight, ("down", metres, height) = rounded."""
+    a = np.radians(yaw)
+    dx, dz = -np.sin(a), -np.cos(a)
+    u = (X - x) * dx + (Z - z) * dz
+    v = np.abs((X - x) * -dz + (Z - z) * dx)
+    us, ys = [0.0], [0.0]
+    for kind, w, to in shape:
+        n = max(2, int(w * 4))
+        k = np.arange(1, n + 1) / n
+        y0 = ys[-1]
+        if kind == "up":
+            ys += list(y0 + arc_profile(k * w, w, to - y0))
+        elif kind == "down":
+            ys += list(y0 + (to - y0) * (0.5 - 0.5 * np.cos(np.pi * k)) * 0.45 + (to - y0) * k * 0.55)
+        else:
+            ys += list(y0 + (to - y0) * k)
+        us += list(us[-1] + k * w)
+    line = np.interp(u, us, ys, left=0.0, right=0.0)
+    base = 0.4
+    return np.where((u >= 0) & (u <= us[-1]) & (line > 0.01), np.maximum(h, base + line - np.maximum(v - half, 0.0) * side), h)
 
 
 h, m1 = mesa(h, -160, -158, 27, 21.0, 2.0, 12.0)
@@ -84,10 +142,13 @@ h = lerp(quarry, h, smooth(QR - 1.0, QR + 9.0, qr))
 
 bridge_s = canyon.s[np.argmin(np.hypot(canyon.xz[:, 0] - 138.5, canyon.xz[:, 1] + 24.9))]
 near_bridge = np.exp(-((cs - bridge_s) / 34.0) ** 2)
+WIDOW = (110.5, -71.5)                           # Widow Rock stands in the middle of the bend
+widow_s = canyon.s[np.argmin(np.hypot(canyon.xz[:, 0] - WIDOW[0], canyon.xz[:, 1] - WIDOW[1]))]
+near_widow = np.exp(-((cs - widow_s) / 21.0) ** 2)
 wobble = noise(46, SEED + 21) * 2.0
-floor_w = 5.0 + 6.0 * near_bridge
-depth = 11.0 + 5.0 * near_bridge + 1.2 * np.sin(cs / 37.0)
-wall_w = depth * 1.42 + wobble
+floor_w = 5.0 + 6.0 * near_bridge + 10.0 * near_widow
+depth = 11.0 + 5.0 * near_bridge + 1.2 * np.sin(cs / 37.0) + 1.5 * near_widow
+wall_w = depth * 1.42 + wobble * (1.0 - near_widow)
 wall_w = lerp(wall_w, 23.0, near_bridge)
 prof = -depth + arc_profile(cd - floor_w, wall_w, depth)
 edge = floor_w + wall_w
@@ -116,13 +177,17 @@ for name, p, w in tracks:
     h = lerp(h, soft + 0.02 * (d / w) ** 2, k)
     track_mask = np.maximum(track_mask, 1.0 - smooth(w * 0.55, w * 0.95, d + noise(5, 77) * 0.8))
 
+# The round through the dirt jumps is only painted; what it looks like is shovelled further down.
+moto = Path([(-146, -28), (-146, -60), (-146, -92), (-152, -105), (-166, -110), (-178, -105), (-183, -92), (-183, -60), (-183, -40), (-176, -28)])
+track_mask = np.maximum(track_mask, 1.0 - smooth(3.4, 5.8, moto.field()[0] + noise(5, 78) * 0.9))
+
 # --- Road ----------------------------------------------------------------------------------------------------------
 
 road_y = ndimage.gaussian_filter1d(ndimage.map_coordinates(ndimage.gaussian_filter(np.where(cd < edge + 4, 0.0, h), 9.0),
                                    [road.xz[:, 1] + HALF, road.xz[:, 0] + HALF], order=1, mode="nearest"), 60)
 xs = road.xz[:, 0]
 road_y *= smooth(80, 110, np.abs(xs)) * smooth(212, 190, np.abs(xs))
-road_y *= 1.0 - np.exp(-((xs - 138) / 55.0) ** 4)
+road_y *= 1.0 - np.exp(-((xs - 138) / 62.0) ** 8)
 ry = np.interp(rs, road.s, road_y)
 gap = np.where((cd < edge + 0.5), 1.0, 0.0)
 h = np.where(gap > 0, h, lerp(ry + 0.03 * (1 - np.clip(rd / 5.5, 0, 1) ** 2), h, smooth(7.0, 17.0, rd)))
@@ -139,6 +204,15 @@ def ramp(h, pts, width, blend=5.0):
     k = 1.0 - smooth(width * 0.5, width * 0.5 + blend, d)
     return lerp(h, t, k)
 
+
+def lowest(x, z, r):
+    return float(np.min(h[np.hypot(X - x, Z - z) < r]))
+
+
+BULL = (QX, QZ)                                  # and one in the pit of the quarry
+h, out_w = pillar(h, WIDOW[0], WIDOW[1], 6.4, 3.4, lowest(*WIDOW, 9), 1.7)
+h, out_b = pillar(h, BULL[0], BULL[1], 6.8, 1.6, lowest(*BULL, 9), 4.4)
+rocky = np.minimum(out_w, out_b)
 
 ramps = [
     # Quarry: down one step at a time, round the outside.
@@ -175,6 +249,14 @@ def put(id, x, z, yaw=0.0, hx=0.0, hz=0.0, blend=5.0, y=None, **more):
                    "y": None if y is None else round(float(y), 3), "snap": hx <= 0 and y is None}, **more))
 
 
+# The bank Interstate 0 starts on. Steady climb, no kink at the bottom.
+bank_s = np.linspace(0.0, FLY_BANK + 2.5, 40)
+bank_y = FLY_Y * ndimage.gaussian_filter1d(np.clip((bank_s / FLY_BANK - 0.05) / 0.84, 0, 1), 2.0, mode="nearest")
+h = earth(h, [(fly.at(s)[0], float(y) - 0.04, fly.at(s)[1]) for s, y in zip(bank_s, bank_y)], 6.2, 0.62)
+
+RAIL = 0.0                                       # the whole railway on one level, before the pads
+h = flatten(h, box_dist(-112, -18, 3.5, 74, 0), RAIL, 9.0)
+
 # Town. Buildings face -Z when yaw is 0.
 put("gas_station", -26, -24, 180, 17, 13, 4, 0.0)
 put("earl_plinth", 13, -27, 180, 6, 6, 3, 0.0)
@@ -188,9 +270,9 @@ put("trailer_home_a", -64, 34, 64, 8, 4, 4)
 put("trailer_home_b", -34, 40, 97, 8, 4, 4)
 put("shack", -8, 34, 20, 5, 5, 4)
 put("outhouse", -17, 41, 140)
-put("windpump", -112, 20, 0, 4, 4, 3)
-put("billboard", -118, -22, 62, ad=1)
-put("billboard", 66, 8, -68, ad=2)
+put("windpump", -128, 20, 0, 4, 4, 3)
+put("billboard", -124, -26, 62, ad=1)
+put("billboard", 41, -21, -62, ad=2)
 put("billboard", 196, -14, -96, ad=3)
 put("billboard", -52, -14, 118, ad=4)
 put("billboard_ramp", 92, 8, -78, 7, 7, 4)
@@ -204,12 +286,14 @@ bd = road.dir(road.s[np.argmin(np.abs(road.xz[:, 0] - 138.4))])
 byaw = float(np.degrees(np.arctan2(-bd[0], -bd[1])))
 a = np.array([138.4, -24.9]) - bd * 34.0
 b = np.array([138.4, -24.9]) + bd * 34.0
+for q, away in ((a, -1.0), (b, 1.0)):      # the ground behind an abutment is exactly as high as the road
+    h = flatten(h, box_dist(q[0] + bd[0] * away * 4.0, q[1] + bd[1] * away * 4.0, 7.0, 4.0, byaw), 0.0, 6.0)
 put("bridge_a", a[0], a[1], round(byaw, 2), 0, 0, 0, 0.03)
 put("bridge_b", b[0], b[1], round(byaw + 180, 2), 0, 0, 0, 0.03)
-put("ring_of_fire", 138.4, -24.9, round(byaw, 2), 0, 0, 0, 4.2)
+put("ring_of_fire_tall", 138.4, -24.9, round(byaw, 2), 0, 0, 0, 4.2)
 
 # Drive-in: the fallen screen throws you east, towards the mesa.
-put("drive_in", 22, -174, -90, 18, 18, 7, 0.0)
+put("drive_in", 31, -174, -90, 18, 18, 7, 0.0)
 put("projector_booth", -52, -170, -90, 5, 5, 4)
 put("stunt_ramp_big", -18, -92, 0, 5, 9, 4)
 put("stunt_ramp_big", -20, -146, 180, 5, 9, 4)
@@ -220,34 +304,193 @@ put("loop", 0, 160, 90, 10, 30, 6, -1.6)
 put("plane_nose", 62, 180, 140)
 put("plane_body", 58, 158, 82, 5, 9, 4, -1.6)
 put("plane_tail", 40, 188, 60)
-put("stunt_ramp", -44, 134, -40, 4, 5, 3)
 
-# Railway along the west.
+# Railway along the west: a goods train that was never collected. A bank of earth leads up to the roofs, and two holes in the
+# train have to be jumped, one of them over the road.
 for i in range(12):
-    put("rail_track", -112 + i * 0.0, -84 + i * 12, 0)
-put("boxcar", -112, -60, 0)
-put("boxcar", -112, -46, 0)
-put("tank_car", -112, -30.5, 0)
-put("flat_car", -112, 38, 0)
-put("boxcar", -106, 52, 38)
+    put("rail_track", -112 + i * 0.0, -84 + i * 12, 0, y=RAIL - 0.12)      # half sunk in, so that the road runs over it
+ROOF = RAIL - 0.12 + 4.32
+for z in (29.5, 15.6, -25.0, -52.6, -66.5):
+    put("boxcar", -112, z, 0, y=RAIL - 0.12)
+put("flat_car", -112, -80.4, 0, y=RAIL - 0.12)
+put("tank_car", -101, -36, 24, 3, 7, 4, RAIL)          # off the rails, next to the hole it left
+S[-1]["y"] = round(RAIL - 0.2, 3)          # its wheels are 0.2 m above its origin
+up = []
+for k in range(27):                              # 5 m hollow, 5 m straight, 14.5 m round with a radius of 50 m
+    q = k * 25.4 / 26.0
+    y = 0.029 * q * q if q < 5 else (0.725 + 0.29 * (q - 5) if q < 10.4 else 0.725 + 0.29 * 5.4 + 0.29 * (q - 10.4) - (q - 10.4) ** 2 / 100.0)
+    up.append((-112, y, 62.0 - q))
+rise = up[-1][1]
+h = earth(h, [(x, y / rise * (ROOF - 0.08), z) for x, y, z in up], 2.3, 1.25)
 
 # Quarry.
 put("quarry_crusher", -190, 128, -90, 9, 9, 5)
 put("quarry_conveyor", -158, 176, 40, 4, 15, 4)
-put("dump_truck", -128, 128, 25, 6, 8, 3, -18.0)
+put("dump_truck", QX - 27.7, QZ - 10.1, -20, y=-12.0)
 put("dump_truck", -96, 180, -60, 6, 8, 3)
 
-# Stunts and signs.
-put("stunt_ramp", 112, -122, 200, 4, 5, 3)
-put("stunt_ramp", -132, 50, 90, 4, 5, 3)
-put("stunt_ramp", 20, 88, 0, 4, 5, 3)
-put("ring_of_fire", 20, 70, 0)
+# Interstate 0: road decks that hang in the air, what holds them up, and a span that has come down at one end.
+DECKS = []
+
+
+def deck(x0, x1, lip=0.0, over=0.0, dive=0.0):
+    a, b = fly_s(x0), fly_s(x1)
+    n = max(2, int(round((b - a) / 1.0)))
+    pts = []
+    for k in range(n + 1):
+        s = a + (b - a) * k / n
+        x, z = fly.at(s)
+        y = FLY_Y + lip * smooth(b - over, b + over * 0.55, s) / smooth(b - over, b + over * 0.55, b) if lip else FLY_Y
+        y -= dive * smooth(2.6, 0.0, s - a)              # the first metres dive under the road that arrives
+        pts.append([round(float(x), 3), round(float(y), 3), round(float(z), 3)])
+    DECKS.append({"pts": pts})
+    return pts
+
+
+def end_of(pts, last):
+    """Where a deck stops: position, the way it points out into the air, and how much it points up."""
+    p, q = (np.array(pts[-1]), np.array(pts[-2])) if last else (np.array(pts[0]), np.array(pts[1]))
+    d = (p - q) / np.linalg.norm(p - q)
+    return p, float(np.degrees(np.arctan2(-d[0], -d[2]))), float(np.degrees(np.arcsin(d[1])))
+
+
+def broken(pts, last, kind="flyover_break"):
+    p, yaw, pitch = end_of(pts, last)
+    S.append({"id": kind, "x": round(float(p[0]), 3), "z": round(float(p[2]), 3), "yaw": round(yaw, 2), "pitch": round(pitch, 2),
+              "y": round(float(p[1]), 3), "snap": False})
+
+
+PIERS = []
+
+
+def pier(pts, x):
+    k = int(np.argmin([abs(p[0] - x) for p in pts]))
+    p, q = np.array(pts[max(k - 1, 0)]), np.array(pts[min(k + 1, len(pts) - 1)])
+    d = q - p
+    PIERS.append((pts[k][0], pts[k][2], float(np.degrees(np.arctan2(-d[0], -d[2])))))
+    S.append({"id": "flyover_pier", "x": pts[k][0], "z": pts[k][2], "yaw": round(PIERS[-1][2], 2), "y": round(pts[k][1] - 1.5, 3), "snap": False})
+
+
+west = deck(-42, -20, dive=0.5)
+island = deck(-4, 12)
+east = deck(36, 59, 1.2, 8.5)
+pier(west, -22)
+pier(island, -2.2)
+pier(island, 10.2)
+pier(east, 37.6)
+pier(east, 56.8)
+broken(west, True)
+broken(island, False, "flyover_break_b")
+broken(island, True)
+broken(east, True, "flyover_break_b")
+# The span between the island and the last piece lies on the ground at one end: a way up from below.
+lo, hi = fly.at(fly_s(12.8)), fly.at(fly_s(35.95))
+n = 24
+DECKS.append({"pts": [[round(lerp(lo[0], hi[0], k / n), 3), round(lerp(0.02, FLY_Y - 0.03, k / n), 3), round(lerp(lo[1], hi[1], k / n), 3)] for k in range(n + 1)],
+              "fallen": True})
+
+# Stunts. Every one has a name, a board in front of it and a prize; what it takes is written in JUMPS below.
+def ramp_at(kind, x, z, yaw, y=None):
+    big = kind == "stunt_ramp_big"
+    if y is None:
+        put(kind, x, z, yaw, 5 if big else 4, 9 if big else 5, 3)
+    else:
+        put(kind, x, z, yaw, y=y)
+
+
+def ahead(x, z, yaw, d):
+    a = np.radians(yaw)
+    return x - np.sin(a) * d, z - np.cos(a) * d
+
+
+W_IN = 41.5                                      # from the needle back to the ramp in front of it
+ramp_at("stunt_ramp", *ahead(*WIDOW, 135, W_IN), -45)
+ramp_at("stunt_ramp", *ahead(*WIDOW, -45, W_IN), 135)
+ramp_at("stunt_ramp", 118.6, 46.4, -76)          # over the canyon to the dunes
+ramp_at("stunt_ramp_big", -56.5, 129.8, 88.5)    # into the bull's eye
+ramp_at("stunt_ramp_big", 65.0, 19.0, 6.2)       # to the top of the water tower
+top = float(np.median(h[np.hypot(X - 131, Z + 157) < 5]))
+h = flatten(h, box_dist(131, -157, 5, 6, 80), top, 3.0)
+ramp_at("stunt_ramp", 131, -157, 80, y=top)      # off the big mesa, down to the drive-in
+ramp_at("stunt_ramp", -131, 61, 71)              # up the wall of the small mesa
+
 for i, (x, z, y) in enumerate([(-176, -20, 75), (-60, -4, -80), (86, -25, 100), (180, -40, 78), (52, 10, -100), (-128, -4, -96)]):
     put("road_sign_" + "abcd"[i % 4], x, z, y)
-for x, z, y in [(-70, 10, 0), (-20, 12, 0), (28, -7, 0), (72, -1, 0), (-120, -20, 0)]:
+for x, z, y in [(-70, 10, 0), (-20, 12, 0), (28, -7, 180), (72, -1, 0), (-134, -23.5, 180)]:
     put("street_light_old", x, z, y)
 for x, z in [(-140, -30), (-60, 96), (30, 120), (190, 20), (-196, -90), (72, -140)]:
     put("cattle_skull_post", x, z, float(rng.uniform(0, 360)))
+
+# What it takes to be paid: leave the ground in one of the places `a`, touch it again in one of `b` (x, y, z, radius). `both`: the
+# other way round counts as well. `through`: fly through this. run, v and how are for the test driver (tools/dev/jumps.gd):
+# start here, reach this speed, and what the finger does at the edge. sign: where the board stands and which way it faces.
+JUMPS = []
+
+
+def jump(id, title, skulls, a, b, run, v, how="roll", both=False, through=None, sign=None, lane=None):
+    if not isinstance(run, list):
+        run = [run, (a[0][0], a[0][2])]
+    j = {"id": id, "title": title, "skulls": skulls, "a": [[round(float(q), 2) for q in p] for p in a], "b": [[round(float(q), 2) for q in p] for p in b],
+         "both": both, "run": [[round(float(q), 2) for q in p] for p in run], "v": v, "how": how}
+    if through:
+        j["through"] = [round(float(q), 2) for q in through]
+    if lane:
+        j["lane"] = [round(float(q), 1) for q in lane]
+    if sign:
+        x, z, yaw, picture = sign
+        put("jump_sign", x, z, yaw, ad=picture)
+    JUMPS.append(j)
+
+
+def beside(x, z, yaw, back, right):
+    """A place beside the run-up of a ramp at x, z: so far before it, so far to the right of it."""
+    a = np.radians(yaw)
+    return (x + np.sin(a) * back + np.cos(a) * right, z + np.cos(a) * back - np.sin(a) * right, yaw)
+
+
+p20, p36, p59, p4 = (fly.at(fly_s(x)) for x in (-20, 36, 59, 4))
+jump("refunds", "NO REFUNDS", 2, [(p20[0], FLY_Y, p20[1], 7), (p36[0], FLY_Y, p36[1], 7)], [(p4[0], FLY_Y, p4[1], 10)],
+     [fly.at(s) for s in np.linspace(6, fly_s(-20.5), 12)], 31, "tap", sign=beside(-63, 70, -58, 4, 9) + ("jump_refunds",))
+jump("vacancy", "NO VACANCY", 3, [(p59[0], 9.1, p59[1], 9), (30, 6, 98, 9)], [(92, 4.5, 99, 12), (98, 4.5, 88, 12)],
+     [(-20, 89), fly.at(fly_s(4)), fly.at(fly_s(20)), fly.at(fly_s(40)), fly.at(fly_s(58.7))], 32, "roll")
+jump("train", "THE 3:10 TO NOWHERE", 2, [(-112, ROOF, 9.5, 6), (-112, ROOF, -46, 6)], [(-112, ROOF, -25, 8.5)], (-112, 74), 31, "tap",
+     sign=beside(-112, 62, 0, 1, 8) + ("jump_train",), lane=(-112, 80, -112, 60))
+jump("widow", "WIDOW ROCK", 4, [ahead(*WIDOW, 135, W_IN - 5)[:1] + (2.6,) + ahead(*WIDOW, 135, W_IN - 5)[1:] + (9,), ahead(*WIDOW, -45, W_IN - 5)[:1] + (2.6,) + ahead(*WIDOW, -45, W_IN - 5)[1:] + (9,)],
+     [(WIDOW[0], 3.4, WIDOW[1], 8.5)], ahead(*WIDOW, 135, W_IN + 34), 30, "roll", sign=beside(*ahead(*WIDOW, 135, W_IN), -45, 13, 8) + ("jump_widow",),
+     lane=ahead(*WIDOW, 135, W_IN + 34) + ahead(*WIDOW, -45, W_IN + 20))
+jump("bullseye", "BULL'S EYE", 4, [ahead(-56.5, 129.8, 88.5, 8)[:1] + (5.4,) + ahead(-56.5, 129.8, 88.5, 8)[1:] + (10,)], [(BULL[0], 1.6, BULL[1], 9.5)],
+     ahead(-56.5, 129.8, 88.5, -44), 35.5, "roll", sign=beside(-56.5, 129.8, 88.5, 20, 10) + ("jump_bullseye",), lane=ahead(-56.5, 129.8, 88.5, -46) + (-68, 130))
+jump("casket", "CLOSED CASKET CANYON", 2, [(-18, 5.4, -100, 9)], [(-20, 1.5, -150, 17)], (-17, -56), 31, "roll", both=True,
+     sign=beside(-18, -92, 0, 17, 10) + ("jump_casket",))
+jump("network", "OUT OF NETWORK", 3, [ahead(118.6, 46.4, -76, 5)[:1] + (2.6,) + ahead(118.6, 46.4, -76, 5)[1:] + (9,)],
+     [ahead(118.6, 46.4, -76, 55)[:1] + (0.5,) + ahead(118.6, 46.4, -76, 55)[1:] + (16,)], ahead(118.6, 46.4, -76, -26), 33, "hold",
+     sign=beside(118.6, 46.4, -76, 12, 8) + ("jump_network",), lane=ahead(118.6, 46.4, -76, -28) + ahead(118.6, 46.4, -76, 70))
+jump("lastcall", "LAST CALL", 5, [ahead(65, 19, 6.2, 8)[:1] + (5.4,) + ahead(65, 19, 6.2, 8)[1:] + (10,)], [], ahead(65, 19, 6.2, -64), 46.5, "roll",
+     through=(58, 24.4, -46, 5.5), sign=beside(65, 19, 6.2, 22, -10) + ("jump_lastcall",), lane=ahead(65, 19, 6.2, -66) + (64, 10))
+jump("matinee", "MATINEE", 3, [ahead(131, -157, 80, 5)[:1] + (top + 2.6,) + ahead(131, -157, 80, 5)[1:] + (9,)], [(33, 5, -174, 18), (17, 0.4, -176, 18)],
+     ahead(131, -157, 80, -36), 42, "roll", sign=beside(131, -157, 80, 8, 8) + ("jump_matinee",))
+b0 = np.array([138.4, -24.9]) - bd * 9.0
+b1 = np.array([138.4, -24.9]) + bd * 9.0
+jump("ring", "RING OF FIRE", 2, [(b0[0], 2.2, b0[1], 14)], [(b1[0], 2.2, b1[1], 24)],
+     [road.at(road.s[np.argmin(np.abs(road.xz[:, 0] - x))]) for x in (80, 90, 100, 110, 120, 128)], 32, "roll", both=True)
+
+# Dirt jumps in the west: north through the first, up the foot of the mesa and round, back over the double. In the middle a
+# heap that throws you straight up.
+h = dirt_jump(h, -146, -49, 0, [("up", 11, 2.1), ("to", 15, 2.1), ("down", 11, 0.0)], 5.0)
+h = dirt_jump(h, -183, -98, 180, [("up", 12, 2.7), ("to", 1.6, 0.0), ("to", 14.8, 0.0), ("to", 1.6, 2.7), ("down", 13, 0.0)], 5.0)
+heap = np.hypot(X + 164, Z + 74)
+h = np.where(heap < 15.0, np.maximum(h, 0.4 + np.where(heap < 3.0, 5.2, arc_profile(15.0 - heap, 12.0, 5.2))), h)
+
+# Knolls round the town: a soft side to drive up and a short one to fly off. (x, z, length, height, way)
+for kx, kz, kr, ky, kw in [(-46, -52, 10, 1.7, 40), (-14, -62, 9, 1.5, -100), (30, -66, 11, 2.0, 80), (-92, -22, 9, 1.6, -60), (-58, 16, 8, 1.4, 90),
+                           (4, 62, 9, 1.6, 170), (38, 60, 11, 2.1, -90), (-28, 62, 9, 1.7, 60), (86, 44, 9, 1.6, 30), (-4, 116, 10, 1.8, 180),
+                           (40, 118, 9, 1.7, 100), (-66, 118, 10, 1.9, -80), (108, -8, 9, 1.4, -110), (-96, -100, 9, 1.8, 0), (182, 60, 11, 2.2, 10),
+                           (190, 130, 11, 2.3, 170), (86, -158, 10, 1.9, 90), (-70, -140, 10, 1.8, -90)]:
+    ka = np.radians(kw)
+    ku = (X - kx) * -np.sin(ka) + (Z - kz) * -np.cos(ka)
+    kv = (X - kx) * np.cos(ka) + (Z - kz) * -np.sin(ka)
+    kk = np.hypot(np.where(ku < 0, ku / (kr * 1.15), ku / (kr * 0.55)), kv / (kr * 0.85))
+    h += ky * smooth(1.0, 0.0, kk)
 
 # --- Last touches on the shape --------------------------------------------------------------------------------------
 
@@ -255,11 +498,13 @@ raw = h.copy()
 wild = smooth(0.0, 1.0, slope(ndimage.gaussian_filter(h, 2.0)) * 1.4 - 0.55)
 keep = np.minimum(1.0, smooth(10, 20, rd)) * (1 - track_mask) * wild
 # Walls you ride stay smooth; the wild slopes get gullies.
-ridden = np.maximum(smooth(edge + 6, edge + 1, cd), smooth(QR + 6, QR + 1, qr))
-h = hydraulic(h, keep * (0.55 - 0.47 * ridden), 45000, 9)
+ridden = np.maximum(smooth(edge + 6, edge + 1, cd), smooth(QR + 6, QR + 1, qr)) * smooth(6.0, 10.0, rocky)
+h = hydraulic(h, keep * (0.55 - 0.47 * ridden) * np.where(rocky < 9.0, 0.5, 1.0), 45000, 9)
 h = lerp(h, ndimage.gaussian_filter(h, 1.6), ridden * 0.6)
-# Take the 1 m stair-stepping out of everything drivable but keep the lips readable.
-h = lerp(h, ndimage.gaussian_filter(h, 0.85), 0.85)
+# Take the 1 m stair-stepping out of everything drivable but keep the lips readable. What was shovelled along the grid has none.
+shovelled = np.maximum(smooth(9.0, 6.5, np.minimum(np.abs(X + 146), np.abs(X + 183)) + np.maximum(np.abs(Z + 72) - 30, 0)),
+                       smooth(5.0, 3.5, np.abs(X + 112) + np.maximum(np.abs(Z - 46) - 10, 0)))
+h = lerp(h, ndimage.gaussian_filter(h, 0.85), 0.85 - 0.55 * shovelled)
 
 # The foot of the rim is exactly 0 all the way round.
 h = lerp(0.0, h, smooth(-1.0, 13.0, inset))
@@ -296,6 +541,8 @@ for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
     front = (u > -3.0) & (u < 16.0) & (np.abs(v) < 7.0 + np.clip(u, 0, 16) * 0.3)
     k = ndimage.gaussian_filter(front.astype(float), 0.8)
     h = lerp(h, np.minimum(h, FLOOR), smooth(0.25, 0.7, k))
+    fill = smooth(20.0, 9.0, u) * smooth(-2.0, 0.0, u) * smooth(19.0, 10.0, np.abs(v))      # what lies too low is filled up
+    h = np.maximum(h, lerp(h, FLOOR, fill))
     MOUTHS.append({"x": round(float(px), 3), "z": round(float(pz), 3), "y": FLOOR,
                    "yaw": round(float(np.degrees(np.arctan2(-tx, -tz))), 3)})
 
@@ -303,6 +550,20 @@ for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
 wx, wz = 8.0, 56.0
 hole_c = np.hypot(X - wx, Z - wz) < 4.4
 holes |= hole_c
+
+# Swimming pool: every cell that touches a hole goes, and the paving reaches 1.8 m out, so mark what lies inside the rim.
+with open(OUT + "/../../assets/structures/pool.json", encoding="utf-8") as f:
+    rim = json.load(f)["rim"]
+for s in S:
+    if s["id"] == "pool":
+        t = np.radians(s["yaw"])
+        lx = (X - s["x"]) * np.cos(t) - (Z - s["z"]) * np.sin(t)
+        lz = (X - s["x"]) * np.sin(t) + (Z - s["z"]) * np.cos(t)
+        dry = np.zeros((N, N), bool)
+        for (x0, z0), (x1, z1) in zip(rim, rim[1:] + rim[:1]):
+            if z0 != z1:
+                dry ^= ((z0 > lz) != (z1 > lz)) & (lx < (x1 - x0) * (lz - z0) / (z1 - z0) + x0)
+        holes |= dry
 
 # --- Surfaces ------------------------------------------------------------------------------------------------------
 
@@ -321,7 +582,7 @@ yard = np.maximum(smooth(3.0, 0.0, box_dist(-26, -22, 19, 16, 0)), smooth(3.0, 0
 yard = np.maximum(yard, smooth(3.0, 0.0, box_dist(88, 92, 24, 26, 0)))
 yard = np.clip(yard + noise(8, 63) * 0.35 * (yard > 0.02), 0, 1)
 scorch = np.zeros((N, N))
-for sx, sz, sr in [(58, 164, 17), (-128, 122, 9), (-34, 44, 7), (60, 8, 6)]:
+for sx, sz, sr in [(58, 164, 17), (QX - 14, QZ + 8, 6), (-34, 44, 7), (60, 8, 6), (-11, 91, 7), (68, 101, 8), (-112, -38, 6)]:
     scorch = np.maximum(scorch, smooth(sr, sr * 0.35, np.hypot(X - sx, Z - sz) + noise(4, 71) * 1.6))
 
 splat = np.stack([gravel, mud, dirt, yard], axis=-1)
@@ -329,7 +590,13 @@ Image.fromarray((np.clip(splat, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT 
 macro = np.clip(0.5 + fbm(60, 4, 101) * 0.55, 0, 1)
 masks = np.stack([view, sun, scorch, macro], axis=-1)
 Image.fromarray((np.clip(masks, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT + "/masks.png")
-road_tex = np.stack([np.where(gap > 0, 40.0, rd * np.where(rside == 0, 1, rside)), rs], axis=-1).astype("<f4")
+on_bank = (fd < rd) & (fs < FLY_BANK + 2.0)
+# Where the two roads' halves meet the sign flips from one sample to the next. Far from both the numbers are huge, so the zero in
+# between is too narrow to be seen.
+road_d = np.where(on_bank, fd * np.where(fside == 0, 1, fside), rd * np.where(rside == 0, 1, rside))
+road_d = np.where((np.minimum(np.where(on_bank, fd, 1e9), rd) > 9.0) | ((gap > 0) & ~on_bank), 4000.0 * np.where(road_d < 0, -1, 1), road_d)
+road_tex = np.stack([road_d,
+                     np.where(on_bank, fs, rs)], axis=-1).astype("<f4")
 road_tex.tofile(OUT + "/road.f32")
 
 # --- Navigation: 4 m cells. 0 blocked, 1..255 walking ease ------------------------------------------------------------
@@ -342,9 +609,14 @@ FOOT = {"gas_station": [(-0, 0, 8.5, 5.5)], "earl_plinth": [(0, 0, 4.4, 4.4)], "
         "quarry_conveyor": [(0, 0, 2.4, 14)], "dump_truck": [(0, 0, 4, 6.5)], "boxcar": [(0, 0, 1.7, 6.6)], "tank_car": [(0, 0, 1.6, 6)],
         "flat_car": [(0, 0, 1.7, 6.6)], "billboard_ramp": [(0, 0, 6.5, 6)], "stunt_ramp_big": [(0, 0, 4, 7)], "stunt_ramp": [(0, 0, 3, 4)],
         "grandstand": [(0, 0, 6, 3)], "pool": [(0, 0, 13, 7.5)], "windpump": [(0, 0, 2, 2)]}
+FOOT.update({"flyover_pier": [(-4.4, 0, 0.9, 0.9), (4.4, 0, 0.9, 0.9)], "car_transporter": [(0, 0, 2.2, 8.5)], "wreck_car_a": [(0, 0, 1.0, 2.3)],
+             "wreck_car_b": [(0, 0, 1.0, 2.3)], "ring_of_fire_tall": [(0, 0, 6.5, 4.5)]})
 for s in S:
+    t = np.radians(s["yaw"])
     for fx, fz, hx, hz in FOOT.get(s["id"], []):
-        blocked |= box_dist(s["x"], s["z"], hx, hz, s["yaw"]) < 0.1
+        blocked |= box_dist(s["x"] + fx * np.cos(t) + fz * np.sin(t), s["z"] - fx * np.sin(t) + fz * np.cos(t), hx, hz, s["yaw"]) < 0.1
+# Under the fallen span there is no room to stand.
+blocked |= box_dist(lerp(lo[0], hi[0], 0.2), lerp(lo[1], hi[1], 0.2), 5.6, 5.0, float(np.degrees(np.arctan2(-(hi[0] - lo[0]), -(hi[1] - lo[1]))))) < 0.1
 
 to_save = h.copy()
 save_f32(OUT + "/height.f32", to_save)
@@ -370,8 +642,16 @@ for s in S:
             "flat_car": 7.5, "rail_track": 5.0, "quarry_crusher": 12, "quarry_conveyor": 15, "bridge_a": 15, "bridge_b": 15, "chapel": 10}.get(s["id"], 7.0)
     free *= (np.hypot(X - s["x"], Z - s["z"]) > pads)
 free *= ~ndimage.binary_dilation(holes, iterations=6)
+for m in MOUTHS:                                 # nothing grows in the mouths of the storm drain
+    free *= np.hypot(X - m["x"], Z - m["z"]) > 13
 # Landing and approach lanes stay clear.
-for ax, az, bx, bz, w in [(-18, -92, -20, -146, 9), (22, -174, 120, -174, 14), (-60, 160, 60, 160, 10), (60, 158, 100, 156, 8), (138, -60, 138, 20, 12)]:
+free *= (fd > 10) & (moto.field()[0] > 8) & (rocky > 8)
+free *= ~((np.abs(X + 112) < 8) & (np.abs(Z + 14) < 78))
+LANES = [(-18, -60, -20, -170, 9), (31, -174, 120, -174, 14), (-60, 160, 60, 160, 10), (60, 158, 100, 156, 8), (138, -60, 138, 20, 12)]
+for j in JUMPS:
+    if j.get("lane"):
+        LANES.append(tuple(j["lane"]) + (8,))
+for ax, az, bx, bz, w in LANES:
     d, _, _, _ = Path([(ax, az), ((ax + bx) / 2, (az + bz) / 2), (bx, bz)]).field()
     free *= (d > w)
 
@@ -412,6 +692,40 @@ scatter(["namaqualand_boulder_02:0", "namaqualand_boulder_03:0", "namaqualand_bo
 scatter(["quiver_tree_01:0", "quiver_tree_02:0"], 62, open_ground * not_lake * smooth(0.75, 1.3, town), (0.8, 1.5), 0.05, spacing=13, solid=True)
 scatter(["dead_quiver_trunk:0", "dead_tree_trunk_02:0"], 34, open_ground, (0.8, 1.3), 0.05, spacing=14, solid=True)
 
+# Kinds as in run/loot.gd: 1 small battery, 2 big one, 3 medkit, 4 crate.
+PRIZES = []
+
+
+def prize(kind, x, y, z):
+    PRIZES.append([kind, round(float(x), 2), round(float(y), 2), round(float(z), 2)])
+
+
+def fly_at(x):
+    return fly.at(fly_s(x))
+
+
+prize(3, *(lambda p: (p[0], FLY_Y + 1.3, p[1]))(fly_at(4)))
+prize(1, *(lambda p: (p[0], FLY_Y + 1.2, p[1]))(fly_at(-32)))
+prize(1, *(lambda p: (p[0], FLY_Y + 1.2, p[1]))(fly_at(42)))
+prize(2, 70, 11.0, 99)
+prize(1, 98, 4.5 + 1.2, 86)
+prize(1, 84, -2.5, 126)
+prize(3, -112, ROOF + 1.3, -25)
+prize(1, -112, ROOF + 1.2, 23)
+prize(1, -112, ROOF + 1.2, -60)
+prize(3, WIDOW[0], 3.4 + 1.3, WIDOW[1])
+prize(3, BULL[0] + 1.7, 1.6 + 1.3, BULL[1])
+prize(2, BULL[0] - 1.7, 1.6 + 1.3, BULL[1])
+ex, ez = ahead(118.6, 46.4, -76, 51)
+prize(3, ex, ground(ex, ez) + 1.3, ez)
+prize(4, 58, val(h, 58, -46) + 24.6, -46)
+prize(2, -19, 14.0, -119)
+prize(1, -146, 0.4 + 2.1 + 1.2, -68)
+prize(1, -183, ground(-183, -52) + 1.2, -52)
+prize(2, -164, 0.4 + 5.2 + 6.5, -74)
+mx, mz = ahead(131, -157, 80, 47)
+prize(2, mx, top + 13.0, mz)
+
 bridge_pts = {"a": [float(a[0]), float(a[1])], "b": [float(b[0]), float(b[1])]}
 data = {
     "id": "desert", "sun": [round(float(v), 4) for v in TO_SUN], "structures": S, "props": props, "mouths": MOUTHS, "collars": COLLARS,
@@ -419,7 +733,7 @@ data = {
                "floor": -12.0, "radius": 5.0, "window": [wx, wz]},
     "road": [[round(float(x), 2), round(float(y), 3), round(float(z), 2)] for (x, z), y in zip(road.xz[::8], road_y[::8])],
     "canyon": [[round(float(x), 1), round(float(z), 1)] for x, z in canyon.xz[::10]],
-    "bridge": bridge_pts,
+    "bridge": bridge_pts, "decks": DECKS, "piers": [[round(x, 2), round(z, 2)] for x, z, _ in PIERS], "prizes": PRIZES, "jumps": JUMPS,
     "start": [-6.0, 5.0], "boss": [13.0, -27.0],
 }
 save_json(OUT + "/layout.json", data)

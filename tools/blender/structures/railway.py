@@ -78,6 +78,8 @@ def underframe(v, c, L, z1, W):
         v.lathe([(0.004, -0.5), (0.19, -0.46), (0.21, -0.4), (0.21, 0.4), (0.19, 0.46), (0.004, 0.5)], 12, "metal_dark_rust")
     with v.at(-0.72, 0.2, z1 - 0.36, rx=90):
         v.lathe([(0.004, -0.3), (0.15, -0.28), (0.15, 0.25), (0.05, 0.28), (0.03, 0.75), (0.004, 0.76)], 10, "metal_rust")
+    for x, y in ((0.78, -0.65), (0.78, -0.05), (-0.72, 0.02), (-0.72, 0.38)):
+        v.box(0.05, 0.03, 0.24, (x, y, z1 - 0.11), "metal_dark_rust")
     v.tube([(0.5, -L + 0.1, z1 - 0.3), (0.52, -1.0, z1 - 0.32), (0.5, 1.2, z1 - 0.38), (0.5, L - 0.1, z1 - 0.3)], 0.025, 5, "metal_dark_rust")
     c.box(0.9, 2 * L - 5.6, 0.62, (0, 0, z1 - 0.6), base=True)
 
@@ -170,7 +172,7 @@ def boxcar():
                 v.bar((-BW + 0.12, 0.0, z), (BW - 0.12, 0.0, z), 0.1, 0.1, "metal_red", up=(0, 1, 0), prof=pr, step=1.0, uvrand=False, wear=0.5)
             v.box(2 * BW + 0.06, 0.06, 0.2, (0, 0.01, FL - 0.1), "metal_rust", c=0.01, step=1.2)
             for k, z in enumerate(linspace(FL + 0.12, ZE - 0.45, 6)):
-                grab(v, (BW - 0.33, 0.05, z), (0, 1), 0.44, 0.09)
+                grab(v, (BW - 0.33, 0.0, z), (0, 1), 0.44, 0.14)
             # arch of the end under the roof
             xs = linspace(-BW, BW, 9)
             v.face([(x, 0.0, ZE + roof(x) - 0.03) for x in reversed(xs)] + [(-BW, 0.0, ZE - 0.02), (BW, 0.0, ZE - 0.02)], "metal_red", out=(0, 1, 0))
@@ -284,7 +286,7 @@ def tank_car():
         with v.at(0, y, ZC, rx=-90):
             v.lathe([(R + 0.002, -0.05), (R + 0.014, -0.045), (R + 0.014, 0.045), (R + 0.002, 0.05)], n, "metal_rust", wear=0.6)
     for y in (-3.85, 3.85):                       # cradles
-        o = [(-1.12, -0.95), (1.12, -0.95)] + [(1.3 * math.sin(rad(a)), -1.3 * math.cos(rad(a))) for a in (62, 45, 25, 0, -25, -45, -62)]
+        o = [(-1.12, -1.38), (1.12, -1.38)] + [(1.3 * math.sin(rad(a)), -1.3 * math.cos(rad(a))) for a in (62, 45, 25, 0, -25, -45, -62)]
         with vc.at(0, y + 0.13, ZC, rx=90):
             vc.plate([(x, z) for x, z in o], 0.26, "metal_rust")
         v.box(2.5, 0.34, 0.28, (0, y, fl - 0.12), "metal_rust", c=0.02, step=1.2)
@@ -457,13 +459,14 @@ def rail_track():
     v, c, vc = s.v, s.c, s.vc
     rng = v.rng
     L = 6.0
-    xs = [-2.35, -1.95, -1.6, -1.3, -1.05, -0.86, -0.64, -0.36, 0.0, 0.36, 0.64, 0.86, 1.05, 1.3, 1.6, 1.95, 2.35]
-    ys = linspace(-L, L, 21)
+    xs = [-3.7, -2.35, -1.95, -1.6, -1.3, -1.05, -0.86, -0.64, -0.36, 0.0, 0.36, 0.64, 0.86, 1.05, 1.3, 1.6, 1.95, 2.35, 3.7]
+    ys = linspace(-L, L, 17)
+    DEEP = -0.95                                          # flat ground hides everything below -0.05
 
     def ballast(x, y):
         a = abs(x)
         if a > 2.3:
-            return -0.05
+            return -0.05 if a < 3 else DEEP
         z = 0.105 * (1 - kit.smooth(1.25, 2.3, a))
         if a < 0.62:
             z = lerp(0.11, 0.165, 1 - kit.smooth(0.25, 0.62, a))
@@ -476,7 +479,7 @@ def rail_track():
                 v.face([(x, y, ballast(x, y)) for x, y in q], "asphalt", [(x, y) for x, y in q], smooth=True, out=(0, 0, 1))
         for y, d in ((-L, -1), (L, 1)):              # closed ends, seen only on the last piece
             for a, b in zip(xs, xs[1:]):
-                v.face([(a, y, -0.1), (b, y, -0.1), (b, y, ballast(b, y)), (a, y, ballast(a, y))], "asphalt", out=(0, d, 0))
+                v.face([p for p in ((a, y, DEEP), (b, y, DEEP), (b, y, ballast(b, y)), (a, y, ballast(a, y))) if p[2] > DEEP or abs(p[0]) < 3], "asphalt", out=(0, d, 0))
     # sleepers
     n = 20
     for k in range(n):
@@ -510,16 +513,17 @@ def rail_track():
         x = rng.choice((-1, 1)) * rng.uniform(1.35, 2.5)
         v.chunk(rng.uniform(0.03, 0.07), (x, rng.uniform(-5.8, 5.8), max(0.0, 0.1 * (1 - kit.smooth(1.25, 2.3, abs(x)))) + 0.01), "concrete_dirty", seed=k)
     # collision: smooth over everything
-    cx = [-2.4, -2.1, -1.8, -1.5, -1.2, -0.95, -0.72, 0.72, 0.95, 1.2, 1.5, 1.8, 2.1, 2.4]
-    cz = [-0.06] + [bed(x) for x in cx[1:-1]] + [-0.06]
+    cx = [-3.7, -2.4, -2.1, -1.8, -1.5, -1.2, -0.95, -0.72, 0.72, 0.95, 1.2, 1.5, 1.8, 2.1, 2.4, 3.7]
+    cz = [DEEP, -0.06] + [bed(x) for x in cx[2:-2]] + [-0.06, DEEP]
+    under = DEEP - 0.1
     with c.part():
         for a, b, za, zb in zip(cx, cx[1:], cz, cz[1:]):
             c.face([(a, -L, za), (b, -L, zb), (b, L, zb), (a, L, za)], out=(0, 0, 1), smooth=True)
-            c.face([(a, -L, -0.3), (b, -L, -0.3), (b, L, -0.3), (a, L, -0.3)], out=(0, 0, -1))
+            c.face([(a, -L, under), (b, -L, under), (b, L, under), (a, L, under)], out=(0, 0, -1))
             for y in (-L, L):
-                c.face([(a, y, -0.3), (b, y, -0.3), (b, y, zb), (a, y, za)], out=(0, y, 0))
+                c.face([(a, y, under), (b, y, under), (b, y, zb), (a, y, za)], out=(0, y, 0))
         for x, z in ((cx[0], cz[0]), (cx[-1], cz[-1])):
-            c.face([(x, -L, -0.3), (x, L, -0.3), (x, L, z), (x, -L, z)], out=(x, 0, 0))
+            c.face([(x, -L, under), (x, L, under), (x, L, z), (x, -L, z)], out=(x, 0, 0))
     return s
 
 

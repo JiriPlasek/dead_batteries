@@ -175,20 +175,23 @@ def BUILD(_):
     # ---------- the crown
     zt = ft.at(0, HO).z
     W2, H2, z0 = 8.6, 4.3, zt + 0.55
+    for y in (-0.31, 0.31):                          # two channels from truss to truss, with the posts between them
+        v.channel((-W, y, zt), (W, y, zt), 0.08, 0.22, 0.014, "metal_rust", flip=y > 0)
     for x in (-3.1, 3.1):
         for y in (-0.19, 0.19):                      # between the two boards
-            v.bar((x, y, zt - 0.6), (x, y, z0 + H2 + 0.25), 0.14, 0.14, "metal_rust", step=2.2)
+            v.bar((x, y, zt - 0.16), (x, y, z0 + H2 + 0.25), 0.14, 0.14, "metal_rust", step=2.2)
     for sg in (1, -1):
         with v.facing((0, sg * 0.36, 0), (0, sg)):
             v.box(W2 + 0.16, 0.08, H2 + 0.16, (0, -0.05, z0 + H2 / 2), "metal_dark_rust", c=0.02, step=1.5)
             v.sign("loop", W2, H2, 0.0, z0, nx=6, nz=3)
-            pts = [(x, 0.03, z) for x in linspace(-W2 / 2 - 0.02, W2 / 2 + 0.02, 15) for z in (z0 - 0.02, z0 + H2 + 0.02)]
-            pts += [(x, 0.03, z) for x in (-W2 / 2 - 0.02, W2 / 2 + 0.02) for z in linspace(z0 + 0.45, z0 + H2 - 0.45, 6)]
+            pts = [(x, -0.08, z) for x in linspace(-W2 / 2 - 0.02, W2 / 2 + 0.02, 15) for z in (z0 - 0.02, z0 + H2 + 0.02)]
+            pts += [(x, -0.08, z) for x in (-W2 / 2 - 0.02, W2 / 2 + 0.02) for z in linspace(z0 + 0.45, z0 + H2 - 0.45, 6)]
             parts.bulbs(v, pts, 0.1, 6, 0.7, 5 + sg, socket=False)
     c.box(W2 + 0.2, 0.9, H2 + 0.2, (0, 0, z0 + H2 / 2))
     for x in (-3.1, 3.1):
-        for y in (-0.36, 0.36):
-            v.rod((x, y, zt - 0.4), (x * 0.4, y * 2.5, zt - 0.35), 0.04, 5, "metal_dark_rust", caps=False)
+        for k in (-1, 1):                            # stays down to the next nodes
+            a = fr[itop + step * k].at(math.copysign(W, x), HO)
+            v.rod((x, math.copysign(0.24, a.y), zt + 0.42), a, 0.04, 5, "metal_dark_rust", caps=False)
     # ---------- IN and OUT, one of each per side
     for k in (1, -1):
         for x, u in ((-OFF - HALF - 1.0, (0, 0.5, 1, 1)), (OFF + HALF + 1.0, (0, 0, 1, 0.5))):

@@ -8,6 +8,7 @@ const FAR := 1e9
 const STEP: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 
 var walk := PackedByteArray()        ## 1 = can stand here
+var land := PackedByteArray()        ## 1 = can be walked to from where the cars start
 var hts := PackedFloat32Array()
 var dist := PackedFloat32Array()
 var dirs := PackedVector2Array()
@@ -55,9 +56,33 @@ func setup(m: MapData) -> void:
 				if rise < 3.9 and rise > -9.0:
 					bits |= 1 << k
 		_enter[i] = bits
+	var st: Array = m.layout.get("start", [0.0, 0.0])
+	_find_land(index(float(st[0]), float(st[1])))
 	dist.resize(G * G)
 	dist.fill(FAR)
 	dirs.resize(G * G)
+
+
+func _find_land(from: int) -> void:
+	land.resize(G * G)
+	land.fill(0)
+	if walk[from] == 0:
+		from = _nearest_open(from, walk)
+	if from < 0:
+		land = walk.duplicate()
+		return
+	var todo := PackedInt32Array([from])
+	land[from] = 1
+	var n := 0
+	while n < todo.size():
+		var i := todo[n]
+		n += 1
+		for k in 8:
+			if (_enter[i] >> k) & 1:
+				var j := i + STEP[k].y * G + STEP[k].x
+				if land[j] == 0:
+					land[j] = 1
+					todo.append(j)
 
 
 static func index(x: float, z: float) -> int:
@@ -74,6 +99,19 @@ func reachable(x: float, z: float) -> bool:
 
 func can_stand(x: float, z: float) -> bool:
 	return walk[index(x, z)] == 1
+
+
+## Can be got to on foot (and on wheels, without flying).
+func on_land(x: float, z: float) -> bool:
+	return land[index(x, z)] == 1
+
+
+## The nearest such place, or INF.
+func nearest_land(x: float, z: float) -> Vector2:
+	var i := index(x, z)
+	if land[i] == 0:
+		i = _nearest_open(i, land)
+	return centre(i) if i >= 0 else Vector2.INF
 
 
 ## Smoothed direction at a point; zero when there is no way.
@@ -100,8 +138,8 @@ func request(points: PackedVector2Array) -> void:
 	_goals.clear()
 	for p in points:
 		var i := index(p.x, p.y)
-		if walk[i] == 0:
-			i = _nearest_open(i)
+		if land[i] == 0:
+			i = _nearest_open(i, land)
 		if i >= 0:
 			_goals.append(i)
 	if _goals.is_empty():
@@ -125,7 +163,7 @@ func finish() -> void:
 		_task = -1
 
 
-func _nearest_open(i: int) -> int:
+func _nearest_open(i: int, which: PackedByteArray) -> int:
 	var x := i % G
 	var z := i / G
 	for r in range(1, 9):
@@ -137,7 +175,7 @@ func _nearest_open(i: int) -> int:
 					continue
 				var nx := x + dx
 				var nz := z + dz
-				if nx < 0 or nz < 0 or nx >= G or nz >= G or walk[nz * G + nx] == 0:
+				if nx < 0 or nz < 0 or nx >= G or nz >= G or which[nz * G + nx] == 0:
 					continue
 				var d := float(dx * dx + dz * dz)
 				if d < bd:

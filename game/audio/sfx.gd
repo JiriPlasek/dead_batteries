@@ -43,8 +43,9 @@ signal said(text: String, secs: float)
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_quiet = DisplayServer.get_name() == "headless"
-	for id: String in _json("res://audio/sfx.json"):
-		_add_def(id, _json("res://audio/sfx.json")[id])
+	var all := _json("res://audio/sfx.json")
+	for id: String in all:
+		_add_def(id, all[id])
 	_music_defs = _json("res://audio/music.json")
 	_voice_defs = _json("res://audio/voice.json")
 	# Lines nobody has recorded yet are still written on the tape.

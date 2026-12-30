@@ -65,8 +65,9 @@ def pump(g, c, state="ok", seed=1):
         hose = [(x, 0, 1.45), (x + 0.12, 0.02, 1.5), (x + 0.22, 0.05, 1.32), (x + 0.24, 0.07, 0.8), (x + 0.2, 0.07, 0.42), (x + 0.13, 0.06, 0.36), (x + 0.09, 0.05, 0.6), (x + 0.07, 0.03, 1.02)]
         nz = (x + 0.07, 0.03, 1.05)
     v.tube(hose, 0.019, 6, "rubber")
-    v.box(0.045, 0.05, 0.2, (nz[0], nz[1], nz[2] + (0.07 if state != "dropped" else 0)), "steel", c=0.008)
-    v.rod((nz[0], nz[1], nz[2] + 0.16), (nz[0] - 0.05, nz[1], nz[2] + 0.3), 0.012, 5, "steel")
+    with v.at(*nz) if state != "dropped" else v.at(nz[0], nz[1], 0.024, ry=90, rz=39):
+        v.box(0.045, 0.05, 0.2, (0, 0, 0.07), "steel", c=0.008)
+        v.rod((0, 0, 0.16), (-0.05, 0, 0.3), 0.012, 5, "steel")
 
 
 def ice_box(v, c):
@@ -169,6 +170,7 @@ def BUILD(_):
     v.region(roof, (), "roof_bitumen", 1.0, ROOF, grain=(1, 0, 0))
     v.region(rect(-2.5, BY0 + T, 2.5, BY1 - T), (), "concrete_dirty", 1.4, 4.0, down=True)
     v.region(rect(2.8, BY0 + T, BX - T, BY1 - T), (), "plaster_damaged", 1.4, 4.0, down=True)
+    v.region(rect(-BX + T, BY0 + T, -2.8, BY1 - T), (), "planks_dark", 1.8, 4.05, down=True)
     c.box(2 * BX, BY1 - BY0, 0.27, (0, (BY0 + BY1) / 2, ROOF - 0.135))
     for x in (-6.4, 6.3):       # flashing strips and patches on the felt
         v.box(0.5, 7.6, 0.012, (x, -4.9, ROOF + 0.006), "roof_bitumen", grain=(0, 1, 0), wear=0.8, step=2)
@@ -288,14 +290,15 @@ def BUILD(_):
     ceil = kit.offset(O, 0.05)
     v.region(kit.dens(ceil, 1.2), [kit.dens(rect(*m), 1.2) for m in miss], "metal_white_rust", 1.2, CZ0, down=True)
     v.region(kit.offset(O, 0.12), (), "metal_dark_rust", 2.4, CZ1 - 0.04, down=True)
+    v.region(rect(-7.0, 5.9, -2.6, 9.23), [rect(*miss[0])], "metal_dark_rust", None, CZ0 + 0.03)
     for x0, y0, x1, y1 in miss:
         for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
             v.face([(*a, CZ0), (*b, CZ0), (*b, CZ0 + 0.05), (*a, CZ0 + 0.05)], "metal_white_rust", wear=0.8, out=((y0 + y1) / 2 * 0 + (x0 + x1) / 2 - (a[0] + b[0]) / 2, (y0 + y1) / 2 - (a[1] + b[1]) / 2, 0))
     for y in (1.6, 2.9, 5.6, 7.6, 8.4):
-        v.ibeam((-7.7, y, 5.16), (7.7, y, 5.16), 0.14, 0.3, 0.02, 0.02, "metal_dark_rust")
+        v.ibeam((-7.7, y, 5.2), (7.7, y, 5.2), 0.14, 0.3, 0.02, 0.02, "metal_dark_rust")
     for x in (-5.0, 0.0, 5.0):
-        v.ibeam((x, -0.4, 5.0), (x, 9.0, 5.0), 0.1, 0.12, 0.015, 0.015, "metal_dark_rust")
-    with v.at(-5.2, 8.0, 4.78, rx=-58, ry=6):       # panel still holding on by one side
+        v.ibeam((x, -0.4, 5.03), (x, 9.0, 5.03), 0.1, 0.12, 0.015, 0.015, "metal_dark_rust")
+    with v.at(-4.06, 8.99, 4.79, rx=-58, ry=-2, rz=180):       # panel still holding on by one side
         v.sheet(1.9, 1.9, "metal_white_rust", 0.02, 3, 3, bend=lambda x, y: -0.16 * (y / 1.9) ** 2)
     with v.at(-3.6, 9.36, 5.1, rz=0, ry=61):        # fascia strip hanging from its last rivet
         v.box(2.9, 0.03, 0.5, (1.45, 0, -0.2), "metal_white_rust", c=0.008, uvrand=True, step=1.0)
@@ -355,7 +358,7 @@ def BUILD(_):
         for i, (x, y) in enumerate(((-0.2, 0.1), (0.05, -0.08), (0.2, 0.12))):
             v.tube([(x, y, 0), (x, y, 0.16 + 0.05 * i), (x + 0.1, y + 0.04, 0.26 + 0.04 * i)], 0.02, 6, "metal_rust")
     for x, y in ((4.0, 1.25), (4.0, 8.35), (-4.0, 1.25), (-4.0, 8.35)):
-        vc.cyl(0.085, 0.95, (x, y, 0.12), 10, "metal_yellow_rust")
+        vc.cyl(0.085, 0.92, (x, y, 0.15), 10, "metal_yellow_rust")
 
     # ---------- sign on a gantry over the front edge of the canopy; cars go underneath
     w, h, z0, yy = 7.2, 2.11, 7.55, 8.75

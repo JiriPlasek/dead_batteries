@@ -8,12 +8,33 @@ var _ticks := 0
 var _frames := 0
 var _phys_total := 0
 var _want := 80
+var _end := 0                          ## When the last node was done with the last step, or 0 after a frame.
+var _gap := 0
+var _gaps := 0
+var _draw_from := 0
+var _draw_us := 0
+
+
+class Last extends Node:
+	var p: Node
+
+	func _init() -> void:
+		process_physics_priority = 1000
+		process_priority = 1000
+
+	func _physics_process(_dt: float) -> void:
+		p._end = Time.get_ticks_usec()
+
+	func _process(_dt: float) -> void:
+		p._end = 0
+		p._draw_from = Time.get_ticks_usec()
 
 
 func _ready() -> void:
 	process_physics_priority = -1000
 	process_priority = -1000
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Net.host(false)
 	for i in int(App.opt("bots", "5")):
 		Net.add_bot()
@@ -31,6 +52,12 @@ func _ready() -> void:
 	_take("horde", Game.horde)
 	_take("loot", Game.loot)
 	_take("shots", Game.shots)
+	_take("rounds", Game.rounds)
+	_take("trails", Game.trails)
+	_take("stunts", Game.stunts)
+	_take("view", Game.horde.view)
+	_take("sfx", get_node("/root/Sfx"))
+	_take("net", get_node("/root/Net"))
 	_take("cars", Game.cars)
 	_take("run", Game.run)
 	_take("vfx", Game.vfx)
@@ -47,13 +74,20 @@ func _ready() -> void:
 				_take("bot", n)
 			elif n is CarFx:
 				_take("car fx", n)
+	var last := Last.new()
+	last.p = self
+	add_child(last)
 	_on = true
 	var t0 := Time.get_ticks_usec()
 	var e0 := Engine.get_physics_frames()
 	await get_tree().create_timer(float(App.opt("secs", "8"))).timeout
 	_on = false
 	var el := (Time.get_ticks_usec() - t0) / 1000.0
+	var vp := get_viewport().get_viewport_rid()
+	print("render cpu %.2f gpu %.2f, draws %d" % [RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("%.1f fps, %.2f physics steps per frame, foes %d, drops %d" % [_frames * 1000.0 / el, float(Engine.get_physics_frames() - e0) / _frames, Game.horde.count(), Game.loot.drops.size()])
+	print("engine and car bodies between two steps %.2f ms, from the last script of a frame to the next frame %.2f ms" % [_gap / 1000.0 / maxi(_gaps, 1), _draw_us / 1000.0 / maxi(_frames, 1)])
 	_print("PHYSICS, ms per step", _phys, _ticks)
 	_print("PROCESS, ms per frame", _proc, _frames)
 	get_tree().quit()
@@ -85,6 +119,12 @@ func _physics_process(dt: float) -> void:
 	if not _on:
 		return
 	_ticks += 1
+	if _end > 0:
+		_gap += Time.get_ticks_usec() - _end
+		_gaps += 1
+	elif _draw_from > 0:
+		_draw_us += Time.get_ticks_usec() - _draw_from
+		_draw_from = 0
 	if Game.horde.count() < _want and _ticks % 8 == 0:
 		var c: Car = Game.cars.all.values().pick_random()
 		var p := Game.horde.spot_near(c.global_position, 20.0, 60.0)

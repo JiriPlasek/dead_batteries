@@ -32,6 +32,28 @@ class Shot:
 	var fuse := -1.0
 	var child := 0
 	var stuck := false
+	var big := 1.0                   ## Drawn this much larger than life.
+	var path := PackedVector3Array() ## Where it has just been, oldest first.
+	var tint := Color.WHITE
+
+## How a kind of thing looks on its way.
+class Flair:
+	var big := 1.0
+	var tail := 0                    ## Points, sixty a second.
+	var wide := 0.1
+	var col := Color.WHITE
+	var goo := false                 ## Smoke or slime instead of light.
+	var dot := 0.0                   ## Glow at the head, or at the back end of things with a motor.
+
+	static func of(big_: float, tail_: int, wide_: float, col_: Color, dot_ := 0.0, goo_ := false) -> Flair:
+		var f := Flair.new()
+		f.big = big_
+		f.tail = tail_
+		f.wide = wide_
+		f.col = col_
+		f.dot = dot_
+		f.goo = goo_
+		return f
 
 ## Something lying on the ground that keeps hurting: fire, glue, acid, molten glass.
 class Zone:
@@ -51,11 +73,32 @@ class Batch:
 	var n := 0
 
 const MESHES: Dictionary[String, String] = {"rocket": "rocket", "missile": "missile", "saw": "sawblade", "dynamite": "dynamite", "rock": "rock_thrown", "glob": "glob",
-	"acid": "glob", "papers": "papers", "mortar": "mortar_shell", "nail": "nail", "wasp": "wasp", "coffin": "coffin"}
+	"acid": "glob", "papers": "papers", "mortar": "mortar_shell", "nail": "nail", "wasp": "wasp", "coffin": "coffin",
+	"plug": "", "blade": ""}
+const MOTORS: Array[String] = ["rocket", "missile"]
 const CAP := 64
+const MAX_ZONES := 150
 
 var shots: Array[Shot] = []
 var zones: Array[Zone] = []
+## Meshes that are used one at a time: the finger, the hands.
+var models: Dictionary[String, Mesh] = {}
+var flair: Dictionary[String, Flair] = {
+	"rocket": Flair.of(2.1, 9, 0.26, Color(1.0, 0.42, 0.08), 1.0),
+	"missile": Flair.of(1.7, 10, 0.24, Color(1.0, 0.32, 0.08), 1.0),
+	"mortar": Flair.of(2.0, 14, 0.24, Color(1.0, 0.4, 0.9), 1.1),
+	"saw": Flair.of(1.75, 9, 0.34, Color(0.55, 0.8, 1.0), 0.0),
+	"glob": Flair.of(1.9, 7, 0.17, Color(0.9, 0.84, 0.62), 0.0, true),
+	"acid": Flair.of(1.7, 8, 0.2, Color(0.35, 1.0, 0.08), 0.7),
+	"papers": Flair.of(1.8, 9, 0.12, Color(1.0, 0.9, 0.62), 0.0),
+	"wasp": Flair.of(1.8, 9, 0.07, Color(1.0, 0.68, 0.05), 0.26),
+	"dynamite": Flair.of(1.7, 8, 0.07, Color(1.0, 0.5, 0.12), 0.42),
+	"rock": Flair.of(1.5, 5, 0.12, Color(0.55, 0.46, 0.36), 0.0, true),
+	"plug": Flair.of(1.4, 10, 0.3, Color(0.5, 0.25, 1.0), 1.0),
+	# Theirs always look the same, so that nobody has to think about whose it was.
+	"bullet": Flair.of(1.0, 5, 0.2, Color(1.0, 0.1, 0.2), 0.62),
+	"plasma": Flair.of(1.0, 6, 0.3, Color(0.2, 1.0, 0.3), 0.95),
+}
 var _batches: Dictionary[String, Batch] = {}
 var _ray := PhysicsRayQueryParameters3D.new()
 
@@ -73,7 +116,7 @@ func _ready() -> void:
 	for k: String in MESHES:
 		var b := Batch.new()
 		b.mm.transform_format = MultiMesh.TRANSFORM_3D
-		var n := root.find_child(MESHES[k], true, false) as MeshInstance3D if root else null
+		var n := root.find_child(MESHES[k], true, false) as MeshInstance3D if root and MESHES[k] != "" else null
 		b.mm.mesh = n.mesh if n else _stand_in(k)
 		b.mm.instance_count = CAP
 		b.mm.visible_instance_count = 0
@@ -87,7 +130,17 @@ func _ready() -> void:
 		add_child(b.node)
 		_batches[k] = b
 	if root:
+		var f := root.find_child("finger", true, false) as MeshInstance3D
+		if f:
+			models["finger"] = f.mesh
 		root.free()
+	if ResourceLoader.exists("res://assets/guns/giant_hands.glb"):
+		var hands := (load("res://assets/guns/giant_hands.glb") as PackedScene).instantiate()
+		for k: String in ["point", "flat"]:
+			var h := hands.find_child(k, true, false) as MeshInstance3D
+			if h:
+				models["hand_" + k] = h.mesh
+		hands.free()
 
 
 static func _plain(c: Color, metal: float, rough: float, glow := Color.BLACK) -> StandardMaterial3D:
@@ -104,6 +157,15 @@ static func _plain(c: Color, metal: float, rough: float, glow := Color.BLACK) ->
 static func _stand_in(k: String) -> Mesh:
 	var m: PrimitiveMesh
 	match k:
+		"plug":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.46
+			c.bottom_radius = 0.34
+			c.height = 0.34
+			m = c
+			m.material = _plain(Color("0c0c0e"), 0.0, 0.45)
+		"blade":
+			return _crescent()
 		"saw":
 			var c := CylinderMesh.new()
 			c.top_radius = 0.35
@@ -144,9 +206,31 @@ static func _stand_in(k: String) -> Mesh:
 	return m
 
 
+## Half a ring, sharp at the front. Lies flat, flies along -Z.
+static func _crescent() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 28
+	for i in n:
+		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var u := float(i + q.x) / n
+			var a := lerpf(-1.25, 1.25, u)
+			var r := lerpf(1.62 + 0.5 * absf(u - 0.5), 2.2, q.y)
+			st.set_uv(Vector2(u, q.y))
+			st.add_vertex(Vector3(sin(a) * r, 0.0, 1.5 - cos(a) * r))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://vfx/blade.gdshader")
+	mat.set_shader_parameter("noise", preload("res://assets/fx/noise.png"))
+	st.set_material(mat)
+	return st.commit()
+
+
 func clear() -> void:
 	shots.clear()
 	zones.clear()
+	for c in get_children():
+		if c is SkyFinger or c is Drain or c is SunSpot:
+			c.queue_free()
 
 
 # --- From the players --------------------------------------------------------------------------------------------------------
@@ -168,6 +252,8 @@ func launch(kind: String, from: Vector3, vel: Vector3, slot: int, mine: bool, gu
 	s.roll = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
 	for k: String in more:
 		s.set(k, more[k])
+	if kind == "mortar":
+		s.tint = Color.from_hsv(randf(), 0.82, 1.0)
 	shots.append(s)
 	return s
 
@@ -189,7 +275,7 @@ func blast(p: Vector3, radius: float, dmg: float, knock: float, slot: int, flags
 
 
 func zone(kind: String, p: Vector3, radius: float, life: float, dps: float, slot: int, mine: bool) -> void:
-	if zones.size() > 90:
+	if zones.size() > MAX_ZONES:
 		zones.pop_front()
 	var z := Zone.new()
 	z.kind = kind
@@ -215,7 +301,7 @@ func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, 
 	shots.append(s)
 
 
-func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float) -> void:
+func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float, big := 1.0) -> void:
 	var s := Shot.new()
 	s.kind = {Horde.KIND_DYNAMITE: "dynamite", Horde.KIND_ROCK: "rock", Horde.KIND_ACID: "acid", Horde.KIND_ROCKET: "rocket"}.get(kind, "rock")
 	var left := maxf(secs - late, 0.15)
@@ -227,6 +313,7 @@ func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, rad
 	s.fuse = s.life
 	s.dmg = dmg
 	s.aoe = radius
+	s.big = big
 	s.roll = Vector3(randf_range(-1, 1), 0.2, randf_range(-1, 1)).normalized()
 	shots.append(s)
 	if kind == Horde.KIND_DYNAMITE or kind == Horde.KIND_ROCKET:
@@ -259,7 +346,7 @@ func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String) -> void:
 		var gap := Horde.car_gap(c, p)
 		if gap < radius:
 			var k := 0.35 + 0.65 * (1.0 - gap / radius)
-			var dir := (c.global_position + Vector3.UP * 0.5 - p).normalized()
+			var dir := (c.middle() - p).normalized()
 			Game.cars.hurt(c.slot, dmg * k, p, cause, (dir + Vector3.UP * 0.7).normalized() * (6.0 + dmg * 0.22) * k)
 
 
@@ -275,6 +362,11 @@ func _physics_process(dt: float) -> void:
 		s.life -= dt
 		if s.homing > 0.0:
 			_steer(s, dt)
+		var look: Flair = flair.get(s.kind)
+		if look and look.tail > 0 and not s.stuck:
+			s.path.append(s.pos)
+			if s.path.size() > look.tail:
+				s.path.remove_at(0)
 		s.vel.y -= s.grav * dt
 		var next := s.pos + s.vel * dt
 		var over := false
@@ -291,7 +383,7 @@ func _physics_process(dt: float) -> void:
 
 func _steer(s: Shot, dt: float) -> void:
 	if s.target == null or not s.target.alive or s.target.doomed > 0.0:
-		s.target = Game.horde.target_for(s.pos, 60.0, s.vel.normalized(), -0.2) if fmod(s.t, 0.2) < dt else null
+		s.target = Game.horde.target_for(s.pos, 60.0, s.vel.normalized(), -0.8) if fmod(s.t, 0.2) < dt else null
 	if s.target:
 		var want := (s.target.centre() - s.pos).normalized()
 		var sp := s.vel.length()
@@ -353,8 +445,12 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 func _burst(s: Shot) -> void:
 	match s.kind:
 		"rock":
-			Game.vfx.impact(s.pos, Vector3.UP)
-			Game.vfx.chunks("rock", s.pos, Vector3.UP * 2.0, 3)
+			if s.big > 1.0:
+				Game.vfx.explosion(s.pos, s.aoe * 0.8, false, true)
+				Sfx.at("slam_impact", s.pos, -4.0)
+			else:
+				Game.vfx.impact(s.pos, Vector3.UP)
+			Game.vfx.chunks("rock", s.pos, Vector3.UP * (2.0 + s.big), 3 + int(s.big))
 			_hurt_cars(s.pos, s.aoe, s.dmg, "rock")
 		"acid":
 			Game.vfx.blood(s.pos, Vector3.UP * 5.0, 14, "slime")
@@ -366,10 +462,14 @@ func _burst(s: Shot) -> void:
 
 
 func _my_step(s: Shot, next: Vector3, dt: float) -> bool:
+	if s.kind == "blade":
+		# Comes down to knee height and stays there, whatever the ground does.
+		var low := Game.ground(next) + 0.9
+		next.y = maxf(low, move_toward(next.y, low, 30.0 * dt))
 	var dir := s.vel.normalized()
 	var step := s.pos.distance_to(next)
 	# Enemies in the way
-	if s.mine and s.kind != "hole":
+	if s.mine and s.kind != "plug":
 		for h: Array in Game.horde.along(s.pos, dir, step, s.size):
 			var f: Foe = h[1]
 			if s.done.has(f.id) or (f.state == Foe.S.RISE and f.t < 0.3):
@@ -381,6 +481,10 @@ func _my_step(s: Shot, next: Vector3, dt: float) -> bool:
 				_expire(s, f)
 				return true
 			Arsenal.strike(s.slot, f, s.dmg, s.flags, dir, s.knock)
+			if s.kind == "blade":
+				Game.vfx.blood(p, dir * 6.0 + Vector3.UP * 2.0, 8, f.def.stuff)
+				Sfx.at("gib_splat", p, -6.0)
+				continue
 			if s.kind == "wasp":
 				if s.child > 0:
 					s.target = null
@@ -419,12 +523,20 @@ func _my_step(s: Shot, next: Vector3, dt: float) -> bool:
 	if s.trail <= 0.0:
 		match s.kind:
 			"rocket", "missile":
-				s.trail = 0.022
-				Game.vfx.smoke(s.pos - dir * 0.5, 0.42, 0.4, Color(0.42, 0.4, 0.38), dir * 2.0)
-				Game.vfx.ember(s.pos - dir * 0.4, Color(1.0, 0.6, 0.2), -dir * 5.0)
+				s.trail = 0.024
+				Game.vfx.smoke(s.pos - dir * 0.9, 0.6, 0.5, Color(0.5, 0.48, 0.46), dir * 3.0)
+				Game.vfx.sparks(s.pos - dir * 0.7, -dir * 1.5, 1, Color(1.0, 0.55, 0.15))
 			"mortar":
-				s.trail = 0.02
-				Game.vfx.ember(s.pos, Color(0.9, 0.4, 1.0), Vector3.ZERO)
+				s.trail = 0.016
+				Game.vfx.sparks(s.pos, -dir * 0.3, 1, s.tint)
+				Game.vfx.ember(s.pos, s.tint, Vector3.ZERO)
+			"saw":
+				s.trail = 0.03
+				if s.pos.y - Game.ground(s.pos) < 0.9:
+					Game.vfx.sparks(s.pos - Vector3.UP * 0.2, -dir + Vector3.UP, 2)
+			"glob":
+				s.trail = 0.035
+				Game.vfx.goo(s.pos, s.vel * 0.25)
 			"papers":
 				s.trail = 0.1
 				Game.vfx.ember(s.pos, Color(0.95, 0.9, 0.7))
@@ -442,8 +554,7 @@ func _expire(s: Shot, on: Foe = null, n := Vector3.UP) -> void:
 		"rocket", "missile", "mortar", "papers", "coffin":
 			Game.vfx.explosion(s.pos, s.aoe * (0.7 if s.kind == "papers" else 0.85), true)
 			if s.kind == "mortar":
-				for i in 26:
-					Game.vfx.ember(s.pos, Color.from_hsv(randf(), 0.7, 1.0), Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1)).normalized() * randf_range(6.0, 16.0))
+				Game.vfx.star(s.pos, s.tint, s.aoe)
 			if s.mine:
 				if on:
 					Arsenal.strike(s.slot, on, s.dmg, s.flags | Foe.BLAST, s.vel.normalized() + Vector3.UP * 0.3, s.knock * 1.4)
@@ -454,11 +565,28 @@ func _expire(s: Shot, on: Foe = null, n := Vector3.UP) -> void:
 					launch(s.kind, s.pos + n * 0.4, Vector3(cos(a), 1.1, sin(a)) * 8.0 + n * 3.0, s.slot, s.mine, g, 1, s.dmg * 0.35, {"aoe": s.aoe * 0.55, "grav": 22.0, "life": 0.7, "knock": s.knock * 0.4})
 		"glob":
 			Sfx.at("gib_splat", s.pos, -6.0)
+			Game.vfx.blood(s.pos, n * 5.0, 12, "glue")
 			zone("glue", s.pos, s.aoe, 4.5, s.dmg * 0.4, s.slot, s.mine)
 			if on and s.mine:
 				Arsenal.strike(s.slot, on, s.dmg, s.flags | Foe.STUCK, s.vel.normalized(), 0.0)
-		"saw", "nail":
+		"saw", "nail", "blade":
 			Game.vfx.sparks(s.pos, n, 6)
+		"plug":
+			var c := Game.cars.get_car(s.slot)
+			if c:
+				Drain.open(Vector3(s.pos.x, Game.ground(s.pos), s.pos.z), s.aoe, s.dmg, c, s.mk >= 5)
+		"rock":
+			Game.vfx.impact(s.pos, n)
+			Game.vfx.chunks("rock", s.pos, n * 2.5, 2)
+			Sfx.at("block_hit", s.pos, -6.0)
+			if s.mine:
+				if on:
+					Arsenal.strike(s.slot, on, s.dmg, s.flags, s.vel.normalized(), s.knock)
+				blast(s.pos, s.aoe, s.dmg * 0.5, s.knock, s.slot, s.flags, on)
+		"dynamite":
+			Game.vfx.explosion(s.pos, s.aoe * 0.85)
+			if s.mine:
+				blast(s.pos, s.aoe, s.dmg, s.knock, s.slot, s.flags)
 
 
 # --- Puddles and fires --------------------------------------------------------------------------------------------------------------------
@@ -488,7 +616,7 @@ func _run_zones(dt: float) -> void:
 					Game.vfx.smoke(p, 0.7, 0.28, Color(0.25, 0.5, 0.08), Vector3.UP * 0.5)
 				"glue":
 					z.puff = 0.2
-					Game.vfx.blood(p, Vector3.UP, 1, "bug")
+					Game.vfx.blood(p, Vector3.UP, 1, "glue")
 		z.tick -= dt
 		if z.tick > 0.0:
 			continue
@@ -517,14 +645,17 @@ func _process(dt: float) -> void:
 	var ahead := (Engine.get_physics_frames() % 2 + Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 	for s in shots:
 		var p := s.pos + s.vel * ahead
-		match s.kind:
-			"bullet":
-				var d := s.vel.normalized()
-				Game.vfx.beam(p, p - d * 1.7, 0.16, Color(1.0, 0.55, 0.2), 0.001)
-				continue
-			"plasma":
-				var d := s.vel.normalized()
-				Game.vfx.beam(p, p - d * 1.1, 0.5, Color(0.3, 1.0, 0.35), 0.001)
+		var look: Flair = flair.get(s.kind)
+		var big := s.big
+		if look:
+			big *= look.big
+			var c := look.col if s.kind != "mortar" else s.tint
+			var back := s.vel.normalized() * (0.36 * big) if s.kind in MOTORS else Vector3.ZERO
+			if look.tail > 0:
+				Game.trails.path(s.path, p - back, look.wide * s.big, Color(c, 1.0 if look.goo else 0.0))
+			if look.dot > 0.0:
+				Game.trails.dot(p - back, look.dot * s.big * randf_range(0.88, 1.12), c)
+			if s.kind == "bullet" or s.kind == "plasma":
 				continue
 		var b: Batch = _batches.get(s.kind, _batches["nail"])
 		if b.n >= CAP:
@@ -533,12 +664,14 @@ func _process(dt: float) -> void:
 		var basis_ := Basis.IDENTITY
 		if s.kind == "saw":
 			basis_ = Basis(Vector3.UP, s.spin)
+		elif s.kind == "plug":
+			basis_ = Basis(s.roll, sin(s.spin * 0.5) * 0.7)
 		elif s.kind in ["dynamite", "rock", "coffin", "papers", "glob", "acid"] and not s.stuck:
 			basis_ = Basis(s.roll, s.spin)
 		elif s.vel.length_squared() > 0.01:
 			var d := s.vel.normalized()
 			basis_ = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT)
-		b.mm.set_instance_transform(b.n, Transform3D(basis_, p))
+		b.mm.set_instance_transform(b.n, Transform3D(basis_.scaled(Vector3.ONE * big) if big != 1.0 else basis_, p))
 		b.n += 1
 	for k: String in _batches:
 		var b := _batches[k]

@@ -31,6 +31,22 @@ kernel void strength_hist(global const float4 *S, global int *H, float cut) {
     if (s.x > cut) atomic_inc(&H[clamp((int)(s.w * 256.0f), 0, 255)]);
 }
 
+// the same by rank: every cell's place in the sorted list of strengths (0..1, by amount of smoke) decides when it goes, so any
+// share can be taken away evenly, however narrow the range of strengths has become
+#define RANKS 1024
+kernel void rank_hist(global const float4 *S, global const float *sig, global int *H, float k) {
+    int c = get_global_id(0);
+    int w = (int)(sig[c] * k);
+    if (w > 0) atomic_add(&H[clamp((int)(sqrt(max(S[c].w, 0.0f)) * RANKS), 0, RANKS - 1)], w);
+}
+kernel void rank_tear(global const float4 *S, global float *sig, global const float *cdf, float much, float lo, float hi) {
+    int c = get_global_id(0);
+    if (sig[c] <= 0.0f) return;
+    float x = clamp(sqrt(max(S[c].w, 0.0f)) * RANKS, 0.0f, RANKS - 0.001f);
+    int i = (int)x;
+    sig[c] *= mix(1.0f, smoothstep(lo, hi, mix(cdf[i], cdf[i + 1], x - i)), much);
+}
+
 inline float octaves(float tau, float a, float b, int n) {      // cheap multiple scattering: each bounce sees a thinner medium
     float s = 0.0f, w = 1.0f, k = 1.0f, t = 0.0f;
     for (int i = 0; i < n; i++) { s += w * exp(-k * tau); t += w; w *= a; k *= b; }
@@ -99,6 +115,13 @@ inline float tri_low(global const float *f, float x, float y, float z) {
     int o = i + nx * (j + ny * k), q = o + nx * ny;
     return mix(mix(mix(f[o], f[o + 1], a), mix(f[o + nx], f[o + nx + 1], a), b),
                mix(mix(f[q], f[q + 1], a), mix(f[q + nx], f[q + nx + 1], a), b), c);
+}
+
+// thins whatever has little company: low = how much smoke there is in the neighbourhood (0..1, quarter resolution)
+kernel void thin_strays(global float *sig, global const float *low, float much, float lo, float hi) {
+    int i = get_global_id(0), j = get_global_id(1), k = get_global_id(2);
+    int c = CI(i, j, k);
+    if (sig[c] > 0.0f) sig[c] *= mix(1.0f, smoothstep(lo, hi, tri_low(low, i + 0.5f, j + 0.5f, k + 0.5f)), much);
 }
 
 // out: x light from above, y radiance of the fire, z light from the right, w opacity.  x y z are weighted by opacity.

@@ -10,8 +10,6 @@
  "boss2_b": {"key": "km_death_and_axes", "s": 71.148, "e": 153.433, "xf": 25, "bpm": 140},
  "act3": {"key": "patapsco_blues_hammer", "s": 29.507, "e": 175.633, "xf": 25, "bpm": 203.6, "tone": [["shelf", 6000, 1.5]]},
  "act3_b": {"key": "patapsco_tim", "s": 10.398, "e": 80.875, "xf": 25, "bpm": 205.6, "tone": [["shelf", 6000, 1.5]]},
- "boss3": {"key": "bogart_german_industrial", "s": 7.128, "e": 120.910, "xf": 12, "bpm": 135},
- "boss3_b": {"key": "bogart_synthdestroyer", "s": 63.434, "e": 151.205, "xf": 25, "bpm": 175},
  "shop": {"key": "km_local_forecast_elevator", "s": 38.982, "e": 179.4698, "xf": 60, "bpm": 82, "squeeze": 0.2},
  "shop_b": {"key": "congus_mustard", "s": 26.521, "e": 108.6184, "xf": 60, "bpm": 70},
  "brawl": {"key": "km_malt_shop_bop", "s": 4.945, "e": 90.414, "xf": 25, "bpm": 146},

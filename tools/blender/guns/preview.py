@@ -3,11 +3,14 @@
 blender -b --factory-startup -P preview.py -- out_dir file.glb [file.glb ...] [options]
   --views front34,rear34,side      --size 1000x660      --samples 40
   --cam name:azimuth,elevation,zoom[,x,y,z]   extra view, optionally looking at a point (Blender axes)
+  --eye name:x,y,z,tx,ty,tz[,lens] a camera standing at a point and looking at another one
   --each                           every mesh node on its own
   --only node[,node]               hide everything else
   --clay | --wire                  one grey material, with triangle edges
   --pose pitch,yaw                 turn the node `barrel`, to see whether it hits its mount
-  --ev 0.35
+  --turn node:degrees              turn a node about its X axis (lids)
+  --bulb x,y,z,watts               a small warm light, to look into hollow things
+  --ev 0.35      --glow 0.35       strength of an emission map
 Pictures are written to out_dir/<file>[.<node>]_<view>.png.
 """
 import math
@@ -28,7 +31,7 @@ def opt(name, default=None, many=False):
     return vals if many else (vals[-1] if vals else default)
 
 
-out_dir = argv[0]
+out_dir = os.path.abspath(argv[0])      # Blender itself would put a relative path on the drive root
 files = [a for a in argv[1:] if a.endswith(".glb")]
 views = opt("--views", "front34,rear34,side").split(",")
 W, H = (int(q) for q in opt("--size", "1000x660").split("x"))
@@ -47,7 +50,20 @@ for c in opt("--cam", many=True):
         views.append(n)
 
 
-def shade(mat, name, layer):
+EYES = {}
+for c in opt("--eye", many=True):
+    n, q = c.split(":")
+    EYES[n] = [float(v) for v in q.split(",")]
+    if n not in views:
+        views.append(n)
+
+
+def shade(mat, name, layer, own=False):
+    if not clay and mat.use_nodes and any(n.type == "TEX_IMAGE" for n in mat.node_tree.nodes):
+        for n in mat.node_tree.nodes:       # comes with its own textures
+            if n.type == "BSDF_PRINCIPLED":
+                n.inputs["Emission Strength"].default_value = float(opt("--glow", "0.0"))
+        return
     hexcol, met, rough = gk.GAME.get(name, ("808080", 0.0, 0.5))
     col = gk.hexlin(hexcol)
     mat.use_nodes = True
@@ -109,6 +125,18 @@ def shade(mat, name, layer):
         q.inputs["Scale"].default_value, q.inputs["Detail"].default_value = scale, 4
         L.new(tc.outputs["Object"], q.inputs["Vector"])
         return q.outputs[0]
+
+    if own:         # what Godot does with the file's own material, and the bit of light game/run/loot.gd adds
+        q = N.new("ShaderNodeMix")
+        q.data_type, q.blend_type = "RGBA", "MULTIPLY"
+        q.inputs[0].default_value = 1.0
+        q.inputs[6].default_value = (*col, 1)
+        L.new(vc.outputs[0], q.inputs[7])
+        L.new(q.outputs[2], p.inputs["Base Color"])
+        p.inputs["Metallic"].default_value, p.inputs["Roughness"].default_value = met, rough
+        p.inputs["Emission Color"].default_value = (*col, 1)
+        p.inputs["Emission Strength"].default_value = 0.0 if "--dull" in argv else 0.25
+        return
 
     n1, n2 = noise(5.0), noise(30.0)
     tint = N.new("ShaderNodeHueSaturation")
@@ -207,6 +235,16 @@ def settings():
 def shoot(tag, meshes):
     lo, hi, cen, size, fl, co, cd = studio(meshes)
     for v in views:
+        if v in EYES:
+            q = EYES[v]
+            co.location = q[:3]
+            co.rotation_euler = (Vector(q[3:6]) - co.location).to_track_quat("-Z", "Y").to_euler()
+            cd.lens = q[6] if len(q) > 6 else 24
+            fl.hide_render = False
+            bpy.context.scene.render.filepath = os.path.join(out_dir, "%s_%s.png" % (tag, v))
+            bpy.ops.render.render(write_still=True)
+            cd.lens = 70
+            continue
         q = CAMS[v]
         az, el, zoom = q[:3]
         target = Vector(q[3:6]) if len(q) > 5 else cen
@@ -233,6 +271,19 @@ def load(path, node=None):
     gk.reset()
     bpy.ops.import_scene.gltf(filepath=path)
     sc = bpy.context.scene
+    for q in opt("--turn", many=True):
+        n, a = q.split(":")
+        if n in bpy.data.objects:
+            bpy.data.objects[n].rotation_mode = "XYZ"
+            bpy.data.objects[n].rotation_euler = (math.radians(float(a)), 0, 0)
+            bpy.context.view_layer.update()
+    if opt("--bulb"):
+        x, y, z, w = (float(q) for q in opt("--bulb").split(","))
+        l = bpy.data.lights.new("bulb", "POINT")
+        l.energy, l.color, l.shadow_soft_size = w, (1.0, 0.72, 0.30), 0.08
+        o = bpy.data.objects.new("bulb", l)
+        sc.collection.objects.link(o)
+        o.location = (x, y, z)
     if opt("--pose") and "barrel" in bpy.data.objects:
         p, y = (float(q) for q in opt("--pose").split(","))
         ob = bpy.data.objects["barrel"]
@@ -250,8 +301,9 @@ def load(path, node=None):
     for o in meshes:
         if o.data.color_attributes:
             layer = o.data.color_attributes[0].name
+    every = os.path.splitext(os.path.basename(path))[0] in gk.OWN_FILES
     for m in bpy.data.materials:
-        shade(m, m.name.split(".")[0], layer)
+        shade(m, m.name.split(".")[0], layer, every or m.name.split(".")[0] in gk.OWN_MATS)
     settings()
     return meshes
 

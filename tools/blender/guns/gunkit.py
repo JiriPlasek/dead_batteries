@@ -22,6 +22,11 @@ from kit import (Geo, R, S, T, PI, TAU, aim, area2, ball, bevel, bolt, boolean, 
                  plate, rad, resample, rivet, rod, rrect, sag, simplify, smoothstep, spring, subd, sweep, text, thicken,
                  torus, tube, tubering, unit, weld_bead)
 
+if os.environ.get("ASSETS_OUT"):         # trial build into another folder, see build.py
+    k.OUT_GUNS, k.OUT_PICKUPS = (os.path.join(os.environ["ASSETS_OUT"], q) for q in ("guns", "pickups"))
+    for q in (k.OUT_GUNS, k.OUT_PICKUPS):
+        os.makedirs(q, exist_ok=True)
+
 NO = (False, False)
 FONTS = os.path.join(k.ROOT, ".cache", "dl", "fonts")
 
@@ -42,10 +47,17 @@ GAME = {
     # pickups only
     "skin": ("c08a6a", 0.0, 0.55), "gold": ("e0a832", 1.0, 0.24), "label_a": ("17181a", 0.0, 0.38),
     "label_b": ("9fcb2a", 0.1, 0.34),
+    # the hands from the sky only
+    "nail": ("cbbf9f", 0.0, 0.50), "cloth": ("c4c7c6", 0.0, 0.92),
 }
 GUN_MATS = {"metal", "chrome", "brass", "copper", "plastic", "rubber", "glass", "wood", "fabric", "paper", "bone", "red",
             "yellow", "white", "accent", "glow", "trim"}
 PICKUP_MATS = GUN_MATS | {"skin", "gold", "copper", "label_a", "label_b"}
+HAND_MATS = {"skin", "nail", "cloth"}
+# The game has no material of its own for these names, and none at all is swapped in for these files (game/run/loot.gd).
+OWN_MATS = {"skin", "gold", "label_a", "label_b"}
+OWN_FILES = {"coin", "coin_big", "battery_aa", "battery_d", "battery_9v", "wrench_heal", "banknote", "blister_pack", "transmitter",
+             "projectiles", "giant_hands"}
 k.PREVIEW.update({n: (hexlin(c), m, r) for n, (c, m, r) in GAME.items()})
 
 
@@ -205,9 +217,73 @@ def flat(poly, mat, lift=0.0015, wear=-1):
     return Geo(np.c_[p, np.full(len(p), lift)], [tuple(range(len(p)))], mat, 30.0, wear)
 
 
-def words(t, mat, fnt, w=None, h=None, res=1, z=0.0012):
-    """Lettering fitted to a width or height, centred, flat in XY."""
-    g = fit(text(t, 1.0, 0.001, mat, res, 0.0, "CENTER", fnt).filter(lambda c, n: n[2] > 0.5), w=w, h=h).wear(-1)
+def outlines(g):
+    """Boundary loops of flat artwork, grouped by loose piece: [[loop, loop, ...], ...], each loop (n x 2)."""
+    g = g.weld(1e-6)
+    par = list(range(len(g.v)))
+
+    def find(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+
+    e = set()
+    for q in g.f:
+        for i, j in zip(q, q[1:] + q[:1]):
+            e.add((i, j))
+            par[find(i)] = find(j)
+    nxt = {}
+    for i, j in e:
+        if (j, i) not in e:
+            nxt.setdefault(i, []).append(j)
+    out = {}
+    while nxt:
+        i = next(iter(nxt))
+        l = [i]
+        while True:
+            j = nxt[l[-1]].pop()
+            if not nxt[l[-1]]:
+                del nxt[l[-1]]
+            if j == l[0] or j not in nxt:
+                break
+            l.append(j)
+        out.setdefault(find(i), []).append(g.v[l][:, :2])
+    return list(out.values())
+
+
+def lean(g, tol=0.012):
+    """Re-draw flat artwork with fewer outline points; tol is the error allowed as a share of its height."""
+    from mathutils.geometry import tessellate_polygon
+    a, b = g.bounds()
+    eps = tol * (b[1] - a[1])
+    v, f = [], []
+    for loops in outlines(g):
+        q = []
+        for l in loops:
+            l = np.roll(l, -int(np.argmin(l[:, 0] + l[:, 1])), 0)       # start on a corner
+            s = l[k.simplify(l, eps, closed=True)]
+            if len(s) >= 3 and abs(area2(s)) > eps * eps:
+                q.append(s)
+        if not q:
+            continue
+        n = len(v)
+        for t in tessellate_polygon([[(x, y, 0) for x, y in l] for l in q]):
+            f.append(tuple(n + i for i in t))
+        v += [(x, y, 0.0) for l in q for x, y in l]
+    o = Geo(np.array(v), f, g.m[0], 30.0, -1)
+    fn, _ = o.normals()
+    o.f = [c[::-1] if fn[i][2] < 0 else c for i, c in enumerate(o.f)]
+    return o.clean()
+
+
+def words(t, mat, fnt, w=None, h=None, res=1, z=0.0012, thin=None):
+    """Lettering fitted to a width or height, centred, flat in XY. thin: outline error allowed, as a share of the height."""
+    g = text(t, 1.0, 0.001, mat, res, 0.0, "CENTER", fnt).filter(lambda c, n: n[2] > 0.5)
+    if thin:
+        g.v[:, 2] = 0
+        g = lean(g, thin)
+    g = fit(g, w=w, h=h).wear(-1)
     g.v[:, 2] = z
     return g
 
@@ -220,6 +296,31 @@ def side(s, x, y, z):
 def back(x, y, z):
     """Matrix that puts XY artwork on a face looking to -Y."""
     return np.array([[1, 0, 0, x], [0, 0, -1, y], [0, 1, 0, z], [0, 0, 0, 1.0]])
+
+
+def fore(x, y, z):
+    """Matrix that puts XY artwork (or a part standing on z = 0) on a face looking to +Y, its top up."""
+    return np.array([[-1, 0, 0, x], [0, 0, 1, y], [0, 1, 0, z], [0, 0, 0, 1.0]])
+
+
+def project(art, on, m, lift=0.0015, step=0.02):
+    """Lay flat XY artwork on a curved body: m places it in front of the body facing it, then it falls straight on."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    a, b = art.bounds()
+    g = dice(art, np.arange(a[0], b[0], step)[1:], np.arange(a[1], b[1], step)[1:]) if step else art.copy()
+    tree = BVHTree.FromPolygons([tuple(v) for v in on.v], [tuple(q) for q in on.f])
+    g = g.xf(m)
+    d = unit(-np.asarray(m, float)[:3, 2])
+    v = []
+    for p in g.v:
+        hit, nrm, _, _ = tree.ray_cast(Vector(p), Vector(d))
+        if hit is None:
+            hit, nrm, _, _ = tree.find_nearest(Vector(p))
+        nrm = np.array(nrm)
+        v.append(np.array(hit) + nrm * lift * (1 if nrm @ d < 0 else -1))
+    g.v = np.array(v)
+    return g
 
 
 def sign(size, kind="bolt", z=0.001):
@@ -621,19 +722,58 @@ def write_gun(name, base, barrel, pivot, muzzle, rays=48, reach=0.32, folder=Non
         name, k.tri_count(b) + k.tri_count(q), k.tri_count(b), k.tri_count(q), *(hi - lo), lo[1], hi[1], pivot[2], np.round(muzzle, 3)))
 
 
-def write_nodes(name, nodes, folder=None, empties=(), rays=48, reach=0.3, uv=None):
-    """Export loose nodes. nodes: {name: (geo, origin, parent)}; geo is in shared coordinates."""
+def own_colours(ob, every=False, dust=(0.30, 0.22, 0.15)):
+    """Turn the vertex colour into a plain tint wherever the game keeps the colours of the file.
+
+    Godot multiplies those by the vertex colour (every surface but the first one of a mesh), so there it must not
+    carry what car_part.gdshader wants: openness, wear and a random number would dye the part red and blue.
+    """
+    me = ob.data
+    hit = np.array([every or m.name.split(".")[0] in OWN_MATS for m in me.materials])
+    if not hit.any():
+        return
+    nv, nl = len(me.vertices), len(me.loops)
+    src = me.color_attributes["Color"]
+    c = np.empty(nv * 4)
+    src.data.foreach_get("color", c)
+    c = c.reshape(-1, 4)
+    o, w = c[:, :1], c[:, 1:2]
+    t = np.c_[(np.asarray(dust) + (1 - np.asarray(dust)) * o) * (0.88 + 0.12 * w), np.ones(nv)]
+    if hit.all():
+        src.data.foreach_set("color", t.reshape(-1))
+        return
+    lv, tot, mi = np.empty(nl, int), np.empty(len(me.polygons), int), np.empty(len(me.polygons), int)
+    me.loops.foreach_get("vertex_index", lv)
+    me.polygons.foreach_get("loop_total", tot)
+    me.polygons.foreach_get("material_index", mi)
+    q = np.where(np.repeat(hit[mi], tot)[:, None], t[lv], c[lv])
+    me.color_attributes.remove(src)
+    dst = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    dst.data.foreach_set("color", q.reshape(-1))
+    me.color_attributes.active_color = dst
+    me.color_attributes.render_color_index = 0
+
+
+def write_nodes(name, nodes, folder=None, empties=(), rays=48, reach=0.3, uv=None, grime=None, ao_gain=1.0, size=1.0):
+    """Export loose nodes. nodes: {name: (geo, origin, parent)}; geo is in shared coordinates. grime(v, n) -> 0..1 adds dirt.
+
+    size shrinks everything on the way out, for small things modelled big.
+    """
     obs, total = {}, 0
     for n, (g, org, par) in nodes.items():
-        _names(g, PICKUP_MATS, name)
+        _names(g, PICKUP_MATS | HAND_MATS, name)
         others = [q.move(*(-np.asarray(org, float))) for m, (q, o, p) in nodes.items() if m != n and (p == n or par == m)]
-        ob = k.finish(n, g, rays, reach, origin=org, blockers=join(others) if others else None)
+        ob = k.finish(n, g, rays, reach, origin=org, blockers=join(others) if others else None, grime=grime, ao_gain=ao_gain)
+        own_colours(ob, name in OWN_FILES)
         if uv and n in uv:
             uv[n](ob)
-        obs[n] = (ob, np.asarray(org, float), par)
+        if size != 1.0:
+            from mathutils import Matrix
+            ob.data.transform(Matrix.Scale(size, 4))
+        obs[n] = (ob, np.asarray(org, float) * size, par)
         c = k.tri_count(ob)
         total += c
-        lo, hi = g.bounds()
+        lo, hi = (q * size for q in g.bounds())
         print("PICKUP %s/%-14s tris %5d  size %.3f x %.3f x %.3f" % (name, n, c, *(hi - lo)))
     for n, (ob, org, par) in obs.items():
         if par:
@@ -644,7 +784,7 @@ def write_nodes(name, nodes, folder=None, empties=(), rays=48, reach=0.3, uv=Non
     out = [o for o, _, _ in obs.values()]
     for n, at, par in empties:
         p = obs[par] if par else None
-        out.append(k.empty(n, np.asarray(at, float) - (p[1] if p else 0), p[0] if p else None))
+        out.append(k.empty(n, np.asarray(at, float) * size - (p[1] if p else 0), p[0] if p else None))
     k.export(os.path.join(folder or k.OUT_PICKUPS, name + ".glb"), out)
     print("PICKUP %s total %d" % (name, total))
     return obs

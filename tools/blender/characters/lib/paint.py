@@ -343,11 +343,14 @@ def steel(c, m, col=(0.30, 0.295, 0.29), rough=0.38, seed=91):
     c.metal[m] = 1.0
 
 
-def leather(c, m, col, rough=0.55, seed=95, wear=0.5):
+def leather(c, m, col, rough=0.55, seed=95, wear=0.5, bumps=0.0009, grain=0.0):
     P = c.P[m]
     c.alb[m] = np.asarray(col) * (0.65 + 0.75 * nz.fbm01(P, 28, 5, 0.6, seed))[:, None]
     c.rough[m] = np.clip(rough + 0.2 * nz.fbm(P, 60, 3, 0.6, seed + 1), 0.25, 0.95)
-    c.relief(lambda p: 0.0009 * nz.fbm(p, 120, 3, 0.6, seed + 2), m.astype(float))
+    c.relief(lambda p: bumps * nz.fbm(p, 120, 3, 0.6, seed + 2), m.astype(float))
+    if grain:  # the skin's own pebbling
+        f, _, _ = nz.worley(c.P, 780, seed + 4)
+        c.relief_map(np.where(m, grain * smoothstep(0.05, 0.65, f), 0))
     worn(c, m.astype(float), wear, seed + 3, 2.2)
 
 

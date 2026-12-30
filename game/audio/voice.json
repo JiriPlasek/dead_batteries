@@ -1,53 +1,321 @@
 {
 "menu_welcome": [
- {"file": "menu_welcome_1.ogg", "text": "Shop's shut. Table's open.", "secs": 2.95},
- {"file": "menu_welcome_2.ogg", "text": "Evening. Wipe your feet. Not on that. That's a village.", "secs": 5.747},
- {"file": "menu_welcome_3.ogg", "text": "Dale's Hobby Hole. Yes, I know. I named it before the internet.", "secs": 5.248},
- {"file": "menu_welcome_4.ogg", "text": "If you're from the council, this is a private function.", "secs": 3.949},
- {"file": "menu_welcome_5.ogg", "text": "Mind the table. It took me nineteen years and a marriage.", "secs": 4.59}
+ {"file": "menu_welcome_1.ogg", "text": "Shop's shut. Table's open.", "secs": 3.24},
+ {"file": "menu_welcome_2.ogg", "text": "Evening. Wipe your feet. Not on that. That's a village.", "secs": 6.704},
+ {"file": "menu_welcome_3.ogg", "text": "Dale's Hobby Hole. Yes, I know. I named it before the internet.", "secs": 5.792},
+ {"file": "menu_welcome_4.ogg", "text": "If you're from the council, this is a private function.", "secs": 3.933},
+ {"file": "menu_welcome_5.ogg", "text": "Mind the table. It took me nineteen years and a marriage.", "secs": 4.818}
+],
+"lobby_join": [
+ {"file": "lobby_join_1.ogg", "text": "Another one. Lovely.", "secs": 2.804},
+ {"file": "lobby_join_2.ogg", "text": "Come in. There's no chairs.", "secs": 3.348},
+ {"file": "lobby_join_3.ogg", "text": "Oh good. You.", "secs": 2.669},
+ {"file": "lobby_join_4.ogg", "text": "Right, that's one more person I'm not insured for.", "secs": 3.706}
+],
+"lobby_nag": [
+ {"file": "lobby_nag_1.ogg", "text": "Some of us have a bus to catch.", "secs": 2.688},
+ {"file": "lobby_nag_2.ogg", "text": "Pick a car. They all smell the same inside.", "secs": 4.102},
+ {"file": "lobby_nag_3.ogg", "text": "Any time you like. I've only got the one life.", "secs": 4.178}
+],
+"placement": [
+ {"file": "placement_1.ogg", "text": "Pop your car down anywhere. Anywhere you'd like to be bitten.", "secs": 4.995},
+ {"file": "placement_2.ogg", "text": "Gently. That cactus is hand painted.", "secs": 3.928},
+ {"file": "placement_3.ogg", "text": "Batteries in, switch on, brain off.", "secs": 3.131},
+ {"file": "placement_4.ogg", "text": "Put it down, step back, and don't touch the scenery.", "secs": 4.053}
 ],
 "act1_start": [
- {"file": "act1_start_1.ogg", "text": "Nowhere, Arizona. I've never been. You can tell, because there's a chip shop.", "secs": 6.186},
- {"file": "act1_start_2.ogg", "text": "Welcome to the desert. It's sawdust and glue. Mostly glue.", "secs": 5.276},
- {"file": "act1_start_3.ogg", "text": "This is the old west. Specifically, the west wall.", "secs": 4.47}
+ {"file": "act1_start_1.ogg", "text": "Nowhere, Arizona. I've never been. You can tell, because there's a chip shop.", "secs": 6.982},
+ {"file": "act1_start_2.ogg", "text": "Welcome to the desert. It's sawdust and glue. Mostly glue.", "secs": 6.077},
+ {"file": "act1_start_3.ogg", "text": "This is the old west. Specifically, the west wall.", "secs": 4.709}
+],
+"act2_start": [
+ {"file": "act2_start_1.ogg", "text": "Area fifty-one and a half. The half was a budget thing.", "secs": 5.13},
+ {"file": "act2_start_2.ogg", "text": "It's gone dark. That's either the aliens or the meter.", "secs": 4.74},
+ {"file": "act2_start_3.ogg", "text": "Top secret facility, this. I've got the leaflet somewhere.", "secs": 4.642}
+],
+"act3_start": [
+ {"file": "act3_start_1.ogg", "text": "Nineteen years. Nineteen years, that table.", "secs": 4.609},
+ {"file": "act3_start_2.ogg", "text": "You're on the floor now. I'd apologise for the state of it, but I'm not going to.", "secs": 6.014},
+ {"file": "act3_start_3.ogg", "text": "Nobody's been under there since two thousand and nine. Bring back anything with a name on it.", "secs": 6.59}
 ],
 "wave_start": [
- {"file": "wave_start_1.ogg", "text": "Here they come. All those little people I painted. One by one.", "secs": 5.532},
- {"file": "wave_start_2.ogg", "text": "Right. They're up again.", "secs": 2.51},
- {"file": "wave_start_3.ogg", "text": "Something's moving by the church. It's all of it.", "secs": 3.989},
- {"file": "wave_start_4.ogg", "text": "Look lively. They certainly are.", "secs": 3.188},
- {"file": "wave_start_5.ogg", "text": "More of them. I only ever made forty. I don't know where they're getting the rest.", "secs": 5.894},
- {"file": "wave_start_6.ogg", "text": "Ding ding. That was the bell. I don't have a bell.", "secs": 4.566}
+ {"file": "wave_start_1.ogg", "text": "Here they come. All those little people I painted. One by one.", "secs": 6.067},
+ {"file": "wave_start_2.ogg", "text": "Right. They're up again.", "secs": 2.811},
+ {"file": "wave_start_3.ogg", "text": "Something's moving by the church. It's all of it.", "secs": 4.321},
+ {"file": "wave_start_4.ogg", "text": "Look lively. They certainly are.", "secs": 3.44},
+ {"file": "wave_start_5.ogg", "text": "More of them. I only ever made forty. I don't know where they're getting the rest.", "secs": 6.693},
+ {"file": "wave_start_6.ogg", "text": "Ding ding. That was the bell. I don't have a bell.", "secs": 5.227}
 ],
 "wave_last": [
- {"file": "wave_last_1.ogg", "text": "Last lot before the big fella. He's been watching, you know.", "secs": 4.468},
- {"file": "wave_last_2.ogg", "text": "One more wave. Then it gets silly.", "secs": 3.09}
+ {"file": "wave_last_1.ogg", "text": "Last lot before the big fella. He's been watching, you know.", "secs": 5.029},
+ {"file": "wave_last_2.ogg", "text": "One more wave. Then it gets silly.", "secs": 3.393}
 ],
 "wave_clear": [
- {"file": "wave_clear_1.ogg", "text": "That's them dead. Again.", "secs": 2.91},
- {"file": "wave_clear_2.ogg", "text": "All quiet. I'll get the hoover.", "secs": 3.254},
- {"file": "wave_clear_3.ogg", "text": "Good. Horrible. But good.", "secs": 2.387},
- {"file": "wave_clear_4.ogg", "text": "Well done. I'm not cleaning that.", "secs": 3.189},
- {"file": "wave_clear_5.ogg", "text": "They'll be sweeping that up for a week. I say they. I mean me.", "secs": 4.947}
+ {"file": "wave_clear_1.ogg", "text": "That's them dead. Again.", "secs": 3.13},
+ {"file": "wave_clear_2.ogg", "text": "All quiet. I'll get the hoover.", "secs": 3.441},
+ {"file": "wave_clear_3.ogg", "text": "Good. Horrible. But good.", "secs": 3.674},
+ {"file": "wave_clear_4.ogg", "text": "Well done. I'm not cleaning that.", "secs": 3.421},
+ {"file": "wave_clear_5.ogg", "text": "They'll be sweeping that up for a week. I say they. I mean me.", "secs": 5.589}
+],
+"shop_open": [
+ {"file": "shop_open_1.ogg", "text": "Shop's open. No refunds, no returns, no eye contact.", "secs": 5.316},
+ {"file": "shop_open_2.ogg", "text": "Everything's priced to go. Mostly because it's evidence.", "secs": 4.907},
+ {"file": "shop_open_3.ogg", "text": "Have a look. Don't lick anything.", "secs": 3.424},
+ {"file": "shop_open_4.ogg", "text": "Buy something. I've got a mortgage and a cat.", "secs": 4.137},
+ {"file": "shop_open_5.ogg", "text": "Twenty-five seconds. I've had longer relationships. Not many.", "secs": 5.773}
+],
+"shop_broke": [
+ {"file": "shop_broke_1.ogg", "text": "You can't afford that. I know the feeling.", "secs": 3.88},
+ {"file": "shop_broke_2.ogg", "text": "That's not enough. That's not even nearly enough.", "secs": 4.249},
+ {"file": "shop_broke_3.ogg", "text": "Come back when you've got money. Or a sad story. No, money.", "secs": 5.562}
+],
+"buy_gun": [
+ {"file": "buy_gun_1.ogg", "text": "Lovely choice. That one's had a recall.", "secs": 3.845},
+ {"file": "buy_gun_2.ogg", "text": "Point it away from the fire extinguisher.", "secs": 3.117},
+ {"file": "buy_gun_3.ogg", "text": "That's bolted on. Well. It's on.", "secs": 4.196},
+ {"file": "buy_gun_4.ogg", "text": "Not a toy, that. Well. It is. That's what worries me.", "secs": 6.014}
+],
+"buy_item": [
+ {"file": "buy_item_1.ogg", "text": "Sold. No, you can't have a bag.", "secs": 3.421},
+ {"file": "buy_item_2.ogg", "text": "That was my mother's. She'll be fine.", "secs": 3.739},
+ {"file": "buy_item_3.ogg", "text": "Found that behind a radiator. It's yours now.", "secs": 4.18},
+ {"file": "buy_item_4.ogg", "text": "Good eye. Bad idea. Good eye.", "secs": 4.028}
+],
+"buy_legendary": [
+ {"file": "buy_legendary_1.ogg", "text": "Oh. You're having that, are you. Right. Everybody step back.", "secs": 6.047},
+ {"file": "buy_legendary_2.ogg", "text": "I was hoping nobody'd notice that one.", "secs": 3.35},
+ {"file": "buy_legendary_3.ogg", "text": "That's not technically for sale. But then I'm not technically a shop.", "secs": 5.227}
+],
+"reroll": [
+ {"file": "reroll_1.ogg", "text": "Different rubbish. Same shelf.", "secs": 3.167},
+ {"file": "reroll_2.ogg", "text": "I'll go and look in the back.", "secs": 2.464},
+ {"file": "reroll_3.ogg", "text": "Fussy, aren't we.", "secs": 1.919}
+],
+"crate_open": [
+ {"file": "crate_open_1.ogg", "text": "Here we go. The thrill of not knowing what you've paid for.", "secs": 4.857},
+ {"file": "crate_open_2.ogg", "text": "It's either treasure or a kettle.", "secs": 2.721},
+ {"file": "crate_open_3.ogg", "text": "Open it. Go on. It's stopped ticking.", "secs": 4.416}
+],
+"crate_junk": [
+ {"file": "crate_junk_1.ogg", "text": "Ooh. A kettle.", "secs": 2.655},
+ {"file": "crate_junk_2.ogg", "text": "Well, it's something. It's not much. But it's something.", "secs": 5.084},
+ {"file": "crate_junk_3.ogg", "text": "That's the crate's fault, not mine.", "secs": 2.857}
+],
+"legendary_drop": [
+ {"file": "legendary_drop_1.ogg", "text": "Bloody hell. That's an actual good one.", "secs": 3.638},
+ {"file": "legendary_drop_2.ogg", "text": "Oh, you jammy sod.", "secs": 1.853},
+ {"file": "legendary_drop_3.ogg", "text": "Nineteen years I've been looking for that.", "secs": 3.22},
+ {"file": "legendary_drop_4.ogg", "text": "Everyone act normal. That's worth more than the shop.", "secs": 4.514}
+],
+"kill_streak": [
+ {"file": "kill_streak_1.ogg", "text": "They had families. I painted them.", "secs": 3.685},
+ {"file": "kill_streak_2.ogg", "text": "That's a lot of dead. Keep it up.", "secs": 3.486},
+ {"file": "kill_streak_3.ogg", "text": "Efficient. Upsetting, but efficient.", "secs": 3.586},
+ {"file": "kill_streak_4.ogg", "text": "Somebody's had a bad week.", "secs": 2.529}
 ],
 "roadkill": [
- {"file": "roadkill_1.ogg", "text": "He's on your windscreen, mate.", "secs": 2.372},
- {"file": "roadkill_2.ogg", "text": "Straight under. Lovely.", "secs": 2.63},
- {"file": "roadkill_3.ogg", "text": "Speed bump.", "secs": 1.528},
- {"file": "roadkill_4.ogg", "text": "Did you see his little hat go?", "secs": 2.527},
- {"file": "roadkill_5.ogg", "text": "That's going to need a jet wash.", "secs": 2.59}
+ {"file": "roadkill_1.ogg", "text": "He's on your windscreen, mate.", "secs": 2.363},
+ {"file": "roadkill_2.ogg", "text": "Straight under. Lovely.", "secs": 2.756},
+ {"file": "roadkill_3.ogg", "text": "Speed bump.", "secs": 1.5},
+ {"file": "roadkill_4.ogg", "text": "Did you see his little hat go?", "secs": 2.517},
+ {"file": "roadkill_5.ogg", "text": "That's going to need a jet wash.", "secs": 2.562}
+],
+"big_air": [
+ {"file": "big_air_1.ogg", "text": "He's up. He's still up. Has anyone got eyes on him?", "secs": 5.194},
+ {"file": "big_air_2.ogg", "text": "That's not driving, that's weather.", "secs": 2.711},
+ {"file": "big_air_3.ogg", "text": "Lovely view of the light fitting from there, I'd imagine.", "secs": 3.93},
+ {"file": "big_air_4.ogg", "text": "Watch the lamp. Watch the lamp.", "secs": 3.33}
+],
+"flip_kill": [
+ {"file": "flip_kill_1.ogg", "text": "Upside down, that was. You were upside down.", "secs": 4.364},
+ {"file": "flip_kill_2.ogg", "text": "Kicked to death by a car. Never thought I'd say that twice.", "secs": 4.928},
+ {"file": "flip_kill_3.ogg", "text": "That's not in the highway code.", "secs": 2.525}
+],
+"slam_big": [
+ {"file": "slam_big_1.ogg", "text": "Felt that in my tea.", "secs": 2.251},
+ {"file": "slam_big_2.ogg", "text": "I heard something crack. Was that the table? That was the table.", "secs": 6.042},
+ {"file": "slam_big_3.ogg", "text": "Down he comes. Like my marriage.", "secs": 3.564}
+],
+"low_health": [
+ {"file": "low_health_1.ogg", "text": "You're smoking, pal. The car. The car's smoking.", "secs": 5.208},
+ {"file": "low_health_2.ogg", "text": "That car's held together by paint.", "secs": 2.769},
+ {"file": "low_health_3.ogg", "text": "I'd stop getting hit, if I were you.", "secs": 2.99}
+],
+"car_down": [
+ {"file": "car_down_1.ogg", "text": "Dead battery. Somebody give them a jump.", "secs": 3.915},
+ {"file": "car_down_2.ogg", "text": "And they're down. Tragic. Go and get them.", "secs": 4.321},
+ {"file": "car_down_3.ogg", "text": "That's one flat. Park next to it, somebody.", "secs": 4.287},
+ {"file": "car_down_4.ogg", "text": "Man down. Well. Small car down.", "secs": 4.376}
+],
+"car_down_solo": [
+ {"file": "car_down_solo_1.ogg", "text": "That was your battery. There's a spare. There's one spare.", "secs": 5.429},
+ {"file": "car_down_solo_2.ogg", "text": "Dead. Luckily I found another one down the sofa.", "secs": 4.546}
+],
+"revive": [
+ {"file": "revive_1.ogg", "text": "And they're back. Smelling faintly of burnt hair.", "secs": 4.448},
+ {"file": "revive_2.ogg", "text": "It lives. Against medical advice.", "secs": 3.819},
+ {"file": "revive_3.ogg", "text": "Three seconds of physical contact. Closest you've been to anyone in months.", "secs": 6.397}
 ],
 "last_standing": [
- {"file": "last_standing_1.ogg", "text": "Just the one of you left, then. No pressure. Loads of pressure.", "secs": 5.21},
- {"file": "last_standing_2.ogg", "text": "Everyone's dead except you. Awkward.", "secs": 3.606},
- {"file": "last_standing_3.ogg", "text": "It's all on you. God help us.", "secs": 3.138}
+ {"file": "last_standing_1.ogg", "text": "Just the one of you left, then. No pressure. Loads of pressure.", "secs": 5.669},
+ {"file": "last_standing_2.ogg", "text": "Everyone's dead except you. Awkward.", "secs": 4.167},
+ {"file": "last_standing_3.ogg", "text": "It's all on you. God help us.", "secs": 3.473}
+],
+"left_table": [
+ {"file": "left_table_1.ogg", "text": "Off the table. Off the actual table.", "secs": 3.873},
+ {"file": "left_table_2.ogg", "text": "I'll get it. I'll get it. Mind your backs.", "secs": 4.31},
+ {"file": "left_table_3.ogg", "text": "It's gone under the fridge. Hang on.", "secs": 3.683},
+ {"file": "left_table_4.ogg", "text": "The edge is there for a reason. The reason is the floor.", "secs": 5.216}
+],
+"idle": [
+ {"file": "idle_1.ogg", "text": "Is anyone driving? Hello?", "secs": 3.669},
+ {"file": "idle_2.ogg", "text": "I can put some music on, if it helps.", "secs": 3.019},
+ {"file": "idle_3.ogg", "text": "You're just parked. In a war.", "secs": 3.317}
+],
+"elite_spawn": [
+ {"file": "elite_spawn_1.ogg", "text": "Oh, that's the Sheriff. He takes it all very seriously.", "secs": 4.543},
+ {"file": "elite_spawn_2.ogg", "text": "Big lad coming through. He's got a shield. I made that shield. It's a good shield.", "secs": 7.227},
+ {"file": "elite_spawn_3.ogg", "text": "That one I painted after the divorce. You can tell.", "secs": 4.808}
+],
+"rustler_spawn": [
+ {"file": "rustler_spawn_1.ogg", "text": "Boy racers. Rolling round the ring road again.", "secs": 4.332},
+ {"file": "rustler_spawn_2.ogg", "text": "They've got cars. Who gave them cars? I gave them cars.", "secs": 5.81}
+],
+"bloater_first": [
+ {"file": "bloater_first_1.ogg", "text": "The fat one goes pop. I'd not be near it.", "secs": 4.161},
+ {"file": "bloater_first_2.ogg", "text": "Don't hug the big one.", "secs": 2.192}
+],
+"boss1_intro": [
+ {"file": "boss1_intro_1.ogg", "text": "Hang on. Where's Big Earl? He was right there. He's always right there.", "secs": 6.588},
+ {"file": "boss1_intro_2.ogg", "text": "That's Earl. He's seventeen feet of fibreglass, and he's never once been happy.", "secs": 6.192},
+ {"file": "boss1_intro_3.ogg", "text": "Oh no. He's off his plinth.", "secs": 3.261}
+],
+"boss1_half": [
+ {"file": "boss1_half_1.ogg", "text": "He's cracking. It's either that or he's smiling.", "secs": 4.113},
+ {"file": "boss1_half_2.ogg", "text": "Go for the boots. Everyone's got bad feet at that age.", "secs": 4.629}
+],
+"boss1_dead": [
+ {"file": "boss1_dead_1.ogg", "text": "Timber.", "secs": 1.228},
+ {"file": "boss1_dead_2.ogg", "text": "Forty years he stood there. You lasted ten minutes and look at him.", "secs": 5.57},
+ {"file": "boss1_dead_3.ogg", "text": "Well, he's dead. I'll ring his wife. She's a windmill.", "secs": 5.287}
+],
+"boss2_intro": [
+ {"file": "boss2_intro_1.ogg", "text": "That's a lot of lights. I'm not paying for that.", "secs": 4.342},
+ {"file": "boss2_intro_2.ogg", "text": "He's the Landlord. He's here about the rent. I've been avoiding him since March.", "secs": 6.675},
+ {"file": "boss2_intro_3.ogg", "text": "Nobody make eye contact. He charges for it.", "secs": 4.281}
+],
+"boss2_half": [
+ {"file": "boss2_half_1.ogg", "text": "He's raising the rent. That's the beam. That's the rent.", "secs": 5.043},
+ {"file": "boss2_half_2.ogg", "text": "Shoot the glowing bits. It's always the glowing bits.", "secs": 4.627}
+],
+"boss2_dead": [
+ {"file": "boss2_dead_1.ogg", "text": "Well, that's my deposit gone.", "secs": 2.499},
+ {"file": "boss2_dead_2.ogg", "text": "Evicted.", "secs": 1.391},
+ {"file": "boss2_dead_3.ogg", "text": "That's the first landlord I've ever seen come down.", "secs": 3.942}
+],
+"boss3_intro": [
+ {"file": "boss3_intro_1.ogg", "text": "Dustin's awake. Nobody taped knives to him. They were there when I bought him.", "secs": 6.539},
+ {"file": "boss3_intro_2.ogg", "text": "Oh, he's seen you. Look at his little light. Look at his big knives.", "secs": 5.822},
+ {"file": "boss3_intro_3.ogg", "text": "He only ever wanted to clean.", "secs": 2.537}
+],
+"boss3_half": [
+ {"file": "boss3_half_1.ogg", "text": "Mind the front. And the sides. The back's no picnic either.", "secs": 5.502},
+ {"file": "boss3_half_2.ogg", "text": "His battery's poking out. I wouldn't normally say hit a vacuum in the battery.", "secs": 6.207}
+],
+"boss3_dead": [
+ {"file": "boss3_dead_1.ogg", "text": "Good night, Dustin. You were rubbish on carpets.", "secs": 4.406},
+ {"file": "boss3_dead_2.ogg", "text": "That was under warranty.", "secs": 2.171},
+ {"file": "boss3_dead_3.ogg", "text": "He'd just finished the hallway.", "secs": 2.37}
+],
+"loot_vote": [
+ {"file": "loot_vote_1.ogg", "text": "Right. One each. Be adults about it. You won't be, but be adults.", "secs": 7.117},
+ {"file": "loot_vote_2.ogg", "text": "Loot. Pick what you fancy. If you both fancy it, take it outside. Not outside. Here.", "secs": 8.531},
+ {"file": "loot_vote_3.ogg", "text": "Have a look, have a think, have a vote.", "secs": 2.963}
+],
+"loot_contested": [
+ {"file": "loot_contested_1.ogg", "text": "Two of you want the same thing. I'll move the good lamp.", "secs": 4.349},
+ {"file": "loot_contested_2.ogg", "text": "Oh, here we go. Coats off.", "secs": 3.147},
+ {"file": "loot_contested_3.ogg", "text": "I'd like it noted that I suggested sharing.", "secs": 3.521},
+ {"file": "loot_contested_4.ogg", "text": "Somebody hold my tea.", "secs": 2.213}
+],
+"fight_start": [
+ {"file": "fight_start_1.ogg", "text": "No biting. I can't stress that enough. Again.", "secs": 4.983},
+ {"file": "fight_start_2.ogg", "text": "Seconds out. Dignity out.", "secs": 3.194},
+ {"file": "fight_start_3.ogg", "text": "Go on, then. Hit each other over a toy.", "secs": 4.164},
+ {"file": "fight_start_4.ogg", "text": "Mind the display cabinet.", "secs": 2.382}
+],
+"fight_bone": [
+ {"file": "fight_bone_1.ogg", "text": "Oh, that's not meant to bend there.", "secs": 2.675},
+ {"file": "fight_bone_2.ogg", "text": "That was a bone. That was definitely a bone.", "secs": 4.17},
+ {"file": "fight_bone_3.ogg", "text": "He'll be tying his shoes with the other hand.", "secs": 3.136},
+ {"file": "fight_bone_4.ogg", "text": "Snapped like a breadstick.", "secs": 2.194},
+ {"file": "fight_bone_5.ogg", "text": "That's an ambulance. I'm not ringing it, but that's an ambulance.", "secs": 5.109}
+],
+"fight_ko": [
+ {"file": "fight_ko_1.ogg", "text": "Good night.", "secs": 1.44},
+ {"file": "fight_ko_2.ogg", "text": "Asleep. Technically.", "secs": 2.827},
+ {"file": "fight_ko_3.ogg", "text": "He's gone to see his nan.", "secs": 2.248},
+ {"file": "fight_ko_4.ogg", "text": "Down, out, and into the skirting board.", "secs": 3.292}
+],
+"fight_win": [
+ {"file": "fight_win_1.ogg", "text": "There's your prize. Hope it was worth the teeth.", "secs": 4.229},
+ {"file": "fight_win_2.ogg", "text": "Winner. Somebody get them a towel.", "secs": 3.49},
+ {"file": "fight_win_3.ogg", "text": "And they'll still have to share a lift home.", "secs": 3.047}
+],
+"fight_dale": [
+ {"file": "fight_dale_1.ogg", "text": "Actually, I'd quite like that one.", "secs": 2.692},
+ {"file": "fight_dale_2.ogg", "text": "No, no. That's mine. I'll fight you for it. I've got a bad back, but I'm furious.", "secs": 7.28},
+ {"file": "fight_dale_3.ogg", "text": "I've not hit anyone since the parish council. Come on, then.", "secs": 4.972}
 ],
 "fight_dale_wins": [
- {"file": "fight_dale_wins_1.ogg", "text": "Still got it. Ow. Still got it.", "secs": 2.681},
- {"file": "fight_dale_wins_2.ogg", "text": "And that's why you don't haggle.", "secs": 2.368}
+ {"file": "fight_dale_wins_1.ogg", "text": "Still got it. Ow. Still got it.", "secs": 3.78},
+ {"file": "fight_dale_wins_2.ogg", "text": "And that's why you don't haggle.", "secs": 2.363}
+],
+"fight_dale_loses": [
+ {"file": "fight_dale_loses_1.ogg", "text": "Fair. Fair. That's fair. Can you pass me my ear.", "secs": 5.094},
+ {"file": "fight_dale_loses_2.ogg", "text": "Take it. Take it. I'll be down here for a bit.", "secs": 4.138}
+],
+"table_sneeze": [
+ {"file": "table_sneeze_1.ogg", "text": "Oh, somebody's going to. Hold on to something.", "secs": 4.269},
+ {"file": "table_sneeze_2.ogg", "text": "Cover your mouth. Cover your. Oh, for God's sake.", "secs": 4.681}
+],
+"table_bump": [
+ {"file": "table_bump_1.ogg", "text": "Who kicked the table?", "secs": 2.007},
+ {"file": "table_bump_2.ogg", "text": "Mind your knees, there's a civilisation up here.", "secs": 3.966}
+],
+"table_ash": [
+ {"file": "table_ash_1.ogg", "text": "Somebody's dropped their ash. There's no smoking in here. I've got a sign. It's on fire.", "secs": 7.915},
+ {"file": "table_ash_2.ogg", "text": "That's hot. That's hot. Move.", "secs": 3.47}
+],
+"table_beer": [
+ {"file": "table_beer_1.ogg", "text": "Beer. On the desert. Do you know what that does to sawdust?", "secs": 5.289},
+ {"file": "table_beer_2.ogg", "text": "That's a flood. That's a lager flood.", "secs": 3.613}
 ],
 "table_power": [
- {"file": "table_power_1.ogg", "text": "That's the meter. Has anyone got a pound?", "secs": 3.335},
- {"file": "table_power_2.ogg", "text": "Lights are gone. Carry on. They will.", "secs": 2.814}
+ {"file": "table_power_1.ogg", "text": "That's the meter. Has anyone got a pound?", "secs": 3.629},
+ {"file": "table_power_2.ogg", "text": "Lights are gone. Carry on. They will.", "secs": 4.197}
+],
+"table_happy": [
+ {"file": "table_happy_1.ogg", "text": "Happy hour. Everything's worth double, except you.", "secs": 4.442},
+ {"file": "table_happy_2.ogg", "text": "Double money. Don't tell the tax man. Don't tell my ex-wife.", "secs": 5.493}
+],
+"transition": [
+ {"file": "transition_1.ogg", "text": "Stay where you are. It's doing something.", "secs": 3.717},
+ {"file": "transition_2.ogg", "text": "I didn't build that bit. I did not build that bit.", "secs": 4.52}
+],
+"victory": [
+ {"file": "victory_1.ogg", "text": "You've done it. You've actually done it. Now get out, it's quarter to one.", "secs": 6.218},
+ {"file": "victory_2.ogg", "text": "Well. They're all dead, the table's broken, and I've never been happier.", "secs": 5.917},
+ {"file": "victory_3.ogg", "text": "I'd shake your hands, but I've seen where they've been.", "secs": 3.612}
+],
+"defeat": [
+ {"file": "defeat_1.ogg", "text": "And that's all of them. Flat as pancakes.", "secs": 4.109},
+ {"file": "defeat_2.ogg", "text": "Dead. The lot of you. Same time next Thursday?", "secs": 5.28},
+ {"file": "defeat_3.ogg", "text": "I've seen worse. I haven't, but I've been told to be supportive.", "secs": 5.25},
+ {"file": "defeat_4.ogg", "text": "Right. Who's helping me tidy up? Nobody. Typical.", "secs": 6.189}
+],
+"bot_banter": [
+ {"file": "bot_banter_1.ogg", "text": "That one's not even a person. Still a better driver than you.", "secs": 5.408},
+ {"file": "bot_banter_2.ogg", "text": "The computer's doing well. I don't like that.", "secs": 3.968}
 ]
 }

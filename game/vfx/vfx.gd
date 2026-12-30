@@ -5,7 +5,7 @@ extends Node3D
 
 const ALL := 31                      ## Position, rotation, velocity, colour and custom all come from here.
 const LIGHTS := 10
-const RINGS := 12
+const RINGS := 20
 const SEGS := 120
 
 class Lamp:
@@ -38,6 +38,7 @@ var _segs: Array[Seg] = []
 var _beam_mm := MultiMesh.new()
 var _warns: Array[Warn] = []
 var _dust_col := Color(0.6, 0.47, 0.33)
+var heights: Texture2D               ## The ground of this map, for shaders that have to lie on it.
 var _book: Dictionary = {}
 
 
@@ -56,13 +57,14 @@ func _ready() -> void:
 	_pool(&"smoke", 320, 3.6, {"gravity": 0.0, "drag": 1.1, "rise": 1.7, "ground": false, "grow": 1.5}, quad, _picture("puff", "smoke_a", Vector2(8, 8), {"fade_out": 0.5, "fade_in": 0.1}))
 	_pool(&"dust", 700, 2.6, {"gravity": 0.0, "drag": 2.2, "rise": 0.5, "ground": false, "grow": 2.0}, quad, _picture("puff", "dust_a" if ResourceLoader.exists("res://assets/fx/dust_a.png") else "smoke_a", Vector2(8, 8), {"fade_out": 0.6, "fade_in": 0.08, "near_fade": 4.0}))
 	_pool(&"fire", 420, 0.75, {"gravity": 0.0, "drag": 1.6, "rise": 7.0, "ground": false, "grow": 0.9}, quad, _picture("puff", "fire_loop", Vector2(8, 8), {"fade_out": 0.7, "fade_in": 0.12, "loops": true, "heat_power": 5.0}))
-	_pool(&"drop", 800, 1.3, {"gravity": 21.0, "drag": 0.5, "stop_on_ground": true, "stretch": 0.022}, quad, _plain("drop"), true)
+	_pool(&"drop", 800, 1.3, {"gravity": 21.0, "drag": 0.5, "stop_on_ground": true, "stretch": 0.011}, quad, _plain("drop"), true)
 	_splashy = ResourceLoader.exists("res://assets/fx/blood_splash.png")
 	_pool(&"splash", 64, 0.55, {"gravity": 7.0, "drag": 2.5, "ground": false, "grow": 0.9}, quad, _picture("splash", "blood_splash", Vector2(8, 4)))
 	_pool(&"ring", 24, 0.6, {"gravity": 0.0, "drag": 0.0, "ground": false, "grow": 9.0}, plane, _picture("ring", "ring", Vector2(1, 1)))
-	for kind: String in ["rock", "wood", "metal", "meat", "bone", "glass", "slime", "plastic"]:
+	for kind: String in ["rock", "wood", "metal", "meat", "bone", "glass", "slime", "plastic", "shell"]:
 		for k in 2:
 			_pool(StringName("%s_%d" % [kind, k]), 90, 3.2, {"gravity": 22.0, "drag": 0.25, "bounce": 0.34 if kind != "meat" else 0.16, "slide": 0.62, "tumble": true}, _debris(kind, k), _debris_mat(kind))
+	_pool(&"casing", 40, 4.0, {"gravity": 22.0, "drag": 0.2, "bounce": 0.42, "slide": 0.6, "tumble": true}, _casing(), null)
 	for i in LIGHTS:
 		var l := Lamp.new()
 		l.node = OmniLight3D.new()
@@ -144,7 +146,7 @@ func _picture(shader: String, file: String, grid: Vector2, more := {}) -> Shader
 
 func _debris(kind: String, k: int) -> Mesh:
 	var names: Dictionary[String, Array] = {"rock": ["rock_1", "rock_2"], "wood": ["splinter_1", "splinter_2"], "metal": ["scrap_1", "scrap_2"], "meat": ["meat_1", "meat_2"],
-		"bone": ["bone_1", "bone_2"], "glass": ["glass_1", "glass_1"], "slime": ["meat_3", "meat_1"], "plastic": ["scrap_3", "bolt_1"]}
+		"bone": ["bone_1", "bone_2"], "glass": ["glass_1", "glass_1"], "slime": ["meat_3", "meat_1"], "plastic": ["scrap_3", "bolt_1"], "shell": ["glass_1", "splinter_1"]}
 	if ResourceLoader.exists("res://assets/fx/debris.glb"):
 		var root := (load("res://assets/fx/debris.glb") as PackedScene).instantiate()
 		var n := root.find_child(str(names[kind][k]), true, false) as MeshInstance3D
@@ -160,9 +162,30 @@ func _debris(kind: String, k: int) -> Mesh:
 	return s
 
 
+## An empty shell: red paper on brass.
+static func _casing() -> Mesh:
+	var out := ArrayMesh.new()
+	for e: Array in [[0.055, 0.055, 0.2, 0.05, Shots._plain(Color("a3140c"), 0.0, 0.55)], [0.062, 0.062, 0.06, -0.08, Shots._plain(Color("c79a3a"), 1.0, 0.3)]]:
+		var c := CylinderMesh.new()
+		c.top_radius = e[0]
+		c.bottom_radius = e[1]
+		c.height = e[2]
+		c.radial_segments = 10
+		c.rings = 1
+		var st := SurfaceTool.new()
+		st.append_from(c, 0, Transform3D(Basis.IDENTITY, Vector3(0, e[3], 0)))
+		st.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, e[4])
+	return out
+
+
+func casing(p: Vector3, v: Vector3) -> void:
+	_emit(&"casing", p, v + _any(0.8), Color.WHITE, 1.25, 0.9, randf_range(8.0, 16.0) * (1.0 if randf() < 0.5 else -1.0))
+
+
 func _debris_mat(kind: String) -> Material:
 	var c: Array = {"rock": ["7a6248", 0.0, 0.9], "wood": ["6b4a2c", 0.0, 0.8], "metal": ["57524b", 0.9, 0.45], "meat": ["4a0604", 0.0, 0.22], "bone": ["b9ab8a", 0.0, 0.55],
-		"glass": ["a8c4c0", 0.2, 0.08], "slime": ["2f5a10", 0.0, 0.15], "plastic": ["3d5a24", 0.0, 0.5]}[kind]
+		"glass": ["a8c4c0", 0.2, 0.08], "slime": ["2f5a10", 0.0, 0.15], "plastic": ["3d5a24", 0.0, 0.5], "shell": ["cbb58c", 0.0, 0.4]}[kind]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(str(c[0]))
 	m.metallic = c[1]
@@ -174,10 +197,14 @@ func _debris_mat(kind: String) -> Material:
 ## The map tells the small stuff where the ground is, and what colour its dust has.
 func set_world(data: MapData, dust: Color) -> void:
 	var img := Image.create_from_data(MapData.N, MapData.N, false, Image.FORMAT_RF, data.h.to_byte_array())
-	var t := ImageTexture.create_from_image(img)
+	heights = ImageTexture.create_from_image(img)
 	for m in _motion:
-		m.set_shader_parameter("heights", t)
+		m.set_shader_parameter("heights", heights)
 	_dust_col = dust.lightened(0.15)
+
+
+func dust_colour() -> Color:
+	return _dust_col
 
 
 func _emit(id: StringName, p: Vector3, v: Vector3, col: Color, size: float, life := 1.0, spin := 0.0) -> void:
@@ -211,6 +238,7 @@ func light(p: Vector3, col: Color, power: float, reach: float, secs: float) -> v
 func flash(p: Vector3, dir: Vector3, size: float, col: Color) -> void:
 	_emit(&"flash", p + dir * size * 0.3, Vector3.ZERO, col, size * randf_range(1.0, 1.5), 0.3)
 	_emit(&"flash", p + dir * size * 0.75, Vector3.ZERO, col, size * randf_range(0.5, 0.9), 0.25)
+	Game.trails.tongue(p, dir, size * 2.3, col, 0.05 + size * 0.02)
 	light(p + dir * 0.6, col, 2.6 * size, 7.0 * size + 2.0, 0.06)
 
 
@@ -258,16 +286,21 @@ func dirt(p: Vector3, v: Vector3, n: int) -> void:
 
 
 func blood(p: Vector3, v: Vector3, n: int, stuff: String) -> void:
-	if Settings.num("access/gore") == 0:
+	if Settings.num("access/gore") == 0 and stuff != "glue":
 		return
-	var col: Color = {"slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06), "metal": Color(0.03, 0.03, 0.03)}.get(stuff, Color(0.26, 0.004, 0.003))
+	var col: Color = {"slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06), "metal": Color(0.03, 0.03, 0.03), "glue": Color(0.62, 0.56, 0.38)}.get(stuff, Color(0.26, 0.004, 0.003))
 	for i in n:
-		_emit(&"drop", p + _any(0.25), v * randf_range(0.3, 1.5) + _any(1.0).normalized() * randf_range(1.0, 7.5), col, randf_range(0.05, 0.15), randf_range(0.4, 1.0))
+		var s := randf()
+		_emit(&"drop", p + _any(0.25), v * randf_range(0.3, 1.4) + _any(1.0).normalized() * randf_range(1.0, 7.0) * (1.2 - 0.6 * s), col, 0.05 + 0.16 * s * s, randf_range(0.4, 1.0))
 	for i in 1 + n / 9:
 		if _splashy:
 			_emit(&"splash", p + _any(0.2), v * 0.4 + _any(1.0), col, randf_range(0.9, 1.7) * (1.0 + n * 0.02), randf_range(0.7, 1.0))
-	if n > 7:
-		_emit(&"smoke", p, v * 0.3 + Vector3.UP, Color(col * 0.55, 0.42), 0.8 + n * 0.025, 0.2, 0.4)
+	# The fine spray that hangs in the air for a moment.
+	_emit(&"smoke", p + v * 0.03, v * 0.35 + Vector3.UP * 0.6, Color(col * 0.6, minf(0.16 + n * 0.02, 0.45)), 0.45 + n * 0.03, 0.16, 0.4)
+
+
+func goo(p: Vector3, v: Vector3) -> void:
+	_emit(&"drop", p, v + _any(0.8), Color(0.62, 0.56, 0.38), randf_range(0.08, 0.16), 0.8)
 
 
 func drip(p: Vector3, v: Vector3) -> void:
@@ -345,6 +378,25 @@ func impact(p: Vector3, n: Vector3, hard := false) -> void:
 	else:
 		dust(p, n * 2.6, 0.5, 0.6, 0.35)
 		_emit(&"rock_1", p, n * 5.0 + _any(2.0), Color.WHITE, randf_range(0.15, 0.4), 0.3, 9.0)
+
+
+## A firework, a little too low.
+func star(p: Vector3, col: Color, size: float) -> void:
+	var other := Color.from_hsv(fposmod(col.h + randf_range(0.28, 0.6), 1.0), 0.75, 1.0)
+	Game.trails.leave(p, p + Vector3.UP * 0.01, size * 0.5, size * 0.5, Color(col, 0.0), 0.12)
+	light(p + Vector3.UP * 2.0, col, 9.0, size * 5.0, 0.5)
+	for i in 64:
+		var d := _any(1.0).normalized()
+		d.y = absf(d.y) * 1.1 if randf() < 0.8 else d.y
+		_emit(&"spark", p + Vector3.UP * 0.6, d * randf_range(0.92, 1.0) * size * 2.7, col if i % 3 else other, randf_range(0.09, 0.14), randf_range(0.75, 1.0))
+	for i in 5:
+		get_tree().create_timer(randf_range(0.3, 0.75), false).timeout.connect(_crackle.bind(p + _any(size * 0.8) + Vector3.UP * size * 0.7, other))
+
+
+func _crackle(p: Vector3, col: Color) -> void:
+	_emit(&"flash", p, Vector3.ZERO, col, randf_range(0.8, 1.6), 0.5)
+	for i in 9:
+		_emit(&"spark", p, _any(1.0).normalized() * randf_range(5.0, 9.0), col, 0.06, randf_range(0.2, 0.45))
 
 
 func explosion(p: Vector3, radius: float, fiery := true, quiet := false) -> void:

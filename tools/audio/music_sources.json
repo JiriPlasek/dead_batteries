@@ -780,5 +780,15 @@
   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
   "page": "https://archive.org/details/a-770",
   "url": "https://archive.org/download/a-770/06%20Ten%20Years%20Anniversary%20Riff.flac"
+ },
+ {
+  "key": "bt_battleship",
+  "title": "Battleship (Hardstyle Mix)",
+  "author": "Backtracking (Thomas Lepping)",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://archive.org/details/jamendo-255815",
+  "url": "https://archive.org/download/jamendo-255815/01-1322334-Backtracking-Battleship%20_Hardstyle%20Mix_.mp3",
+  "note": "Copy of the Jamendo single 255815 (https://www.jamendo.com/track/1322334), kept by the Internet Archive with Jamendo's own License.txt: CC BY 3.0. The artist's Bandcamp page of the same track says 'all rights reserved', the default text there."
  }
 ]

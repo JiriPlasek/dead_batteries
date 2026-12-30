@@ -1,7 +1,7 @@
 """Turn raw Poly Haven downloads into light game props.
 
 blender -b --factory-startup -P tools/blender/optimize_props.py -- [id ...]
-Reads .cache/dl/ph_models/<id>/<id>.gltf, writes game/assets/props/<id>/<id>.glb (geometry only), its textures, and
+Reads .cache/dl/ph_models/<id>/<id>.gltf (or ph_items, the scans behind the shop's pictures), writes game/assets/props/<id>/<id>.glb (geometry only), its textures, and
 game/assets/props/<id>/<id>.json which tells the game how to build the materials.
 Mesh objects are named v0, v1 ... (variants), v0_l1 (far version, foliage and heavy rocks) and v0_col (collision).
 """
@@ -22,6 +22,7 @@ GROUPS = {
     "portable_generator": [".*"],
     "modular_chainlink_fence": [r"^modular_chainlink_fence$", r"^modular_chainlink_fence_double$", r"^modular_chainlink_fence_end_01$"],
     "searsia_burchellii": [r".*small.*"],
+    "fish_knife": [".*"],
     "modular_electricity_poles": [r"^preset_01_.*", r"^preset_02_.*", r"^preset_03_.*"],
 }
 FOLIAGE = {"wild_rooibos_bush", "shrub_02", "shrub_04", "searsia_burchellii", "quiver_tree_01", "quiver_tree_02"}
@@ -110,6 +111,8 @@ def recentre(o):
 
 def do(i):
     src = os.path.join(RAW, i)
+    if not os.path.isdir(src):
+        src = os.path.join(ROOT, ".cache", "dl", "ph_items", i)
     g = json.load(open(os.path.join(src, i + ".gltf"), encoding="utf-8"))
     out = os.path.join(OUT, i)
     os.makedirs(out, exist_ok=True)

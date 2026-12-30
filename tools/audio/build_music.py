@@ -3,7 +3,7 @@ python -I tools/audio/build_music.py [id ...]
 
 A looped file plays from 0, and at its end jumps back to loop_start. The file ends exactly at loop_end, and its last
 moments are faded into what comes before loop_start, so the join is the music's own repeat. Points were found with
-music_lab.py loops."""
+music_lab.py loops. The last boss has his own script, build_boss3.py."""
 import json
 import os
 import sys
@@ -18,6 +18,8 @@ from dsp import SR, g  # noqa: E402
 OUT = os.path.join(dsp.ROOT, "game", "assets", "audio", "music")
 JSON = os.path.join(dsp.ROOT, "game", "audio", "music.json")
 LUFS = -16.0
+ORDER = """menu act1 act1_b boss1 boss1_b act2 act2_b boss2 boss2_b act3 act3_b boss3 boss3_b boss3_fast boss3_fast_b
+shop shop_b brawl brawl_b defeat victory""".split()
 
 # id: source key, a = first second used, s = loop start, e = loop end (seconds in the source), xf = crossfade ms,
 # once = plays once from a to e with the given fade-out in seconds
@@ -95,6 +97,13 @@ def cut(p):
     return y, (s - a) / SR
 
 
+def save(js):
+    order = [k for k in ORDER if k in js] + [k for k in js if k not in ORDER]
+    with open(JSON + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+        f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(js[k], ensure_ascii=False)) for k in order) + "\n}\n")
+    os.replace(JSON + ".tmp", JSON)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     os.makedirs(OUT, exist_ok=True)
@@ -112,10 +121,7 @@ def main():
         if ls is None:
             js[id]["loop"] = False
         print("%-10s %-32s %6.1f s  loop from %-8s %6.1f LUFS  db %+.1f  range %.1f  peak %.1f  %.1f MB%s" % (id, s["title"][:32], len(y) / SR, "%.3f" % ls if ls is not None else "-", i, js[id]["db"], lra, dsp.peak_db(y), os.path.getsize(os.path.join(OUT, name)) / 1e6, "  gain at the join corrected by %+.2f dB" % master.step if ls is not None else ""), flush=True)
-        order = [k for k in PLAN if k in js]
-        with open(JSON + ".tmp", "w", encoding="utf-8", newline="\n") as f:
-            f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(js[k], ensure_ascii=False)) for k in order) + "\n}\n")
-        os.replace(JSON + ".tmp", JSON)
+        save(js)
 
 
 if __name__ == "__main__":

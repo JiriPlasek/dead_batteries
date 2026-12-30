@@ -1,6 +1,6 @@
-"""Look over the finished GLBs: names, materials, pictures, attributes, closed collision, where the visible surface and the
-collision disagree, and surfaces that show their back (the game does not draw those). Reads the files as they are, so it also
-catches what the exporter did.
+"""Look over the finished GLBs: names, materials, pictures, attributes, lettering that is mirrored or upside down, parts that
+hang in the air, closed collision, where the visible surface and the collision disagree, and surfaces that show their back (the
+game does not draw those). Reads the files as they are, so it also catches what the exporter did.
 
 blender -b --factory-startup -P check.py -- [ids ...] [--only-backs]"""
 import glob
@@ -21,6 +21,8 @@ MATS = json.load(open(os.path.join(ROOT, "game", "maps", "env_materials.json"), 
 MATS = MATS.get("materials", MATS)
 NUM = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 DIM = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+# pictures that may face any way: tyre marks, road paint, tar, straw, door numbers hanging by one screw, and THIS SIDE UP, which is not
+NO_TEXT = {"skid", "skid_dark", "road", "tar", "straw", "motel_numbers", "this_side"}
 
 
 def load(path):
@@ -54,6 +56,97 @@ def mesh(js, bin_, node):
         M += [js["materials"][pr["material"]]["name"] if "material" in pr else ""] * len(t)
         off += len(p)
     return np.concatenate(P), np.concatenate(T), M
+
+
+def lettering(js, bin_, node):
+    """Pictures that read backwards, or stand on their head on a wall, seen from the side their faces look to."""
+    area = {}
+    for pr in js["meshes"][node["mesh"]]["primitives"]:
+        name = js["materials"][pr["material"]]["name"] if "material" in pr else ""
+        if not name.startswith("sign_") or name[5:] in NO_TEXT:
+            continue
+        p = accessor(js, bin_, pr["attributes"]["POSITION"]).astype(float)
+        uv = accessor(js, bin_, pr["attributes"]["TEXCOORD_0"]).astype(float)
+        t = accessor(js, bin_, pr["indices"]).reshape(-1, 3).astype(int)
+        a, b = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
+        (u1, v1), (u2, v2) = (uv[t[:, 1]] - uv[t[:, 0]]).T, (uv[t[:, 2]] - uv[t[:, 0]]).T
+        v1, v2 = -v1, -v2                        # in the file v runs down the picture
+        n = np.cross(a, b)
+        size = np.linalg.norm(n, axis=1) / 2
+        turn = u1 * v2 - u2 * v1                 # which way round the three corners go in the picture
+        up = (b * u1[:, None] - a * u2[:, None]) / np.where(turn == 0, 1, turn)[:, None]
+        wall = np.abs(n[:, 1]) < 1.4 * size      # y is up in the file; flat lying pictures have no upside down
+        q = area.setdefault(name, [0.0, 0.0, 0.0])
+        q[0] += size.sum()
+        q[1] += size[turn < 0].sum()
+        q[2] += size[wall & (up[:, 1] < 0)].sum()
+    out = []
+    for name, (al, back, head) in sorted(area.items()):
+        if back > 0.02 * al:
+            out.append(f"{name} mirrored on {100 * back / al:.0f}% of {al:.1f} m2")
+        if head > 0.02 * al:
+            out.append(f"{name} upside down on {100 * head / al:.0f}% of {al:.1f} m2")
+    return out
+
+
+def floating(P, T, mats, A, reach=0.03, step=0.12):
+    """Parts that touch neither the ground nor anything that stands on it: (gap, size, material, middle)."""
+    q = np.unique(np.round(P, 4), axis=0, return_inverse=True)[1].reshape(-1)[T]
+    up = list(range(int(q.max()) + 1))
+
+    def root(i, up):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    for a, b, c in q.tolist():
+        a, b, c = root(a, up), root(b, up), root(c, up)
+        up[b] = a
+        up[root(c, up)] = a
+    part = np.array([root(int(a), up) for a in q[:, 0]])                # one number for each piece in one skin
+    ids, part = np.unique(part, return_inverse=True)
+    link = list(range(len(ids) + 1))                                     # the last one is the ground
+    tris = [[] for _ in ids]
+    for i, k in enumerate(part):
+        tris[k].append(i)
+
+    def spots(k):
+        for i in tris[k]:
+            c = P[T[i]]
+            yield c.mean(0)
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                n = max(1, int(np.linalg.norm(c[b] - c[a]) / step))
+                for j in range(n):
+                    yield c[a] + (c[b] - c[a]) * j / n
+    near = {}                                                            # what comes closest to each piece, for those that touch nothing
+    for k in range(len(ids)):
+        seen = set()
+        for w in spots(k):
+            if w[2] < 0.03:
+                link[root(k, link)] = root(len(ids), link)
+            for h in A.find_nearest_range(Vector(w), reach * 8):
+                o = part[h[2]]
+                if o == k or o in seen:
+                    continue
+                if h[3] <= reach:
+                    seen.add(o)
+                    link[root(k, link)] = root(int(o), link)
+                elif h[3] < near.get((k, o), 9.0):
+                    near[k, o] = h[3]
+    groups = {}
+    for k in range(len(ids)):
+        groups.setdefault(root(k, link), []).append(k)
+    big = max(groups, key=lambda g: sum(len(tris[k]) for k in groups[g]))
+    out = []
+    for g, ks in groups.items():
+        if g in (big, root(len(ids), link)):
+            continue
+        f = [i for k in ks for i in tris[k]]
+        c = P[T[f]].reshape(-1, 3)
+        inside = set(ks)
+        gap = min([d for (a, b), d in near.items() if (a in inside) != (b in inside)] + [max(float(c[:, 2].min()), 0.0) if c[:, 2].min() < reach * 8 else 9.0])
+        out.append((round(gap, 3), round(float(np.linalg.norm(c.max(0) - c.min(0))), 2), mats[f[0]], tuple(round(float(x), 2) for x in (c.max(0) + c.min(0)) / 2)))
+    return sorted(out, reverse=True)
 
 
 def tree(p, t):
@@ -154,6 +247,7 @@ def check(sid, step=0.25, only_backs=False):
             for a in ("NORMAL", "TEXCOORD_0", "COLOR_0"):
                 if a not in pr["attributes"]:
                     bad.append(f"{n['name']} lacks {a}")
+        bad += lettering(js, bin_, n)
     for m in js.get("materials", []):
         n = m["name"]
         if n.startswith("sign_"):
@@ -176,7 +270,9 @@ def check(sid, step=0.25, only_backs=False):
     A, B = tree(P, T), tree(p2, t2)
     share, where = backs(A, B, [k for _, _, m in vis for k in m], P.min(0), P.max(0))
     print("CHECK", sid, "| backs", f"{share:.2f}%", where[:9])
+    print("CHECK", sid, "| in the air", floating(P, T, [k for _, _, m in vis for k in m], A)[:12])
     if only_backs:
+        print("CHECK", sid, "|", "; ".join(bad) or "ok")
         return bad
     lo, hi = np.minimum(P.min(0), p2.min(0)), np.maximum(P.max(0), p2.max(0))
     step = max(step, max(hi[0] - lo[0], hi[1] - lo[1]) / 160)

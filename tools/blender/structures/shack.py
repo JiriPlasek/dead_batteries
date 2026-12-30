@@ -91,6 +91,10 @@ def BUILD(_):
                 g_uv = (lambda u, q, x0=x0, y0=y0, y1=y1: (x0 + w * u, y0 + (y1 - y0) * q))
                 v.grid(F, us, vs, m, uv=g_uv, smooth=True, wear=lambda u, q: 0.8 if u in (0, 1) or q in (0, 1) else 0.1)
                 v.grid(lambda u, q: Vector(F(u, q)) - Vector((0, 0, 0.012)), us, vs, m, uv=g_uv, smooth=True, flip=True, dirt=0.85)
+                dz = Vector((0, 0, 0.012))
+                for a, b, o in [((p, e), (q, e), (0, 2 * e - 1, 0)) for p, q in zip(us, us[1:]) for e in (0, 1)] + [((e, p), (e, q), (2 * e - 1, 0, 0)) for p, q in zip(vs, vs[1:]) for e in (0, 1)]:
+                    a, b = Vector(F(*a)), Vector(F(*b))
+                    v.face([a, b, b - dz, a - dz], m, out=o, wear=0.8)
     # boards nailed across the missing sheet
     for y in (-1.55, -0.75, 0.0, 0.6):
         v.board((-E + 3.9 * w, y, rz(y) - 0.02), (E - 0.02, y + 0.05, rz(y) - 0.02), 0.16, 0.025, "planks_dark", up=(0, -0.3, 1))

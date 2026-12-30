@@ -19,18 +19,33 @@ func _ready() -> void:
 	a.cam.fov = 40.0
 	var i := 0
 	var list: Array[Foe] = []
+	var spots := {}
+	var hold := func() -> void:
+		for f: Foe in spots:
+			if f.alive:
+				f.pos = spots[f]
+				f.vel = Vector3.ZERO
+				if f.state != Foe.S.MOVE and not App.has("free"):
+					f.state = Foe.S.MOVE
+				f.t = 9.0
+				f.yaw = PI + float(App.opt("turn", "0"))
 	for id in ids:
 		for k in int(App.opt("each", "2")):
 			var p := at + Vector3((i - ids.size()) * 1.6, 0, 0)
-			var f := h.spawn(id, p, false)
+			p.y = a.map.data.height(p.x, p.z)
+			var f := h.spawn(id, p, App.has("elite"))
 			if f:
 				list.append(f)
 				f.yaw = PI
+				f.state = Foe.S.MOVE
+				f.t = 9.0
+				spots[f] = p
 			i += 1
 	var mid := at + Vector3(-0.8, 1.0, 0)
 	var dist := float(App.opt("dist", "11"))
 	for t in 150:
 		await get_tree().process_frame
+		hold.call()
 		for f in list:
 			if App.opt("state") == "hurt":
 				f.hp = f.max_hp * 0.2
@@ -38,6 +53,7 @@ func _ready() -> void:
 	for n in 3:
 		for t in 18:
 			await get_tree().process_frame
+			hold.call()
 		await App.shot(OUT + "%s_%d.jpg" % [App.opt("name", "zoo"), n])
 	for f in list:
 		print(f.def.id, " state ", f.state, " pos ", f.show, " frame data ", f.top())

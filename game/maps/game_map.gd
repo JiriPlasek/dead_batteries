@@ -17,6 +17,7 @@ var fans: Array[Node3D] = []
 var ground_mat: ShaderMaterial
 var fx: Dictionary[String, PackedStringArray] = {}
 var missing: Array[String] = []
+var _shadows: Dictionary[String, ArrayMesh] = {}
 
 var _arrays: Array[Array] = []
 var _near: Array[GeometryInstance3D] = []
@@ -440,11 +441,16 @@ func _apron(outline: PackedVector2Array, y: float, width: float, down_to: float,
 # --- Structures -----------------------------------------------------------------------------------------------------
 
 func _build_structures() -> void:
+	var t0 := Time.get_ticks_msec()
 	var shapes: Dictionary[String, Array] = {}
+	var decks: Array = data.layout.get("decks", [])
+	for i in decks.size():
+		Decks.build(decks[i], visual, _body(solid, "DeckBody"), i)
 	for m: Dictionary in data.layout.get("mouths", []):
 		_place({"id": "pipe_mouth", "x": m["x"], "y": m["y"], "z": m["z"], "yaw": m["yaw"]}, shapes)
 	for s: Dictionary in data.layout.get("structures", []):
 		_place(s, shapes)
+	print("structures %d ms" % (Time.get_ticks_msec() - t0))
 
 
 func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
@@ -452,7 +458,7 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 	var x := float(s["x"])
 	var z := float(s["z"])
 	var y := float(s["y"]) if s.get("y") != null else data.height(x, z)
-	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(s.get("yaw", 0.0)))), Vector3(x, y, z))
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(s.get("yaw", 0.0)))) * Basis(Vector3.RIGHT, deg_to_rad(float(s.get("pitch", 0.0)))), Vector3(x, y, z))
 	var path := "res://assets/structures/%s.glb" % id
 	if not ResourceLoader.exists(path):
 		if not missing.has(id):
@@ -467,12 +473,13 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 		c.free()
 	Surfaces.dress(n)
 	if s.has("ad"):
+		var picture := "sign_" + str(s["ad"]) if s["ad"] is String else "sign_ad_%d" % int(s["ad"])
 		for c in n.find_children("*", "MeshInstance3D", true, false):
 			var mi := c as MeshInstance3D
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i)
 				if m and m.resource_name.begins_with("sign_ad_"):
-					mi.set_surface_override_material(i, Surfaces.get_material("sign_ad_%d" % int(s["ad"])))
+					mi.set_surface_override_material(i, Surfaces.get_material(picture))
 	var big: bool = false
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		var g := c as GeometryInstance3D
@@ -487,6 +494,22 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 	var fan := n.find_child("fan", true, false)
 	if fan:
 		fans.append(fan)
+	if not _shadows.has(id):
+		_shadows[id] = _shadow_of(n, fan)
+	if _shadows[id]:
+		var sh := MeshInstance3D.new()
+		sh.name = "Shadow"
+		sh.mesh = _shadows[id]
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		for c in n.find_children("*", "MeshInstance3D", true, false):
+			if c != fan:
+				(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not big:
+			sh.visibility_range_end = 190.0
+			sh.visibility_range_end_margin = 15.0
+			sh.set_meta("range", Vector2(0, 190))
+			_near.append(sh)
+		n.add_child(sh)
 	visual.add_child(n)
 	if not (shapes[id] as Array).is_empty():
 		var body := _body(solid, n.name)
@@ -497,6 +520,48 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 			cs.shape = e[0]
 			cs.transform = e[1]
 			body.add_child(cs)
+
+
+## A structure in one piece and one material, only for its shadow. Otherwise each of its ten or twenty materials is drawn
+## again for every distance the sun's shadows are split into.
+static func _shadow_of(root: Node3D, fan: Node) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi == fan or mi.mesh == null:
+			continue
+		var t := mi.transform
+		var p := mi.get_parent()
+		while p != root and p is Node3D:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m and m.resource_name.begins_with("sign_") or mi.mesh.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var a := mi.mesh.surface_get_arrays(i)
+			var from := v.size()
+			var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			v.append_array(t * pts)
+			if a[Mesh.ARRAY_INDEX] == null:
+				for k in pts.size():
+					idx.append(from + k)
+			else:
+				var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+				if from > 0:
+					for k in ids.size():
+						ids[k] += from
+				idx.append_array(ids)
+	if v.is_empty():
+		return null
+	var out := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_INDEX] = idx
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
 
 
 ## Collision from "<object>_col" where the model has one, otherwise from what you see.

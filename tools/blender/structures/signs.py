@@ -20,19 +20,14 @@ OUT = os.path.join(ROOT, "game", "assets", "structures", "signs")
 SS = 2
 
 F = {
-    "rye": "rye/Rye-Regular.ttf", "alfa": "alfaslabone/AlfaSlabOne-Regular.ttf", "bevan": "bevan/Bevan-Regular.ttf",
-    "lobster": "lobster/Lobster-Regular.ttf", "yester": "yesteryear/Yesteryear-Regular.ttf", "oleo": "oleoscript/OleoScript-Bold.ttf",
-    "monoton": "monoton/Monoton-Regular.ttf", "lime": "limelight/Limelight-Regular.ttf", "anton": "anton/Anton-Regular.ttf",
+    "rye": "rye/Rye-Regular.ttf", "alfa": "alfaslabone/AlfaSlabOne-Regular.ttf", "lobster": "lobster/Lobster-Regular.ttf",
+    "yester": "yesteryear/Yesteryear-Regular.ttf", "oleo": "oleoscript/OleoScript-Bold.ttf", "anton": "anton/Anton-Regular.ttf",
     "gothic": "leaguegothic/LeagueGothic[wdth].ttf", "bebas": "bebasneue/BebasNeue-Regular.ttf", "road": "overpass/Overpass[wght].ttf",
     "stencil": "stardosstencil/StardosStencil-Bold.ttf", "stencil2": "sairastencilone/SairaStencilOne-Regular.ttf",
     "brush": "caveatbrush/CaveatBrush-Regular.ttf", "hand": "gochihand/GochiHand-Regular.ttf", "knewave": "knewave/Knewave-Regular.ttf",
-    "bowlby": "bowlbyone/BowlbyOne-Regular.ttf", "sancreek": "sancreek/Sancreek-Regular.ttf",
-    "holtwood": "holtwoodonesc/HoltwoodOneSC-Regular.ttf", "book": "oldstandardtt/OldStandard-Bold.ttf",
-    "type": "courierprime/CourierPrime-Bold.ttf", "cinzel": "cinzel/Cinzel[wght].ttf", "kaushan": "kaushanscript/KaushanScript-Regular.ttf",
-    "passion": "passionone/PassionOne-Bold.ttf", "carter": "carterone/CarterOne.ttf", "oswald": "oswald/Oswald[wght].ttf",
-    "bungee": "bungee/Bungee-Regular.ttf", "inline": "bungeeinline/BungeeInline-Regular.ttf", "shrik": "shrikhand/Shrikhand-Regular.ttf",
-    "small": "barlowcondensed/BarlowCondensed-SemiBold.ttf", "racing": "racingsansone/RacingSansOne-Regular.ttf",
-    "amatic": "amaticsc/AmaticSC-Bold.ttf", "playfair": "playfairdisplaysc/PlayfairDisplaySC-Black.ttf", "vast": "vastshadow/VastShadow-Regular.ttf",
+    "bowlby": "bowlbyone/BowlbyOne-Regular.ttf", "holtwood": "holtwoodonesc/HoltwoodOneSC-Regular.ttf", "cinzel": "cinzel/Cinzel[wght].ttf",
+    "passion": "passionone/PassionOne-Bold.ttf", "oswald": "oswald/Oswald[wght].ttf", "racing": "racingsansone/RacingSansOne-Regular.ttf",
+    "playfair": "playfairdisplaysc/PlayfairDisplaySC-Black.ttf",
 }
 _fc = {}
 
@@ -1435,18 +1430,63 @@ def splash():
 
 @sign
 def skid():
-    """Two tyre marks, transparent between; length runs up the picture."""
-    s = Sign(256, 1024, "#17140f", 171)
-    yy, xx = np.mgrid[0:1024, 0:256].astype(np.float32)
-    w = 7 * np.sin(yy / 210) + 4 * np.sin(yy / 90 + 1)
-    a = np.zeros((1024, 256), np.float32)
-    for x in (54, 202):
-        d = np.abs(xx - x - w)
-        a = np.maximum(a, sstep(30, 23, d) * (0.62 + 0.38 * (np.sin(xx * 0.62) > -0.3)))
-    n = noise(256, 1024, 26, 5, 5, (0.5, 5))
-    ends = sstep(0, 260, 1024 - yy) * 0.55 + 0.45
-    s.alpha = np.clip(a * sstep(0.62 - 0.34 * ends, 0.74 - 0.34 * ends, n + 0.12), 0, 1)
-    s.save("skid")
+    """Two tyre marks, transparent between; length runs up the picture. Rubber rubbed into dust, not paint: torn into streaks, lighter
+    where the tyre pressed less, because the game shows every point either fully or not at all."""
+    w, h = 256, 1024
+    s = Sign(w, h, "#6b5c4d", 171)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    run = 1 - yy / h                             # 0 where the braking starts, 1 at the far end
+    sway = 7 * np.sin(yy / 210) + 4 * np.sin(yy / 90 + 1)
+    streak, hop = noise(w, h, 7, 5, 4, (0.45, 34)), noise(w, h, 44, 6, 3, (1.6, 2.2))
+    s.alpha, press = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    for x, start, sd in ((54, 0.05, 1), (202, 0.0, 2)):
+        d = (xx - x - sway) / 27                 # -1..1 across the tyre
+        ribs = np.min([sstep(0.03, 0.10, np.abs(d - g)) for g in (-0.52, 0.02, 0.5)], 0)
+        p = (0.52 + 0.48 * sstep(0.2, 0.85, np.abs(d))) * (0.35 + 0.65 * sstep(start, start + 0.55, run + (streak - 0.5) * 0.5))
+        p = p + (streak - 0.5) * 1.1 + (hop - 0.5) * 0.8
+        s.alpha = np.maximum(s.alpha, sstep(1.02, 0.88, np.abs(d) + (streak - 0.5) * 0.25) * ribs * sstep(0.30, 0.52, p) * sstep(start, start + 0.02, run))
+        press = np.maximum(press, np.where(np.abs(d) < 1.2, p, 0))
+    k = sstep(0.35, 1.15, press)[..., None]
+    for name, light, dark in (("skid", "#8a7763", "#3d352d"), ("skid_dark", "#423a33", "#1f1b17")):       # the second one for asphalt
+        s.im = rgb(light) * (1 - k) + rgb(dark) * k
+        s.save(name)
+
+
+@sign
+def tar():
+    """A repair in the road from above: a dark patch with a sealed rim, transparent round it."""
+    n = 512
+    s = Sign(n, n, "#3a3631", 173)
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 - 1
+    big, mid, fine = noise(n, n, 170, 3, 3, (1.0, 1.0)), noise(n, n, 46, 5, 4, (1.0, 1.0)), noise(n, n, 5, 4, 4, (1.0, 1.0))
+    q = (np.abs(xx) ** 5 + np.abs(yy) ** 5) ** 0.2 + (big - 0.5) * 0.42 + (fine - 0.5) * 0.06
+    s.alpha = sstep(0.87, 0.85, q)
+    seal = (sstep(0.70, 0.76, q + (mid - 0.5) * 0.08))[..., None]
+    sand = sstep(0.55, 0.78, mid * 0.75 + fine * 0.35)[..., None]
+    s.im = rgb("#4a443d") * (0.72 + 0.4 * mid + 0.3 * (fine - 0.5))[..., None]
+    s.im = s.im * (1 - 0.42 * seal)
+    s.im = s.im * (1 - 0.5 * sand) + rgb("#8d7359") * 0.5 * sand
+    s.save("tar")
+
+
+@sign
+def road():
+    """Worn road paint, 1 m across and 8 m along: left the double yellow line (0.31 +- 0.16 m, each 0.12 wide), right a white edge line
+    (middle at 0.81 m, 0.13 wide). Same places and colours as the lines on the highway of the desert map (terrain.gdshader)."""
+    w, h = 128, 1024
+    s = Sign(w, h, "#a87a2c", 172)
+    x = np.broadcast_to((np.arange(w, dtype=np.float32) + 0.5) / w, (h, w))
+    fine, big, along = noise(w, h, 7, 5, 4, (1.0, 1.0)), noise(w, h, 60, 6, 3, (1.0, 1.0)), noise(w, h, 21, 8, 3, (0.5, 3.0))
+    ragged = (fine - 0.5) * 0.035
+    y = np.minimum(np.abs(x - 0.15), np.abs(x - 0.47))
+    e = np.abs(x - 0.81)
+    lines = np.maximum(sstep(0.064, 0.054, y + ragged), sstep(0.069, 0.059, e + ragged))
+    left = sstep(0.42, 0.54, fine * 0.45 + big * 0.35 + along * 0.35)          # what the sun and the tyres left of it
+    s.alpha = lines * left
+    k = (x > 0.64).astype(np.float32)[..., None]
+    tone = (0.78 + 0.3 * big + 0.16 * (fine - 0.5))[..., None]
+    s.im = (rgb("#b78a35") * (1 - k) + rgb("#b4ae9f") * k) * tone
+    s.save("road")
 
 
 @sign
@@ -1543,6 +1583,258 @@ def sheet(path, names):
             d.text((c * S + 6, y + h - 14), n, fill=(230, 230, 200))
         y += h
     o.save(path, quality=88)
+
+
+@sign
+def flyover_date():
+    """Stencilled on the cap beams of the motorway, then corrected by hand for ten years."""
+    s = Sign(1024, 190, "#2a2724", 181)
+    s.text("OPENING SPRING", 246, 116, f="stencil", col="#2a2724", box=(480, 64), jitter=0.4)
+    s.text("1984", 578, 116, f="stencil", col="#2a2724", box=(150, 64), jitter=0.4)
+    s.draw(line([(494, 136), (580, 114), (664, 92)], 10), "#b3271b", wob=2.0)
+    s.text("1986", 742, 62, f="brush", col="#b3271b", box=(150, 74), jitter=3.0, brush=0.3)
+    s.draw(line([(668, 80), (742, 66), (816, 58)], 7), "#dcd6c6", wob=2.0)
+    s.text("1991", 922, 56, f="brush", col="#dcd6c6", box=(150, 74), jitter=3.0, brush=0.3)
+    s.draw(line([(846, 44), (922, 60), (1004, 68)], 7), "#b3271b", wob=2.0)
+    s.text("ask Dale", 850, 150, f="hand", col="#dcd6c6", box=(290, 48), jitter=2.5, brush=0.3)
+    s.decal(0.08, 26, 0.4)
+    s.save("flyover_date")
+
+
+@sign
+def jump_coward():
+    s = Sign(1024, 200, "#d8d2c2", 183)
+    s.text("JUMP, COWARD", 512, 92, f="knewave", col="#d8d2c2", box=(980, 122), jitter=2.4, brush=0.3)
+    for x, y, L in ((96, 146, 46), (290, 150, 30), (468, 146, 40), (705, 146, 48), (890, 148, 26)):
+        s.draw(line([(x, y), (x + 1, y + L)], 6), "#d8d2c2", op=0.9)
+    s.decal(0.12, 28, 0.5)
+    s.save("jump_coward")
+
+
+@sign
+def get_down():
+    """High up on a pier."""
+    s = Sign(512, 460, "#b3271b", 185)
+    s.text("HOW DO", 256, 84, f="brush", col="#b3271b", box=(430, 96), jitter=3.0, brush=0.35)
+    s.text("I GET", 240, 222, f="brush", col="#b3271b", box=(330, 96), jitter=3.0, brush=0.35)
+    s.text("DOWN", 262, 362, f="brush", col="#b3271b", box=(420, 104), jitter=3.0, brush=0.35)
+    for x, y, L in ((92, 414, 40), (200, 412, 26), (352, 416, 38), (150, 134, 30), (318, 272, 34)):
+        s.draw(line([(x, y), (x + 1, y + L)], 5), "#b3271b", op=0.9)
+    s.decal(0.1, 26, 0.5)
+    s.save("get_down")
+
+
+@sign
+def interstate():
+    """Overhead sign of a motorway that was never opened."""
+    s = Sign(1024, 480, "#1f5a3c", 187)
+    s.draw(frame(12, 12, 1012, 468, 26, 9), "#e6e2d4")
+    s.text("INTERSTATE 0", 512, 82, f="road", col="#e6e2d4", box=(640, 60), jitter=0)
+    s.draw(line([(40, 136), (984, 136)], 5), "#e6e2d4")
+    s.text("NOWHERE", 52, 200, f="road", col="#e6e2d4", box=(420, 56), anchor="lm", jitter=0)
+    s.text("0", 972, 200, f="road", col="#e6e2d4", box=(80, 56), anchor="rm", jitter=0)
+    s.text("SOMEWHERE ELSE", 52, 290, f="road", col="#e6e2d4", box=(560, 46), anchor="lm", jitter=0)
+    s.text("KEEP GOING", 972, 290, f="road", col="#e6e2d4", box=(330, 46), anchor="rm", jitter=0)
+    s.panels(6, 2, 0.4, 1.4)
+    s.fade(0.3, "#c9c7ae")
+    s.text("ROAD CLOSED. ALWAYS WAS.", 512, 396, f="brush", col="#ef7d23", box=(900, 66), jitter=2.6, brush=0.25, op=0.97)
+    for x, y, L in ((104, 430, 30), (246, 432, 18), (452, 430, 26), (690, 430, 30), (858, 432, 16)):
+        s.draw(line([(x, y), (x + 1, y + L)], 5), "#ef7d23", op=0.9)
+    s.points += [(x, y, 0.5) for x in (86, 256, 426, 598, 768, 938) for y in (20, 240)]
+    s.chips(0.05, "#6b4a33", "#9a9a90", 40)
+    s.bullets(9, 6.5)
+    s.rust(0.55, length=0.35)
+    s.grime(0.35)
+    s.save("interstate")
+
+
+@sign
+def two_brothers():
+    """Name board of the car transporter."""
+    s = Sign(1024, 128, "#d9cda9", 191)
+    s.draw(frame(8, 8, 1016, 120, 10, 5), "#7d1d14")
+    s.text("TWO BROTHERS CAR TRANSPORT", 512, 64, f="alfa", col="#7d1d14", box=(960, 52), shadow="#b9a87c", sh=(3, 3), jitter=0.3)
+    s.panels(4, 1, 0.4, 1.2)
+    s.fade(0.34)
+    s.draw(line([(30, 70), (128, 58), (190, 66)], 9), "#1c1a18", wob=1.8)
+    s.text("one", 112, 26, f="brush", col="#1c1a18", box=(110, 26), jitter=2.5)
+    s.points += [(x, 12, 0.6) for x in (30, 262, 512, 768, 994)]
+    s.chips(0.08, "#6b4a33", "#8d8578", 40)
+    s.bullets(4, 5)
+    s.rust(0.7, length=0.6)
+    s.grime(0.4)
+    s.save("two_brothers")
+
+
+@sign
+def oversize():
+    s = Sign(768, 220, "#e0b02a", 193)
+    s.draw(frame(10, 10, 758, 210, 8, 7), "#1b1815")
+    s.text("OVERSIZE LOAD", 384, 80, f="anton", col="#1b1815", box=(690, 88), jitter=0.2)
+    s.fade(0.3)
+    s.text("undersize brakes", 392, 176, f="brush", col="#a3221a", box=(560, 46), jitter=2.4)
+    s.corners(26, r=6)
+    enamel(s, 0.07, 0.9, 0.18, 3, r=6)
+    s.save("oversize")
+
+
+@sign
+def no_riders():
+    s = Sign(512, 300, "#efe6cf", 195)
+    s.text("NO RIDERS", 256, 58, f="anton", col="#efe6cf", box=(440, 58), jitter=0.3)
+    s.text("NO REFUNDS", 256, 150, f="anton", col="#efe6cf", box=(440, 58), jitter=0.3)
+    s.text("NO REVERSE GEAR", 256, 242, f="anton", col="#efe6cf", box=(470, 52), jitter=0.3)
+    s.decal(0.06, 22, 0.3)
+    s.save("no_riders")
+
+
+@sign
+def last_exit():
+    """Small panel on top of the overhead sign."""
+    s = Sign(640, 150, "#1f5a3c", 197)
+    s.draw(frame(8, 8, 632, 142, 14, 6), "#e6e2d4")
+    s.text("LAST EXIT: YESTERDAY", 320, 75, f="road", col="#e6e2d4", box=(560, 46), jitter=0)
+    s.fade(0.3, "#c9c7ae")
+    s.corners(24, r=5)
+    s.chips(0.06, "#6b4a33", "#9a9a90", 36)
+    s.bullets(3, 6)
+    s.rust(0.6, length=0.5)
+    s.grime(0.35)
+    s.save("last_exit")
+
+
+@sign
+def wrong_way():
+    """Sprayed on the back of it, for those who come from the other side."""
+    s = Sign(1024, 300, "#d8d2c2", 199)
+    s.text("WRONG WAY,", 512, 78, f="brush", col="#d8d2c2", box=(900, 96), jitter=2.8, brush=0.3)
+    s.text("GENIUS", 540, 214, f="brush", col="#d8d2c2", box=(620, 96), jitter=2.8, brush=0.3)
+    for x, y, L in ((150, 126, 40), (420, 124, 26), (690, 126, 44), (380, 262, 30), (720, 262, 34)):
+        s.draw(line([(x, y), (x + 1, y + L)], 6), "#d8d2c2", op=0.9)
+    s.decal(0.08, 28, 0.4)
+    s.save("wrong_way")
+
+
+@sign
+def straw():
+    """Side of a big square bale that has been out for a decade: 2.4 x 1.2 m of pressed stalks, seen from the side."""
+    w, h = 1024, 512
+    s = Sign(w, h, "#5e4a2c", 201)
+    r = np.random.default_rng(5)
+    im = Image.fromarray((np.clip(s.im * (0.7 + 0.6 * noise(w, h, 30, 3, 4)[..., None]), 0, 1) * 255).astype(np.uint8)).resize((w * SS, h * SS))
+    d = ImageDraw.Draw(im)
+    tones = [rgb(q) for q in ("#6f5730", "#8d713f", "#a98c52", "#bfa468", "#d3bd86", "#9a8a68")]
+    lay = noise(w, h, 90, 7, 3, (1.0, 0.5))
+    for k in range(15000):
+        deep = k / 15000                            # first the dark ones at the back, then the bleached ones in front
+        x, y = r.uniform(-30, w + 30), r.uniform(-4, h + 4)
+        a = r.normal(0, 0.2) + (lay[int(np.clip(y, 0, h - 1)), int(np.clip(x, 0, w - 1))] - 0.5) * 1.1 + (r.random() < 0.06) * r.uniform(-1.5, 1.5)
+        L = r.uniform(16, 74)
+        c = tones[min(5, int(r.beta(1.2 + 3.2 * deep, 3.0) * 6))] * r.uniform(0.75, 1.1) * (0.62 + 0.42 * deep)
+        q = [(x + L * t * math.cos(a) - 2.2 * math.sin(a) * math.sin(t * 3), y + L * t * math.sin(a) + 2.2 * math.cos(a) * math.sin(t * 3)) for t in (0, 0.5, 1)]
+        d.line([(u * SS, v * SS) for u, v in q], fill=tuple(int(np.clip(v, 0, 1) * 255) for v in c), width=int(r.integers(2, 5)))
+    s.im = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255
+    s.im *= 0.72 + 0.5 * noise(w, h, 60, 11, 3)[..., None]
+    x = 0.0
+    while x < w:                                    # the bale is made of slices
+        x += r.uniform(34, 62)
+        q = np.exp(-((np.arange(w) - x) / r.uniform(1.6, 3.4)) ** 2)[None, :, None] * r.uniform(0.15, 0.5)
+        s.im *= 1 - q
+    s.fade(0.35, "#b9ad92", 0.5)
+    s.grime(0.35)
+    s.save("straw")
+
+
+@sign
+def nobody():
+    s = Sign(1024, 128, "#2a2724", 203)
+    s.text("PROPERTY OF NOBODY", 512, 64, f="stencil", col="#2a2724", box=(980, 78), jitter=0.4)
+    s.decal(0.14, 26, 0.4)
+    s.save("nobody")
+
+
+@sign
+def toxic():
+    s = Sign(512, 300, "#d9a81f", 205)
+    s.draw(frame(8, 8, 504, 292, 10, 8), "#1b1815")
+    s.text("TOXIC", 256, 96, f="anton", col="#1b1815", box=(400, 96), jitter=0.3)
+    s.text("-ish", 392, 196, f="brush", col="#a3221a", box=(190, 60), jitter=2.4)
+    s.text("DO NOT DRINK TWICE", 256, 262, f="oswald", col="#1b1815", box=(430, 28))
+    s.fade(0.3)
+    s.chips(0.12, "#6b4a33", "#8d8578", 36)
+    s.rust(0.7, length=0.5, extra=0.6)
+    s.grime(0.45)
+    s.save("toxic")
+
+
+@sign
+def this_side():
+    s = Sign(768, 190, "#d8d2c2", 207)
+    s.text("THIS SIDE UP", 384, 95, f="stencil", col="#d8d2c2", box=(740, 110), jitter=0.4)
+    s.decal(0.12, 26, 0.4)
+    s.save("this_side")
+
+
+@sign
+def lost():
+    """Paper on a telegraph pole."""
+    s = Sign(384, 512, "#d6cdb6", 209)
+    s.text("LOST", 192, 72, f="anton", col="#1f1c19", box=(300, 88), jitter=0.4)
+    s.draw(rrect(72, 136, 312, 318, 2), "#8c8474")
+    s.draw(rrect(82, 146, 302, 308, 2), "#a79f8c", brush=0.3)
+    s.text("?", 192, 228, f="alfa", col="#5a5244", box=(120, 96), jitter=2)
+    s.text("THE WILL TO LIVE", 192, 358, f="oswald", col="#1f1c19", box=(310, 30))
+    s.text("if found, keep it", 192, 408, f="hand", col="#7d1d14", box=(280, 32), jitter=1.8)
+    for k in range(9):
+        x = 28 + k * 41
+        s.draw(line([(x, 452), (x, 512)], 2.5), "#3a342c")
+    s.fade(0.32, "#cdbf9c")
+    s.grime(0.6)
+    r = np.random.default_rng(4)
+    yy, xx = np.mgrid[0:512, 0:384].astype(np.float32)
+    n = noise(384, 512, 24, 9, 4)
+    a = np.ones((512, 384), np.float32)
+    d = np.minimum(np.minimum(xx, 384 - xx), yy)
+    a *= sstep(0, 3, d - 9 * np.clip(n - 0.5, 0, 1) * 2)
+    for k in (1, 2, 5, 7):                          # strips that somebody took home
+        a[(yy > 452) & (xx > 28 + (k - 1) * 41) & (xx < 28 + k * 41)] = 0
+    a *= 1 - (np.hypot(xx - 372, yy - 14) < 46 + 16 * (n - 0.5))
+    s.alpha = a
+    s.save("lost")
+
+
+@sign
+def applaud():
+    """Below the lamps of the stunt show."""
+    s = Sign(512, 190, "#e6dcc0", 211)
+    s.draw(frame(8, 8, 504, 182, 10, 6), "#7d1d14")
+    s.text("APPLAUD", 256, 68, f="alfa", col="#a3221a", box=(420, 84), jitter=0.3)
+    s.text("or else", 338, 146, f="brush", col="#1c1a18", box=(250, 58), jitter=2.4)
+    s.points += [(x, 12, 0.7) for x in (40, 256, 470)]
+    enamel(s, 0.09, 0.9, 0.3, 3, r=6)
+    s.save("applaud")
+
+
+@sign
+def checker():
+    """Chequered flag after a few hundred windy nights."""
+    w, h = 512, 340
+    s = Sign(w, h, "#cfc6b0", 213)
+    q = 56
+    for j in range(7):
+        for i in range(10):
+            if (i + j) % 2:
+                s.draw(poly([(i * q, j * q), ((i + 1) * q, j * q), ((i + 1) * q, (j + 1) * q), (i * q, (j + 1) * q)]), "#1d1b19", wob=0.7)
+    s.fade(0.35, "#b9a98a")
+    s.grime(0.5)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    n = noise(w, h, 46, 5, 5)
+    m = noise(w, h, 9, 6, 3, (5, 1))
+    a = sstep(0, 4, (w - 14) - xx - 190 * np.clip(n - 0.42, 0, 1) - 60 * np.clip(m - 0.5, 0, 1))      # frayed at the free end
+    a *= 1 - (np.hypot((xx - 300) / 1.5, yy - 210) < 26 + 46 * (n - 0.5))
+    a *= sstep(0, 2, np.minimum(yy, h - yy) - 5 * np.clip(m - 0.55, 0, 1) * 6)
+    s.alpha = a
+    s.save("checker")
 
 
 if __name__ == "__main__":

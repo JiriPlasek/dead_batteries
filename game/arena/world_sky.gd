@@ -125,6 +125,11 @@ func apply(act: String, to_sun: Vector3) -> void:
 	_quality()
 
 
+## Where the light comes from.
+func to_sun() -> Vector3:
+	return sun.global_basis.z
+
+
 func _quality() -> void:
 	Settings.apply_environment(env)
 	env.adjustment_brightness = Settings.pct("video/brightness")

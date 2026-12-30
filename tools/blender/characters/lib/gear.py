@@ -131,7 +131,7 @@ def stand_collar(p, J, open_=38, height=0.045, lean=0.10, thick=0.010, gap=0.002
     return copy_weights(q, [p], k=6)
 
 
-def clerical_collar(parts, J, centre=None, normal=(0, -0.20, 1.0), height=0.030, n=30, offset=0.0025, tab=0.020):
+def clerical_collar(parts, J, centre=None, normal=(0, 0.38, 1.0), height=0.030, n=30, offset=0.0025, tab=0.020):
     """Black band around the neck; the white tab shows in front. extra: ku angle -1..1 (0 = front), kv 0..1 up."""
     c = np.asarray(centre if centre is not None else J["Neck"] + np.array([0, 0.012, 0.045]), float)
     _, (mid, d, along, N) = strap("collar", parts, c, normal, width=0.020, offset=offset, n=n, hull=True)
@@ -173,8 +173,23 @@ def spectacles(body, M, J, shape="square", w=0.0245, h=0.0185, t=0.0021, depth=0
     y0 = max(M["ey"] + out, M["mouth"][1] - 0.05)
     ps = []
     tilt = np.radians(7)
-    for s in (-1, 1):
+
+    def lens():
         x, z = _lens(shape, w, h, n)
+        k = smoothstep(0.15, 1.0, -x / w) * smoothstep(-0.10, -1.0, z / h)  # cut away beside the nose
+        return x + 0.26 * w * k, z + 0.10 * h * k
+    # as far forward as the cheeks and the nose want it
+    x, z = lens()
+    for _ in range(2):
+        need = []
+        for s in (-1, 1):
+            X, Z = s * dx + s * x, e[2] - down - slide + z
+            Y = front_depth([body], X, Z)
+            need.append(np.nanmax(Y + 0.0022 - (y0 - slide * 0.35 - 4.5 * np.maximum(x + 0.004, 0) ** 2 + np.sin(tilt) * z)))
+        y0 += float(np.clip(max(need), 0, 0.012))
+    print("  spectacles %.1f mm in front of the eyes, still %.1f mm short" % ((y0 - M["ey"]) * 1000, max(0, max(need)) * 1000))
+    for s in (-1, 1):
+        x, z = lens()
         c = np.array([s * dx, y0 - slide * 0.35, e[2] - down - slide])
         yb = -4.5 * np.maximum(x + 0.004, 0) ** 2 * 1.0
         ring = c + np.stack([s * x, yb + np.sin(tilt) * z, z], -1)
@@ -216,6 +231,112 @@ def loop_path(parts, J, back=0.03, front=-0.30, offset=0.005, n=40, hull=True, x
     o = c + np.array([x, 0, back + s * (c[1] - yb)])
     _, (mid, d, along, N) = strap("loop", parts, o, N, width=0.004, offset=offset, n=n, hull=hull)
     return mid, d, N
+
+
+def cast(parts, O, D, far=0.30):
+    """Farthest hit of rays from O (n,3) along D (n,3), nan where there is none. Returns distances."""
+    out = np.full(len(O), np.nan)
+    for p in parts:
+        t = p.lv[p.tris()]
+        A, B, C = p.co[t[:, 0]], p.co[t[:, 1]], p.co[t[:, 2]]
+        e1, e2 = B - A, C - A
+        for i in range(len(O)):
+            h = np.cross(D[i], e2)
+            a = np.sum(e1 * h, -1)
+            ok = np.abs(a) > 1e-12
+            f = np.where(ok, 1 / np.where(ok, a, 1), 0)
+            q = O[i] - A
+            u = f * np.sum(q * h, -1)
+            w = np.cross(q, e1)
+            v = f * (w @ D[i])
+            tt = f * np.sum(e2 * w, -1)
+            m = ok & (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (tt > 1e-5) & (tt < far)
+            if m.any():
+                out[i] = np.nanmax([out[i], tt[m].max()])
+    return out
+
+
+def necklace(parts, J, drop, neck=0.068, low=0.010, back=0.015, offset=0.004, n=44, lie=0.12, first=0.0):
+    """A cord, chain or lanyard as it hangs: round the back of the neck, over the slope beside it, straight down to the pendant.
+    drop: how far below the neck joint its lowest point is. Closed path, starts at the pendant. Returns points and outward directions."""
+    c = np.asarray(J["Neck"], float)
+    key = [((0, -0.075, back), (0, -1, 0.35)), ((0.045, -0.052, back + 0.010), (0.6, -0.7, 0.45)), ((neck, -0.008, back + 0.006), (0.60, -0.10, 0.80)), ((neck * 1.08, 0.042, back - 0.022), (0.30, 0.45, 0.84)),
+           ((neck * 1.0, 0.085, back - 0.052), (0.10, 0.88, 0.46))]
+    z1 = back - 0.052
+    m = 9
+    for t in np.linspace(0, 1, m)[1:]:
+        key.append(((neck * (1 - t) ** (1 + first) + low * t, 0.10, z1 + (-drop - z1) * t), (0.05 * (1 - t), 1, 0.30 * (1 - t) + 0.05)))
+    key.append(((0, 0.10, -drop - 0.004), (0, 1, 0.05)))
+    K, D = np.array([k[0] for k in key], float), np.array([k[1] for k in key], float)
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))])
+    h = n // 2
+    q = np.linspace(L[-1], 0, h + 1)
+    at = lambda A: np.stack([np.interp(q, L, A[:, k]) for k in range(3)], -1)
+    P, D = at(K), norm(at(D))
+    P = np.concatenate([P, (P * [-1, 1, 1])[1:-1][::-1]]) + c
+    D = np.concatenate([D, (D * [-1, 1, 1])[1:-1][::-1]])
+    for it in range(4):
+        o = P - D * lie
+        t = cast(parts, o, D, lie + 0.11)
+        k = np.arange(len(P))
+        bad = np.isnan(t)
+        if bad.any():
+            t[bad] = np.interp(k[bad], k[~bad], t[~bad], period=len(P))
+        P = o + D * (t + offset)[:, None]
+        if it < 3:
+            P = smooth_ring(P, 2)
+    return P, D
+
+
+def turn_collar(parts, J, centre=None, normal=(0, 0.40, 1.0), stand=0.016, fall=0.040, spread=0.030, open_=7.0, point=0.45, n=40, thick=0.0022, name="collar", over=()):
+    """Turn-down collar: a low stand round the neck, folded over outwards, with points in front. extra: ku -1..1 around, kv 0 at the neck seam .. 1 at the outer edge, kin inside."""
+    from .hero import outside
+    c = np.asarray(centre if centre is not None else J["Neck"] + np.array([0, 0.010, 0.018]), float)
+    _, (mid, d, along, N) = strap("collar", parts, c, normal, width=0.012, offset=0.003, n=180, hull=True)
+    a = np.arange(180) * 2.0
+    a = np.where(a > 180, a - 360, a)
+    k = np.argsort(a)
+    A = np.linspace(-180 + 0, 180 - 0, 4 * n + 1)
+    ang = np.concatenate([np.linspace(open_, 40, n // 3, endpoint=False), np.linspace(40, 320, n - 2 * (n // 3), endpoint=False), np.linspace(320, 360 - open_, n // 3 + 1)])
+    w = (ang + 180) % 360 - 180
+    M = np.stack([np.interp(w, a[k], mid[k][:, j], period=360) for j in range(3)], -1)
+    O = norm(np.stack([np.interp(w, a[k], d[k][:, j], period=360) for j in range(3)], -1))
+    up = np.array([0, 0, 1.0])
+    f = 1 + point * np.exp(-((np.abs(w) - open_ - 4) / 13.0) ** 2)  # the points
+    rows = [(0.0, 0.0, 0), (stand * 0.6, 0.0008, 0), (stand, 0.003, 0), (stand * 1.02, 0.0065, 0), (stand * 0.6, 0.0100, 0.10), (0.0, 0.40 * spread + 0.004, 0.40), (0.0, 0.75 * spread, 0.75), (0.0, spread, 1.0)]
+    P = []
+    for z, o, t in rows:
+        q = M + O * (o * np.where(t > 0.3, f, 1))[:, None] + N * z if t < 0.3 else M + O * (o * (0.75 + 0.25 * f))[:, None] - up * (fall * t * f - stand * 0.25)[:, None]
+        P.append(q)
+    P = np.array(P)
+    g = grid(name, P, False, "Neck")
+    top = g.vnormals().reshape(len(rows), len(ang), 3)[5]
+    if np.mean(np.sum(top * O, -1)) < 0:
+        g = flip(g)
+    kv = np.repeat([0, 0.06, 0.12, 0.18, 0.25, 0.5, 0.78, 1.0], len(ang))
+    if over:
+        q = outside(g.copy(), list(over), 0.0035)
+        m = smoothstep(0.2, 0.45, kv)[:, None]
+        g.co = g.co * (1 - m) + q.co * m
+    g.extra = {"ku": np.tile(np.interp(ang, [open_, 360 - open_], [-1, 1]), len(rows)), "kv": kv, "kin": np.zeros(len(g.co))}
+    # the back of the cloth
+    b = g.copy()
+    b.co = b.co - b.vnormals() * thick
+    b = flip(b)
+    b.extra = {k_: v.copy() for k_, v in g.extra.items()}
+    b.extra["kin"] = np.ones(len(b.co))
+    # its edge
+    R, C = len(rows), len(ang)
+    ix = np.arange(R * C).reshape(R, C)
+    rim = np.concatenate([ix[:, 0], ix[-1, 1:], ix[:-1, -1][::-1]])
+    co = np.concatenate([g.co[rim], b.co[rim]])
+    m_ = len(rim)
+    e = part(name, co, [(i, i + 1, i + 1 + m_, i + m_) for i in range(m_ - 1)], "Neck")
+    ce = g.co.mean(0)
+    if np.mean(np.sum((e.fcenters() - ce) * e.vnormals()[e.lv[e.ls]], -1)) < 0:
+        e = flip(e)
+    e.extra = {k_: np.tile(v[rim], 2) for k_, v in g.extra.items()}
+    return copy_weights(merge(name, g, b, e), parts, k=6)
 
 
 def beads(name, path, r, n, sides=6, bone="UpperChest", drop=0):

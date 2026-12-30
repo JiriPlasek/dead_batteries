@@ -8,6 +8,7 @@ var id := ""
 var mesh: ArrayMesh
 var far_mesh: ArrayMesh
 var mat: ShaderMaterial
+var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
 var pivots: Dictionary = {}
 var near := MultiMeshInstance3D.new()
@@ -39,6 +40,12 @@ static func fetch(id_: String) -> CrowdModel:
 	return m
 
 
+static func show_lines(yes: bool) -> void:
+	for m: CrowdModel in _cache.values():
+		if m:
+			m.mat.next_pass = m.outline if yes else null
+
+
 func _load() -> void:
 	mesh = load(CrowdBaker.OUT + id + ".mesh.res")
 	far_mesh = load(CrowdBaker.OUT + id + ".far.res") if ResourceLoader.exists(CrowdBaker.OUT + id + ".far.res") else mesh
@@ -57,6 +64,12 @@ func _load() -> void:
 		var a: Array = pivots.get(p, [0, 1, 0, 0])
 		pv.append(Vector4(a[0], a[1], a[2], a[3] if a.size() > 3 else 0))
 	mat.set_shader_parameter("pivots", pv)
+	var line := ShaderMaterial.new()
+	line.shader = preload("res://enemies/crowd_line.gdshader")
+	line.set_shader_parameter("bones", mat.get_shader_parameter("bones"))
+	line.set_shader_parameter("pivots", pv)
+	outline = line
+	mat.next_pass = line if Outline.on() else null
 	var dir := "res://assets/characters/crowd/"
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + id + ".json"))
 	if j is Dictionary:

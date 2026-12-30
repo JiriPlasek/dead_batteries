@@ -101,9 +101,9 @@ def atlas(style="straight", seed=1, lash=None, lash_gain=1.0):
     for i, (n, fl, cl, ln) in enumerate(((70, 18, 3, (0.5, 1)), (64, 15, 4, (0.45, 1)), (56, 11, 2, (0.45, 1)), (30, 3, 3, (0.4, 1)))):
         x, y, w, h = TILE["short%d" % i]
         put(x, y, column(w, h, seed * 23 + i, n=n, fill=fl, clumps=cl, converge=0.45, width=(0.8, 1.8), length=ln, taper=0.55, start=0.22, **k))
-    for i, (n, fl, cl, ln) in enumerate(((20, 9, 2, (0.6, 1)), (18, 7, 3, (0.55, 1)), (12, 3, 2, (0.5, 1)))):
+    for i, (n, fl, cl, ln) in enumerate(((17, 0, 2, (0.6, 1)), (14, 0, 3, (0.55, 1)), (10, 0, 2, (0.5, 1)))):  # airy: the brow itself is painted on the skin
         x, y, w, h = TILE["brow%d" % i]
-        put(x, y, column(w, h, seed * 31 + i, n=n, fill=fl, clumps=cl, converge=0.55, wave=(2.0, 0.8), width=(1.6, 3.4), length=ln, taper=0.55, margin=0.10, start=0.30))
+        put(x, y, column(w, h, seed * 31 + i, n=n, fill=fl, clumps=cl, converge=0.50, wave=(3.0, 0.8), width=(0.9, 1.8), length=ln, taper=0.55, margin=0.10, start=0.30))
     x, y, w, h = TILE["wisp"]
     put(x, y, column(w, h, seed * 37, n=7, fill=0, clumps=1, converge=0.4, wave=(6, 1.1), width=(0.5, 0.9), length=(0.6, 1), margin=0.2))
     # short fuzz seen from above: dots and commas
@@ -129,11 +129,13 @@ def atlas(style="straight", seed=1, lash=None, lash_gain=1.0):
     return M
 
 
-def haze(A, amount=0.40, radius=2.2):
+def haze(A, amount=0.32, radius=2.2):
     """Raises alpha between neighbouring strands to just below the cutout threshold: invisible up close, but
     smaller mip levels then stay above 0.5 where hair is dense, so it does not melt away at a distance."""
     from scipy.ndimage import gaussian_filter
     g = gaussian_filter(A, radius)
+    x, y, w, h = TILE["brow0"]
+    g[y:y + h, x:x + 256] = 0
     return np.maximum(A, amount * smoothstep(0.10, 0.34, g))
 
 

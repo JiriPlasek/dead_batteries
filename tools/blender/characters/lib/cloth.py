@@ -113,19 +113,42 @@ def bind(small, src, dst):
     return out
 
 
-def drape(part, body, bones, pin=None, levels=1, grow=0.04, frames=40, bend=0.6, stiff=12.0, mass=0.30, gap=0.0035, minimum=150, gravity=1.0,
-          keep=0.0, seed=1, quality=5, start=None, J=None, move=24, extra=(), seam=0.004, share=0.4):
+def drape(part, body, bones, pin=None, **kw):
+    """Like _drape, but remembers results: a simulation with the same input is not run twice."""
+    import hashlib
+    import pickle
+    from .common import WORK
+    pv = None if pin is None else np.asarray(pin(part) if callable(pin) else pin, float)
+    h = hashlib.sha1()
+    for q in [part, body] + list(kw.get("extra", ())):
+        h.update(np.round(q.co, 6).tobytes())
+        h.update(np.asarray(q.lv, np.int64).tobytes())
+    h.update(b"" if pv is None else np.round(pv, 4).tobytes())
+    h.update(repr(sorted((k, v) for k, v in kw.items() if k not in ("extra", "J"))).encode())
+    f = WORK / "drape" / (h.hexdigest()[:20] + ".pkl")
+    if f.exists():
+        print("  draped %s: remembered" % part.name)
+        return pickle.load(open(f, "rb"))
+    r = _drape(part, body, bones, pv, **kw)
+    f.parent.mkdir(exist_ok=True)
+    pickle.dump(r, open(f, "wb"), protocol=4)
+    return r
+
+
+def _drape(part, body, bones, pin=None, levels=1, grow=0.04, frames=40, bend=0.6, stiff=12.0, mass=0.30, gap=0.0035, minimum=150, gravity=1.0,
+           keep=0.0, seed=1, quality=5, start=None, J=None, move=24, extra=(), seam=0.004, share=0.4):
     """Returns (low, high): the garment as it falls, in its own resolution and subdivided.
     pin: per-vertex 0..1 (1 stays). grow: extra cloth (0.04 = 4 % too large). keep: how much of the old shape to mix back.
     start: pose (see posed) from which body and cloth travel to the rest pose during the first `move` frames."""
     t0 = time.time()
+    part = part.copy()
+    part.extra["_pin"] = np.zeros(len(part.co)) if pin is None else np.asarray(pin, float)
     part = weld(part, seam=seam)
     comp = comp_ids(part)
     fc = np.bincount(comp[part.lv[part.ls]], minlength=comp.max() + 1)
     big = fc >= max(minimum, share * fc.max())
     fm = big[comp[part.lv[part.ls]]]
     part = part.copy()
-    part.extra["_pin"] = np.zeros(len(part.co)) if pin is None else np.asarray(pin(part) if callable(pin) else pin, float)
     main, small = part.keep_faces(fm), part.keep_faces(~fm)
     hi = lowpoly.subdivide(main, bones, levels) if levels else main.copy()
     for o in list(bpy.data.objects):

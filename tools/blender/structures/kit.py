@@ -16,6 +16,7 @@ import math
 import os
 import random
 import sys
+import time
 from contextlib import contextmanager
 
 import bpy
@@ -23,6 +24,12 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
+
+if os.name == "nt":         # somebody works on this PC: builds and previews wait for whatever they do
+    import ctypes
+    _k32 = ctypes.windll.kernel32
+    _k32.GetCurrentProcess.restype = ctypes.c_void_p
+    _k32.SetPriorityClass(ctypes.c_void_p(_k32.GetCurrentProcess()), 0x4000)       # below normal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -1040,8 +1047,8 @@ class Geo:
             for i in range(4):
                 s.face([(*c[i], 0), (*c[(i + 1) % 4], 0), (0, 0, h)], mat, wear=0.8, smooth=True)
 
-    def chunk(s, r, at=(0, 0, 0), mat="concrete_cracked", seed=None, flat=0.7, wear=0.35, dirt=1.0):
-        """Lump of rubble."""
+    def chunk(s, r, at=(0, 0, 0), mat="concrete_cracked", seed=None, flat=0.7, wear=0.35, dirt=1.0, rest=None):
+        """Lump of rubble with its middle at `at`; rest = share of r that its lowest corner goes below `at` instead."""
         rng = random.Random(seed) if seed is not None else s.rng
         q = Quaternion((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)), rng.uniform(0, 3))
         a, b, c = r * rng.uniform(0.75, 1.25), r * rng.uniform(0.6, 1.1), r * flat * rng.uniform(0.6, 1.1)
@@ -1050,6 +1057,9 @@ class Geo:
             for y in (-1, 1):
                 for z in (-1, 1):
                     v.append(q @ Vector((x * a * rng.uniform(0.45, 1.0), y * b * rng.uniform(0.45, 1.0), z * c * rng.uniform(0.5, 1.0))))
+        if rest is not None:
+            dz = Vector((0, 0, min(p.z for p in v) + rest * r))
+            v = [p - dz for p in v]
         ctr = sum(v, Vector()) / 8
         with s.at(*at), s.part(uvrand=True):
             for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
@@ -1283,9 +1293,20 @@ def open_edges(ob):
     return sum(1 for c in n.values() if c % 2)
 
 
+def put(tmp, path):
+    """Move a finished file into place; waits while the game or its importer has the old one open."""
+    for _ in range(90):
+        try:
+            os.replace(tmp, path)
+            return path
+        except OSError:
+            time.sleep(1)
+    raise SystemExit("cannot replace %s: another program keeps it open" % path)
+
+
 def export(name, obs):
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, name + ".glb")
+    path = os.path.join(bpy.app.tempdir, name + ".glb")
     for o in bpy.context.scene.objects:
         o.select_set(o in obs)
     bpy.context.view_layer.objects.active = obs[0]
@@ -1295,7 +1316,7 @@ def export(name, obs):
         export_all_vertex_colors=False, export_normals=True, export_tangents=False, export_texcoords=True,
         export_animations=False, export_skins=False, export_morph=False, export_cameras=False, export_lights=False,
         export_extras=False)
-    return path
+    return put(path, os.path.join(OUT, name + ".glb"))
 
 
 def godot(p):
@@ -1304,11 +1325,11 @@ def godot(p):
 
 
 def write_json(name, data):
-    p = os.path.join(OUT, name + ".json")
+    p = os.path.join(bpy.app.tempdir, name + ".json")
     with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
         f.write("\n")
-    print("JSON", p)
+    print("JSON", put(p, os.path.join(OUT, name + ".json")))
 
 
 class Structure:

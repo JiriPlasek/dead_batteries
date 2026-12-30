@@ -1,30 +1,30 @@
 {
  "id": "wreck",
- "wheel_radius": 0.1424,
+ "wheel_radius": 0.1433,
  "wheel_centres": {},
  "body_aabb": {
   "min": [
-   -0.9164,
+   -0.9216,
    -0.0012,
    -2.1
   ],
   "max": [
-   1.5206,
-   1.6852,
+   1.5214,
+   1.6919,
    2.1
   ],
   "size": [
-   2.437,
-   1.6864,
+   2.443,
+   1.6931,
    4.2
   ]
  },
  "total_size": [
-  2.437,
-  1.6864,
+  2.443,
+  1.6931,
   4.2
  ],
  "mounts": {},
- "triangles": 32415,
- "triangles_body": 32415
+ "triangles": 32417,
+ "triangles_body": 32417
 }

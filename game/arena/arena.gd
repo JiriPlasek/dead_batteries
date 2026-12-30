@@ -7,7 +7,10 @@ var sky := WorldSky.new()
 var cars := Cars.new()
 var horde := Horde.new()
 var shots := Shots.new()
+var rounds := Rounds.new()
+var trails := Trails.new()
 var loot := Loot.new()
+var stunts := Stunts.new()
 var vfx := Vfx.new()
 var cam := ChaseCam.new()
 var paint: GroundPaint
@@ -25,8 +28,10 @@ func _init() -> void:
 	Game.cam = cam
 	Game.horde = horde
 	Game.shots = shots
+	Game.rounds = rounds
+	Game.trails = trails
 	Game.loot = loot
-	for n: Node in [sky, cars, horde, shots, loot, vfx, cam]:
+	for n: Node in [sky, cars, horde, shots, rounds, loot, stunts, vfx, trails, cam]:
 		add_child(n)
 
 
@@ -52,7 +57,30 @@ func open(act_: int) -> void:
 	vfx.set_world(map.data, sky.look["dust"])
 	horde.open(map.data)
 	shots.clear()
+	rounds.clear()
+	trails.clear()
 	loot.clear()
+	stunts.open(map.data)
+	_set_boss()
+
+
+## After a run that got as far as the boss: a statue again, with all its pieces.
+func put_boss_back() -> void:
+	if Game.boss and (Game.boss.awake or Game.boss.dead or Game.boss.rising()):
+		_set_boss()
+
+
+## The big one is there from the start. It just does not do anything yet.
+func _set_boss() -> void:
+	var old := Game.boss
+	Game.boss = null
+	if old:
+		remove_child(old)
+		old.queue_free()
+	var b := Boss.make(act)
+	if b:
+		Game.boss = b
+		add_child(b)
 
 
 ## Blood and worse. `dir` makes it a streak.

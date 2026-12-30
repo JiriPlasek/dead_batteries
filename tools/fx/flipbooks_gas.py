@@ -20,6 +20,11 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
+def veil(a, depth=4.2):
+    """Density factor for a cloud that should look `a` times as opaque as at full density (fading the density itself looks like a jump)."""
+    return float(min(1.0, -np.log(1 - 0.985 * np.clip(a, 0, 1)) / depth))
+
+
 class Effect:
     """One simulation. Lengths are parts of the cell, times are seconds, so every grid size gives the same event."""
     frames, seconds, best = 64, 1.2, 256
@@ -44,7 +49,7 @@ class Effect:
     def setup(self): ...
     def settings(self, t, dt): return {}
     def after_step(self, t, dt): ...
-    def before_light(self, lk): ...
+    def before_light(self, lk, m): ...
     def look(self, t, x): raise NotImplementedError
 
     def time_of(self, i):
@@ -79,8 +84,22 @@ class Effect:
         f = self.f
         k = 128.0 / self.n
         s, fl = lk["smoke"], lk.get("flame", (0, 0.1, 1, 1))
-        f.prep(smoke=(s[0] * k, *s[1:]), flame=(fl[0] * k, *fl[1:]), emission=lk.get("emission", (4, 0, 0, 0)), tear=lk.get("tear", (0, 0, 1)))
-        self.before_light(lk)
+
+        def fill(m):
+            f.prep(smoke=(s[0] * k * m, *s[1:]), flame=(fl[0] * k, *fl[1:]), emission=lk.get("emission", (4, 0, 0, 0)), tear=lk.get("tear", (0, 0, 1)))
+            self.before_light(lk, m)
+        fill(1.0)
+        if "cover" in lk:                                    # look for the density that gives the planned opacity: an even fade, whatever the gas does
+            see = lambda: float(f.render(128, 128, persp=self.persp, octaves=(0, 0.5, 1), view=self.view, spread=(0, 0))[..., 3].mean())
+            if lk["cover"] >= 1:
+                self.full = see()
+            else:
+                want, lo, hi = lk["cover"] * self.full, -5.0, 1.4
+                for _ in range(8):
+                    mid = 0.5 * (lo + hi)
+                    fill(np.exp(mid))
+                    lo, hi = (mid, hi) if see() < want else (lo, mid)
+                fill(np.exp(0.5 * (lo + hi)))
         f.glow(lk.get("glow_radius", 0.08), 1.0 if lk.get("glow", 0) > 0 else 0.0)
         img = f.render(CELL * ss, CELL * ss, persp=self.persp, octaves=lk.get("octaves", (0.55, 0.45, 5)), glow_gain=lk.get("glow", 0.0), view=self.view, spread=lk.get("spread", (0.030, 1.4)))
         return self.finish(down(img, ss), lk)
@@ -89,8 +108,8 @@ class Effect:
         a = img[..., 3] * cell_fade(CELL)
         q = img[..., :3] / np.maximum(img[..., 3:4], 1e-4)
         lit = bleed(np.stack([q[..., 0], q[..., 2]], -1), a)
-        lo, hi = lk.get("levels", (0.0, 1.0))
-        r, b = [np.clip((lit[..., c] - lo) / (hi - lo), 0, 1) for c in (0, 1)]
+        dark = lk.get("dark", (0.0, 0.0))                    # what counts as fully shaded, for the light from above and from the right
+        r, b = [np.clip((lit[..., c] - dark[c]) / (1 - dark[c]), 0, 1) for c in (0, 1)]
         g = np.zeros_like(a)
         if "emission" in lk:
             # heat is bled a little way out and then dies, so it works for alpha blending as well as for adding
@@ -171,9 +190,12 @@ class Explosion(Effect):
 
 class ExplosionA(Explosion):
     """One big burst in the air that rolls over into a dark cloud."""
-    seed = 5
-    centre = (0.48, 0.465, 0.5)
-    R1, Rg = 0.208, 0.012
+    seed, nblob = 7, 30
+    centre = (0.49, 0.455, 0.5)
+    R1, Rg = 0.190, 0.008
+    crisp, hold, shrink = (28.0, 18.0), (0.240, 0.22, 1.0, 0.14, 0.32), (0.66, 1.05, 0.35)
+    stir1, confl = 1.0, 5.0
+    torn = (0.40, 0.70, 0.36, 1.36, 0.32)
 
 
 class ExplosionB(Explosion):
@@ -257,8 +279,9 @@ class SmokeA(Effect):
                     border=(0.70, 9), calm=2.0, mid=tuple(self.c0 * n), drag=0.25, crisp=(lerp(self.cr[0], self.cr[1], k), lerp(self.cr[2], self.cr[3], k)))
 
     def look(self, t, x):
-        inn, out = smoothstep(-0.02, 0.07, x), 1 - smoothstep(0.33, 1.0, x)
-        return dict(smoke=(self.ks * (0.25 + 0.75 * inn) * (0.012 + 0.988 * out ** 1.4), 0.03 + 0.10 * (1 - out), 0.95, 1.15), octaves=(0.62, 0.42, 6))
+        inn, out = smoothstep(-0.02, 0.07, x), 1 - smoothstep(0.40, 1.03, x)
+        return dict(smoke=(self.ks * (0.25 + 0.75 * inn) * veil(out), 0.03 + 0.05 * (1 - out), 0.95, 1.15), octaves=(0.62, 0.42, 6),
+                    tear=(float(smoothstep(0.25, 0.60, x)), float(smoothstep(0.20, 1.45, x)), 0.35))
 
 
 class DustA(Effect):
@@ -277,7 +300,8 @@ class DustA(Effect):
     R0, R1, grow, swt = 0.050, 0.166, 0.13, 0.20            # size schedule, as a ball of the same volume
     stir0, stir1, wave = 22.0, 5.5, (0.10, 0.28)
     weight, conf, drag = 0.35, 11.0, (1.6, 0.8)
-    crisp = (9.0, 3.0, 0.13, 0.20)
+    crisp = (10.0, 1.0)                                      # late the fronts are left alone: the last lumps mix with the air
+    hold, shrink = (0.166, 0.10, 0.4, 0.05, 0.16), (0.55, 1.05, 0.30)    # steers the size of the cloud, see Explosion
     ks = 0.36
     grains, grit, fall, gdrag = 420000, 0.022, 3.0, 70.0
     clods, clod = 420, 22.0                                  # a few lumps big enough to see, thrown in arcs
@@ -321,24 +345,31 @@ class DustA(Effect):
                 j[0] = j[0] + j[1] * dt
                 j[1] = j[1] * np.exp(-dt * 12) + np.array([0, -5.0, 0]) * dt
         early, k = np.exp(-t / 0.12), smoothstep(0.12, 0.85, x)
-        sw = np.clip(3 * np.log(self.radius(t + dt) / max(self.f.size()[0] / n, 1e-3)) / 0.02, 0.0, 40.0)
+        size, h = max(self.f.size()[0] / n, 1e-3), self.hold
+        sw = np.clip(3 * np.log(self.radius(t + dt) / size) / 0.02, 0.0, 40.0)
+        goal = min(self.radius(t), h[0]) * (1 - self.shrink[2] * smoothstep(self.shrink[0], self.shrink[1], x))
+        thr = lerp(0.13, float(np.clip(h[1] + h[2] * (size / goal - 1), h[3], h[4])), float(smoothstep(0.08, 0.20, x)))
         return dict(buoy=(0.0, self.weight * n * (1 - 0.6 * k)), confine=(self.conf, 60.0 * n), stir=((self.stir0 * early + self.stir1) * n, 8 / (lerp(*self.wave, 1 - early) * n), 0.85), stir_speed=2.0,
                     vary=(0.6, 8 / (0.10 * n), t * 3.0, 0.1), swell=(sw * (1 - k) * np.exp(-(t / self.swt) ** 2), 1.6), diffuse=(0.4 * u, 0, 0),
                     border=(0.74, 14, 0.0001), calm=2.5, mid=tuple(self.c0 * n), emit=em, ragged=(0.65, 8 / (self.ragw * n), t * 7, 0.0), drag=lerp(*self.drag, 1 - early),
-                    crisp=(lerp(self.crisp[0], self.crisp[1], k), lerp(self.crisp[2], self.crisp[3], k)))
+                    crisp=(lerp(self.crisp[0], self.crisp[1], smoothstep(0.30, 0.65, x)), thr))
 
     def after_step(self, t, dt):
         self.f.move_grains(dt, drag=self.gdrag, fall=self.fall * self.n)
 
-    def before_light(self, lk):
-        self.f.splat_grains(self.grit * lk["grit"] * (self.n / 320) ** 2)   # same cover at every grid size
+    def before_light(self, lk, m):
+        self.f.splat_grains(self.grit * lk["grit"] * min(m, 1.0) * (self.n / 320) ** 2)     # same cover at every grid size
         f = self.f
         f.run("ground_fade", f.shape, f.R["sig"], f.noise, 0.050 * self.n, 0.10 * self.n, 0.30)
+        f.thin_strays(*lk.get("strays", (0,)))
 
     def look(self, t, x):
-        out = 1 - smoothstep(0.70, 1.0, x)
-        return dict(smoke=(self.ks * (0.03 + 0.97 * out), 0.05, 0.95, 1.0), grit=(1 - 0.85 * smoothstep(0.22, 0.70, x)) * (1 - smoothstep(0.7, 0.98, x)), octaves=(0.50, 0.45, 5),
-                    tear=(smoothstep(0.02, 0.28, x), smoothstep(0.12, 1.22, x), 0.28))
+        # the fade: opacity follows a planned curve (cover); within it threads of dust go one after the other (tear, by rank), what lies
+        # far from the rest goes first (strays), and dense leftovers count no more than haze (the high end of smoke comes down)
+        return dict(smoke=(self.ks, 0.05, lerp(0.95, 0.18, float(smoothstep(0.30, 0.80, x))), 1.0), cover=float(np.clip((1.0 - x) / 0.64, 0, 1) ** 1.6),
+                    tear=(float(smoothstep(0.02, 0.28, x)), lerp(0.10, 0.92, float(np.clip((x - 0.05) / 0.80, 0, 1))), 0.13, True),
+                    strays=(0.92 * float(smoothstep(0.35, 0.70, x)), 0.07, 0.08, 0.50), dark=(0.42, 0.18),     # a low cloud hardly shades itself
+                    grit=(1 - 0.80 * smoothstep(0.22, 0.85, x)) * (1 - smoothstep(0.7, 1.0, x)), octaves=(0.50, 0.45, 5))
 
 
 EFFECTS = dict(explosion_a=ExplosionA, explosion_b=ExplosionB, smoke_a=SmokeA, dust_a=DustA)

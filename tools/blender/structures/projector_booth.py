@@ -36,7 +36,8 @@ def BUILD(_):
         k = max(2, int(d.length / 1.6))
         for i in range(k):
             a, b = Vector(p).lerp(Vector(q), i / k), Vector(p).lerp(Vector(q), (i + 1) / k)
-            if n == (1, 0) and i == 1:
+            if n == (1, 0) and i == 1:             # edge torn off: the timber behind it
+                v.bar((a.x - 0.03, a.y + 0.02, H - 0.081), (b.x - 0.03, b.y - 0.02, H - 0.081), 0.05, 0.152, "planks_dark", up=(0, 0, 1))
                 continue
             m = (a + b) / 2
             drop = 0.0 if not (n == (0, 1) and i == 3) else 0.05
@@ -83,7 +84,8 @@ def BUILD(_):
         parts.downpipe(v, (-0.6, 0, 0), H - 0.2)
     for k, y in enumerate((1.1, 2.35)):
         with v.at(-2.5, y, H, ry=-3 if k else 2):
-            v.lathe([(0.17, 0.0), (0.17, 0.03), (0.12, 0.06), (0.12, 0.95 - 0.2 * k)], 12, "metal_white_rust", wear=0.3)
+            v.lathe([(0.17, 0.0), (0.17, 0.03), (0.12, 0.06), (0.12, 0.95 - 0.2 * k), (0.112, 0.95 - 0.2 * k), (0.112, 0.25), (0.004, 0.25)], 12, "metal_white_rust", wear=0.3,
+                    mats=["metal_white_rust"] * 4 + ["iron_dark"] * 2)
             if not k:
                 v.lathe([(0.2, 1.05), (0.2, 1.08), (0.004, 1.24)], 12, "metal_dark_rust")
                 v.lathe([(0.004, 1.03), (0.2, 1.05)], 12, "metal_dark_rust")
@@ -103,6 +105,8 @@ def BUILD(_):
             v.cyl(0.32, 0.02, (-0.06, y, z), 18, "metal_grey", axis=(1, 0, 0))
             v.cyl(0.32, 0.02, (0.04, y, z), 18, "metal_grey", axis=(1, 0, 0))
             v.cyl(0.24, 0.07, (-0.03, y, z), 14, "plastic_black", axis=(1, 0, 0))
+        v.bar((0.1, 0.16, 1.05), (0.1, 0.26, 1.68), 0.03, 0.07, "metal_dark_rust")
+        v.cyl(0.022, 0.2, (-0.08, 0.25, 1.62), 6, "steel", axis=(1, 0, 0))
         v.tube([(0, -0.3, 1.15), (0, -0.35, 1.9), (-1.2, -0.4, 2.3), (-2.4, -0.45, 2.7)], 0.08, 8, "metal_grey")
     v.box(1.6, 0.6, 0.05, (1.9, 0.0, 0.8), "plywood")
     for x in (1.2, 2.6):

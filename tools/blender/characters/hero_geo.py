@@ -59,11 +59,10 @@ def inner_mouth(b, M):
     n = np.bincount(c)
     for k in np.argsort(-n)[1:]:
         m = c == k
-        if n[k] < 20:
-            break
-        ce = q.co[m].mean(0)
-        if np.linalg.norm(ce - (M["mouth"] - [0, 0.03, 0])) < 0.05:
+        ce, w = q.co[m].mean(0), np.abs(q.co[m][:, 0]).max()
+        if n[k] >= 20 and w < 0.055 and np.linalg.norm(ce - (M["mouth"] - [0, 0.05, 0])) < 0.09:
             out[q.extra["_i"][m].astype(int)] = True
+    print("  inside of the mouth: %d vertices of %s pieces" % (out.sum(), (n > 20).sum() - 1))
     return out
 
 
@@ -157,11 +156,47 @@ def top_on(P, J, p, pin, over=(), grow=0.05, levels=2, bend=0.12, stiff=10, fram
     return lowpoly.decimate(hi, tris, B), hi
 
 
-def as_is(p, tris, levels=1, simple=False):
-    """Low and high version of a garment that keeps its own shape."""
+def as_is(p, tris, levels=1, simple=False, fine=False):
+    """Low and high version of a garment that keeps its own shape. fine: the low one is cut down from the high one (coarse originals)."""
     p = no_buttons(p)
     hi = lowpoly.subdivide(p, B, levels, simple) if levels else p
-    return lowpoly.decimate(p, tris, B), hi
+    return lowpoly.decimate(hi if fine else p, tris, B), hi
+
+
+def dressed(b, trousers, J):
+    """The body with its trousers on, as one closed smooth surface for other clothes to hang over."""
+    q = b.copy()
+    q.hide[:] = False
+    k = smoothstep(J["Hips"][2] + 0.26, J["Hips"][2] + 0.16, q.co[:, 2]) * (np.abs(q.co[:, 0]) < 0.30) * (bw(q, *HAND) + bw(q, "LeftLowerArm", "RightLowerArm") < 0.3)
+    r = hero.outside(q.copy(), [trousers], 0.0035, 5)
+    d = r.co - q.co
+    q.co = q.co + d * k[:, None]
+    return iron(q, lambda Q: 0.8 * k, 6)
+
+
+def iron(p, weight, rounds=60):
+    """Smooths creases out of a garment where weight(co) > 0."""
+    q = p.copy()
+    nxt = np.arange(len(q.lv)) + 1
+    nxt[q.ls + q.lt - 1] = q.ls
+    # double points at uv seams move together
+    _, one = np.unique(np.round(q.co, 5), axis=0, return_inverse=True)
+    one = one.ravel()
+    e0, e1 = one[q.lv], one[q.lv[nxt]]
+    m = one.max() + 1
+    co = np.zeros((m, 3))
+    co[one] = q.co
+    w = np.clip(weight(co), 0, 1)[:, None]
+    n = np.bincount(e0, minlength=m) + np.bincount(e1, minlength=m)
+    if len(w) != m:  # per vertex instead of per place
+        w = np.maximum.reduceat(w[np.argsort(one, kind="stable")], np.searchsorted(np.sort(one), np.arange(m)))
+    for _ in range(rounds):
+        a = np.zeros_like(co)
+        np.add.at(a, e0, co[e1])
+        np.add.at(a, e1, co[e0])
+        co = co * (1 - 0.6 * w) + 0.6 * w * a / n[:, None]
+    q.co = co[one]
+    return q
 
 
 def collar_pin(J, lo=-0.02, hi=0.03, width=0.13):
@@ -295,15 +330,36 @@ def geo_ron(cid="ron"):
 
 # ================================================================ Denise
 def geo_denise(cid="denise"):
-    P, J, T = person(cid, ("tunic", "dress01:wdg_mycenaean_tunic"), ("trousers", "pants02:elvs_male_trouser"), ("shoes", "makehuman_system_assets:shoes05"))
+    P, J, T = person(cid, ("tunic", "shirts01:namuhekam_male_polo_shirt"), ("trousers", "pants02:elvs_male_trouser"), ("shoes", "makehuman_system_assets:shoes05"))
     b = P["body"]
     hem = P["trousers"].co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
     tr_lo, tr = trousers_on(P, J, shoes=sh, tris=3600, grow=0.04)
-    tn = cut(P["tunic"], below(J["Hips"][2] - 0.150))
-    pin = lambda p: smoothstep(J["Neck"][2] - 0.065, J["Neck"][2] - 0.030, p.co[:, 2]) * (np.abs(p.co[:, 0]) < 0.115)
-    tn_lo, tn = top_on(P, J, tn, pin, over=[tr], grow=0.055, bend=0.25, stiff=12, tris=6000)
-    mid, d, N = gear.loop_path([tn], J, back=0.020, front=-0.285, offset=0.004, n=44)
+    nk = J["Neck"]
+
+    def neck(Q):  # collar off: V in front, round behind
+        x, y, z = np.abs(Q[:, 0]), Q[:, 1] - nk[1], Q[:, 2] - nk[2]
+        plane = z - (side + (y / -0.080) * (rear - side))  # over the shoulders and round the back
+        plane = np.where((np.hypot(x, y) < 0.14) & (y < 0.03), plane, -1.0)
+        v = np.where((y > 0.0) & (x < 0.13), (z + 0.128) * 0.62 - x * 0.62 * (side + 0.128) / wide, -1.0)
+        return np.maximum(plane, v)
+    db = dressed(b, tr, J)
+    wide = 0.088
+    q = b.co - nk
+    k = (np.abs(np.abs(q[:, 0]) - wide) < 0.012) & (np.abs(q[:, 1]) < 0.02) & (q[:, 2] > -0.10) & (q[:, 2] < 0.08)
+    side = q[k][:, 2].max() + 0.004
+    k = (np.abs(q[:, 0]) < 0.015) & (q[:, 1] < -0.02) & (np.abs(q[:, 2]) < 0.10)
+    rear = float(np.interp(0.074, np.sort(-q[k][:, 1]), q[k][:, 2][np.argsort(-q[k][:, 1])]))
+    print("  neckline: shoulder %.3f back %.3f from the neck joint" % (side, rear))
+    tn = hero.outside(P["tunic"].copy(), [db], 0.006)
+    pin = lambda p: smoothstep(nk[2] - 0.050, nk[2] - 0.020, p.co[:, 2]) * (np.abs(p.co[:, 0]) < 0.115)
+    tn_lo, tn = top_on(dict(P, body=db), J, tn, pin, grow=0.040, bend=0.22, stiff=11, tris=6400)
+    tn_lo, tn = drop_small(cut(tn_lo, neck), 60), drop_small(cut(tn, neck), 400)
+    for q in (tn_lo, tn):
+        hero.outside(q, [b], 0.0045)
+        hero.outside(q, [pieces(tr)[0]], 0.0050, 5, where=lambda Q: smoothstep(J["Hips"][2] + 0.035, J["Hips"][2] + 0.005, Q[:, 2]))
+    tn_lo = hero.rim(tn_lo, 0.0035)
+    mid, d = gear.necklace([tn, b], J, 0.285, neck=0.070, low=0.010, offset=0.0035, n=48)
     lan = gear.ribbon("lanyard", mid, d, 0.013)
     props.copy_weights(lan, [tn], k=5)
     k = np.argmin(mid[:, 2])
@@ -321,7 +377,8 @@ def geo_denise(cid="denise"):
     fob = props.merge("fob", props.move(props.box("fob", (0.026, 0.003, 0.007), 0.0, "UpperChest"), t=w0 + [0, 0.002, 0.016]), props.move(props.box("fob", (0.008, 0.002, 0.030), 0.0, "UpperChest"), t=w0 + [0, 0.002, 0.0]),
                       props.cylinder("fob", w0 + [0, 0.000, -0.026], w0 + [0, 0.007, -0.026], 0.0155, 0.0145, 14, "UpperChest"))
     props.copy_weights(fob, [tn], k=8, rigid=True)
-    skin = skin_on(b, J, [tn_lo, tr_lo, sh_lo], keep=neck_front(J, 0.12, 0.13))
+    around = lambda Q: (np.hypot(Q[:, 0], Q[:, 1] - nk[1]) < 0.125) & (np.abs(Q[:, 2] - nk[2]) < 0.10)
+    skin = skin_on(b, J, [tn_lo, tr_lo, sh_lo], keep=lambda Q: neck_front(J, 0.15, 0.11)(Q) | around(Q))
     finish(cid, J, T, P, skin, [("tunic", tn_lo, [tn], 1.0), ("trousers", cloth_hidden(tr_lo, [tn_lo]), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9), ("lanyard", lan, None, 1.0), ("badge", props.merge("badge", badge, clip), None, 1.6), ("fob", fob, None, 1.4)],
            cover=[tn])
 
@@ -339,17 +396,17 @@ def geo_father_mike(cid="father_mike"):
     hem = trousers.co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
     trousers.name = "trousers"
-    tr_lo, tr = trousers_on(P, J, part=trousers, shoes=sh, tris=3400, grow=0.035, bend=0.8, stiff=18)
+    tr_lo, tr = as_is(trousers, 3400, 1)
     ja_lo, ja = as_is(jacket, 5600)
     nk = J["Neck"]
 
     def front(Q):
-        return np.min([0.135 - np.abs(Q[:, 0]), Q[:, 1] - J["Chest"][1] - 0.02, nk[2] + 0.052 + 0.30 * (Q[:, 1] - nk[1] - 0.03) * -1 - Q[:, 2], Q[:, 2] - J["Spine"][2]], axis=0)
-    shirt = body_shell(b, front, 0.007, 8, "shirt")
+        return np.min([0.045 + 0.24 * np.clip(Q[:, 2] - J["Spine"][2] - 0.04, 0, 0.36) - np.abs(Q[:, 0]), Q[:, 1] - J["Chest"][1] - 0.02, nk[2] + 0.052 + 0.30 * (Q[:, 1] - nk[1] - 0.03) * -1 - Q[:, 2], Q[:, 2] - J["Spine"][2]], axis=0)
+    shirt = hero.inside(body_shell(b, front, 0.007, 8, "shirt"), [ja], 0.005, where=lambda Q: smoothstep(nk[2] - 0.05, nk[2] - 0.10, Q[:, 2]))
     shirt_lo = lowpoly.decimate(shirt, 1100, B)
-    col, (mid, d, N) = gear.clerical_collar([b], J, J["Neck"] + np.array([0, 0.010, 0.052]), (0, -0.30, 1.0), 0.032, offset=0.004)
+    col, (mid, d, N) = gear.clerical_collar([b], J, J["Neck"] + np.array([0, 0.010, 0.036]), (0, 0.42, 1.0), 0.034, offset=0.005)
     # small wooden cross on a cord
-    mid, d, N = gear.loop_path([shirt, ja], J, back=0.040, front=-0.235, offset=0.004, n=40)
+    mid, d = gear.necklace([shirt, ja], J, 0.235, neck=0.074, low=0.004, back=0.022, offset=0.003, n=44)
     cord = props.tube("cross", np.concatenate([mid, mid[:1]]), 0.0012, 4, "UpperChest", caps=False)
     props.copy_weights(cord, [shirt, ja], k=5)
     k = np.argmin(mid[:, 2])
@@ -389,7 +446,7 @@ def geo_svetlana(cid="svetlana"):
     hem = trousers.co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1700)
     trousers.name = "trousers"
-    tr_lo, tr = trousers_on(P, J, part=trousers, shoes=sh, tris=3600, grow=0.10, levels=1, bend=0.25, stiff=10)
+    tr_lo, tr = as_is(trousers, 3800, 1)
     jacket.name = "jacket"
     ja_lo, ja = as_is(jacket, 5600, 0)
     blouse = props.merge("blouse", *rest_)
@@ -444,24 +501,29 @@ def geo_marcus(cid="marcus"):
 
 # ================================================================ Pat
 def geo_pat(cid="pat"):
-    P, J, T = person(cid, ("cardigan", "shirts02:mindfront_lusekofta"), ("trousers", "pants01:toigo_wool_pants"), ("shoes", "makehuman_system_assets:shoes01"))
+    P, J, T = person(cid, ("cardigan", "shirts02:mindfront_lusekofta"), ("trousers", "pants02:elvs_male_trouser"), ("shoes", "makehuman_system_assets:shoes01"))
     b = P["body"]
     hem = P["trousers"].co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
     tr_lo, tr = trousers_on(P, J, shoes=sh, tris=3400, grow=0.05, bend=0.5)
-    pin = lambda p: smoothstep(J["Neck"][2] - 0.085, J["Neck"][2] - 0.055, p.co[:, 2]) * (np.abs(p.co[:, 0]) < 0.12)
-    ca_lo, ca = top_on(P, J, P["cardigan"], pin, over=[tr], grow=0.05, bend=0.8, stiff=12, tris=6200)
     nk = J["Neck"]
 
-    def front(Q):
-        r = np.hypot(Q[:, 0], (Q[:, 1] - nk[1]) * 0.9)
-        return np.min([0.15 - np.abs(Q[:, 0]), nk[2] + 0.018 - 0.35 * (Q[:, 1] - nk[1]) - Q[:, 2], Q[:, 2] - J["Chest"][2]], axis=0)
-    blouse = body_shell(b, front, 0.004, 5, "blouse")
-    bl_lo = cloth_hidden(lowpoly.decimate(blouse, 1300, B), [ca_lo])
-    col = gear.stand_collar(blouse, J, open_=9, height=0.022, lean=0.55, thick=0.003, gap=0.001, n=26, name="blousecollar")
+    def front(Q):  # down into the waistband
+        z = Q[:, 2] - nk[2]
+        return np.min([0.030 + 0.135 * smoothstep(-0.17, -0.07, z) - np.abs(Q[:, 0]), nk[2] + 0.018 - 0.35 * (Q[:, 1] - nk[1]) - Q[:, 2], Q[:, 2] - J["Hips"][2] + 0.03], axis=0)
+    blouse = body_shell(b, front, 0.005, 7, "blouse")
+    ca_lo, ca = as_is(P["cardigan"], 5600, 1, fine=True)
+    for q in (ca_lo, ca):
+        hero.outside(q, [blouse, b], 0.0045)
+        hero.outside(q, [pieces(tr)[0]], 0.0045, where=lambda Q: smoothstep(J["Hips"][2] + 0.035, J["Hips"][2] + 0.005, Q[:, 2]))
+        q.co = iron(q, lambda Q: 0.8 * smoothstep(J["Hips"][2] + 0.14, J["Hips"][2] + 0.09, Q[:, 2]) * (np.abs(Q[:, 0]) < 0.25), 12).co
+        hero.outside(q, [blouse, b], 0.0035)
+    hero.inside(blouse, [ca], 0.003, where=lambda Q: smoothstep(nk[2] - 0.05, nk[2] - 0.10, Q[:, 2]))
+    bl_lo = cloth_hidden(lowpoly.decimate(blouse, 1500, B), [ca_lo])
+    col = gear.turn_collar([b], J, stand=0.014, fall=0.034, spread=0.026, over=[blouse, ca], name="blousecollar")
     M = face.marks(b, J)
     gl = gear.spectacles(b, M, J, "oversize", 0.0255, 0.0215, 0.0022, 0.0028, out=0.018, down=0.006, slide=0.003, n=16)
-    mid, d, N = gear.loop_path([blouse, b], J, back=0.022, front=-0.070, offset=0.0045, n=40)
+    mid, d = gear.necklace([blouse, b, col], J, 0.085, neck=0.064, low=0.020, offset=0.0045, n=48, first=-0.45)
     pearls = gear.beads("pearls", mid, 0.0043, 44, 5)
     props.copy_weights(pearls, [b], k=5)
     skin = skin_on(b, J, [ca_lo, tr_lo, sh_lo, bl_lo], keep=neck_front(J, 0.06, 0.10))
@@ -475,13 +537,26 @@ def geo_dale(cid="dale"):
     hem = P["trousers"].co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
     tr_lo, tr = trousers_on(P, J, shoes=sh, tris=3400, grow=0.045)
-    st_lo, st = top_on(P, J, P["shirt"], collar_pin(J), over=[tr], grow=0.05, tris=5800)
+    st_lo, st = as_is(P["shirt"], 5800, 1)
     hz = J["Hips"][2]
-    ap = gear.apron([st, tr], J, J["UpperChest"][2] + 0.035, hz + 0.075, J["LeftLowerLeg"][2] + 0.115)
-    pin = lambda p: np.maximum(smoothstep(0.03, 0.0, p.extra["av"]), smoothstep(0.045, 0.02, np.abs(p.extra["av"] - 0.42)) * smoothstep(0.86, 0.97, np.abs(p.extra["au"])))
-    ap_lo, ap_hi = cloth.drape(ap, b, B, pin=pin, grow=0.03, levels=1, bend=1.2, stiff=16, frames=40, J=J, extra=[st, tr])
-    ap_hi = hero.outside(ap_hi, [st, tr], 0.004)
-    ap_lo = lowpoly.decimate(ap_hi, 2600, B)
+    flat = [pieces(st)[0], pieces(tr)[0]]  # without tie, belt loops, buckle
+    print("  shirt pieces", [(len(x.lt), np.round(x.co.min(0), 2), np.round(x.co.max(0), 2)) for x in pieces(st)[:6]], "trousers", [len(x.lt) for x in pieces(tr)[:6]])
+    ap = gear.apron(flat, J, J["UpperChest"][2] + 0.035, hz + 0.075, J["LeftLowerLeg"][2] + 0.115)
+    ap_hi = lowpoly.subdivide(ap, B, 1)
+    # folds that fall from the waist
+    u, v = ap_hi.extra["au"], ap_hi.extra["av"]
+    ap_hi.co[:, 1] += 0.006 * smoothstep(0.42, 0.85, v) * (np.sin(u * 9.0 + 0.8) + 0.5 * np.sin(u * 17 + 2.0)) + 0.0025 * nz.fbm(ap_hi.co, 9, 2, 0.5, 4)
+    ap_hi = iron(hero.outside(ap_hi, flat[:1], 0.006), lambda Q: 0.9 * smoothstep(0.17, 0.12, np.abs(Q[:, 2] - hz - 0.05)), 45)
+    top_ = lambda Q: Q[:, 2] > J["UpperChest"][2] - 0.02  # the tie goes under the bib
+    r = hero.outside(ap_hi.copy(), [st], 0.004, 5)
+    ap_hi.co = np.where(top_(ap_hi.co)[:, None], r.co, ap_hi.co)
+    ap_hi = iron(ap_hi, lambda Q: 0.5 * top_(Q), 3)
+    ap_lo = lowpoly.decimate(ap_hi, 2400, B)
+    def under(Q):  # well inside of the apron's outline, in front
+        z = Q[:, 2]
+        wide = np.interp(z, [hz - 0.20, hz + 0.075, hz + 0.115, J["UpperChest"][2] + 0.035], [0.20, 0.165, 0.150, 0.088]) - 0.018
+        return (np.abs(Q[:, 0]) < wide) & (z < J["UpperChest"][2] + 0.008) & (Q[:, 1] > J["Hips"][1] + 0.05)
+    st_lo, tr_lo = select(st_lo, vmask=~under(st_lo.co)), select(tr_lo, vmask=~(under(tr_lo.co) & (tr_lo.co[:, 2] > hz - 0.05)))
     # neck strap and waist tie
     top = J["UpperChest"][2] + 0.035
     e = ap_hi.co[(ap_hi.extra["av"] < 0.02) & (np.abs(ap_hi.extra["au"]) > 0.95)]
@@ -509,7 +584,7 @@ def geo_dale(cid="dale"):
         path = np.where(near[:, None], sp + nn * 0.004, path)
         for _ in range(3):
             path[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
-        r = gear.ribbon("straps", path, nn, 0.024, closed=False)
+        r = hero.outside(gear.ribbon("straps", path, nn, 0.024, closed=False), [st], 0.003)
         rib.append(r)
     waist = hero.ring_profile("straps", [st, tr], [0, J["Hips"][1] + 0.01, hz + 0.070], (0, 0, 1), [(0.012, 0.002), (0.012, 0.0036), (-0.012, 0.0036), (-0.012, 0.002)], n=34)
     waist.extra = {}

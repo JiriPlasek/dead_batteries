@@ -1,0 +1,22 @@
+{
+ "materials": {
+  "m0": {
+   "diff": "garden_gnome_diff.jpg",
+   "nor": "garden_gnome_nor_gl.jpg",
+   "arm": "garden_gnome_arm.jpg",
+   "alpha": "opaque"
+  }
+ },
+ "variants": [
+  {
+   "name": "v0",
+   "tris": 3600,
+   "far_tris": 599,
+   "size": [
+    0.258,
+    0.599,
+    0.21
+   ]
+  }
+ ]
+}

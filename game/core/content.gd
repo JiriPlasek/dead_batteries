@@ -6,8 +6,6 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, BOSS }
 
 const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Trophy"]
 const RARITY_COLOURS: Array[Color] = [Color("b9b4a6"), Color("6fc24a"), Color("3f9bff"), Color("b05cff"), Color("ff9a1f"), Color("ff3d2e")]
-## A mark as well as a colour, so rarity never depends on colour vision.
-const RARITY_MARKS: Array[String] = ["●", "◆", "▲", "★", "✸", "☠"]
 
 
 # --- Cars -----------------------------------------------------------------------------------------------------------
@@ -43,6 +41,7 @@ static func _car(id: String, name: String, kind: String, blurb: String, passive:
 	c.gun = gun
 	for k: String in v:
 		c.set(k, v[k])
+	c.size *= CarModels.SIZE
 	cars[id] = c
 
 
@@ -311,7 +310,7 @@ static func _build_items() -> void:
 	_item("earls_hat", "Earl's Hat", Rarity.BOSS, "fishermans_hat", "+60% health, and you hit the ground like a building.", "Seventeen feet across. Still has the sweat.", {"hp%": 60.0, "slam%": 100.0})
 	_item("earls_smoke", "Earl's Last Smoke", Rarity.BOSS, "cigarette_case", "Everything near you is on fire.", "They do kill, you know.", {"aura_burn": 14.0})
 	_item("earls_boot", "Earl's Boot", Rarity.BOSS, "vintage_crutches_01", "Ramming at nitro speed causes an explosion.", "Size four hundred.", {"ram_boom": 60.0})
-	_item("rent_book", "The Rent Book", Rarity.BOSS, "clipboard", "Each kill pays $1 more, forever. No limit to forever.", "Everybody owes.", {"rent": 1.0})
+	_item("rent_book", "The Rent Book", Rarity.BOSS, "clipboard", "Your kills pay $1 extra. Every 25 kills, another $1. It never stops.", "Everybody owes.", {"rent": 1.0})
 	_item("antigrav", "Borrowed Anti-gravity", Rarity.BOSS, "vintage_spacecraft_instrument", "Jump as often as you like.", "Return by Tuesday.", {"air_jumps": 99.0})
 	_item("saucer_tap", "Tractor Beam", Rarity.BOSS, "signal_flashlight", "Nitro drags enemies in behind you, screaming.", "Not for tractors.", {"drag": 1.0})
 	_item("knife_drawer", "The Good Knives", Rarity.BOSS, "fish_knife", "Blades circle your car.", "Not for cheese. We've talked about this.", {"orbit": 3.0})
@@ -366,6 +365,9 @@ class EnemyDef:
 	var shot_speed := 60.0
 	var index := 0
 
+## Everybody on the map is this much bigger than their model. Bosses have their own size.
+const FOE_SIZE := 1.1
+
 static var enemies: Dictionary[String, EnemyDef] = {}
 static var enemy_list: Array[EnemyDef] = []
 
@@ -379,6 +381,9 @@ static func _enemy(id: String, name: String, act: int, brain: String, models: Ar
 	e.models = models
 	for k: String in v:
 		e.set(k, v[k])
+	e.scale *= FOE_SIZE
+	if e.reach < 8.0:
+		e.reach *= FOE_SIZE                   # Longer arms. Guns shoot as far as before.
 	e.index = enemy_list.size()
 	enemies[id] = e
 	enemy_list.append(e)
@@ -441,8 +446,11 @@ const ACTS: Array[Dictionary] = [
 	{"id": "area", "name": "Area 51½", "sub": "The half is the bit they don't talk about.", "boss": "landlord", "boss_name": "The Landlord", "boss_sub": "Here about the rent"},
 	{"id": "floor", "name": "The Floor", "sub": "Last swept in 2009.", "boss": "dustin", "boss_name": "Dustin", "boss_sub": "Somebody taped knives to him. Nobody is saying who"},
 ]
+## Acts that have a map, a crowd and a boss of their own. After the last one it starts again, only worse.
+const BOSSES_FIGHT := false             ## Until the fight itself has been tried out they stay statues and the act ends after its last wave.
+const ACTS_BUILT := 1
 const WAVE_SECS: Array[float] = [75.0, 90.0, 105.0, 120.0]
-const SHOP_SECS: Array[float] = [25.0, 25.0, 25.0, 30.0]
+const SHOP_SECS: Array[float] = [45.0, 45.0, 45.0, 50.0]
 
 
 # --- Cosmetics ------------------------------------------------------------------------------------------------------

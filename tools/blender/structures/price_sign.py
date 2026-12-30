@@ -66,7 +66,7 @@ def BUILD(_):
             v.bar((x, 0, 13.35), (x, 0, 13.6), 0.1, 0.1, "metal_dark_rust")
     with vc.at(m=lean):
         # climbing irons, conduit, switch box
-        parts.ladder(v, (1.5, -0.24, 2.4), (1.5, -0.24, 10.8), 0.36, (0, -1, 0), 0.34, gone=(5, 6, 13))
+        parts.ladder(v, (1.5, -0.24, 2.4), (1.5, -0.24, 10.8), 0.36, (0, -1, 0), 0.34, gone=(5, 6, 13), fix=(0.1, 0.1), pole=True)
         v.tube([(-1.5, 0.2, 0.25), (-1.5, 0.2, 8.4)], 0.03, 6, "metal_dark_rust")
         v.box(0.42, 0.2, 0.6, (-1.5, 0.27, 1.5), "metal_green", c=0.015)
         with v.at(-1.72, 0.37, 1.5, rz=-105):

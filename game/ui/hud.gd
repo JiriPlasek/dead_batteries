@@ -18,14 +18,14 @@ class Hurt:
 	var t := 0.0
 	var amount := 0.0
 
-class Card:
-	var kind := ""
-	var id := ""
+class Note:
+	var text := ""
+	var col := Color.WHITE
 	var t := 0.0
 
 var pops: Array[Pop] = []
 var hurts: Array[Hurt] = []
-var cards: Array[Card] = []
+var notes: Array[Note] = []
 var _mark := 0.0
 var _mark_kind := 0
 var _spread := 0.0
@@ -43,9 +43,11 @@ var _streak := 0
 var _streak_t := 0.0
 var _streak_word := ""
 var _red := 0.0
-var _tips := 0.0
 var _last_tick := 99
 var _ring := 0.0
+var _boss := 1.0
+var _boss_ghost := 1.0
+var _boss_hit := 0.0
 var _vig: Texture2D
 var _plain := false                 ## High contrast: solid black behind every word.
 var s := 1.0
@@ -70,6 +72,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(Coach.new())
 	Game.horde.struck.connect(_on_struck)
 	Game.cars.hurt_by.connect(_on_hurt)
 	Game.run.phase_changed.connect(_on_phase)
@@ -150,23 +153,21 @@ func _on_hurt(slot: int, amount: float, from: Vector3) -> void:
 	Game.cam.shake(clampf(amount * 0.014, 0.05, 0.45))
 
 
+## One line under the money: interest, crates, that kind of thing.
+func note(text: String, col := Look.GREEN) -> void:
+	var n := Note.new()
+	n.text = text
+	n.col = col
+	notes.append(n)
+	if notes.size() > 5:
+		notes.pop_front()
+
+
 func title(big_: String, small := "", col := Look.PAPER) -> void:
 	_title = big_
 	_sub = small
 	_title_col = col
 	_title_t = 0.0
-
-
-func gift(slot: int, kind: String, id: String) -> void:
-	if slot != Net.my_slot:
-		return
-	var c := Card.new()
-	c.kind = kind
-	c.id = id
-	cards.append(c)
-	var r: int = Content.guns[id].rarity if kind == "gun" else Content.items[id].rarity
-	Sfx.ui(["reveal_common", "reveal_uncommon", "reveal_rare", "reveal_epic", "reveal_legendary", "reveal_legendary"][r])
-	Sfx.ui("upgrade_bolt")
 
 
 func _on_phase(p: int) -> void:
@@ -175,14 +176,24 @@ func _on_phase(p: int) -> void:
 		Run.P.INTRO:
 			var a: Dictionary = Content.ACTS[r.act]
 			title(str(a["name"]).to_upper(), str(a["sub"]), Look.PAPER)
-			_tips = 16.0
 			_money = 0.0
 		Run.P.WAVE:
-			title("WAVE %d" % (r.wave + 1), ["They used to be scenery.", "They brought friends.", "Somebody told their friends.", "This is the big one."][r.wave] if r.wave < 4 else "Overtime. Nobody is paying you for this.", Look.AMBER)
-		Run.P.BREAK:
-			title("THEY'RE DEAD", "Dale is throwing something onto the table for you.", Look.GREEN)
+			title("WAVE %d" % (r.wave + 1), ["They used to be scenery.", "They brought friends.", "Somebody told their friends.", "After this one, somebody bigger." if Content.BOSSES_FIGHT else "This is all of them. Honest."][r.in_act()] if r.stage == 0 else "Overtime. Nobody is paying you for this.", Look.AMBER)
+		Run.P.SHOP:
+			title("THEY'RE DEAD", "The shop is opening. Wipe your wheels.", Look.GREEN)
+		Run.P.RISE:
+			_title_t = 99.0
+			_boss = 1.0
+			_boss_ghost = 1.0
+		Run.P.BOSS:
+			title("BRING IT DOWN", "Break the shell. Shoot what's underneath.", Look.RED)
+		Run.P.SPOILS:
+			title("%s IS DOWN" % str(Content.ACTS[r.act]["boss_name"]).to_upper() if Content.BOSSES_FIGHT else "THAT WAS ALL OF THEM", "Somebody should go through the pockets.", Look.GREEN)
 		Run.P.OVER:
-			title("DEAD BATTERIES", "All of them.", Look.RED)
+			if r.won:
+				title("STILL RUNNING", "Nobody had money on that.", Look.GREEN)
+			else:
+				title("DEAD BATTERIES", "All of them.", Look.RED)
 
 
 # --- Drawing -----------------------------------------------------------------------------------------------------------------------
@@ -195,7 +206,6 @@ func _process(dt: float) -> void:
 	_said_t = maxf(0.0, _said_t - dt)
 	_streak_t = maxf(0.0, _streak_t - dt)
 	_red = maxf(0.0, _red - dt * 1.6)
-	_tips = maxf(0.0, _tips - dt)
 	_money_bump = maxf(0.0, _money_bump - dt * 5.0)
 	_ring += dt
 	for i in range(pops.size() - 1, -1, -1):
@@ -206,18 +216,26 @@ func _process(dt: float) -> void:
 		hurts[i].t += dt
 		if hurts[i].t > 0.9:
 			hurts.remove_at(i)
-	if not cards.is_empty():
-		cards[0].t += dt
-		if cards[0].t > 6.5:
-			cards.pop_front()
+	for i in range(notes.size() - 1, -1, -1):
+		notes[i].t += dt
+		if notes[i].t > 4.5:
+			notes.remove_at(i)
+	if Game.boss:
+		var b := Game.boss.share()
+		if b < _boss - 0.0005:
+			_boss_hit = 1.0
+		_boss = b
+		_boss_ghost = maxf(b, _boss_ghost - dt * (0.10 if _boss_hit <= 0.0 else 0.03))
+		_boss_hit = maxf(0.0, _boss_hit - dt * 4.0)
 	var c := Game.my_car()
 	if c:
 		_hp = lerpf(_hp, c.hp, 1.0 - exp(-18.0 * dt))
 		_hp_ghost = maxf(_hp, _hp_ghost - dt * 40.0) if c.alive else _hp
 		_spread = lerpf(_spread, 1.0 if c.control.fire else 0.0, 1.0 - exp(-14.0 * dt))
-	_money = lerpf(_money, float(Game.run.money_of(Net.my_slot)), 1.0 - exp(-9.0 * dt))
+	var purse := float(Game.run.money_of(Net.my_slot))
+	_money = lerpf(_money, purse, 1.0 - exp(-9.0 * dt)) if absf(_money - purse) > 0.6 else purse
 	var left := ceili(Game.run.left())
-	if Game.run.phase in [Run.P.INTRO, Run.P.BREAK] and left != _last_tick and left <= 3:
+	if Game.run.phase in [Run.P.INTRO, Run.P.SHOP] and left != _last_tick and left <= 3:
 		Sfx.ui("countdown_tick" if left > 0 else "countdown_go")
 	_last_tick = left
 	queue_redraw()
@@ -246,7 +264,10 @@ func _bar(r: Rect2, k: float, col: Color, ghost := 0.0, cuts := 0) -> void:
 
 
 func _on_screen(p: Vector3) -> Vector2:
-	return Game.cam.unproject_position(p)
+	var cam := Game.cam
+	if absf((p - cam.global_position).dot(cam.global_basis.z)) < 0.01:
+		p -= cam.global_basis.z * 0.02
+	return cam.unproject_position(p)
 
 
 func _draw() -> void:
@@ -255,10 +276,19 @@ func _draw() -> void:
 		return
 	s = Settings.pct("access/hud_scale") * size.y / 1080.0
 	_plain = Settings.on("access/hud_contrast")
+	modulate.a = 0.16 if Game.main.menu.visible and run.phase != Run.P.OVER else 1.0
 	var W := size.x
 	var H := size.y
 	var c := Game.my_car()
 	var m := 46.0 * s
+	var main := Game.main
+	if run.phase == Run.P.RISE:
+		_draw_rise(W, H)
+		_draw_said(W, H, 150.0)
+		return
+	# The shop and the prizes cover all of this, and show for themselves what Dale says.
+	if main.shop.is_open() or main.spoils.is_open():
+		return
 	if c:
 		var low := 1.0 - clampf(c.hp / maxf(c.max_hp() * 0.35, 1.0), 0.0, 1.0)
 		var v := maxf(_red * 0.75, low * (0.32 + 0.12 * sin(_ring * 6.0)) if c.alive else 0.5)
@@ -274,22 +304,82 @@ func _draw() -> void:
 	# Money
 	var bump := 1.0 + _money_bump * 0.10
 	_str(Look.big, Vector2(W - m, m + 48.0 * s), "$%d" % roundi(_money), roundi(58 * bump), Look.AMBER, 2)
-	var busy := Game.main.menu.visible
+	var y := m + 88.0 * s
+	var boxes := int(run.crates.get(Net.my_slot, 0))
+	if boxes > 0:
+		_str(Look.bold, Vector2(W - m, y), "%d %s to open in the shop" % [boxes, "crate" if boxes == 1 else "crates"], 24, Content.RARITY_COLOURS[4], 2)
+		y += 32.0 * s
+	for n in notes:
+		var a := minf(1.0, (4.5 - n.t) * 2.0) * smoothstep(0.0, 0.15, n.t)
+		_str(Look.bold, Vector2(W - m + (1.0 - smoothstep(0.0, 0.2, n.t)) * 60.0 * s, y), n.text, 26, Color(n.col, a), 2)
+		y += 32.0 * s
+	var busy := main.menu.visible
 	if not busy and (c == null or c.alive or run.phase == Run.P.OVER):
 		_draw_title(W, H)
-	if not busy:
-		_draw_cards(m, W, H)
-	if _said_t > 0.0 and Settings.on("access/subtitles"):
-		var fs := roundi(30 * s)
-		var w := Look.hand.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * s
-		w = minf(w, W * 0.72)
-		var r := Rect2(W * 0.5 - w * 0.5, H - 262.0 * s, w, 52.0 * s)
-		Look.draw_tape(self, r, Color(Look.TAPE, 0.94))
-		draw_string(Look.hand, r.position + Vector2(30.0 * s, 36.0 * s), _said, HORIZONTAL_ALIGNMENT_CENTER, w - 60.0 * s, fs, Look.INK)
-	if _tips > 0.0 and c and not busy and not Input.is_action_pressed(&"team"):
-		_draw_tips(m, H)
-	if Input.is_action_pressed(&"team") and Game.driver.active:
+	_draw_said(W, H, 262.0)
+	if Input.is_action_pressed(&"team") and Game.driver.active and run.phase != Run.P.SHOP:
 		_draw_builds(W, H)
+
+
+## What Dale is saying right now, for screens that cover this one.
+func words_now() -> String:
+	return _said if _said_t > 0.0 and Settings.on("access/subtitles") else ""
+
+
+## Dale, on a strip of tape.
+func _draw_said(W: float, H: float, up: float) -> void:
+	if _said_t <= 0.0 or not Settings.on("access/subtitles"):
+		return
+	var fs := roundi(30 * s)
+	var w := Look.hand.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * s
+	w = minf(w, W * 0.72)
+	var r := Rect2(W * 0.5 - w * 0.5, H - up * s, w, 52.0 * s)
+	Look.draw_tape(self, r, Color(Look.TAPE, 0.94))
+	draw_string(Look.hand, r.position + Vector2(30.0 * s, 36.0 * s), _said, HORIZONTAL_ALIGNMENT_CENTER, w - 60.0 * s, fs, Look.INK)
+
+
+## Somebody large gets up: black bars, a name, and a way out for people who have seen it.
+func _draw_rise(W: float, H: float) -> void:
+	var run := Game.run
+	var t := Net.now() - run.starts
+	var bar := H * 0.115 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.0, 0.4, 0.4 - run.left()))
+	draw_rect(Rect2(0, 0, W, bar), Color.BLACK)
+	draw_rect(Rect2(0, H - bar, W, bar), Color.BLACK)
+	var a: Dictionary = Content.ACTS[run.act]
+	var at := Game.boss.name_at() if Game.boss else 0.0
+	if t > at:
+		var k := t - at
+		var slam := 1.0 + 1.6 * pow(maxf(0.0, 1.0 - k * 6.0), 2.0)
+		var out := smoothstep(0.0, 0.5, run.left())
+		_str(Look.big, Vector2(W * 0.5, H * 0.74), str(a["boss_name"]).to_upper(), roundi(190.0 * slam), Color(Look.PAPER, minf(1.0, k * 8.0) * out), 1, 0.9)
+		_str(Look.hand, Vector2(W * 0.5, H * 0.74 + 58.0 * s), str(a["boss_sub"]), 36, Color(Look.AMBER, smoothstep(0.5, 0.9, k) * out), 1, 0.9)
+	var said := run.ready_slots.has(Net.my_slot)
+	var words := "Waiting for the others  %d / %d" % [run.ready_slots.size(), Net.humans()] if said else "%s   skip" % Inputs.label(&"ready")
+	_str(Look.semi, Vector2(W - 46.0 * s, H - 34.0 * s), words, 24, Look.DIM, 2, 0.0)
+
+
+func _draw_boss(W: float) -> void:
+	var b := Game.boss
+	if b == null or not b.awake:
+		return
+	var w := 820.0 * s
+	var x := W * 0.5 - w * 0.5 + sin(_boss_hit * 30.0) * 3.0 * _boss_hit * s
+	var y := 74.0 * s
+	_str(Look.big, Vector2(x, y - 14.0 * s), b.title.to_upper(), 36, Look.PAPER)
+	_str(Look.big, Vector2(x + w, y - 14.0 * s), "%d%%" % ceili(_boss * 100.0), 30, Look.PAPER, 2)
+	_bar(Rect2(x, y, w, 24.0 * s), _boss, Look.RED.lerp(Color.WHITE, _boss_hit * 0.35), _boss_ghost, 3)
+	# One tile per plate: what is still in the way.
+	var plates := b.plates()
+	if plates.is_empty():
+		return
+	var n := plates.size()
+	var step := w / n
+	for i in n:
+		var k := plates[i]
+		var r := Rect2(x + i * step + 2.0 * s, y + 32.0 * s, step - 4.0 * s, 7.0 * s)
+		draw_rect(r.grow(1.5 * s), Color(0.03, 0.028, 0.025, 0.8))
+		if k > 0.0:
+			draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color("8f9a55"))
 
 
 func _draw_world(me: Car) -> void:
@@ -313,25 +403,21 @@ func _draw_world(me: Car) -> void:
 				_bar(Rect2(q.x - w * 0.5, q.y, w, 7.0 * s), f.hp / maxf(f.max_hp, 1.0), Look.RED)
 				if f.def.elite:
 					_str(Look.bold, Vector2(q.x, q.y - 9.0 * s), f.def.name.to_upper(), 20, Look.PAPER, 1)
+	if me and me.alive and me.hp < me.max_hp() * 0.6:
+		_draw_medkits(me)
 	for slot: int in Game.cars.all:
 		var o := Game.cars.all[slot]
 		if o == me:
 			continue
-		var at := o.get_global_transform_interpolated().origin + Vector3.UP * 2.7
+		var at := o.get_global_transform_interpolated().origin + Vector3.UP * 2.0
 		var pl: Net.Player = Net.players.get(slot)
 		if pl == null:
 			continue
 		var col := Net.colour(slot)
 		var q := _on_screen(at)
-		var behind := cam.is_position_behind(at)
-		var edge := Rect2(Vector2(70, 110) * s, size - Vector2(140, 330) * s)
-		if behind or not edge.has_point(q):
-			var dir := (q - size * 0.5) * (-1.0 if behind else 1.0)
-			if dir.length() < 1.0:
-				dir = Vector2.DOWN
-			var k := minf(edge.size.x * 0.5 / maxf(absf(dir.x), 0.01), edge.size.y * 0.5 / maxf(absf(dir.y), 0.01))
-			q = edge.get_center() + dir * k
-			var n := dir.normalized()
+		var n := _to_edge(at, q)
+		if n != Vector2.ZERO:
+			q = _edge_at
 			var t := n.orthogonal()
 			var big_ := (17.0 if o.alive else 26.0) * s
 			draw_colored_polygon(PackedVector2Array([q + n * big_, q - n * big_ * 0.6 + t * big_ * 0.7, q - n * big_ * 0.6 - t * big_ * 0.7]), col if o.alive else (Look.RED if fmod(_ring, 0.5) < 0.3 else Look.PAPER))
@@ -355,6 +441,59 @@ func _draw_world(me: Car) -> void:
 		draw_polyline(PackedVector2Array([q + Vector2(0, -r), q + Vector2(r, 0), q + Vector2(0, r), q + Vector2(-r, 0), q + Vector2(0, -r)]), Color(0, 0, 0, col.a * 0.7), 9.0 * s)
 		draw_polyline(PackedVector2Array([q + Vector2(0, -r), q + Vector2(r, 0), q + Vector2(0, r), q + Vector2(-r, 0), q + Vector2(0, -r)]), col, 4.5 * s)
 		_str(Look.bold, q + Vector2(0, 44.0 * s), "%dm" % roundi((pg[0] as Vector3).distance_to(me.global_position)), 20, col, 1)
+
+
+var _edge_at := Vector2.ZERO
+
+
+## Something off the screen: which way it is, and in _edge_at where on the rim to say so. Zero when it can be seen.
+func _to_edge(at: Vector3, q: Vector2) -> Vector2:
+	var behind := Game.cam.is_position_behind(at)
+	var edge := Rect2(Vector2(70, 110) * s, size - Vector2(140, 330) * s)
+	if not behind and edge.has_point(q):
+		return Vector2.ZERO
+	var dir := (q - size * 0.5) * (-1.0 if behind else 1.0)
+	if dir.length() < 1.0:
+		dir = Vector2.DOWN
+	_edge_at = edge.get_center() + dir * minf(edge.size.x * 0.5 / maxf(absf(dir.x), 0.01), edge.size.y * 0.5 / maxf(absf(dir.y), 0.01))
+	return dir.normalized()
+
+
+## The two nearest medkits, for somebody who needs one: a small white tile with a cross, and how far.
+func _draw_medkits(me: Car) -> void:
+	var best: Array[Loot.Drop] = [null, null]
+	var bd := PackedFloat32Array([170.0, 170.0])
+	for d: Loot.Drop in Game.loot.drops.values():
+		if d.kind != Loot.Kind.HEAL or d.claimed > 0.0:
+			continue
+		var far := d.pos.distance_to(me.global_position)
+		if far < bd[0]:
+			best[1] = best[0]
+			bd[1] = bd[0]
+			best[0] = d
+			bd[0] = far
+		elif far < bd[1]:
+			best[1] = d
+			bd[1] = far
+	var need := 1.0 - smoothstep(0.35, 0.6, me.hp / maxf(me.max_hp(), 1.0))
+	for i in 2:
+		if best[i] == null or bd[i] < 9.0:
+			continue
+		var at := best[i].pos + Vector3.UP * 2.2
+		var q := _on_screen(at)
+		var n := _to_edge(at, q)
+		if n != Vector2.ZERO:
+			q = _edge_at
+		var a := lerpf(0.55, 1.0, need) * (1.0 if i == 0 else 0.6)
+		var r := (15.0 if i == 0 else 12.0) * s * (1.0 + 0.10 * need * sin(_ring * 7.0))
+		if n != Vector2.ZERO:
+			var t := n.orthogonal()
+			draw_colored_polygon(PackedVector2Array([q + n * r * 2.0, q + n * r * 1.15 + t * r * 0.8, q + n * r * 1.15 - t * r * 0.8]), Color(1, 1, 1, a))
+		draw_rect(Rect2(q - Vector2.ONE * (r + 3.0 * s), Vector2.ONE * (r + 3.0 * s) * 2.0), Color(0.03, 0.028, 0.025, 0.75 * a))
+		draw_rect(Rect2(q - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.96, 0.94, 0.9, a))
+		draw_rect(Rect2(q - Vector2(r * 0.72, r * 0.24), Vector2(r * 1.44, r * 0.48)), Color(0.82, 0.08, 0.05, a))
+		draw_rect(Rect2(q - Vector2(r * 0.24, r * 0.72), Vector2(r * 0.48, r * 1.44)), Color(0.82, 0.08, 0.05, a))
+		_str(Look.bold, q + Vector2(0, r + 23.0 * s), "%dm" % roundi(bd[i]), 19, Color(Look.PAPER, a), 1)
 
 
 func _draw_reticle(c: Car, W: float, H: float) -> void:
@@ -482,11 +621,19 @@ func _draw_wave(run: Run, W: float) -> void:
 			_str(Look.big, Vector2(x, 104.0 * s), "%d:%02d" % [int(left) / 60, int(left) % 60], 50, Look.RED if left < 10.0 else Look.PAPER, 1)
 			var k := 1.0 - left / maxf(run.ends - run.starts, 1.0)
 			_bar(Rect2(x - 150.0 * s, 118.0 * s, 300.0 * s, 6.0 * s), k, Look.AMBER)
-		Run.P.BREAK:
-			_str(Look.bold, Vector2(x, 52.0 * s), "BREAK", 28, Look.GREEN, 1)
-			_str(Look.big, Vector2(x, 104.0 * s), "%d" % ceili(left), 50, Look.GREEN, 1)
+		Run.P.SHOP:
+			var clock := left < 1000.0
+			_str(Look.bold, Vector2(x, 52.0 * s), "SHOP", 28, Look.GREEN, 1)
+			if clock:
+				_str(Look.big, Vector2(x, 104.0 * s), "%d" % ceili(left), 50, Look.RED if left < 6.0 else Look.GREEN, 1)
+			var y := (136.0 if clock else 88.0) * s
 			var said := run.ready_slots.has(Net.my_slot)
-			_str(Look.semi, Vector2(x, 136.0 * s), "Ready %d of %d" % [run.ready_slots.size(), Net.humans()] if said else "%s   get on with it" % Inputs.label(&"ready"), 24, Look.PAPER, 1)
+			if Net.now() > run.starts + Run.SHOP_OPENS:
+				_str(Look.semi, Vector2(x, y), "%s   back to the counter" % Inputs.label(&"team"), 26, Look.AMBER, 1)
+				y += 32.0 * s
+				_str(Look.semi, Vector2(x, y), "Ready %d of %d" % [run.ready_slots.size(), Net.humans()] if said else "%s   get on with it" % Inputs.label(&"ready"), 24, Look.PAPER, 1)
+		Run.P.BOSS:
+			_draw_boss(W)
 
 
 ## Tab: who carries what.
@@ -512,7 +659,8 @@ func _draw_builds(W: float, H: float) -> void:
 		_str(Look.semi, p + Vector2(0, 28) * s, "%s   $%d   %d kills" % [c.def.name, Game.run.money_of(slot), Game.run.score(slot).kills], 22, Look.DIM)
 		p.y += 62.0 * s
 		for g in c.build.guns:
-			_str(Look.bold, p, "%s  %s%s" % [Content.RARITY_MARKS[g.def().rarity], g.def().name, ["", "", " II", " III", " IV", " V"][g.mk]], 23, Content.RARITY_COLOURS[g.def().rarity])
+			Look.draw_mark(self, g.def().rarity, p + Vector2(8, -8) * s, 15.0 * s, Content.RARITY_COLOURS[g.def().rarity])
+			_str(Look.bold, p + Vector2(24, 0) * s, "%s%s" % [g.def().name, ["", "", " II", " III", " IV", " V"][g.mk]], 23, Content.RARITY_COLOURS[g.def().rarity])
 			p.y += 27.0 * s
 		p.y += 8.0 * s
 		var left := int((h - (p.y - y0 - ((i - 1) / 4) * h)) / (24.0 * s)) - 1
@@ -523,74 +671,18 @@ func _draw_builds(W: float, H: float) -> void:
 			left -= 1
 			var it := Content.items[id]
 			var count: int = c.build.items[id]
-			_str(Look.semi, p, "%s  %s%s" % [Content.RARITY_MARKS[it.rarity], it.name, "  x%d" % count if count > 1 else ""], 21, Content.RARITY_COLOURS[it.rarity])
+			Look.draw_mark(self, it.rarity, p + Vector2(8, -7) * s, 13.0 * s, Content.RARITY_COLOURS[it.rarity])
+			_str(Look.semi, p + Vector2(24, 0) * s, "%s%s" % [it.name, "  x%d" % count if count > 1 else ""], 21, Content.RARITY_COLOURS[it.rarity])
 			p.y += 24.0 * s
 
 
 func _draw_title(W: float, H: float) -> void:
-	if _title_t > 3.4 and Game.run.phase != Run.P.OVER:
+	# While there is driving to do it is up out of the way and soon gone. At the end it may take its time.
+	var over := Game.run.phase == Run.P.OVER
+	if _title_t > 2.4 and not over:
 		return
-	var k := smoothstep(0.0, 0.18, _title_t) * (1.0 - smoothstep(2.8, 3.4, _title_t) if Game.run.phase != Run.P.OVER else 1.0)
-	var size_ := roundi(128.0 * (1.0 + 0.5 * maxf(0.0, 1.0 - _title_t * 6.0)))
-	_str(Look.big, Vector2(W * 0.5, H * 0.30), _title, size_, Color(_title_col, k), 1, 0.8)
-	_str(Look.semi, Vector2(W * 0.5, H * 0.30 + 50.0 * s), _sub, 34, Color(Look.PAPER, k), 1, 0.8)
-
-
-func _draw_cards(m: float, W: float, H: float) -> void:
-	if cards.is_empty():
-		return
-	var c := cards[0]
-	var name_ := ""
-	var line := ""
-	var joke := ""
-	var r := 0
-	var mk := 0
-	if c.kind == "gun":
-		var g := Content.guns[c.id]
-		name_ = g.name
-		r = g.rarity
-		joke = g.blurb
-		var me := Game.my_car()
-		if me:
-			for i in me.build.guns.size():
-				if me.build.guns[i].id == c.id:
-					mk = me.build.guns[i].mk
-					line = ["", "New gun. ", "Mark II: more damage.", "Mark III: " + g.mk3, "Mark IV: more damage.", "Mark V: " + g.mk5][mk]
-					if mk == 1:
-						line += "On the roof, you aim it." if i == 0 else "It aims by itself."
-	else:
-		var it := Content.items[c.id]
-		name_ = it.name
-		r = it.rarity
-		line = it.text
-		joke = it.joke
-	var slide := smoothstep(0.0, 0.25, c.t) * (1.0 - smoothstep(6.1, 6.5, c.t))
-	var w := 470.0 * s
-	var h := 190.0 * s
-	var p := Vector2(W - (w + m) * slide, H * 0.36)
-	var col: Color = Content.RARITY_COLOURS[r]
-	draw_rect(Rect2(p - Vector2(5, 5) * s, Vector2(w, h) + Vector2(10, 10) * s), Color(0, 0, 0, 0.45))
-	draw_rect(Rect2(p, Vector2(w, h)), Look.PAPER)
-	draw_rect(Rect2(p, Vector2(w, 42.0 * s)), col.darkened(0.12))
-	draw_string(Look.bold, p + Vector2(18, 30) * s, "%s  %s" % [Content.RARITY_MARKS[r], Content.RARITY_NAMES[r].to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(25 * s), Look.INK)
-	draw_string(Look.big, p + Vector2(18, 86) * s, name_.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w - 36.0 * s, roundi(38 * s), Look.INK)
-	draw_multiline_string(Look.semi, p + Vector2(18, 114) * s, line, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0 * s, roundi(23 * s), 2, Color(0.12, 0.11, 0.1))
-	draw_string(Look.hand, p + Vector2(18, 176) * s, joke, HORIZONTAL_ALIGNMENT_LEFT, w - 36.0 * s, roundi(18 * s), Color(0.42, 0.12, 0.06))
-
-
-func _draw_tips(m: float, H: float) -> void:
-	var a := minf(1.0, _tips)
-	var rows: Array[Array] = [
-		[Inputs.label(&"jump"), "Jump. Again in the air. With a direction it is a flip, and flips hurt."],
-		[Inputs.label(&"boost"), "Nitro. Also works in the air."],
-		[Inputs.label(&"slide"), "Powerslide. Charges the battery. Rolls you in the air."],
-		[Inputs.label(&"use"), "In the air: slam down."],
-		[Inputs.label(&"fire") + " / " + Inputs.label(&"special"), "Gun / special"],
-	]
-	var y := H * 0.40
-	draw_rect(Rect2(0, y - 46.0 * s, 900.0 * s, (rows.size() * 38.0 + 34.0) * s), Color(0.03, 0.026, 0.02, 0.62 * a))
-	draw_rect(Rect2(0, y - 46.0 * s, 8.0 * s, (rows.size() * 38.0 + 34.0) * s), Color(Look.AMBER, a))
-	for r in rows:
-		_str(Look.big, Vector2(m, y), str(r[0]).to_upper(), 27, Color(Look.AMBER, a))
-		_str(Look.semi, Vector2(m + 150.0 * s, y), r[1], 25, Color(Look.PAPER, a))
-		y += 38.0 * s
+	var k := smoothstep(0.0, 0.14, _title_t) * (1.0 if over else 1.0 - smoothstep(1.9, 2.4, _title_t))
+	var y := H * (0.30 if over else 0.215)
+	var size_ := roundi((128.0 if over else 84.0) * (1.0 + 0.5 * maxf(0.0, 1.0 - _title_t * 6.0)))
+	_str(Look.big, Vector2(W * 0.5, y), _title, size_, Color(_title_col, k), 1, 0.8)
+	_str(Look.semi, Vector2(W * 0.5, y + (50.0 if over else 38.0) * s), _sub, 34 if over else 27, Color(Look.PAPER, k), 1, 0.8)

@@ -1,0 +1,571 @@
+{
+ "id": "dustin",
+ "size": [
+  22.8291,
+  10.7232,
+  27.7475
+ ],
+ "aabb": {
+  "min": [
+   -11.4145,
+   -0.2095,
+   -14.0783
+  ],
+  "max": [
+   11.4146,
+   10.5138,
+   13.6692
+  ]
+ },
+ "triangles": 61090,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "body",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 14906
+  },
+  {
+   "name": "bumper",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 4136
+  },
+  {
+   "name": "light_ring",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    4.79,
+    -10.26
+   ],
+   "triangles": 400
+  },
+  {
+   "name": "lid",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    4.36,
+    6.7
+   ],
+   "triangles": 2329
+  },
+  {
+   "name": "speaker",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    0.0,
+    4.62,
+    -1.0
+   ],
+   "triangles": 8767,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "cone_l",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    -3.9975,
+    6.295,
+    -2.5174
+   ],
+   "triangles": 1302,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "cone_r",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    3.6732,
+    6.295,
+    -3.1885
+   ],
+   "triangles": 1302,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "strobe_l",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    -4.7126,
+    7.97,
+    -0.939
+   ],
+   "triangles": 967,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "strobe_r",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    5.5482,
+    7.97,
+    -1.8367
+   ],
+   "triangles": 967,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "knife_top",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    -0.3593,
+    7.99,
+    -0.5169
+   ],
+   "triangles": 1025,
+   "rotation_y_degrees": -169.0
+  },
+  {
+   "name": "leds",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    3.56,
+    0.0
+   ],
+   "triangles": 1204
+  },
+  {
+   "name": "leds_speaker",
+   "kind": "mesh",
+   "parent": "lid",
+   "origin": [
+    0.0,
+    4.62,
+    -1.0
+   ],
+   "triangles": 720,
+   "rotation_y_degrees": 5.0
+  },
+  {
+   "name": "battery",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.95,
+    -5.75
+   ],
+   "triangles": 2004
+  },
+  {
+   "name": "battery_spring",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.55,
+    -5.75
+   ],
+   "triangles": 2960
+  },
+  {
+   "name": "knife_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -10.0673,
+    2.05,
+    -4.4822
+   ],
+   "triangles": 964,
+   "rotation_y_degrees": -24.0
+  },
+  {
+   "name": "knife_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    10.0673,
+    2.05,
+    -4.4822
+   ],
+   "triangles": 962,
+   "rotation_y_degrees": 24.0
+  },
+  {
+   "name": "knife_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    10.5151,
+    2.0,
+    2.2351
+   ],
+   "triangles": 1019,
+   "rotation_y_degrees": 168.0
+  },
+  {
+   "name": "knife_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -10.5151,
+    1.9,
+    2.2351
+   ],
+   "triangles": 916,
+   "rotation_y_degrees": -168.0
+  },
+  {
+   "name": "knife_5",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    6.0113,
+    1.55,
+    8.9122
+   ],
+   "triangles": 882,
+   "rotation_y_degrees": 124.0
+  },
+  {
+   "name": "knife_6",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -6.2014,
+    1.55,
+    9.194
+   ],
+   "triangles": 514,
+   "rotation_y_degrees": -124.0
+  },
+  {
+   "name": "knife_7",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    5.6757,
+    1.5,
+    -9.446
+   ],
+   "triangles": 858,
+   "rotation_y_degrees": 59.0
+  },
+  {
+   "name": "knife_8",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -5.8611,
+    1.5,
+    -9.7546
+   ],
+   "triangles": 678,
+   "rotation_y_degrees": -59.0
+  },
+  {
+   "name": "brush_l",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -5.95,
+    0.62,
+    -5.95
+   ],
+   "triangles": 2664
+  },
+  {
+   "name": "brush_r",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    5.95,
+    0.62,
+    -5.95
+   ],
+   "triangles": 2664
+  },
+  {
+   "name": "roller",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.14,
+    -2.2
+   ],
+   "triangles": 2984
+  },
+  {
+   "name": "wheel_l",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -7.6,
+    1.75,
+    0.0
+   ],
+   "triangles": 1498
+  },
+  {
+   "name": "wheel_r",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    7.6,
+    1.75,
+    0.0
+   ],
+   "triangles": 1498
+  },
+  {
+   "name": "mouth",
+   "kind": "empty",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.45,
+    -10.62
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ ],
+ "materials": [
+  "battery_glow",
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "fabric",
+  "glass",
+  "led_strip",
+  "light_front",
+  "light_rear",
+  "metal",
+  "paper",
+  "plastic",
+  "plastic_green",
+  "red",
+  "rim",
+  "rubber",
+  "strobe_glass",
+  "trim",
+  "white",
+  "wood",
+  "yellow"
+ ],
+ "material_hints": {
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
+   0.0
+  ],
+  "led_strip": [
+   "ff1f7a",
+   0.0,
+   0.3,
+   3.0
+  ],
+  "strobe_glass": [
+   "8fc8ff",
+   0.0,
+   0.08,
+   1.2
+  ],
+  "battery_glow": [
+   "54ff4a",
+   0.0,
+   0.3,
+   3.0
+  ]
+ },
+ "sides": "*_l is at -x, his left (on your right when you face him); front is -z",
+ "motion": {
+  "lid": "rotation.x 0 (shut) to 1.0 (open), 1.2 at most; speaker, leds_speaker, cones, strobes and knife_top are its children",
+  "cone": "out is local -z: position = rest + basis * Vector3(0, 0, -d), d from -0.25 to 0.25",
+  "strobe": "pivot at the foot on the box; see lamps for where the light sits and looks at rest, almost level. rotation.x -0.35 to -0.6 brings the light down onto the floor in front of him",
+  "battery": "position.y += rise, 0 to 3; above 1.5 it can be seen over the rim from a car",
+  "battery_spring": "spring and curly leads under the battery: scale.y = 1 + rise / 0.4",
+  "knife": "local -z is the way the blade points; rotation.x > 0 lifts the tip, rotation.y * out_sign > 0 swings it away from the body",
+  "brush": "spin about y: brush_l negative, brush_r positive, both sweep inwards",
+  "roller": "spins about x",
+  "wheel": "spin about x, negative is forwards",
+  "bumper": "can be pushed in: position.z += 0 to 0.15",
+  "leds": "UV.x 0 to 1 from behind his right side round the front to behind his left; comes loose from u = 0.53 to 0.60",
+  "leds_speaker": "rings round the woofers: UV.x 0 to 0.5 left, 0.5 to 1 right, each from the bottom, clockwise when you face him"
+ },
+ "led_shader": "led_strip: EMISSION = colour(UV.x) * COLOR.r; COLOR.r is 1 on the chips and 0.16 on the tape between them, UV.y runs across. strobe_glass has a random brightness per facet in COLOR.r",
+ "knife_out_sign": {
+  "knife_1": 1,
+  "knife_2": -1,
+  "knife_3": 1,
+  "knife_4": -1,
+  "knife_5": 1,
+  "knife_6": -1,
+  "knife_7": -1,
+  "knife_8": 1
+ },
+ "lamps": {
+  "strobe_l": {
+   "lamp": [
+    -0.8018,
+    1.619,
+    -1.6059
+   ],
+   "looks_along": [
+    -0.2818,
+    -0.161,
+    -0.9459
+   ]
+  },
+  "strobe_r": {
+   "lamp": [
+    0.8018,
+    1.619,
+    -1.6059
+   ],
+   "looks_along": [
+    0.2818,
+    -0.161,
+    -0.9459
+   ]
+  }
+ },
+ "noise_detail": 0.25,
+ "lights_note": "Lights that looked right on the model in the light of its act (world_sky.gd). at and looks_along are in the frame of parent, null is the model itself. With an angle it is a spotlight, without one it shines all round. noise_detail: what to multiply the noise positions of car_part.gdshader by, or its repeats show as a grid on something this big",
+ "lights": [
+  {
+   "name": "led_1",
+   "parent": null,
+   "at": [
+    0.0,
+    2.6,
+    12.2
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "led_2",
+   "parent": null,
+   "at": [
+    10.5655,
+    2.6,
+    6.1
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "led_3",
+   "parent": null,
+   "at": [
+    10.5655,
+    2.6,
+    -6.1
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "led_4",
+   "parent": null,
+   "at": [
+    0.0,
+    2.6,
+    -12.2
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "led_5",
+   "parent": null,
+   "at": [
+    -10.5655,
+    2.6,
+    -6.1
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "led_6",
+   "parent": null,
+   "at": [
+    -10.5655,
+    2.6,
+    6.1
+   ],
+   "colour": "ff1f7a",
+   "energy": 3.0,
+   "range": 11.0,
+   "specular": 0.3
+  },
+  {
+   "name": "beam_of_strobe_l",
+   "parent": "strobe_l",
+   "at": [
+    -0.8018,
+    1.619,
+    -1.6059
+   ],
+   "looks_along": [
+    -0.2818,
+    -0.161,
+    -0.9459
+   ],
+   "colour": "8fc8ff",
+   "energy": 60.0,
+   "range": 45.0,
+   "angle": 11.0
+  },
+  {
+   "name": "beam_of_strobe_r",
+   "parent": "strobe_r",
+   "at": [
+    0.8018,
+    1.619,
+    -1.6059
+   ],
+   "looks_along": [
+    0.2818,
+    -0.161,
+    -0.9459
+   ],
+   "colour": "8fc8ff",
+   "energy": 60.0,
+   "range": 45.0,
+   "angle": 11.0
+  }
+ ]
+}

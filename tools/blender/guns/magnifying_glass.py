@@ -36,8 +36,11 @@ def hot(rl, sag, r0, r1, mat, n=14, edge=0.006, lift=0.0014):
     return join(ylathe(a, n, mat, ang=80, wear=0), ylathe(b, n, mat, ang=80, wear=0))
 
 
-def ring(r0, r1, h, b, n, mat):
+def ring(r0, r1, h, b, n, mat, plain=False):
+    """Metal ring across Y; plain leaves the bevels off its outer edge."""
     p = [(r0, -h + b), (r0 + b, -h), (r1 - b, -h), (r1, -h + b), (r1, h - b), (r1 - b, h), (r0 + b, h), (r0, h - b)]
+    if plain:
+        p = p[:2] + [(r1, -h), (r1, h)] + p[6:]
     return ylathe(p + p[:1], n, mat, ang=35)
 
 
@@ -61,12 +64,12 @@ def front(x, y, z):
 
 def glass():
     g = [lens(RL, 0.046, 32, rows=4), hot(RL, 0.046, 0, 0.046, "glow"), hot(RL, 0.046, 0.054, 0.060, "yellow", 18)]
-    g.append(ring(0.236, 0.271, 0.024, 0.007, 32, "accent"))
+    g.append(ring(0.236, 0.271, 0.024, 0.007, 32, "accent", True))
     g.append(ring(R0, R1, 0.017, 0.004, 36, "brass"))
     g.append(gk.ringwords("OBJECTS IN LENS ARE ON FIRE", "trim", BARLOW, 0.294, 0.024, 0.58).xf(gk.back(0, -0.017, 0)))
     g.append(gk.ringwords("LOOK CLOSER", "trim", BARLOW, 0.294, 0.024, 0.24).xf(front(0, 0.017, 0)))
-    g.append(ticks(0.298, 0.318, 40, [(28, 152)]).xf(gk.back(0, -0.017, 0)))
-    g.append(ticks(0.298, 0.318, 40, [(60, 120)]).xf(front(0, 0.017, 0)))
+    g.append(ticks(0.298, 0.318, 36, [(28, 152)]).xf(gk.back(0, -0.017, 0)))
+    g.append(ticks(0.298, 0.318, 36, [(60, 120)]).xf(front(0, 0.017, 0)))
     for a in (90, 270):           # pins between the two rings
         d = np.array((math.cos(rad(a)), 0, math.sin(rad(a))))
         g.append(rod(d * 0.262, d * (R1 + 0.004), 0.011, 8, "chrome"))
@@ -104,13 +107,13 @@ def fork_():
         for y in (0.000, 0.060):
             g.append(bolt(0.0095, None, "chrome").move(s * 0.042, y, BZ + 0.034))
     g.append(place(gk.knob(0.030, 0.026, 16, "brass"), (0.366, YL, AX), (1, 0, 0)))
-    sv = gk.servo("plastic", lite=True).move(0, -0.045, 0).scale(0.70).xf(R("y", 90), R("x", 62)).move(-0.422, YL, AX)
+    sv = gk.servo("plastic", lite=True).move(0, -0.045, 0).scale(0.70).xf(R("x", 62), R("y", 90)).move(-0.424, YL, AX)
     g.append(sv)
-    g.append(lead([(-0.435, YL - 0.075, AX - 0.045), (-0.420, 0.180, 0.235), (-0.300, 0.140, 0.205), (-0.180, 0.070, 0.150), (-0.095, -0.020, BZ + 0.030), (-0.040, -0.180, BZ + 0.018), (-0.024, -0.300, BZ + 0.024)], 0.0065, "rubber", 4, 2))
+    g.append(lead([(-0.424, YL - 0.040, AX - 0.076), (-0.405, 0.235, 0.235), (-0.290, 0.140, 0.205), (-0.180, 0.070, 0.150), (-0.095, -0.020, BZ + 0.030), (-0.040, -0.180, BZ + 0.018), (-0.024, -0.300, BZ + 0.024)], 0.0065, "rubber", 4, 2))
     for q, d in (((-0.236, 0.106, 0.206), (-0.72, 0.42, 0.55)),):
         m = aim(unit(d), up=(0, 0, 1), at=q)
         e = np.array([(0.030 * math.cos(t), 0.026 * math.sin(t), 0) for t in np.arange(10) * TAU / 10])
-        g.append(gk.ziptie(np.c_[e, np.ones(10)] @ m.T[:, :3], 0.009, 0.003, "trim", tail=0.022, head=3))
+        g.append(gk.ziptie(np.c_[e, np.ones(10)] @ m.T[:, :3], 0.009, 0.003, "trim", tail=0, head=3))
     return join(g)
 
 
@@ -132,7 +135,7 @@ def lamp():
     # guard over the bulb
     for a in (45, 135):
         w = []
-        for t in np.linspace(-1, 1, 7):
+        for t in np.linspace(-1, 1, 5):
             w.append((0.143 * t * math.cos(rad(a)), -0.294 + 0.040 * (1 - t * t), 0.143 * t * math.sin(rad(a))))
         g.append(tube(w, 0.0036, 4, mat="chrome", wear=0.3))
     g = [q.move(0, 0, AX) for q in g]
@@ -141,7 +144,7 @@ def lamp():
     g.append(rod((0, -0.478, BZ + 0.036), (0, -0.478, AX - 0.040), 0.0135, 10, "chrome"))
     g.append(lathe([(0.021, 0), (0.024, 0.006), (0.024, 0.022), (0.021, 0.028)], 12, "brass", ang=40).move(0, -0.478, AX - 0.098))
     # enamel plate on the back, for whoever drives
-    e = zplate(rrect(0.176, 0.112, 0.012, 2), 0, 0.006, 0.002, mat="white")
+    e = zplate(rrect(0.176, 0.112, 0.012, 1), 0, 0.006, 0.002, mat="white")
     t = [e, flat(rrect(0.164, 0.100, 0.008, 2), "red", 0.0072), flat(rrect(0.158, 0.094, 0.006, 2), "white", 0.0080)]
     for q, h, y in (("KEEP OUT OF", 0.021, 0.028), ("DIRECT", 0.026, 0.000), ("SUNLIGHT", 0.026, -0.030)):
         t.append(gk.words(q, "red", BEBAS, h=h, z=0.0088).move(0, y, 0))

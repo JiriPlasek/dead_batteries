@@ -2,6 +2,7 @@
 # A networked game between several copies on this machine, without windows.
 #   tools/dev/net_test.sh <humans> <bots> <secs> [extra options for everybody]
 cd "$(dirname "$0")/../.."
+mkdir -p .cache/devdata; export APPDATA="$(cygpath -w "$PWD/.cache/devdata")"          # Never the real save folder.
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"
 H=$1; B=$2; S=$3; shift 3
 P=$((27200 + $$ % 500))

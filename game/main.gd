@@ -10,6 +10,8 @@ var run := Run.new()
 var driver := PlayerDriver.new()
 var ui := CanvasLayer.new()
 var hud := Hud.new()
+var shop := ShopUi.new()
+var spoils := SpoilsUi.new()
 var menu := Menu.new()
 var chat := Chat.new()
 var _show: CarVisual
@@ -32,19 +34,25 @@ func _ready() -> void:
 	ui.name = "Ui"
 	add_child(ui)
 	ui.add_child(hud)
+	ui.add_child(shop)
+	ui.add_child(spoils)
 	ui.add_child(chat)
 	ui.add_child(menu)
 	hud.visible = false
 	Net.session_ended.connect(go_home)
 	Net.player_joined.connect(func(slot: int) -> void:
 		if run.phase != Run.P.IDLE and Net.is_host():
-			run.catch_up(Net.players[slot].peer, slot))
+			if Net.players[slot].bot:
+				run.seat_bot(slot)
+			else:
+				run.catch_up(Net.players[slot].peer, slot))
 	run.phase_changed.connect(func(p: int) -> void:
 		if p == Run.P.OVER:
 			await get_tree().create_timer(3.2).timeout
 			if run.phase == Run.P.OVER:
 				hud.visible = false
 				menu.open(Menu.V.OVER))
+	Sticky.look()
 	if App.has("dev-script") and not App.has("full"):
 		return
 	await warm_up(0)
@@ -102,7 +110,7 @@ func warm_up(act: int) -> void:
 	arena.vfx.explosion(at + Vector3(6, 0, 0), 3.0, false, true)
 	for stuff: String in ["flesh", "slime", "metal"]:
 		arena.vfx.blood(at + Vector3.UP, Vector3.UP * 4.0, 12, stuff)
-	for kind: String in ["rock", "wood", "metal", "meat", "bone", "glass", "slime", "plastic"]:
+	for kind: String in ["rock", "wood", "metal", "meat", "bone", "glass", "slime", "plastic", "shell"]:
 		arena.vfx.chunks(kind, at + Vector3.UP, Vector3.UP * 4.0, 2)
 	arena.vfx.beam(at, at + Vector3.UP * 3.0, 0.2, Color.WHITE, 0.4)
 	arena.vfx.warn(at, 3.0, 0.4)
@@ -126,6 +134,12 @@ func on_table() -> void:
 	menu.close()
 	hud.visible = true
 	arena.cam.locked = false
+
+
+## The directed part is over: back behind the car.
+func end_scene() -> void:
+	if run.playing():
+		arena.cam.locked = false
 
 
 func go_home(reason: String) -> void:
@@ -158,13 +172,13 @@ func _unpause() -> void:
 
 ## The menu opened or closed: who has the mouse, and does the car listen?
 func menu_changed() -> void:
-	var driving := not menu.visible and not chat.typing() and run.phase != Run.P.IDLE
+	var driving := not menu.visible and not chat.typing() and not shop.is_open() and not spoils.is_open() and run.phase not in [Run.P.IDLE, Run.P.RISE]
 	driver.active = driving
 	arena.cam.enabled = driving
 	hud.visible = run.phase != Run.P.IDLE and menu.view not in [Menu.V.OVER, Menu.V.SETTINGS, Menu.V.CREDITS]
 	if App.has("dev-script") and not App.has("full"):
 		return
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if driving else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if driving or (run.phase == Run.P.RISE and not menu.visible) else Input.MOUSE_MODE_VISIBLE
 	if run.phase == Run.P.IDLE and menu.visible:
 		show_car()
 

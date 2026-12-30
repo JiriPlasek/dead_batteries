@@ -24,6 +24,7 @@ enum Ev { WINDUP, SHOT, LOB, BOOM, DEATH }
 
 var foes: Dictionary[int, Foe] = {}
 var list: Array[Foe] = []
+var parts: Array[Foe] = []             ## What can be hit on the boss. Empty while there is none, or it is asleep.
 var flow := Flow.new()
 var view: HordeView
 var data: MapData
@@ -72,6 +73,8 @@ func clear() -> void:
 			f.node.queue_free()
 	foes.clear()
 	list.clear()
+	for f in parts:
+		foes[f.id] = f
 	_strikes.clear()
 	_ram_rest.clear()
 	if view:
@@ -169,7 +172,25 @@ func near(p: Vector3, r: float) -> Array[Foe]:
 						if d.length_squared() < rr * rr:
 							out.append(f)
 				i = _link[i]
+	if not parts.is_empty():
+		var f := _part_near(p, r)
+		if f:
+			out.append(f)
 	return out
+
+
+## Of somebody big only the closest piece counts: one bang is one hit, however many pieces it reaches.
+func _part_near(p: Vector3, r: float) -> Foe:
+	var best: Foe = null
+	var bd := r
+	for f in parts:
+		if not f.alive:
+			continue
+		var d := f.skin(p)
+		if d < bd:
+			bd = d
+			best = f
+	return best
 
 
 func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
@@ -181,6 +202,10 @@ func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
 			if d < bd:
 				bd = d
 				best = f
+	if not parts.is_empty() and not parts.any(func(f: Foe) -> bool: return skip.has(f.id)):
+		var f := _part_near(p, sqrt(bd))
+		if f:
+			best = f
 	return best
 
 
@@ -198,6 +223,23 @@ func target_for(from: Vector3, reach: float, facing := Vector3.ZERO, spread := -
 		var s := d * (0.75 if f.elite else 1.0)
 		if facing != Vector3.ZERO:
 			var k := to.dot(facing) / maxf(d, 0.01)
+			if k < spread:
+				continue
+			s *= 1.6 - k * 0.6
+		if s < bs:
+			bs = s
+			best = f
+	for f in parts:
+		if not f.alive:
+			continue
+		var to := f.show - from
+		var d := maxf(to.length() - f.size, 0.1)
+		if d > reach:
+			continue
+		# Goes for the soft spots.
+		var s := d * (0.8 if f.def.stuff == "shell" else 0.45)
+		if facing != Vector3.ZERO:
+			var k := to.normalized().dot(facing)
 			if k < spread:
 				continue
 			s *= 1.6 - k * 0.6
@@ -231,9 +273,32 @@ func along(from: Vector3, dir: Vector3, reach: float, pad := 0.0) -> Array[Array
 		var r := f.radius() + pad
 		if q.x * q.x + q.z * q.z < r * r and absf(q.y) < h * 0.5 + pad:
 			out.append([maxf(t - r * 0.7, 0.0), f])
+	if not parts.is_empty():
+		var got := _part_along(from, dir, reach, pad)
+		if not got.is_empty():
+			out.append(got)
 	if out.size() > 1:
 		out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
+
+
+## The first piece of the boss on a line.
+func _part_along(from: Vector3, dir: Vector3, reach: float, pad: float) -> Array:
+	var best: Foe = null
+	var bd := reach + 0.5
+	var to := from + dir * (reach + 1.0)
+	for f in parts:
+		if not f.alive:
+			continue
+		var q := Geometry3D.get_closest_points_between_segments(from, to, f.cap_a, f.cap_b)
+		var r := f.size + pad
+		var off := q[0].distance_squared_to(q[1])
+		if off < r * r:
+			var t := maxf(from.distance_to(q[0]) - sqrt(r * r - off), 0.0)
+			if t < bd:
+				bd = t
+				best = f
+	return [bd, best] if best else []
 
 
 # --- Getting hurt -------------------------------------------------------------------------------------------------------
@@ -252,9 +317,12 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 			dmg *= 0.18
 			knock = 0.0
 			view.clang(f, dir)
+	if f.boss:
+		dmg *= f.boss.worth(f)
 	if f.stuck > 0.0 and flags & Foe.DOT == 0:
 		dmg *= 1.0 + 0.3 * clampf(f.stuck, 0.0, 1.0)
-	f.flash = 1.0 if flags & Foe.DOT == 0 else maxf(f.flash, 0.25)
+	# A scratch glints, a proper hit lights up.
+	f.flash = maxf(f.flash, clampf(0.3 + 1.7 * dmg / maxf(f.max_hp, 1.0), 0.3, 1.0) if flags & Foe.DOT == 0 else 0.2)
 	f.last_hit = Net.now()
 	struck.emit(f, dmg, flags, slot)
 	if multiplayer.is_server():
@@ -268,6 +336,8 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 	_hits.put_8(roundi(dir.z * 127.0))
 	_hits.put_half(knock)
 	_hits.put_u8(slot)
+	if f.boss:
+		return false
 	f.hp -= dmg
 	if f.hp <= 0.0:
 		f.doomed = 0.9
@@ -300,6 +370,10 @@ func _hits_in(d: PackedByteArray) -> void:
 ## Host: the sums.
 func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) -> void:
 	if not f.alive:
+		return
+	if f.boss:
+		if slot >= 0:
+			f.boss.take(f, dmg, flags, dir, slot)
 		return
 	f.hp -= dmg
 	f.hit_by = slot
@@ -337,6 +411,7 @@ func throw(f: Foe, v: Vector3) -> void:
 		f.vel += v * 0.15
 		return
 	f.vel = v
+	f.bowled.clear()
 	if f.state != S.THROWN:
 		f.state = S.THROWN
 		f.t = 0.0
@@ -456,6 +531,28 @@ func _play(d: PackedByteArray) -> void:
 				died.emit(f, slot, flags)
 			_:
 				return
+
+
+# The boss comes and goes, this does not, so its messages always have an address.
+
+func tell_boss(what: String, args: Array) -> void:
+	_boss.rpc(what, args)
+
+
+func tell_boss_to(peer: int, what: String, args: Array) -> void:
+	_boss.rpc_id(peer, what, args)
+
+
+@rpc("authority", "call_local", "reliable", 2)
+func _boss(what: String, args: Array) -> void:
+	if Game.boss:
+		Game.boss.hear(what, args)
+
+
+@rpc("authority", "call_remote", "unreliable", 3)
+func _boss_state(d: PackedByteArray) -> void:
+	if Game.boss:
+		Game.boss.read_state(d)
 
 
 func _send() -> void:
@@ -715,7 +812,7 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.0 + 0.12 * sin(f.id * 1.7)), weave)
 		"shoot", "shield":
 			var sees := d < f.def.reach and absf(to.y) < 24.0
-			if ready and sees and clear_line(f.pos + Vector3(0, f.top() * 0.8, 0), c.global_position + Vector3(0, 0.9, 0)):
+			if ready and sees and clear_line(f.pos + Vector3(0, f.top() * 0.8, 0), c.middle()):
 				_wind(f, c, now)
 				return
 			if f.def.brain == "shield" and d > 7.0:
@@ -915,7 +1012,25 @@ func _open(f: Foe, x: float, z: float) -> bool:
 	return rise < 1.1 or rise < 1.6 * Vector2(x - f.pos.x, z - f.pos.z).length()
 
 
+## Megaphone: whoever flies takes the others along. On the host.
+func _bowl(f: Foe) -> void:
+	var b: Build = Game.cars.builds.get(f.hit_by)
+	var sp := f.vel.length()
+	if b == null or b.fx("bowling") <= 0.0 or sp < 6.0:
+		return
+	for o in near(f.pos + Vector3.UP * 0.7, f.radius() + 0.8):
+		if o == f or o.boss or not o.alive or f.bowled.has(o.id):
+			continue
+		f.bowled[o.id] = true
+		o.bowled[f.id] = true
+		var dir := (o.pos - f.pos).normalized() * 0.5 + f.vel / sp
+		_take(o, sp * 2.6 * b.fx("bowling") * clampf(f.def.mass / 0.08, 1.0, 4.0), Foe.RAM, dir.normalized(), sp * 5.0, f.hit_by)
+		f.vel *= 0.86
+
+
 func _ballistic(f: Foe, dt: float) -> void:
+	if f.hit_by >= 0 and f.state == S.THROWN:
+		_bowl(f)
 	f.vel.y -= 22.0 * dt
 	var nx := f.pos.x + f.vel.x * dt
 	var nz := f.pos.z + f.vel.z * dt
@@ -968,7 +1083,7 @@ func _strike(f: Foe, now: float) -> void:
 	if c == null:
 		return
 	var hand := f.pos + Vector3(-sin(f.yaw), 0, -cos(f.yaw)) * (0.6 * f.size) + Vector3(0, f.top() * 0.72, 0)
-	var aim := c.global_position + Vector3(0, c.def.size.y * 0.5, 0)
+	var aim := c.middle()
 	match f.def.brain:
 		"shoot":
 			var d := hand.distance_to(aim)
@@ -1083,7 +1198,7 @@ func _ram() -> void:
 		var half := c.def.size * 0.5
 		for f in near(c.global_position + Vector3(0, half.y, 0), half.z + 0.4):
 			var l := inv * f.centre()
-			var r := f.radius() + 0.15
+			var r := f.radius() + 0.3
 			if absf(l.x) > half.x + r or absf(l.z) > half.z + r or absf(l.y - half.y) > half.y + f.top() * 0.5:
 				continue
 			var key := f.id * 8 + c.slot
@@ -1108,12 +1223,48 @@ func _ram() -> void:
 			var dir := (v.normalized() + n * 0.5 + Vector3.UP * 0.35).normalized()
 			var killed := hit(f, dmg, flags, dir, closing * (1.1 if heavy < 0.5 else 0.7), c.slot)
 			view.rammed(f, c, closing, killed)
+			Perks.rammed(c, f.centre())
 			if heavy > 0.5 and not killed:
 				c.shove(-n * closing * 0.55 * minf(heavy, 1.4) * sqrt(c.def.mass) + Vector3.UP * 1.5)
 			else:
 				c.shove(-v * minf(0.028 * (0.6 + heavy * 5.0), 0.2) * sqrt(c.def.mass))
+		if not parts.is_empty():
+			_ram_part(c, v, now)
 	if _tick % 600 == 0:
 		_ram_rest.clear()
+
+
+## Head first into somebody seventeen metres tall. He notices. So do you.
+func _ram_part(c: Car, v: Vector3, now: float) -> void:
+	var mid := c.global_position + c.global_basis.y * c.def.size.y * 0.5
+	var best: Foe = null
+	var bd := 0.35
+	var at := Vector3.ZERO
+	for f in parts:
+		if not f.alive:
+			continue
+		var q := Geometry3D.get_closest_point_to_segment(mid, f.cap_a, f.cap_b)
+		var gap := car_gap(c, q) - f.size
+		if gap < bd:
+			bd = gap
+			best = f
+			at = q
+	if best == null or float(_ram_rest.get(best.id * 8 + c.slot, -9.0)) > now:
+		return
+	var n := (at - mid).normalized()
+	var closing := v.dot(n)
+	if closing < 8.0:
+		return
+	for f in parts:
+		_ram_rest[f.id * 8 + c.slot] = now + 0.5
+	var dmg := 0.085 * closing * closing * c.build.ram * sqrt(c.def.mass)
+	var flags := Foe.RAM
+	if c.flipping > 0.0:
+		dmg = dmg * 1.3 + 30.0 * c.build.flip
+	hit(best, dmg, flags, n, closing, c.slot)
+	best.boss.rammed(best, c, closing, at - n * best.size)
+	Perks.rammed(c, at - n * best.size)
+	c.shove((-n * closing * 0.75 + Vector3.UP * 2.5) * sqrt(c.def.mass))
 
 
 # --- Things that fly or drive ----------------------------------------------------------------------------------------------------
@@ -1126,7 +1277,7 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	spot.y = maxf(maxf(c.global_position.y, data.height(spot.x, spot.z)) + 5.0 + sin(now * 0.9 + f.id) * 1.5, floor_y + 3.5)
 	var bite := f.def.reach < 8.0
 	if bite and ready:
-		spot = c.global_position + Vector3(0, 1.2, 0)
+		spot = c.global_position + Vector3(0, 0.9, 0)
 		if car_gap(c, f.pos) < f.def.reach:
 			_wind(f, c, now)
 			_ev.put_u8(Ev.WINDUP)
@@ -1144,8 +1295,8 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	f.pos.x = clampf(f.pos.x, -212, 212)
 	f.pos.z = clampf(f.pos.z, -212, 212)
 	f.yaw = rotate_toward(f.yaw, atan2(-to.x, -to.z), 5.0 * dt)
-	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.global_position + Vector3.UP):
-		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.global_position + Vector3(0, 0.7, 0) + c.linear_velocity * d / f.def.shot_speed * randf_range(0.1, 0.8), 0.045, now)
+	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.middle()):
+		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.1, 0.8), 0.045, now)
 		f.strikes += 1
 		f.ready_at = now + (0.11 if f.strikes % 6 != 0 else f.def.cooldown * randf_range(0.9, 1.4))
 
@@ -1198,8 +1349,8 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 	var g2 := data.height(f.pos.x, f.pos.z)
 	f.climb = f.climb - 22.0 * dt if f.pos.y > g2 + 0.15 else 0.0
 	f.pos.y = maxf(g2, f.pos.y + f.climb * dt)
-	if ready and d < 42.0 and d > 5.0 and clear_line(f.pos + Vector3.UP * 1.9, c.global_position + Vector3.UP):
-		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, c.global_position + Vector3(0, 0.6, 0) + c.linear_velocity * d / 80.0 * randf_range(0.2, 0.9), 0.05, now)
+	if ready and d < 42.0 and d > 5.0 and clear_line(f.pos + Vector3.UP * 1.9, c.middle()):
+		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, c.middle() + c.linear_velocity * d / 80.0 * randf_range(0.2, 0.9), 0.05, now)
 		f.wander += 1.0
 		f.ready_at = now + (0.13 if int(f.wander) % 7 != 0 else f.def.cooldown)
 	if now > f.look_at - 0.5 and car_gap(c, f.pos + Vector3.UP * 0.8) < 1.6 and spd > 11.0 and f.climb == 0.0 and now > f.stuck_t:

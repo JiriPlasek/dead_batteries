@@ -419,7 +419,7 @@ def main():
         print("  %-6s %6d" % (n, q.tris()))
     mounts = {"mount_roof": (0, -0.335, zt), "mount_left": (-0.70, 0.215, sh), "mount_right": (0.70, 0.215, sh), "mount_rear": (0, -1.50, zd),
               "exhaust_l": (-0.352, -1.115, 1.90), "exhaust_r": (0.352, -1.115, 1.90), "antenna": (0.41, -1.685, 0.812),
-              "headlight_l": (-0.415, 1.51, 0.815), "headlight_r": (0.415, 1.51, 0.815)}
+              "headlight_l": (-0.415, 1.54, 0.815), "headlight_r": (0.415, 1.54, 0.815)}
     wh = {}
     for n, x, y, r, s in (("wheel_fl", -XF, AF, RF, -1), ("wheel_fr", XF, AF, RF, 1), ("wheel_rl", -XR, AR, RR, -1), ("wheel_rr", XR, AR, RR, 1)):
         wh[n] = (wheel(y > 0, s, n == "wheel_fr"), (x, y, r))

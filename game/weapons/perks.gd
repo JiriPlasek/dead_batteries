@@ -3,7 +3,7 @@ class_name Perks
 ## Everything here runs on the machine that owns the car.
 
 ## Written down but not built yet: never offered until they work.
-const LATER: Array[String] = ["burnt_rubber", "gnome", "mousetraps", "missile_board", "payphone", "katana", "player_two", "spare_key", "accounting", "prybar", "first_aid"]
+const LATER: Array[String] = []
 
 static var _depth := 0                    ## Explosions that cause explosions stop somewhere.
 
@@ -94,6 +94,19 @@ static func soften(c: Car, dmg: float, cause: String) -> float:
 	if b.fx("bull") > 0.0 and c.boosting:
 		dmg *= 0.7
 	return dmg
+
+
+## Drove into somebody. `p` is where.
+static func rammed(c: Car, p: Vector3) -> void:
+	var b := c.build
+	if c.flipping > 0.0 and b.fx("flip_batt") > 0.0:
+		c.charge(b.fx("flip_batt"))
+	if b.fx("ram_boom") > 0.0 and _depth == 0 and Net.now() > c.gadgets.boom_at and (c.boosting or c.speed_total() > 34.0):
+		c.gadgets.boom_at = Net.now() + 0.45
+		_depth += 1
+		Game.cars.tell_boom(p, 5.5 * b.aoe, c.slot)
+		Game.shots.blast(p, 5.5 * b.aoe, b.fx("ram_boom"), 14.0, c.slot, Foe.LIFT)
+		_depth -= 1
 
 
 static func was_hit(c: Car, dmg: float) -> void:

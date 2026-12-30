@@ -179,10 +179,11 @@ def BUILD(_):
     with v.facing((-3.4, -1.6, 0), (0, 1)):
         v.sign("diner_menu", 1.15, 0.86, 0.02, 1.72, nx=1)
     for x, lit in ((-4.6, True), (-0.4, False), (3.8, True)):
-        v.rod((x, 0.2, 2.75), (x, 0.2, 2.35), 0.01, 4, "iron_dark")
+        v.rod((x, 0.2, HEAD + 0.46), (x, 0.2, 2.35), 0.01, 4, "iron_dark")
         with v.at(x, 0.2, 2.2):
             v.lathe([(0.2, 0.0), (0.13, 0.1), (0.03, 0.16)], 10, "metal_green")
             v.lathe([(0.03, 0.155), (0.12, 0.095), (0.19, 0.0)], 10, "plastic_white")
+            v.cyl(0.024, 0.08, (0, 0, 0.07), 5, "iron_dark", caps=False)
             v.ball(0.06, (0, 0, 0.03), 7, 5, "lamp_warm" if lit else "plastic_white")
 
     # ---------- back of the house

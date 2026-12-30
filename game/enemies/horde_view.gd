@@ -417,7 +417,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		heat = 0.95
 	if f.elite and not f.def.elite and randf() < dt * 5.0 and d < 70.0:
 		Game.vfx.ember(f.centre(), Color(1.0, 0.35, 0.1))
-	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt), Color(f.row, f.from_row, f.mix, f.gone), d > FAR_FROM)
+	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt + (4.0 if f.state == S.DOWN else (2.0 if f.elite else 0.0))), Color(f.row, f.from_row, f.mix, f.gone), d > FAR_FROM)
 
 
 func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
@@ -474,7 +474,7 @@ func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
 		var d := to.length()
 		if d > 160.0 or (d > 20.0 and to.dot(look) < 0.0):
 			continue
-		b.model.add(xf, Color(1.0, 0.0, b.tint, 0.42 if b.wet else 0.15), Color(row, 0.0, 0.0, b.gone), d > 34.0)
+		b.model.add(xf, Color(1.0, 0.0, b.tint, 4.42 if b.wet else 4.15), Color(row, 0.0, 0.0, b.gone), d > 34.0)
 
 
 func _run_bits(dt: float, eye: Vector3, look: Vector3) -> void:
@@ -511,4 +511,4 @@ func _run_bits(dt: float, eye: Vector3, look: Vector3) -> void:
 		if d > 90.0 or to.dot(look) < -2.0:
 			continue
 		var xf := Transform3D(Basis(b.rot).scaled(Vector3.ONE * b.size), b.pos) * Transform3D(Basis.IDENTITY, -b.joint)
-		b.model.add(xf, Color(1.0, 0.0, b.tint, 0.55 if b.wet else 0.2), Color(b.row, 0.0, 0.0, 64 + b.part), false)
+		b.model.add(xf, Color(1.0, 0.0, b.tint, 4.55 if b.wet else 4.2), Color(b.row, 0.0, 0.0, 64 + b.part), false)

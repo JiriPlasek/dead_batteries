@@ -1,10 +1,10 @@
-# While somebody plays the game on this machine, our own renders and tests get out of the way.
+# Somebody may be playing on this machine: our own renders and tests get out of the way.
 # Only touches windowless Blender runs, the project's own Python and Godot runs, and only their priority.
 param([int]$Minutes = 120)
 $end = (Get-Date).AddMinutes($Minutes)
 $venv = (Split-Path (Split-Path $PSScriptRoot)) + '\.cache\venv\*'
 while ((Get-Date) -lt $end) {
-    if (Get-Process DeadBatteries -ErrorAction SilentlyContinue) {
+    & {
         $all = Get-CimInstance Win32_Process -Filter "Name='blender.exe' or Name='python.exe' or Name like 'Godot%'"
         $ours = @{}
         foreach ($p in $all) {

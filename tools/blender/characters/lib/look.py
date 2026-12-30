@@ -14,7 +14,7 @@ FINGERS = ("Index", "Middle", "Ring", "Little")
 class Skin:
     """Living skin on the texels of the skin atlas."""
 
-    def __init__(self, cid, photo, second=None, mix=0.0, tone=(1.0, 1.0, 1.0), sat=1.0, wrinkles=1.0, dark=1.0):
+    def __init__(self, cid, photo, second=None, mix=0.0, tone=(1.0, 1.0, 1.0), sat=1.0, wrinkles=1.0, dark=1.0, smooth_scalp=0.8):
         d = hero.load(cid)
         self.c = c = hero.canvas(cid, "skin", d)
         self.b, self.J = d["body"], d["J"]
@@ -46,7 +46,7 @@ class Skin:
         ll = np.log(np.maximum(lum(a), 0.004))
         f = c.L.blur(ll, 1.0) - c.L.blur(ll, 5.0)
         g = c.L.blur(ll, 3.0) - c.L.blur(ll, 13.0)
-        w = wrinkles * (0.30 + 0.70 * self.head * (1 - 0.8 * self.scalp)) * (1 - self.lips)
+        w = wrinkles * (0.30 + 0.70 * self.head * (1 - smooth_scalp * smoothstep(0.0, 0.5, self.scalp)) * (1 - smoothstep(0.8, 1.0, smooth_scalp) * smoothstep(0.0, 0.5, self.scalp))) * (1 - self.lips)
         c.relief_map((-0.00055 * smoothstep(0.05, 0.22, -f) - 0.0010 * smoothstep(0.06, 0.30, -g) + 0.00025 * smoothstep(0.05, 0.25, g)) * w)
         # pores and fine grain
         fp, _, _ = nz.worley(P, 900, 5)
@@ -204,17 +204,182 @@ class Skin:
             self.c.over(np.clip(w * h * amount, 0, 1), np.asarray(col), rough=0.65)
         return self
 
-    def brows(self, line, col, amount=0.75, seed=111):
-        """The hair under the eyebrow cards."""
+    def strokes(self, S, w, col, shade, amount=1.0, old=None, greycol=(0.42, 0.40, 0.36), rough=0.55, relief=0.00012, tx=0.00036):
+        """Draws thin hairs on the skin. S: (hairs, samples, 3) points on the surface, w: radius (hairs, samples), shade: brightness per hair, old: grey ones."""
+        from scipy.spatial import cKDTree
+        P = self.P
+        n, m = S.shape[:2]
+        Q, w = S.reshape(-1, 3), np.asarray(w, float).ravel()
+        ix = np.nonzero(np.all((P > Q.min(0) - 0.002) & (P < Q.max(0) + 0.002), 1))[0]
+        dd, k = cKDTree(Q).query(P[ix], k=10, distance_upper_bound=0.0012)
+        hit = np.isfinite(dd[:, 0])
+        ix, dd, k = ix[hit], dd[hit], k[hit]
+        ok = np.isfinite(dd)
+        k = np.where(ok, k, 0)
+        cov = np.where(ok, np.clip((w[k] + 0.5 * tx - dd) / tx, 0, 1), 0)
+        hair_ = np.where(ok, k // m, -1 - np.arange(10)[None])
+        o = np.argsort(-cov, 1)  # the ten nearest samples belong to two or three hairs
+        A, C, r = np.zeros(len(ix)), np.zeros((len(ix), 3)), np.arange(len(ix))
+        seen = np.full((len(ix), 10), -99)
+        col, greycol = np.asarray(col, float), np.asarray(greycol, float)
+        for c_ in range(10):
+            j = o[:, c_]
+            h = hair_[r, j]
+            al = cov[r, j] * ~(seen == h[:, None]).any(1) * (1 - A)
+            cc = col * shade[np.maximum(h, 0)][:, None]
+            if old is not None:
+                cc = np.where(old[np.maximum(h, 0)][:, None], greycol * (0.75 + 0.25 * shade[np.maximum(h, 0)])[:, None], cc)
+            C += cc * al[:, None]
+            A += al
+            seen[:, c_] = h
+        a, tone = np.zeros(len(P)), np.zeros((len(P), 3))
+        a[ix], tone[ix] = A, C / np.maximum(A, 1e-4)[:, None]
+        self.c.over(np.clip(a * 1.15, 0, 1) * amount, tone, rough=rough)
+        if relief:
+            self.c.relief_map(relief * a)
+        return a
+
+    def front(self, X, Z, sg=0):
+        """Points of the face's front for (x, z)."""
+        from scipy.spatial import cKDTree
+        if not hasattr(self, "_front"):
+            k = np.nonzero((self.head > 0.5) & (self.P[:, 1] > self.M["ear_front"]) & (self.c.N0[:, 1] > -0.1))[0]
+            self._front = self.P[k], cKDTree(self.P[k][:, [0, 2]])
+        Q, t = self._front
+        q = np.stack([X, Z], -1)
+        _, i = t.query(q.reshape(-1, 2), k=3)
+        return np.concatenate([q.reshape(-1, 2)[:, :1], Q[i, 1].max(1)[:, None], q.reshape(-1, 2)[:, 1:]], 1).reshape(q.shape[:-1] + (3,))
+
+    def brows(self, line, col, amount=0.75, seed=111, n=250, length=0.0078, grey=0.0, greycol=(0.42, 0.40, 0.36)):
+        """Eyebrows drawn hair by hair on the skin, over a soft shadow. The cards on top only give them an outline."""
         P, M = self.P, self.M
         w0, w1 = line.get("inner", 0.0115), line.get("outer", 0.052)
         t = (np.abs(P[:, 0]) - w0) / (w1 - w0)
         x, z, th = brow_line(np.clip(t, 0, 1), line)
-        d = (P[:, 2] - M["ez"] - z) / (th * 0.72)
-        a = np.exp(-d * d) * smoothstep(-0.08, 0.06, t) * smoothstep(1.08, 0.86, t) * self.head * (P[:, 1] > M["ey"] - 0.02)
-        q = np.stack([P[:, 0] * np.sign(P[:, 0]), P[:, 1], P[:, 2] - 0.45 * np.abs(P[:, 0])], -1)
-        s = nz.fbm(q, 900, 2, 0.6, seed, scale=(0.22, 0.22, 1.0))
-        self.c.over(np.clip(a * (0.75 + 0.55 * s), 0, 1) * amount, np.asarray(col), rough=0.65)
+        front = self.head * (P[:, 1] > M["ey"] - 0.02) * (self.c.N0[:, 1] > -0.2)
+        d = (P[:, 2] - M["ez"] - z) / (th * 0.75)
+        a = np.exp(-d * d) * smoothstep(-0.10, 0.10, t) * smoothstep(1.10, 0.80, t) * front
+        self.c.over(np.clip(a * (0.80 + 0.35 * nz.fbm(P, 420, 2, 0.6, seed)), 0, 1) * amount * 0.42, np.asarray(col) * 1.35, rough=0.62)
+        rng = np.random.default_rng(seed)
+        S, W = [], []
+        q = np.linspace(0, 1, 30)
+        for sg in (-1, 1):
+            u = np.clip(rng.beta(1.25, 1.45, n), 0.0, 1.0)
+            x, z, th = brow_line(u, line)
+            v = rng.uniform(-1, 1, n)  # below .. above the middle line
+            r0 = np.stack([x * sg, M["ez"] + z + v * th * 0.50 - 0.12 * th], -1)
+            up = np.interp(u, [0, 0.18, 0.5, 1.0], [1.7, 0.75, 0.12, -0.42]) - 0.42 * v * np.interp(u, [0, 0.25, 1], [0.2, 1, 0.8]) + rng.normal(0, 0.12, n)
+            f = norm(np.stack([np.full(n, sg * 1.0), up], -1))
+            L = length * np.interp(u, [0, 0.3, 1], [0.75, 1.05, 0.72]) * rng.uniform(0.65, 1.15, n)
+            p = r0[:, None] + f[:, None] * (q[None, :, None] * L[:, None, None]) + np.stack([-f[:, 1], f[:, 0]], -1)[:, None] * (q ** 2)[None, :, None] * (rng.normal(-0.10, 0.12, n) * L * sg)[:, None, None]
+            S.append(self.front(p[..., 0], p[..., 1]))
+            W.append(0.00017 * (1 - 0.75 * q ** 1.5)[None] * rng.uniform(0.75, 1.25, n)[:, None])
+        self.strokes(np.concatenate(S), np.concatenate(W), col, rng.uniform(0.65, 1.35, 2 * n), min(1.0, amount * 1.25), rng.random(2 * n) < grey, greycol)
+        return self
+
+    def soft_scalp(self, rounds=4):
+        """The scalp mask with its edge smoothed over the mesh (the original follows the faces and looks torn)."""
+        if not hasattr(self, "_soft"):
+            b = self.b
+            nxt = np.arange(len(b.lv)) + 1
+            nxt[b.ls + b.lt - 1] = b.ls
+            e0, e1 = b.lv, b.lv[nxt]
+            v = np.asarray(b.extra["g_scalp"], float).copy()
+            n = np.bincount(e0, minlength=len(v)) + np.bincount(e1, minlength=len(v))
+            for _ in range(rounds):
+                v = 0.4 * v + 0.6 * (np.bincount(e0, v[e1], len(v)) + np.bincount(e1, v[e0], len(v))) / np.maximum(n, 1)
+            self._softv = v
+            hp = atlas.HighPart(b)
+            i, bb, _ = hp.lookup(self.P, self.c.N0, 12, 0.02)
+            self._hp = hp
+            self._soft = np.sum(v[hp.v[i]] * bb, -1)
+        return self._soft
+
+    def fur(self, w, flow, col, n=2000, length=0.010, seed=131, grey=0.0, greycol=(0.42, 0.40, 0.36), radius=0.00015, amount=0.95, spread=0.16, shade=(0.6, 1.4), relief=0.00008, taper=0.8):
+        """Single hairs drawn on the skin. w: density per texel, flow(P, N): direction they lie in, length: number or fn(P)."""
+        self.soft_scalp()
+        w = np.where(np.asarray(w, float) > 0.02, w, 0.0)
+        if w.sum() < 10:
+            return self
+        rng = np.random.default_rng(seed)
+        i = rng.choice(len(w), n, p=w / w.sum())
+        p, nn = self.P[i], self.c.N0[i]
+        st = 9
+        L = (length(p) if callable(length) else length) * rng.uniform(0.55, 1.2, n)
+        jit = rng.normal(0, spread, (n, 3))
+        S = [p]
+        for _ in range(st):
+            f = norm(np.broadcast_to(np.asarray(flow(p, nn) if callable(flow) else flow, float), p.shape))
+            f = f + jit
+            f = norm(f - np.sum(f * nn, -1, keepdims=True) * nn)
+            i, bb, _ = self._hp.lookup(p + f * (L / st)[:, None], nn, 14, 0.0)
+            p = np.einsum("nkc,nk->nc", np.stack([self._hp.A[i], self._hp.B[i], self._hp.C[i]], 1), bb)
+            nn = self._hp.normal(i, bb)
+            S.append(p)
+        S = np.stack(S, 1)
+        m = max(8, int(np.max(L) / 0.00055))
+        q = np.linspace(0, st, m)
+        k = np.minimum(q.astype(int), st - 1)
+        S = S[:, k] * (1 - (q - k))[None, :, None] + S[:, k + 1] * (q - k)[None, :, None]
+        W = radius * (1 - taper * (q / st) ** 1.5)[None] * rng.uniform(0.7, 1.3, n)[:, None]
+        self.strokes(S, W, col, rng.uniform(*shade, n), amount, rng.random(n) < grey, greycol, relief=relief)
+        return self
+
+    def hairline(self, flow, col, n=9000, length=0.021, lo=0.20, hi=0.70, mask=None, where=None, **kw):
+        """Hairs along the edge of the scalp, so that no painted outline shows between the skin and the cards."""
+        m = self.soft_scalp() if mask is None else mask
+        w = smoothstep(lo - 0.10, lo + 0.05, m) * (0.06 + 0.94 * smoothstep(1.0, 0.965, m)) * (0.12 + 0.88 * smoothstep(lo, hi, m)) * self.head
+        if mask is not None:  # drawn masks have a narrow edge: go on behind it
+            w = smoothstep(0.05, 0.6, m) * self.head
+        if where is not None:
+            w = w * where
+        return self.fur(w, flow, col, n, length, **kw)
+
+    def lines(self, forehead=0.0, crows=0.0, folds=0.0, mouth=0.0, frown=0.0, lips=0.0, seed=141):
+        """Lines a face earns: on the forehead, beside the eyes, from the nose to the mouth, below its corners, between the brows, around the lips."""
+        M, rng = self.M, np.random.default_rng(seed)
+        ez, mz, hw = M["ez"], M["mouth"][2], M["half"]
+        ex = 0.5 * (abs(M["eye"]["L"][0]) + abs(M["eye"]["R"][0]))
+        C = []  # points (x, z), width, depth
+        for sg in (-1, 1):
+            j = lambda q: rng.normal(0, q)
+            if folds:
+                C.append(([(0.0165, M["nose"][2] + 0.005), (0.0215, M["nose"][2] - 0.004), (hw + 0.0075, mz + 0.013), (hw + 0.0115 + j(0.0007), mz - 0.001), (hw + 0.010, mz - 0.010)], 0.0025, 1.05 * folds, sg))
+            if mouth:
+                C.append(([(hw + 0.0022, mz - 0.003), (hw + 0.0050 + j(0.0006), mz - 0.012), (hw + 0.0055, mz - 0.024)], 0.0016, 0.75 * mouth, sg))
+            if crows:
+                x0 = ex + 0.0185
+                for a, l in ((0.62, 0.013), (0.20, 0.016), (-0.22, 0.016), (-0.62, 0.014)):
+                    a, l = a + j(0.07), l * rng.uniform(0.8, 1.15)
+                    C.append(([(x0 + 0.001, ez - 0.002 + 0.004 * a), (x0 + 0.5 * l * np.cos(a), ez - 0.002 + 0.004 * a + 0.5 * l * np.sin(a)), (x0 + l * np.cos(a), ez - 0.003 + 0.004 * a + l * np.sin(a) - 0.0015)], 0.00085, 0.50 * crows, sg))
+            if frown:
+                C.append(([(0.0050 + j(0.0006), ez + 0.012), (0.0062, ez + 0.021), (0.0058 + j(0.0008), ez + 0.031 + j(0.002))], 0.0013, 0.62 * frown * rng.uniform(0.7, 1.1), sg))
+            if lips:
+                for x in np.linspace(0.004, hw - 0.004, 5):
+                    C.append(([(x + j(0.0007), M["lip_top"] + 0.0015), (x * 1.06, M["lip_top"] + 0.0075 + j(0.0012))], 0.0007, 0.33 * lips, sg))
+        if forehead:
+            for z, x1 in ((0.0335, 0.030), (0.0415, 0.040), (0.0495, 0.041), (0.0575, 0.034)):
+                o = rng.normal(0, 0.0012, 5)
+                x = np.linspace(-x1, x1, 5) + rng.normal(0, 0.003, 5)
+                C.append(([(a, ez + z + 0.004 * (1 - (a / 0.045) ** 2) + b) for a, b in zip(x, o)], 0.00135, 0.60 * forehead * rng.uniform(0.7, 1.15), 1))
+        from scipy.spatial import cKDTree
+        from scipy.interpolate import make_interp_spline
+        H, D = np.zeros(len(self.P)), np.zeros(len(self.P))
+        for pts, w, dep, sg in C:
+            pts = np.asarray(pts, float) * [sg, 1]
+            u = np.linspace(0, 1, 70)
+            k = min(2, len(pts) - 1)
+            q = make_interp_spline(np.linspace(0, 1, len(pts)), pts, k=k)(u)
+            S = self.front(q[:, 0], q[:, 1])
+            dd, i = cKDTree(S).query(self.P, distance_upper_bound=w * 4)
+            ok = np.isfinite(dd)
+            i = np.where(ok, i, 0)
+            amp = smoothstep(0, 0.16, u) * smoothstep(1.0, 0.70, u) * (0.75 + 0.5 * nz.fbm01(S, 120, 2, 0.6, seed))
+            g = np.where(ok, np.exp(-(np.where(ok, dd, 9) / w) ** 2), 0) * amp[i] * dep
+            H = np.maximum(H, g * (w / 0.0016))
+            D = np.maximum(D, g)
+        self.c.relief_map(-0.00075 * H * self.head)
+        self.mul(np.clip(D * 0.42, 0, 1) * self.head, (0.62, 0.47, 0.43))
         return self
 
     def lipstick(self, col, amount=0.6, rough=0.34):
@@ -283,15 +448,21 @@ def teeth(cid, col=(0.52, 0.45, 0.32), stain=0.3, gum=(0.30, 0.075, 0.070), seed
     c.rough[q] = 0.32
     # deeper in the mouth it gets dark
     M = face.marks(c.hero["body"], c.J)
-    c.alb *= (0.25 + 0.75 * smoothstep(M["mouth"][1] - 0.055, M["mouth"][1] - 0.016, c.P[:, 1]))[:, None]
+    fr = smoothstep(M["mouth"][1] - 0.055, M["mouth"][1] - 0.016, c.P[:, 1])
+    c.alb *= (0.25 + 0.75 * fr)[:, None]
+    c.ao = np.maximum(c.ao, 0.80 * fr)  # the baked occlusion is that of a closed mouth
     return hero.write_maps(c, "teeth", ao_strength=0.7, ao_colour=0.4)
 
 
 # ================================================================ clothes
 class Clothes:
-    def __init__(self, cid, mat="cloth", img=2048):
+    def __init__(self, cid, mat="cloth", img=2048, plain=()):
+        """plain: garments whose normal map is not used (lettering, logos)."""
         self.c = c = hero.canvas(cid, mat)
         c.hp = {}
+        for n in plain:
+            for q in c.d["high"].get(n, ()):
+                q.mat = {k: v for k, v in q.mat.items() if k != "normalmap"}
         for n in c.names:
             hs = c.d["high"].get(n)
             m = c.mask(n)
@@ -425,9 +596,87 @@ class Head(hr.Hair):
         self.cid, self.d = cid, d
         self.M = face.marks(self.b, self.J)
         self.sc = self.b.extra["g_scalp"]
+        self.outer = 1.0 - self.b.extra.get("inner", np.zeros(len(self.b.co)))
         self.hp = atlas.HighPart(self.b)
         from scipy.spatial import cKDTree
         self.bt = cKDTree(self.b.co)
+
+    def roots(self, mask, n, seed=None, weight=None, jitter=0.0):
+        return super().roots(np.asarray(mask, float) * self.outer, n, seed, weight, jitter)
+
+    def under(self, name, drop=0.004):
+        """1 for skin points below the lower edge of a hat."""
+        g = self.d["groups"]["cloth"]
+        A = g["atlas"]
+        v = np.unique(A.lv[np.repeat(A.pid, A.lt) == g["names"].index(name)])
+        Q = A.co[v]
+        c = self.centre
+        a, b = np.arctan2(Q[:, 0], Q[:, 1] - c[1]), np.arctan2(self.b.co[:, 0], self.b.co[:, 1] - c[1])
+        bins = np.linspace(-np.pi, np.pi, 41)
+        lo = np.array([Q[(a >= p) & (a < q), 2].min() if ((a >= p) & (a < q)).any() else np.nan for p, q in zip(bins[:-1], bins[1:])])
+        mid = 0.5 * (bins[1:] + bins[:-1])
+        ok = np.isfinite(lo)
+        z = np.interp(b, mid[ok], lo[ok], period=2 * np.pi)
+        return (self.b.co[:, 2] < z - drop).astype(float)
+
+    def scalp_point(self, d):
+        """Where a ray from the middle of the head leaves the skin, and the normal there."""
+        d = norm(np.asarray(d, float))
+        k = (self.sc > 0.3)
+        q = self.b.co[k] - self.centre
+        t = np.argmax(norm(q) @ d)
+        p, n, _ = self.project((self.centre + d * np.linalg.norm(q[t]))[None], d[None])
+        return p[0], n[0]
+
+    def bun(self, T, N, radius=0.034, n=26, width=0.016, squash=0.8, cols=(0, 1, 2, 3), segs=6, turns=(0.55, 0.9), loose=0.12):
+        """Hair wound around itself at T."""
+        c = T + N * radius * squash * 0.75
+        x = norm(np.cross(N, [0, 0, 1.0]))
+        F = np.stack([x, np.cross(N, x), N], -1)
+        P, O = [], []
+        st = 14
+        for i in range(n):
+            ax = norm(self.rng.normal(0, 1, 3) * [0.55, 0.55, 1.0])
+            u = norm(np.cross(ax, self.rng.normal(0, 1, 3)))
+            v = np.cross(ax, u)
+            a = np.linspace(0, 2 * np.pi * self.rng.uniform(*turns), st + 1)
+            lat = self.rng.uniform(-0.55, 0.55)
+            q = np.sqrt(1 - lat * lat) * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v) + lat * ax
+            r_ = radius * self.rng.uniform(0.90, 1.0 + loose) * (1 + loose * 0.5 * np.sin(a * 1.7 + i))[:, None]
+            P.append(c + (q * r_ * [1, 1, squash]) @ F.T)
+            O.append(norm((q * [1, 1, 1 / squash]) @ F.T))
+        return self.cards(np.array(P), np.array(O), width * self.rng.uniform(0.8, 1.2, n), self.rng.choice(np.asarray(cols), n), None, segs, (0.7, 1, 1, 0.9, 0.6), bow=0.20, flat=0.0, round_=0.30, morph=False)
+
+    def rolls(self, mask, n, crown=(0, -0.25, 1.0), radius=(0.0085, 0.0120), width=0.029, cols=(0, 1, 2, 3), segs=8, seed=1, turn=(-55, 255), lift=0.002, spread=0.28, layers=((1.0, 1.0), (0.62, 0.85)), flow=None, tuck=0.22):
+        """Hair set on rollers: every lock is a ribbon wound once around, tumbling away from the crown."""
+        ix, R, N = self.roots(mask, n, seed)
+        n = len(R)
+        T = self.centre + norm(np.asarray(crown, float)) * 0.10
+        F = R - T if flow is None else flow(R, N)
+        F = norm(F - np.sum(F * N, -1, keepdims=True) * N)
+        A = np.cross(N, F)
+        a = self.rng.normal(0, spread, n)[:, None]
+        F = F * np.cos(a) + A * np.sin(a)
+        r = self.rng.uniform(*radius, n)
+        t = np.linspace(0, 1, 19)
+        an = np.radians(turn[0] + (turn[1] - turn[0]) * t)
+        for k, (q, w) in enumerate(layers):
+            rr = (r[:, None] * q) * (1 - tuck * t[None] ** 2)
+            C = R + N * (r + lift)[:, None] + F * (r * 0.35)[:, None]
+            d = -F[:, None] * np.cos(an)[None, :, None] + N[:, None] * np.sin(an)[None, :, None]
+            P = C[:, None] + d * rr[..., None]
+            sag = self.rng.normal(0, 0.10, (n, 1, 3)) * (t[None, :, None] - 0.3) * r[:, None, None]
+            self.cards(P + sag, d, width * w * self.rng.uniform(0.85, 1.15, n), self.rng.choice(np.asarray(cols), n), ix, segs, (0.90, 1.0, 1.0, 1.0, 0.85), bow=0.05, flat=0.22, round_=0.30)
+        return ix, R, N
+
+    def strands_from(self, R, D, length, width, col=4, segs=5, gravity=1.0, curl=0.08, gap=0.006, stick=0.0, lift=0.4, k=0.3, tile=None, bow=0.12, round_=0.25, flat=0.0, steps=14, slack=0.05, follow=None, profile=(0.8, 1.0, 1.0, 0.8, 0.5), bones=None):
+        """Single locks from given points and directions."""
+        R, D = np.atleast_2d(np.asarray(R, float)), np.atleast_2d(np.asarray(D, float))
+        n = len(R)
+        _, j = self.bt.query(R)
+        Q, O = self.grow(R, norm(D), D, length, gap=gap, lift=lift, gravity=gravity, stick=stick, curl=curl, steps=steps, slack=slack, follow=follow, k=k, sink=0.0)
+        self.cards(Q, O, width, np.broadcast_to(col, (n,)) if tile is None else None, j, segs, profile, bow=bow, bones=bones, flat=flat, round_=round_, tile=tile)
+        return Q
 
     def project(self, P, N=None):
         """Points onto the body surface. Returns positions, normals, nearest vertices."""

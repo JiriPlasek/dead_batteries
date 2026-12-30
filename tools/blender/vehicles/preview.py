@@ -6,9 +6,16 @@ blender -b --factory-startup -P preview.py -- file.glb out_prefix [options]
   --rust r,g,b                            second paint colour in patches, like the game's rusty finish
   --mat name:r,g,b[,metal,rough]          colour of any other material
   --close x,y,z,dist,azimuth,elevation    close-up camera (Blender axes)
+  --at name:x,y,z,dist,azimuth,elevation  more close-ups, as many as wanted
   --cam name:azimuth,elevation,zoom       extra or changed view
   --only node[,node]                      hide everything else
+  --turn node:ax,ay,az,degrees            pose a node: turn it about its own axes (Blender's), as often as wanted
+  --shift node:x,y,z  --stretch node:x,y,z   the same for moving and scaling
+  --put file.glb@node                     another model standing on a node, e.g. a gun on its mount
   --glow k                                brightness of lamps, 1 = as in the game
+  --low k                                 light from below, for things that fly
+  --night                                 no studio lights, only a dim sky and the thing's own lamps
+  --solid                                 window glass is opaque black, as it is in the game
   --clay                                  one grey material, for judging form
   --back                                  clay with inside-out faces in magenta
   --wire                                  clay with the triangle edges drawn
@@ -18,7 +25,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402
@@ -32,7 +39,7 @@ def opt(name, default=None, many=False):
 
 
 glb, prefix = argv[0], argv[1]
-views = opt("--views", "front34,rear34,side,top,close").split(",")
+views = [v for v in opt("--views", "front34,rear34,side,top,close").split(",") if v != "none"]
 w, h = (int(q) for q in opt("--size", "1000x660").split("x"))
 samples = int(opt("--samples", "48"))
 back, wire = "--back" in argv, "--wire" in argv
@@ -42,7 +49,27 @@ only = opt("--only")
 kit.reset()
 bpy.ops.import_scene.gltf(filepath=glb)
 sc = bpy.context.scene
+for q in opt("--put", many=True):
+    f, n = q.rsplit("@", 1)
+    was = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=f)
+    for o in set(bpy.data.objects) - was:
+        if o.parent is None:
+            o.parent = bpy.data.objects[n]
 meshes = [o for o in sc.objects if o.type == "MESH"]
+for kind in ("--turn", "--shift", "--stretch"):
+    for q in opt(kind, many=True):
+        n, v = q.split(":")
+        v = [float(c) for c in v.split(",")]
+        ob = bpy.data.objects[n]
+        if kind == "--turn":
+            ob.rotation_mode = "QUATERNION"
+            ob.rotation_quaternion = ob.rotation_quaternion @ Quaternion(Vector(v[:3]).normalized(), math.radians(v[3]))
+        elif kind == "--shift":
+            ob.location += Vector(v)
+        else:
+            ob.scale = v
+bpy.context.view_layer.update()
 if only:
     keep = only.split(",")
     for o in meshes:
@@ -67,7 +94,7 @@ def shade(mat, name):
     nt.nodes.clear()
     N, L = nt.nodes, nt.links
     out = N.new("ShaderNodeOutputMaterial")
-    if name in ("glass", "glass_clear") and not clay:
+    if name in ("glass", "glass_clear") and not clay and not (name == "glass" and "--solid" in argv):
         fr = N.new("ShaderNodeFresnel")
         fr.inputs[0].default_value = 1.5
         a, b = N.new("ShaderNodeBsdfTransparent"), N.new("ShaderNodeBsdfGlossy")
@@ -115,6 +142,13 @@ def shade(mat, name):
     vc.layer_name = layer
     sp = N.new("ShaderNodeSeparateColor")
     L.new(vc.outputs[0], sp.inputs[0])
+    if name in kit.OWN_LIGHT:  # brightness times vertex colour, which is what the shader in the game should do
+        q = N.new("ShaderNodeMath")
+        q.operation = "MULTIPLY"
+        q.inputs[1].default_value = p.inputs["Emission Strength"].default_value
+        L.new(sp.outputs[0], q.inputs[0])
+        L.new(q.outputs[0], p.inputs["Emission Strength"])
+        return
     tc = N.new("ShaderNodeTexCoord")
     nz = N.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 26
@@ -233,11 +267,17 @@ def area(at, aimat, sx_, sy_, power, col=(1, 1, 1)):
     o.rotation_euler = (cen + Vector(aimat) * s - o.location).to_track_quat("-Z", "Y").to_euler()
 
 
-area((0.4, 0.3, 4.6), (0, 0, 0), 2.6, 6.0, 330, (1, 0.97, 0.93))
-area((6.0, 2.0, 2.4), (0, 0, 0), 4.0, 2.0, 210, (1, 0.95, 0.88))
-area((-6.0, -1.0, 2.2), (0, 0, 0), 5.0, 1.6, 170, (0.86, 0.93, 1))
-area((0.5, -6.5, 2.6), (0, 0, 0), 4.0, 1.6, 190, (0.95, 0.97, 1))
-area((-1.0, 6.5, 2.0), (0, 0, 0), 4.0, 1.2, 120)
+dim = 0.05 if "--night" in argv else 1.0
+for q in rp.color_ramp.elements:
+    q.color = (*(c * (0.12 if dim < 1 else 1.0) for c in q.color[:3]), 1)
+area((0.4, 0.3, 4.6), (0, 0, 0), 2.6, 6.0, 330 * dim, (1, 0.97, 0.93))
+if opt("--low"):
+    area((2.6, 1.6, -4.2), (0, 0, 0), 4.0, 4.0, 260 * float(opt("--low")), (1, 0.97, 0.93))
+    area((-3.8, -2.2, -2.4), (0, 0, 0), 3.0, 3.0, 90 * float(opt("--low")), (0.84, 0.92, 1))
+area((6.0, 2.0, 2.4), (0, 0, 0), 4.0, 2.0, 210 * dim, (1, 0.95, 0.88))
+area((-6.0, -1.0, 2.2), (0, 0, 0), 5.0, 1.6, 170 * dim, (0.86, 0.93, 1))
+area((0.5, -6.5, 2.6), (0, 0, 0), 4.0, 1.6, 190 * dim, (0.95, 0.97, 1))
+area((-1.0, 6.5, 2.0), (0, 0, 0), 4.0, 1.2, 120 * dim)
 
 cd = bpy.data.cameras.new("c")
 co = bpy.data.objects.new("c", cd)
@@ -264,8 +304,8 @@ try:
     for d in pf.devices:
         d.use = d.type == "OPTIX"
     sc.cycles.device = "GPU" if gpu else "CPU"
-    if gpu:
-        sc.cycles.denoiser = "OPTIX"
+    sc.cycles.denoiser = "OPENIMAGEDENOISE"  # the one from OptiX leaves dots in the reflections on glass
+    sc.cycles.denoising_use_gpu = bool(gpu)
 except Exception as e:
     print("cpu render:", e)
     sc.cycles.device = "CPU"
@@ -295,6 +335,10 @@ def shoot(name, target, dist, az, el):
     print("SHOT", r.filepath)
 
 
+for c in opt("--at", many=True):
+    n, q = c.split(":")
+    x, y, z, dist, az, el = (float(k) for k in q.split(","))
+    shoot(n, Vector((x, y, z)), dist, az, el)
 cl = opt("--close")
 for v in views:
     if v == "close":

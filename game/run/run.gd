@@ -4,12 +4,13 @@ extends Node
 
 signal phase_changed(phase: int)
 signal money_changed(slot: int)
-signal ended(won: bool)
 
-enum P { IDLE, INTRO, WAVE, BREAK, OVER }
+enum P { IDLE, INTRO, WAVE, SHOP, RISE, BOSS, SPOILS, OVER }
 
-const INTRO_SECS := 5.0
-const BREAK_SECS := 14.0
+const INTRO_SECS := 3.0
+const WAVES := 4                       ## Per act.
+const SHOP_OPENS := 2.6                ## The dead fall over and the coins come in first.
+const NO_CLOCK := 36000.0              ## Alone at the table nobody hurries you.
 
 class Score:
 	var kills := 0
@@ -20,11 +21,16 @@ class Score:
 
 var phase := P.IDLE
 var act := 0
-var wave := 0
+var stage := 0                         ## Acts started this evening, counted from 0. Goes on when the acts start again.
+var wave := 0                          ## Counted over the whole evening.
+var won := false
 var starts := 0.0
 var ends := 0.0
-var money: Dictionary[int, int] = {}
-var earned: Dictionary[int, int] = {}
+var earned: Dictionary[int, int] = {}  ## The host counts what comes in...
+var spent: Dictionary[int, int] = {}   ## ...and everybody counts what they spend. So nobody waits for the till.
+var crates: Dictionary[int, int] = {}  ## Not opened yet.
+var shops: Dictionary[int, Shop] = {}  ## For the cars this machine looks after.
+var spoils := Spoils.new()
 var scores: Dictionary[int, Score] = {}
 var spares := 0                        ## Spare batteries, for people without friends.
 var began := 0.0
@@ -37,12 +43,15 @@ var _dirty := false
 var _dead_t := 0.0
 var _streak := 0
 var _streak_t := 0.0
-var _gift_rng := RandomNumberGenerator.new()
+var _seed := 0
+var _rents: Dictionary[int, int] = {}  ## Kills with the rent book in the glove box.
 
 
 func _init() -> void:
 	name = "Run"
 	Game.run = self
+	spoils.name = "Spoils"
+	add_child(spoils)
 
 
 func _ready() -> void:
@@ -54,25 +63,46 @@ func _ready() -> void:
 	Game.cars.came_back.connect(_on_back)
 	Net.player_left.connect(func(slot: int, _who: String) -> void:
 		if phase != P.IDLE:
-			Game.cars.remove(slot))
+			Game.cars.remove(slot)
+			shops.erase(slot)
+			_all_ready())
+	Game.loot.collected.connect(func(kind: int, _slot: int, _value: int) -> void:
+		if kind == Loot.Kind.CRATE:
+			for s: int in Game.cars.all:
+				crates[s] = int(crates.get(s, 0)) + 1)
 
 
 ## Back to nobody at the table.
 func stop() -> void:
 	phase = P.IDLE
 	bots.clear()
+	shops.clear()
 	ready_slots.clear()
+	spoils.clear()
 	Game.driver.car = null
 	Game.cam.target = null
 	Game.cars.clear()
 	Game.horde.clear()
 	Game.shots.clear()
+	Game.rounds.clear()
+	Game.trails.clear()
 	Game.loot.clear()
+	Game.arena.put_boss_back()
 	phase_changed.emit(phase)
 
 
 func playing() -> bool:
-	return phase == P.WAVE or phase == P.BREAK or phase == P.INTRO
+	return phase not in [P.IDLE, P.OVER]
+
+
+## Somebody can get hurt.
+func fighting() -> bool:
+	return phase == P.WAVE or phase == P.BOSS
+
+
+## Which wave of this act, 0 to 3.
+func in_act() -> int:
+	return wave - stage * WAVES
 
 
 func score(slot: int) -> Score:
@@ -82,7 +112,21 @@ func score(slot: int) -> Score:
 
 
 func money_of(slot: int) -> int:
-	return money.get(slot, 0)
+	return maxi(0, int(earned.get(slot, 0)) - int(spent.get(slot, 0)))
+
+
+## Money leaves (or, when something was sold, comes back). Called where the car lives.
+func spend(slot: int, amount: int) -> void:
+	spent[slot] = int(spent.get(slot, 0)) + amount
+	_paid.rpc(slot, spent[slot])
+	money_changed.emit(slot)
+
+
+@rpc("any_peer", "call_remote", "reliable", 6)
+func _paid(slot: int, total: int) -> void:
+	if Net.players.has(slot) and Net.players[slot].peer == multiplayer.get_remote_sender_id():
+		spent[slot] = total
+		money_changed.emit(slot)
 
 
 func left() -> float:
@@ -103,15 +147,21 @@ func start(act_ := 0) -> void:
 @rpc("authority", "call_local", "reliable")
 func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	act = clampi(act_, 0, Content.ACTS.size() - 1)
+	stage = 0
 	wave = 0
-	money.clear()
+	won = false
+	_seed = seed_
 	earned.clear()
+	spent.clear()
+	crates.clear()
+	shops.clear()
 	scores.clear()
+	_rents.clear()
 	bots.clear()
+	spoils.clear()
 	_dead_t = 0.0
 	director = Director.new()
 	director.rng.seed = seed_
-	_gift_rng.seed = seed_ + 5
 	Game.cars.clear()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
@@ -136,8 +186,10 @@ func _seat(slot: int, i: int, n: int) -> void:
 	var z := float(st[1]) + row * 7.0 - (n / 2) * 2.5
 	var at := Vector3(x, d.height(x, z) + 1.2, z)
 	var c := Game.cars.spawn(slot, Build.start(p.car), Transform3D(Basis(Vector3.UP, -PI * 0.5), at))
-	money[slot] = 0
 	earned[slot] = 0
+	spent[slot] = 0
+	if Net.owns_slot(slot):
+		shops[slot] = Shop.new(slot, _seed + slot * 101 + 7)
 	if p.bot and multiplayer.is_server():
 		var b := BotDriver.new()
 		b.car = c
@@ -159,22 +211,44 @@ func catch_up(peer: int, slot: int) -> void:
 	var packs := {}
 	for s: int in Game.cars.builds:
 		packs[s] = Game.cars.builds[s].pack()
-	_late.rpc_id(peer, act, order, phase, wave, starts, ends, money, packs)
+	# Somebody who sits down late gets what the others have made so far, less a bit for the free time.
+	var rich := 0
+	for s: int in earned:
+		if s != slot:
+			rich = maxi(rich, int(earned[s]))
+	earned[slot] = int(rich * 0.85)
+	_dirty = true
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends], earned, spent, packs)
+	if Game.boss:
+		# On the same channel as what follows, so that it cannot overtake.
+		Game.boss.catch_up(peer)
 	_tally.rpc_id(peer, _pack_scores())
 	Game.loot.catch_up(peer)
 	_seat_late.rpc(slot)
 
 
+## Host: a bot that was asked to join in the middle.
+func seat_bot(slot: int) -> void:
+	var rich := 0
+	for s: int in earned:
+		rich = maxi(rich, int(earned[s]))
+	_seat_late.rpc(slot)
+	earned[slot] = int(rich * 0.85)
+	_dirty = true
+
+
 @rpc("authority", "call_remote", "reliable")
-func _late(act_: int, order: Array[int], phase_: int, wave_: int, starts_: float, ends_: float, money_: Dictionary[int, int], packs: Dictionary) -> void:
+func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, int], spent_: Dictionary[int, int], packs: Dictionary) -> void:
 	if not Net.active:
 		await Net.joined
-	_begin(act_, order.filter(func(s: int) -> bool: return s != Net.my_slot), 1)
+	_begin(act_, order.filter(func(s: int) -> bool: return s != Net.my_slot), randi())
 	for s: int in packs:
 		if Game.cars.all.has(s):
 			Game.cars._build(s, packs[s])
-	money = money_
-	_set_phase(phase_, wave_, starts_, ends_)
+	earned = earned_
+	spent = spent_
+	stage = int(where[1])
+	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]))
 
 
 @rpc("authority", "call_local", "reliable")
@@ -201,60 +275,84 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 	ready_slots.clear()
 	starts = t0
 	ends = t1
+	var host := multiplayer.is_server()
 	match phase:
 		P.WAVE:
 			Sfx.ui("wave_start")
-			Sfx.dale("wave_start" if wave % 4 != 3 else "wave_last", 1, 5.0)
-			if multiplayer.is_server():
-				director.begin(act, wave, mini(wave, 3), Net.players.size())
-		P.BREAK:
+			Sfx.music("act%d" % (act + 1))
+			Sfx.dale("wave_start" if in_act() < WAVES - 1 else "wave_last", 1, 5.0)
+			Game.stunts.new_wave()
+			if host:
+				director.begin(act, wave, mini(in_act(), 3), Net.players.size())
+			for s: int in shops:
+				var c := Game.cars.get_car(s)
+				if c and c.build.fx("wave_heal") > 0.0:
+					Game.cars.heal(s, c.max_hp() * c.build.fx("wave_heal"))
+				if c:
+					c.airbags = 0
+		P.SHOP:
 			Sfx.ui("wave_clear")
 			Sfx.dale("wave_clear", 1, 5.0)
-			if multiplayer.is_server():
+			Sfx.music("shop", 2.5)
+			_everybody_up(host)
+			if host:
+				Game.loot.gather()
+			_open_shops()
+		P.RISE:
+			Sfx.music("", 1.2)
+			_everybody_up(host)
+			if Game.boss:
+				Game.boss.wake(t0)
+		P.BOSS:
+			Sfx.music("boss%d" % (act + 1), 0.6)
+			if host:
+				director.begin_boss(act, wave, Net.players.size())
+			if Game.boss:
+				Game.boss.fight()
+		P.SPOILS:
+			if host:
 				Game.horde.calm = true
 				Game.horde.wipe()
 				Game.loot.gather()
-				_gifts()
-				for s: int in Game.cars.all:
-					if not Game.cars.all[s].alive:
-						Game.cars.revive(s, 0.6)
+				spoils.roll()
+			_everybody_up(host)
 		P.OVER:
 			lasted = Net.now() - began
-			Sfx.music("defeat")
-			Sfx.dale("defeat", 3, 5.0)
+			Sfx.music("victory" if won else "defeat")
+			if not won:
+				Sfx.dale("defeat", 3, 5.0)
 			Game.horde.calm = true
 	phase_changed.emit(phase)
 
 
-## Until the shop opens (next release) Dale throws things onto the table himself.
-func _gifts() -> void:
-	for s: int in Game.cars.builds:
-		var b := Build.unpack(Game.cars.builds[s].pack())
-		if wave % 2 == 0:
-			var r := Content.roll_rarity(_gift_rng, 0.3 + wave * 0.35)
-			var pool := Content.gun_ids(r).filter(func(id: String) -> bool: return GunModel.exists(id) and Content.guns[id].kind not in ["finger", "lens", "hole"] and b.slot_for_gun(id) >= 0)
-			if pool.is_empty():
-				pool = [b.guns[0].id]
-			var id: String = pool[_gift_rng.randi() % pool.size()]
-			var slot := b.slot_for_gun(id)
-			if slot >= 0:
-				b.add_gun(id, slot)
-				_gift.rpc(s, "gun", id)
-		else:
-			var r := Content.roll_rarity(_gift_rng, 0.4 + wave * 0.3)
-			var pool := Content.item_ids(r).filter(func(id: String) -> bool: return not Perks.LATER.has(id))
-			if not pool.is_empty():
-				var id: String = pool[_gift_rng.randi() % pool.size()]
-				b.add_item(id)
-				_gift.rpc(s, "item", id)
-		Game.cars.builds[s] = b
-		Game.cars.tell_build(s)
+## Host: whoever is lying about gets put back on their wheels.
+func _everybody_up(host: bool) -> void:
+	if not host:
+		return
+	Game.horde.calm = true
+	Game.horde.wipe()
+	for s: int in Game.cars.all:
+		if not Game.cars.all[s].alive:
+			Game.cars.revive(s, 0.6)
 
 
-@rpc("authority", "call_local", "reliable", 6)
-func _gift(slot: int, kind: String, id: String) -> void:
-	if Game.hud:
-		Game.hud.gift(slot, kind, id)
+## Every car this machine looks after gets its own counter. Bots get theirs over with at once.
+func _open_shops() -> void:
+	for s: int in shops:
+		var b: Build = Game.cars.builds.get(s)
+		if b == null:
+			continue
+		if b.fx("interest") > 0.0:
+			var got := mini(int(money_of(s) * b.fx("interest")), 150 * b.count("accounting"))
+			if got > 0:
+				spend(s, -got)
+				if s == Net.my_slot and Game.hud:
+					Game.hud.note("Interest: $%d" % got)
+		shops[s].open()
+		if Net.players.has(s) and Net.players[s].bot:
+			get_tree().create_timer(SHOP_OPENS + randf_range(0.5, 3.0), false).timeout.connect(func() -> void:
+				if phase == P.SHOP and shops.has(s) and Game.cars.builds.has(s):
+					shops[s].shop_like_a_bot())
 
 
 func _physics_process(dt: float) -> void:
@@ -270,21 +368,17 @@ func _physics_process(dt: float) -> void:
 	if _dirty and _purse_t <= 0.0:
 		_purse_t = 0.2
 		_dirty = false
-		_purses.rpc(money, earned)
+		_purses.rpc(earned)
 	if phase == P.OVER:
 		return
 	if phase == P.WAVE:
 		director.run(dt, clampf((Net.now() - starts) / maxf(ends - starts, 1.0), 0.0, 1.0))
+	elif phase == P.BOSS:
+		director.run(dt, 0.5)
 	if left() <= 0.0:
-		match phase:
-			P.INTRO:
-				_go(P.WAVE, 0, _wave_secs(0))
-			P.WAVE:
-				_go(P.BREAK, wave, BREAK_SECS)
-			P.BREAK:
-				_go(P.WAVE, wave + 1, _wave_secs(wave + 1))
+		_next()
 	# Everybody down at once: that was it.
-	if playing() and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
+	if fighting() and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
 		_dead_t += dt
 		if spares > 0 and _dead_t > 2.6:
 			spares -= 1
@@ -299,21 +393,90 @@ func _physics_process(dt: float) -> void:
 		_dead_t = 0.0
 
 
+## Host: what comes after what.
+func _next() -> void:
+	match phase:
+		P.INTRO:
+			_go(P.WAVE, wave, _wave_secs())
+		P.WAVE:
+			var alone := Net.humans() < 2
+			_go(P.SHOP, wave, NO_CLOCK if alone else Content.SHOP_SECS[mini(in_act(), 3)] + SHOP_OPENS)
+		P.SHOP:
+			if in_act() < WAVES - 1:
+				wave += 1
+				_go(P.WAVE, wave, _wave_secs())
+			elif Game.boss and Content.BOSSES_FIGHT:
+				_go(P.RISE, wave, Game.boss.wake_secs())
+			else:
+				_go(P.SPOILS, wave, NO_CLOCK)
+		P.RISE:
+			_go(P.BOSS, wave, NO_CLOCK)
+
+
+## Host: the big one is down.
+func boss_died() -> void:
+	if phase == P.BOSS:
+		_go(P.SPOILS, wave, NO_CLOCK)
+
+
+## Host: everybody has their share. That was the act.
+func act_done() -> void:
+	_tally.rpc(_pack_scores())
+	_won.rpc()
+	_go(P.OVER, wave, 0.0)
+
+
+@rpc("authority", "call_local", "reliable")
+func _won() -> void:
+	won = true
+
+
+## Host: nobody wants to go home. The next act, or the same table again with worse manners.
+func go_on() -> void:
+	if phase == P.OVER and won and multiplayer.is_server():
+		_on_we_go.rpc((stage + 1) % Content.ACTS_BUILT, stage + 1)
+
+
+@rpc("authority", "call_local", "reliable")
+func _on_we_go(act_: int, stage_: int) -> void:
+	act = act_
+	stage = stage_
+	won = false
+	spares = 1 if Net.players.size() == 1 else 0
+	for c: Car in Game.cars.all.values():
+		c.lives_used = 0
+	Game.arena.open(act)
+	Game.loot.lay_out(Game.arena.map.data)
+	_set_phase(P.INTRO, stage * WAVES, Net.now(), Net.now() + INTRO_SECS)
+	Game.main.on_table()
+	Sfx.dale("act%d_start" % (act + 1), 2, 5.0)
+
+
 ## "Get on with it." Once every person has said so, the break is cut short.
 func say_ready() -> void:
-	if phase in [P.INTRO, P.BREAK] and not ready_slots.has(Net.my_slot):
+	if phase in [P.INTRO, P.SHOP, P.RISE] and not ready_slots.has(Net.my_slot):
 		_im_ready.rpc(Net.my_slot)
 
 
 @rpc("any_peer", "call_local", "reliable")
 func _im_ready(slot: int) -> void:
 	var from := multiplayer.get_remote_sender_id()
-	if not Net.players.has(slot) or (from != 0 and Net.players[slot].peer != from) or phase not in [P.INTRO, P.BREAK]:
+	if not Net.players.has(slot) or (from != 0 and Net.players[slot].peer != from) or phase not in [P.INTRO, P.SHOP, P.RISE]:
 		return
 	ready_slots[slot] = true
 	Sfx.ui("lock", -4.0)
-	if multiplayer.is_server() and ready_slots.size() >= Net.humans() and left() > 1.0:
-		_hurry.rpc(Net.now() + 1.0)
+	_all_ready()
+
+
+func _all_ready() -> void:
+	if not multiplayer.is_server() or phase not in [P.INTRO, P.SHOP, P.RISE] or ready_slots.is_empty():
+		return
+	for s: int in Net.players:
+		if not Net.players[s].bot and not ready_slots.has(s):
+			return
+	var secs := 0.4 if phase == P.RISE else 1.0
+	if left() > secs:
+		_hurry.rpc(Net.now() + secs)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -342,8 +505,8 @@ func _tally(d: Dictionary) -> void:
 		q.best = maxi(q.best, int(a[4]))
 
 
-func _wave_secs(w: int) -> float:
-	return Content.WAVE_SECS[mini(w, Content.WAVE_SECS.size() - 1)]
+func _wave_secs() -> float:
+	return Content.WAVE_SECS[clampi(in_act(), 0, Content.WAVE_SECS.size() - 1)]
 
 
 # --- Money and glory ------------------------------------------------------------------------------------------------------------------------
@@ -351,17 +514,33 @@ func _wave_secs(w: int) -> float:
 ## Host: a coin was picked up. Everybody gets all of it.
 func income(value: int, _slot: int) -> void:
 	for s: int in Game.cars.builds:
-		var got := roundi(value * Game.cars.builds[s].cash)
-		money[s] = money.get(s, 0) + got
-		earned[s] = earned.get(s, 0) + got
+		earned[s] = int(earned.get(s, 0)) + _whole(value * Game.cars.builds[s].cash)
 	_dirty = true
+	money_changed.emit(-1)
+
+
+## Host: money for the whole table that nobody had to pick up.
+func bonus(value: int) -> void:
+	for s: int in Game.cars.builds:
+		earned[s] = int(earned.get(s, 0)) + value
+	_dirty = true
+	money_changed.emit(-1)
+
+
+## Rounds so that it comes out right on average: small coins and small bonuses still add up.
+static func _whole(v: float) -> int:
+	return int(v) + (1 if randf() < v - int(v) else 0)
 
 
 @rpc("authority", "call_remote", "reliable", 6)
-func _purses(m: Dictionary[int, int], e: Dictionary[int, int]) -> void:
-	money = m
+func _purses(e: Dictionary[int, int]) -> void:
 	earned = e
 	money_changed.emit(-1)
+
+
+## More people means more enemies and everybody is paid for all of them, so each one is worth less.
+static func share_of(people: int) -> float:
+	return pow(1.04 / (0.62 + 0.42 * people), 0.85)
 
 
 func _on_died(f: Foe, slot: int, flags: int) -> void:
@@ -380,13 +559,31 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 				Sfx.dale("kill_streak", 1, 45.0)
 			elif flags & Foe.RAM and randf() < 0.05:
 				Sfx.dale("roadkill", 1, 40.0)
-	if multiplayer.is_server() and slot != -1 and phase == P.WAVE:
-		var cash := f.def.cash * (3 if f.elite and not f.def.elite else 1)
-		Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / 5)
+	if multiplayer.is_server() and slot != -1 and fighting():
+		var worth := f.def.cash * (3.0 if f.elite and not f.def.elite else 1.0) * share_of(Net.players.size()) * (0.5 if phase == P.BOSS else 1.0)
+		var by: Build = Game.cars.builds.get(slot)
+		if by:
+			if by.fx("rent") > 0.0:
+				worth += by.fx("rent") * _rent(slot)
+			if f.elite and by.car == "repo":
+				worth *= 1.2
+			if flags & Foe.HALVED:
+				worth *= 2.0
+		var cash := _whole(worth)
+		if cash > 0:
+			Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / 5)
+		if f.elite and randf() < (0.85 if f.def.elite else 0.4):
+			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
 		if randf() < 0.045 or f.elite:
 			Game.loot.drop(Loot.Kind.AA, f.pos + Vector3.UP)
 		if randf() < 0.02 or (f.elite and randf() < 0.6):
 			Game.loot.drop(Loot.Kind.HEAL, f.pos + Vector3.UP)
+
+
+## The Rent Book: what the next tenant owes.
+func _rent(slot: int) -> float:
+	_rents[slot] = int(_rents.get(slot, 0)) + 1
+	return 1.0 + floorf(_rents[slot] / 25.0)
 
 
 func _on_down(slot: int, _cause: String) -> void:

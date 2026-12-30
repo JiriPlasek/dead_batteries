@@ -91,6 +91,9 @@ def BUILD(_):
             for y, z in zip(ys, zs):
                 v.box(0.05, 0.55, 0.05, (x, y - 0.28, z - 0.065), "planks_dark", uvrand=True)
                 v.box(0.05, 0.07, 0.36, (x, y - 0.06, z - 0.24), "planks_dark", uvrand=True)
+            for k, (y, z) in enumerate(zip(ys[:-1], zs)):
+                zb = max(0.0, z - (RISE - 0.08 if k else 0.36))
+                v.box(0.04, 0.09, 0.02 + (YA - 0.25 - y + 0.62) * 0.4354 - zb, (x + 0.045, y - 0.62, zb), "planks_dark", base=True, uvrand=True)
             for k in (1, 3, 4):
                 h = zs[k] - 0.1
                 if x > 1 and rng.random() < 0.45:

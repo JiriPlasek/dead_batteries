@@ -43,12 +43,15 @@ static func make(id_: String) -> MachineModel:
 		m.body = (load(p) as PackedScene).instantiate() as Node3D
 		for n in m.body.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
+			PartPack.dress(mi)
 			for i in mi.mesh.get_surface_count():
-				var src := mi.mesh.surface_get_material(i)
-				var k := src.resource_name.get_slice(".", 0).to_lower() if src else "metal"
-				if CarVisual.PARTS.has(k):
+				var k := PartPack.stuff(mi.mesh, i)
+				if k == "parts":
+					mi.set_surface_override_material(i, PartPack.material())
+				elif CarVisual.PARTS.has(k):
 					mi.set_surface_override_material(i, CarVisual.part_material(k))
 	m.add_child(m.body)
+	Outline.around(m.body, Outline.foe())
 	for n in m.body.find_children("*", "Node3D", true, false):
 		var s := str(n.name).to_lower()
 		if s.begins_with("rotor"):

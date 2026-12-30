@@ -16,6 +16,7 @@ const JOKES: Array[String] = [
 var _what := ""
 var _k := 0.0
 var _joke := ""
+var _t := Time.get_ticks_msec()
 
 
 func _init() -> void:
@@ -29,6 +30,9 @@ func _init() -> void:
 
 ## Says what is happening and gives the screen a chance to show it.
 func step(what: String, k: float) -> void:
+	if App.is_test_run():
+		print("loading %5d ms  %s %.2f" % [Time.get_ticks_msec() - _t, _what, _k])
+		_t = Time.get_ticks_msec()
 	_what = what
 	_k = k
 	queue_redraw()

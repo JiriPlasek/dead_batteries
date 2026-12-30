@@ -2,9 +2,9 @@ class_name ChaseCam
 extends Camera3D
 ## Follows a car, looks where the player looks, and tells the main gun where the middle of the screen is pointing.
 
-const DIST := 7.4
-const HEIGHT := 1.8
-const MIDDLE := 0.52               ## From the car's feet to the point it turns about.
+const DIST := 6.9
+const HEIGHT := 1.7
+const MIDDLE := 0.52 * CarModels.SIZE     ## From the car's feet to the point it turns about.
 const PITCH_MIN := -1.25
 const PITCH_MAX := 0.95
 
@@ -112,7 +112,7 @@ func _process(dt: float) -> void:
 	var y := yaw + (PI if look_back else 0.0)
 	var b := Basis.from_euler(Vector3(pitch, y, 0.0))
 	var want_d := (DIST + sp * 1.6 + (1.1 if target.boosting else 0.0)) * (1.0 - zoom * 0.35)
-	var big := target.def.size.y - 1.25
+	var big := target.def.size.y - 1.25 * CarModels.SIZE
 	# On a wall or a ceiling the camera leans away from it. Straight up would be inside the wall.
 	var lean := Vector3.UP
 	if target.grounded and xf.basis.y.y < 0.85:
@@ -129,12 +129,25 @@ func _process(dt: float) -> void:
 	fov = _fov
 	_kick = _kick.lerp(Vector2.ZERO, 1.0 - exp(-13.0 * dt))
 	_roll = lerpf(_roll, clampf(-target.sideways * 0.0016, -0.03, 0.03) if target.grounded else 0.0, 1.0 - exp(-4.0 * dt))
-	var s2 := _shake * _shake * Settings.pct("access/shake")
-	var t := Time.get_ticks_msec() * 0.001
-	var n := Vector3(_wob(t, 0.0), _wob(t, 7.3), _wob(t, 13.1)) * s2
-	_shake = maxf(0.0, _shake - dt * 1.7)
+	var n := _tremble(dt)
 	global_transform = Transform3D(Basis.from_euler(Vector3(pitch + _kick.x + n.x * 0.05, y + _kick.y + n.y * 0.05, _roll + n.z * 0.045)), pos + b * n * 0.35)
 	_find_aim()
+
+
+## For scenes that are directed: stands where it is told and still feels the ground shake.
+func film(from: Vector3, to: Vector3, fov_: float, dt: float) -> void:
+	var n := _tremble(dt)
+	fov = fov_
+	_fov = fov_
+	var b := Basis.looking_at((to - from).normalized())
+	global_transform = Transform3D(b * Basis.from_euler(Vector3(n.x, n.y, n.z) * 0.035), from + b * n * 0.25)
+
+
+func _tremble(dt: float) -> Vector3:
+	var s := _shake * _shake * Settings.pct("access/shake")
+	var t := Time.get_ticks_msec() * 0.001
+	_shake = maxf(0.0, _shake - dt * 1.7)
+	return Vector3(_wob(t, 0.0), _wob(t, 7.3), _wob(t, 13.1)) * s
 
 
 func _wob(t: float, k: float) -> float:

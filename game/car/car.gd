@@ -58,9 +58,11 @@ var hover := false
 var safe := 0.0                     ## Seconds in which nothing hurts.
 var last_hurt := -99.0
 var airbags := 0
+var lives_used := 0                 ## Calls from the payphone in this act.
 var down_t := 0.0                   ## Seconds since the battery died.
 var revive := 0.0                   ## How far the jump start has got, 0..1.
 var arsenal: Arsenal
+var gadgets: Gadgets
 var steer_now := 0.0
 var in_pipe := false
 
@@ -89,7 +91,9 @@ var _level_n := Vector3.UP
 var _level_t := 0.0
 var _rot_idle := 0.0
 var _thud := 0.0
-var _iinv := Vector3(1.0 / 1.6, 1.0 / 1.8, 1.0 / 0.75)
+## Per unit of mass. Shrinks with the square of the size.
+const INERTIA := Vector3(1.6, 1.8, 0.75) * T.SIZE * T.SIZE
+var _iinv := Vector3.ONE / INERTIA
 var _last_ground := Vector3.ZERO
 var _last_ground_t := 0.0
 var _net: Array[Dictionary] = []
@@ -97,14 +101,14 @@ var _net: Array[Dictionary] = []
 
 func _init() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | Boss.SOLID
 	custom_integrator = true
 	continuous_cd = true
 	can_sleep = false
 	contact_monitor = true
 	max_contacts_reported = 6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.52, 0)
+	center_of_mass = Vector3(0, 0.52 * T.SIZE, 0)
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.12
 	pm.bounce = 0.18
@@ -119,7 +123,7 @@ func setup(slot_: int, build_: Build, mine_: bool) -> void:
 	build = build_
 	def = Content.cars[build.car]
 	mass = 10.0 * def.mass
-	inertia = Vector3(1.6, 1.8, 0.75) * mass
+	inertia = INERTIA * mass
 	var info := CarModels.info(build.car)
 	wheels.clear()
 	for k: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]:
@@ -147,6 +151,11 @@ func refresh(full := false) -> void:
 		hp = max_hp()
 	battery = build.battery if full else minf(battery, build.battery)
 	_air_jumps = air_jumps()
+
+
+## Half way up the bodywork: where people aim.
+func middle() -> Vector3:
+	return global_position + global_basis.y * def.size.y * 0.5
 
 
 func max_hp() -> float:
@@ -303,7 +312,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		_roof_t += dt
 		if _roof_t > 0.7 or c.jump_pressed:
 			_roof_t = -0.4
-			v += Vector3.UP * 7.5
+			v += Vector3.UP * 6.4
 			var ax := up.cross(Vector3.UP)
 			if ax.length() < 0.15:
 				ax = fwd
@@ -524,7 +533,7 @@ func _jumps(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 				v += up * T.SECOND_JUMP * sqrt(build.jump)
 				_since_jump = 0.0
 				jumped.emit("double")
-	if c.use_pressed and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 2.2:
+	if c.use_pressed and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 1.8:
 		var cost := T.SLAM_COST * maxf(0.2, 1.0 + build.fx("slam_cost%") / 100.0)
 		if battery >= cost * 0.5:
 			battery = maxf(0.0, battery - cost)

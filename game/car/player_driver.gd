@@ -28,11 +28,12 @@ func _physics_process(dt: float) -> void:
 	c.steer = Input.get_axis(&"steer_left", &"steer_right")
 	c.jump = Input.is_action_pressed(&"jump")
 	c.boost = Input.is_action_pressed(&"boost")
-	if Settings.on("game/slide_toggle"):
+	if Settings.num("game/drift_key") == 1:
 		if Input.is_action_just_pressed(&"slide"):
 			_slide_on = not _slide_on
 		c.slide = _slide_on
 	else:
+		_slide_on = false
 		c.slide = Input.is_action_pressed(&"slide")
 	c.fire = Input.is_action_pressed(&"fire")
 	c.special = Input.is_action_pressed(&"special")

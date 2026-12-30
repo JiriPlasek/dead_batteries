@@ -13,12 +13,12 @@ GAS = "R lit from above, G heat, B lit from the right, A opacity (straight alpha
 RAMP = "blackbody(G), linear radiance = (9 G^3, 6 G^4.5, 2.5 G^7) * exposure"
 
 FILES = {
-    "explosion_a.png": dict(grid=[8, 8], seconds=1.2, note=GAS + "Fuel fireball with streamers, turning into dark smoke. Heat gone by about frame 30."),
-    "explosion_b.png": dict(grid=[8, 8], seconds=1.2, note=GAS + "Second fuel explosion, clearly different run."),
-    "smoke_a.png": dict(grid=[8, 8], seconds=3.0, note=GAS + "No heat. One rolling billow that grows and dissolves. Any smoke colour."),
-    "dust_a.png": dict(grid=[8, 8], seconds=1.5, ground=0.17, note=GAS + "No heat. Dust kicked up from flat ground; ground line at 17 % of the cell height from the bottom."),
-    "fire_loop.png": dict(grid=[8, 8], seconds=1.6, loop=True, note=GAS + "Loops without a seam. Nearly all in G, thin alpha: add the heat (premultiplied blend) rather than alpha blending it."),
-    "muzzle.png": dict(grid=[4, 4], seconds=0.045, single=True, note="16 single pictures. 0-7 from the side: barrel at the left middle, flash points to +X. 8-15 from the front: centred, any rotation. Best with the heat added (premultiplied blend)."),
+    "explosion_a.png": dict(grid=[8, 8], seconds=1.2, note=GAS + "One big fuel burst that rolls over into a dark cloud. Heat gone by about frame 30, wisps from about frame 46, empty at the end."),
+    "explosion_b.png": dict(grid=[8, 8], seconds=1.2, note=GAS + "A tank going up in three blows, low, right, up: taller and uneven, burning lumps drag smoke behind them. Heat gone by about frame 30."),
+    "smoke_a.png": dict(grid=[8, 8], seconds=3.0, note=GAS + "No heat. One rolling billow that grows, swirls and dissolves by itself. Any smoke colour."),
+    "dust_a.png": dict(grid=[8, 8], seconds=1.5, ground=0.17, note=GAS + "No heat. Dust kicked up from flat ground; ground line at 17 % of the cell height from the bottom. Fades out by itself in even steps from about frame 23: a second long fade in the shader makes it vanish too early."),
+    "fire_loop.png": dict(grid=[8, 8], seconds=1.6, loop=True, note=GAS + "Loops without a seam, real speed 40 frames per second. Nearly all in G, thin alpha: add the heat instead of blending it, with plain alpha blending that is ALBEDO = smoke + heat_ramp(G) / max(ALPHA, 0.03)."),
+    "muzzle.png": dict(grid=[4, 4], seconds=0.045, single=True, note="16 single pictures. 0-7 from the side: barrel end at x = 8.5 % of the cell, middle height, flash points to +X. 8-15 from the front: centred, any rotation. Best with the heat added (premultiplied blend)."),
     "blood_splash.png": dict(grid=[8, 4], seconds=0.55, rows=["full burst", "burst thrown to the upper right", "torn sheet with holes", "fine drops"],
                              note="Four animations of 8 frames, one per row. R thickness, G 0, B surface height (take the normal from it), A crisp opacity. Ends in single drops: let gravity pull the sprite, scale it out over the last 2 frames."),
     "blood_decals.png": dict(grid=[4, 2], seconds=0, single=True, cells=["round splat", "streak spray to +X", "drips", "smear to +X", "pool", "splat with satellites", "splat with satellites", "fine speckle"],
@@ -33,7 +33,7 @@ FILES = {
 
 def main():
     out = {"about": "Effect textures of Dead Batteries, all made by the scripts in tools/fx. Linear data, not colour: import without sRGB. "
-                    "Frames run left to right, then top to bottom. Channels are not related to each other, so use a high quality format (BPTC / BC7) rather than DXT5.",
+                    "Frames run left to right, then top to bottom. Channels are not related to each other, so use BPTC / BC7 (import setting compress/high_quality = true, same memory) rather than DXT5, which leaves square blocks in the explosions.",
            "heat_ramp": RAMP, "files": {}}
     for name, d in FILES.items():
         path = os.path.join(OUT, name)

@@ -9,6 +9,7 @@ const PARTS: Dictionary[String, Array] = {
 	"rim": ["9a9a9a", 0.9, 0.35, 0.0], "light_front": ["fff0cf", 0.0, 0.2, 2.2], "light_rear": ["c40b06", 0.0, 0.25, 0.7], "plastic": ["202022", 0.0, 0.55, 0.0],
 	"metal": ["6e6b66", 0.95, 0.42, 0.0], "accent": ["c9a24b", 0.5, 0.4, 0.0], "wood": ["6b4a2c", 0.0, 0.7, 0.0], "fabric": ["4d4436", 0.0, 0.95, 0.0],
 	"glow": ["7dff3a", 0.0, 0.4, 5.0], "paper": ["ddd3b8", 0.0, 0.9, 0.0], "red": ["a8150e", 0.1, 0.35, 0.0], "yellow": ["d79a12", 0.1, 0.4, 0.0],
+	"rust": ["5a2c17", 0.15, 0.88, 0.0], "flesh": ["8f2f2b", 0.0, 0.22, 0.0], "plastic_green": ["39461f", 0.0, 0.5, 0.0],
 	"copper": ["b5653a", 1.0, 0.3, 0.0], "brass": ["b98e3a", 1.0, 0.28, 0.0], "white": ["cfcabc", 0.0, 0.5, 0.0], "bone": ["cbbf9f", 0.0, 0.7, 0.0],
 }
 ## Factory paint, before anybody buys anything.
@@ -82,7 +83,7 @@ func _build(car: String, worn: Dictionary) -> void:
 	paint.set_shader_parameter("noise", _noise)
 	rim_mat = part_material("rim").duplicate()
 	rear_mat = part_material("light_rear").duplicate()
-	var info := CarModels.info(car)
+	var info := CarModels.raw(car)
 	var sz: Vector3 = info["size"]
 	paint.set_shader_parameter("half_size", Vector3(sz.x * 0.5, sz.y, sz.z * 0.5))
 	if CarModels.has_model(car):
@@ -115,9 +116,12 @@ func _build(car: String, worn: Dictionary) -> void:
 			m.position = info["mounts"][k]
 			body.add_child(m)
 		mounts[k] = m
+	var own: Dictionary[String, Color] = {"accent": Color(str(FACTORY.get(car_id, FACTORY["repo"])["accent"]))}
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		meshes.append(mi)
+		if CarModels.has_model(car):
+			PartPack.dress(mi, car, own)
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			mi.set_surface_override_material(i, _mat(src.resource_name if src else "paint"))
@@ -133,12 +137,8 @@ func _mat(n: String) -> Material:
 			return rim_mat
 		"light_rear":
 			return rear_mat
-		"accent":
-			if not _shared.has("accent_" + car_id):
-				var m: ShaderMaterial = part_material("accent").duplicate()
-				m.set_shader_parameter("tint", Color(str(FACTORY.get(car_id, FACTORY["repo"])["accent"])))
-				_shared["accent_" + car_id] = m
-			return _shared["accent_" + car_id]
+		"parts":
+			return PartPack.material()
 	return part_material(n)
 
 
@@ -286,14 +286,15 @@ func splash(amount: float) -> void:
 
 
 func animate(car: Car, dt: float) -> void:
-	_spin += car.speed / maxf(car.wheels[0].radius, 0.2) * dt
+	_spin += car.speed / maxf(car.wheels[0].radius, 0.12) * dt
 	var wild := 30.0 * dt if car.boosting and car.grounded and car.speed < 20.0 else 0.0
 	_spin += wild
 	for i in mini(wheel_nodes.size(), car.wheels.size()):
 		var w := car.wheels[i]
 		var n := wheel_nodes[i]
-		var y := clampf(w.squash - Car.T.SAG, -Car.T.DROOP, 0.16)
-		n.position = Vector3(w.at.x, lerpf(n.position.y, w.at.y + y, 1.0 - exp(-28.0 * dt)), w.at.z)
+		var y := clampf(w.squash - Car.T.SAG, -Car.T.DROOP, 0.16 * CarModels.SIZE)
+		var at := Vector3(w.at.x, w.at.y + y, w.at.z) / CarModels.SIZE
+		n.position = Vector3(at.x, lerpf(n.position.y, at.y, 1.0 - exp(-28.0 * dt)), at.z)
 		n.rotation = Vector3(0.0, -car.steer_now * (0.5 if w.front else 0.0), 0.0)
 		n.get_child(0).rotation.x = -_spin
 	# The body leans on its springs: into the brakes, out of the corners.

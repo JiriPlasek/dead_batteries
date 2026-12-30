@@ -51,30 +51,34 @@ def BUILD(i):
                                grain=(0, 1, 0), cap=(0.07, "asphalt"))
     with v.warp(bend):
         # what is painted on it
-        y = 0.6
-        while y < L - 2:
-            q = [(-0.07, y), (0.07, y), (0.07, min(y + 3.0, L - 1.0)), (-0.07, min(y + 3.0, L - 1.0))]
-            for a, b in zip(cuts(q[0][1], q[2][1], 0.8), cuts(q[0][1], q[2][1], 0.8)[1:]):
-                if rng.random() < 0.88:
-                    v.face([(-0.07, a, 0.005), (0.07, a, 0.005), (0.07, b, 0.005), (-0.07, b, 0.005)], "plaster_white", wear=0.4)
-            y += 7.2
-        for x in (-W + 0.45, W - 0.45):
-            for a, b in zip(cuts(0.1, L - 2.6, 0.9), cuts(0.1, L - 2.6, 0.9)[1:]):
-                if rng.random() < 0.85:
-                    v.face([(x - 0.06, a, 0.005), (x + 0.06, a, 0.005), (x + 0.06, b, 0.005), (x - 0.06, b, 0.005)], "plaster_white", wear=0.4)
+        # the lines of the road that arrives: double yellow in the middle, white at 4.65 m; they dive under it with the slab
+        dz = lambda y: 0.005 - (0.16 * (y / 3.6) ** 2 if y < 0 else 0.0)
+        for x, hw, u0, u1, stop, sh in ((0.0, 0.31, 0.0, 0.62, L - 0.45, 0.0), (-4.65, 0.15, 0.66, 0.96, L - 1.9, 0.4), (4.65, 0.15, 0.66, 0.96, L - 1.9, 0.7)):
+            ys = [-2.4 + 0.8 * k for k in range(40) if -2.4 + 0.8 * k <= stop]
+            for a, b in zip(ys, ys[1:]):
+                t = [(q + 2.4) / 8.0 + sh for q in (a, b)]
+                n = math.floor(t[0] + 1e-6)
+                t = [q - n for q in t]
+                t = [1 - q for q in t] if n % 2 else t                 # there and back, so no two metres repeat side by side
+                v.face([(x - hw, a, dz(a)), (x + hw, a, dz(a)), (x + hw, b, dz(b)), (x - hw, b, dz(b))], "sign_road",
+                       [(u0, t[0]), (u1, t[0]), (u1, t[1]), (u0, t[1])])
         n = 22      # skid marks of an optimist
         x0, wd = 1.9 * m, 2.1
         for k in range(n):
             a, b = lerp(L - 13.5, L - 0.6, k / n), lerp(L - 13.5, L - 0.6, (k + 1) / n)
-            v.face([(x0 - wd / 2, a, 0.006), (x0 + wd / 2, a, 0.006), (x0 + wd / 2, b, 0.006), (x0 - wd / 2, b, 0.006)], "sign_skid",
+            v.face([(x0 - wd / 2, a, 0.006), (x0 + wd / 2, a, 0.006), (x0 + wd / 2, b, 0.006), (x0 - wd / 2, b, 0.006)], "sign_skid_dark",
                    [(0, k / n), (1, k / n), (1, (k + 1) / n), (0, (k + 1) / n)])
         for (ax, ay), (bx, by), am in (((-W, 13.2), (W, 14.4), 0.22), ((-W, 18.6), (-0.4, 20.4), 0.2), ((W, 21.0), (0.5, 22.4), 0.2), ((-3.2, 14.0), (-2.4, 20.0), 0.16), ((0.4, 22.0), (-1.2, L - 0.4), 0.16)):
             q = parts.crack_line((ax * m, ay, 0), (bx * m, by, 0), am, 16, sd + int(ay * 7))
             parts.crack(v, q, (0, 0, 1), 0.07, 0.004)
         for x, y, r, q in ((-2.8 * m, 7.0, 0.8, 0), (3.1 * m, 16.5, 1.0, 1), (0.9 * m, 11.0, 0.5, 2)):
-            o = kit.dens(kit.blob(x, y, r, r * 0.8, sd + q, 14, 0.35), 0.5)
+            co, si = math.cos(sd + q * 2.0) * 0.12 + 1.0, math.sin(sd + q * 2.0) * 0.12
+            f = lambda i, j: (x + (i / 4 - 1) * r * 1.15 * co - (j / 4 - 1) * r * si, y + (i / 4 - 1) * r * si + (j / 4 - 1) * r * 0.95 * co, 0.0055)
             with v.part():
-                v.region(o, (), "roof_bitumen", 0.6, 0.006, wear=0.1)
+                for i in range(8):
+                    for j in range(8):
+                        k = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+                        v.face([f(*n) for n in k], "sign_tar", [(a / 8, b / 8) for a, b in k])
         # ---------- girders and cross frames
         for k, x in enumerate((-4.5, -2.25, 0.0, 2.25, 4.5)):
             e = end(x) + (rng.uniform(0.1, 0.9) if k != 1 else -1.6)
@@ -112,7 +116,7 @@ def BUILD(i):
                     parts.rail_post(g, x + sg * 0.02, y, 0.0, -sg, 0.72, "metal_rust", (rng.uniform(-2, 2) if g is v else 0, 0), 0.32)
         with v.warp(bend):
             for k in range(2):      # last posts, bent
-                parts.rail_post(v, x, stop + 0.8 + k * 1.6, -0.02, -sg, 0.7, "metal_rust", (-20 - 25 * k, sg * (18 + 20 * k)), 0.1)
+                parts.rail_post(v, x, min(stop + 0.8 + k * 1.6, end(x) - 0.2), -0.02, -sg, 0.7, "metal_rust", (-20 - 25 * k, sg * (18 + 20 * k)), 0.1)
     # ---------- piers
     def pier(y, q):
         zt = level(y) - T - GD - 0.12
@@ -186,5 +190,6 @@ def BUILD(i):
             for k in range(8):
                 x = 1.6 + k * 0.3
                 v.rebar((x, 0.1, -0.16), (0, -1, 0.35), 0.75, 0.5, 0.017, "metal_rust")
-    parts.rubble(v, [(-4.6, L - 5, 4.6, L - 2)], (0.03, 0.09), 9, ("concrete_dirty",), sd, z=level(L - 3.4) - 0.02)
+    with v.warp(bend):
+        parts.rubble(v, [(-4.6, L - 5, 4.6, L - 2)], (0.03, 0.09), 9, ("concrete_dirty",), sd)
     return s

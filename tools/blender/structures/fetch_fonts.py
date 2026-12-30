@@ -10,15 +10,12 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 DST = os.path.join(ROOT, ".cache", "dl", "fonts")
 RAW = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 USED = {
-    "rye": "western slab capitals", "alfaslabone": "fat slab capitals", "bevan": "slab capitals", "lobster": "brush script",
-    "yesteryear": "chrome script", "oleoscript": "script", "monoton": "neon outlines", "limelight": "cinema letters",
-    "anton": "condensed poster letters", "leaguegothic": "condensed gothic", "bebasneue": "condensed capitals",
-    "overpass": "road signs", "stardosstencil": "stencils", "sairastencilone": "stencils", "caveatbrush": "brush handwriting",
-    "gochihand": "handwriting", "knewave": "fat brush", "bowlbyone": "fat gothic", "sancreek": "western capitals",
-    "holtwoodonesc": "wood type", "oldstandardtt": "book face", "courierprime": "typewriter", "cinzel": "carved capitals",
-    "kaushanscript": "brush script", "passionone": "fat gothic", "carterone": "brush letters", "oswald": "gothic",
-    "bungee": "sign letters", "bungeeinline": "sign letters", "shrikhand": "fat italic", "barlowcondensed": "small print",
-    "racingsansone": "speed letters", "amaticsc": "thin hand capitals", "playfairdisplaysc": "book capitals", "vastshadow": "shadow slab",
+    "rye": "western slab capitals", "alfaslabone": "fat slab capitals", "lobster": "brush script", "yesteryear": "chrome script",
+    "oleoscript": "script", "anton": "condensed poster letters", "leaguegothic": "condensed gothic",
+    "bebasneue": "condensed capitals", "overpass": "road signs", "stardosstencil": "stencils", "sairastencilone": "stencils",
+    "caveatbrush": "brush handwriting", "gochihand": "handwriting", "knewave": "fat brush", "bowlbyone": "fat gothic",
+    "holtwoodonesc": "wood type", "cinzel": "carved capitals", "passionone": "fat gothic", "oswald": "gothic",
+    "racingsansone": "speed letters", "playfairdisplaysc": "book capitals",
 }
 
 

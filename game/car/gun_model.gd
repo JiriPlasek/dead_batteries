@@ -48,9 +48,11 @@ func _build(mk: int, _main: bool) -> void:
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		meshes.append(mi)
+		if mi.mesh is ArrayMesh:
+			PartPack.dress(mi)
 		for i in mi.mesh.get_surface_count():
-			var src := mi.mesh.surface_get_material(i)
-			mi.set_surface_override_material(i, CarVisual.part_material(src.resource_name if src else "metal"))
+			var k := PartPack.stuff(mi.mesh, i)
+			mi.set_surface_override_material(i, PartPack.material() if k == "parts" else CarVisual.part_material(k))
 	# Better marks are painted with rings, so an upgrade can be seen on somebody else's car.
 	for k in mk - 1:
 		var ring := MeshInstance3D.new()
@@ -61,7 +63,7 @@ func _build(mk: int, _main: bool) -> void:
 		t.ring_segments = 8
 		ring.mesh = t
 		ring.rotation.x = PI * 0.5
-		ring.position = muzzle.position * (0.35 + 0.13 * k)
+		ring.position = Vector3(0, muzzle.position.y, muzzle.position.z * (0.35 + 0.13 * k))
 		ring.material_override = CarVisual.part_material("brass" if mk < 5 else "glow")
 		barrel.add_child(ring)
 

@@ -17,6 +17,7 @@
     "modular_electricity_poles": 12000, "modular_chainlink_fence": 20000, "old_tyre": 0, "Barrel_01": 0, "barrel_03": 0, "propane_tank": 0,
     "concrete_road_barrier": 3000, "concrete_road_barrier_02": 3000, "covered_car": 0, "metal_trash_can": 6000, "trashbag": 4000,
     "utility_box_01": 4000, "utility_box_02": 4000, "fire_hydrant": 6000, "wooden_picnic_table": 5000, "plastic_monobloc_chair_01": 5000,
-    "bull_head": 6000, "exterior_aircon_unit": 6000, "portable_generator": 9000
+    "bull_head": 6000, "exterior_aircon_unit": 6000, "portable_generator": 9000,
+    "garden_gnome": 3600, "mousetrap": 1500, "fish_knife": 900
   }
 }

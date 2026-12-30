@@ -222,6 +222,7 @@ def block():
 
 def main():
     k.reset()
+    noise.seed_set(4)  # without it every build is dented differently
     quick = "--quick" in sys.argv
     sh, bits, door, lid = shells()
     skin = limp(sh, 0.50)

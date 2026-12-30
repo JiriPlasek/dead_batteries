@@ -1,0 +1,564 @@
+{
+ "id": "landlord",
+ "size": [
+  46.121,
+  25.3522,
+  46.121
+ ],
+ "aabb": {
+  "min": [
+   -23.0605,
+   -10.2478,
+   -23.0605
+  ],
+  "max": [
+   23.0605,
+   15.1043,
+   23.0605
+  ]
+ },
+ "triangles": 89957,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "hull",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 40950
+  },
+  {
+   "name": "ring",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20280
+  },
+  {
+   "name": "eye",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -5.4,
+    0.0
+   ],
+   "triangles": 3718
+  },
+  {
+   "name": "beam",
+   "kind": "empty",
+   "parent": "eye",
+   "origin": [
+    0.0,
+    -10.7,
+    0.0
+   ],
+   "looks_along": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "eye_lid_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -5.85,
+    -5.05
+   ],
+   "triangles": 474
+  },
+  {
+   "name": "eye_lid_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -4.3734,
+    -5.85,
+    -2.525
+   ],
+   "triangles": 474,
+   "rotation_y_degrees": 60
+  },
+  {
+   "name": "eye_lid_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -4.3734,
+    -5.85,
+    2.525
+   ],
+   "triangles": 474,
+   "rotation_y_degrees": 120
+  },
+  {
+   "name": "eye_lid_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -5.85,
+    5.05
+   ],
+   "triangles": 474,
+   "rotation_y_degrees": 180
+  },
+  {
+   "name": "eye_lid_5",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    4.3734,
+    -5.85,
+    2.525
+   ],
+   "triangles": 474,
+   "rotation_y_degrees": 240
+  },
+  {
+   "name": "eye_lid_6",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    4.3734,
+    -5.85,
+    -2.525
+   ],
+   "triangles": 474,
+   "rotation_y_degrees": 300
+  },
+  {
+   "name": "turret_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -2.7292,
+    -16.5568
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_1",
+   "kind": "mesh",
+   "parent": "turret_1",
+   "origin": [
+    0.0,
+    -5.7792,
+    -16.6768
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_1",
+   "kind": "empty",
+   "parent": "barrel_1",
+   "origin": [
+    0.0,
+    -5.7792,
+    -19.6168
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "turret_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    15.7465,
+    -2.7292,
+    -5.1163
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_2",
+   "kind": "mesh",
+   "parent": "turret_2",
+   "origin": [
+    15.7465,
+    -5.7792,
+    -5.2363
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_2",
+   "kind": "empty",
+   "parent": "barrel_2",
+   "origin": [
+    15.7465,
+    -5.7792,
+    -8.1763
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "turret_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    15.7465,
+    -2.7292,
+    5.1163
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_3",
+   "kind": "mesh",
+   "parent": "turret_3",
+   "origin": [
+    15.7465,
+    -5.7792,
+    4.9963
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_3",
+   "kind": "empty",
+   "parent": "barrel_3",
+   "origin": [
+    15.7465,
+    -5.7792,
+    2.0563
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "turret_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -2.7292,
+    16.5568
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_4",
+   "kind": "mesh",
+   "parent": "turret_4",
+   "origin": [
+    0.0,
+    -5.7792,
+    16.4368
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_4",
+   "kind": "empty",
+   "parent": "barrel_4",
+   "origin": [
+    0.0,
+    -5.7792,
+    13.4968
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "turret_5",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -15.7465,
+    -2.7292,
+    5.1163
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_5",
+   "kind": "mesh",
+   "parent": "turret_5",
+   "origin": [
+    -15.7465,
+    -5.7792,
+    4.9963
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_5",
+   "kind": "empty",
+   "parent": "barrel_5",
+   "origin": [
+    -15.7465,
+    -5.7792,
+    2.0563
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "turret_6",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -15.7465,
+    -2.7292,
+    -5.1163
+   ],
+   "triangles": 910
+  },
+  {
+   "name": "barrel_6",
+   "kind": "mesh",
+   "parent": "turret_6",
+   "origin": [
+    -15.7465,
+    -5.7792,
+    -5.2363
+   ],
+   "triangles": 906
+  },
+  {
+   "name": "muzzle_6",
+   "kind": "empty",
+   "parent": "barrel_6",
+   "origin": [
+    -15.7465,
+    -5.7792,
+    -8.1763
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "engine_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    11.7026,
+    -5.9,
+    -11.7026
+   ],
+   "triangles": 2580
+  },
+  {
+   "name": "engine_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -11.7026,
+    -5.9,
+    -11.7026
+   ],
+   "triangles": 2580
+  },
+  {
+   "name": "engine_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -11.7026,
+    -5.9,
+    11.7026
+   ],
+   "triangles": 2580
+  },
+  {
+   "name": "engine_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    11.7026,
+    -5.9,
+    11.7026
+   ],
+   "triangles": 2580
+  },
+  {
+   "name": "hangar_door_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -5.0857,
+    -13.48
+   ],
+   "triangles": 469
+  },
+  {
+   "name": "spawn_1",
+   "kind": "empty",
+   "parent": null,
+   "origin": [
+    0.0,
+    -4.0,
+    -11.3
+   ],
+   "looks_along": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "hangar_door_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -5.0857,
+    13.48
+   ],
+   "triangles": 480,
+   "rotation_y_degrees": 180
+  },
+  {
+   "name": "spawn_2",
+   "kind": "empty",
+   "parent": null,
+   "origin": [
+    0.0,
+    -4.0,
+    11.3
+   ],
+   "looks_along": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "fabric",
+  "glass",
+  "glass_clear",
+  "glow",
+  "light_front",
+  "light_rear",
+  "metal",
+  "paper",
+  "red",
+  "rubber",
+  "rust",
+  "trim",
+  "white",
+  "wood",
+  "yellow"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ },
+ "motion": {
+  "ring": "turns about y",
+  "eye": "rest pose looks straight down (local -y); beam is its child at the pupil",
+  "eye_lid": "rotation.x += 0 (shut) to 1.75 (open); the node's rest yaw puts the hinge on its x axis",
+  "hangar_door": "rotation.x += 0 (shut) to 1.6 (open)",
+  "turret": "turns about y, rest facing -z",
+  "barrel": "rotation.x negative looks down",
+  "engine": "origin in the glowing core; the hull has a stump behind it, so the node can simply be hidden"
+ },
+ "noise_detail": 0.18,
+ "lights_note": "Lights that looked right on the model in the light of its act (world_sky.gd). at and looks_along are in the frame of parent, null is the model itself. With an angle it is a spotlight, without one it shines all round. noise_detail: what to multiply the noise positions of car_part.gdshader by, or its repeats show as a grid on something this big",
+ "lights": [
+  {
+   "name": "core_1",
+   "parent": "engine_1",
+   "at": [
+    0.0,
+    -3.6,
+    0.0
+   ],
+   "colour": "7dff3a",
+   "energy": 4.0,
+   "range": 17.0
+  },
+  {
+   "name": "core_2",
+   "parent": "engine_2",
+   "at": [
+    0.0,
+    -3.6,
+    0.0
+   ],
+   "colour": "7dff3a",
+   "energy": 4.0,
+   "range": 17.0
+  },
+  {
+   "name": "core_3",
+   "parent": "engine_3",
+   "at": [
+    0.0,
+    -3.6,
+    0.0
+   ],
+   "colour": "7dff3a",
+   "energy": 4.0,
+   "range": 17.0
+  },
+  {
+   "name": "core_4",
+   "parent": "engine_4",
+   "at": [
+    0.0,
+    -3.6,
+    0.0
+   ],
+   "colour": "7dff3a",
+   "energy": 4.0,
+   "range": 17.0
+  },
+  {
+   "name": "belly",
+   "parent": null,
+   "at": [
+    0.0,
+    -14.5,
+    0.0
+   ],
+   "colour": "ffd194",
+   "energy": 5.0,
+   "range": 30.0
+  }
+ ]
+}

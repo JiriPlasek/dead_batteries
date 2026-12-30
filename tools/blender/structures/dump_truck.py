@@ -46,6 +46,7 @@ def big_tyre(g, at, side, r=1.35, w=0.74, lugs=True, rim="metal_yellow_rust", m=
                             g.box(0.09, 0.13, w * 0.47, (0, 0, 0), "rubber", faces="XyYzZ", wear=0.5)
             if rim:
                 g.lathe([(0.71, -w * 0.3), (0.71, w * 0.36), (0.66, w * 0.33), (0.62, w * 0.1), (0.36, w * 0.06), (0.33, w * 0.34), (0.27, w * 0.38), (0.004, w * 0.38)], 20, rim, wear=0.12)
+                g.lathe([(0.004, w * 0.3), (0.26, w * 0.3), (0.34, -w * 0.02), (0.62, w * 0.02), (0.705, -w * 0.34)], 20, "metal_dark_rust", dirt=0.7)
                 for i in range(10):
                     with g.at(rz=36 * i):
                         g.box(0.05, 0.05, 0.05, (0.5, 0, w * 0.1), "metal_dark_rust")
@@ -140,12 +141,12 @@ def BUILD(_):
                 v.sign("truck_name", 3.2, 0.6875, 0.006, -0.34, nx=5)
         # ------------------------------------------------------------------ chassis
         for x in (-0.78, 0.78):
-            vc.box(0.28, 8.1, 0.52, (x, 1.5, 1.12), "metal_yellow_rust", base=True, step=1.1, c=0.03)
-        for y in (-2.3, 0.6, 2.4, 5.2):
+            vc.box(0.28, 6.75, 0.52, (x, 2.175, 1.12), "metal_yellow_rust", base=True, step=1.1, c=0.03)
+        for y in (-0.95, 0.6, 2.4, 5.2):
             v.box(1.4, 0.3, 0.34, (0, y, 1.2), "metal_dark_rust", base=True)
         for x in (-0.78, 0.78):                                            # hinge and rams
-            v.box(0.16, 0.5, 0.5, (x, -2.45, 1.55), "metal_yellow_rust", base=True)
-            v.cyl(0.11, 0.5, (x - 0.25, -2.45, 1.95), 10, "steel", axis=(1, 0, 0))
+            v.box(0.16, 0.42, 0.32, (x, -0.95, 1.6), "metal_yellow_rust", base=True)
+            v.cyl(0.09, 0.44, (x - 0.22, -0.95, 1.84), 10, "steel", axis=(1, 0, 0))
             q = fr[min(range(m), key=lambda k: abs(fr[k].s - (S - 1.3)))].at(x * 0.6, -0.45)
             b = Vector((x * 0.6, 2.35, 1.5))
             for r, k0, k1, mt in ((0.17, 0, 0.42, "metal_dark_rust"), (0.135, 0.4, 0.72, "steel"), (0.1, 0.7, 1.0, "steel")):
@@ -202,6 +203,8 @@ def BUILD(_):
         c.box(2.16, 3.0, 1.74, (0.1, 4.45, 1.72), base=True)
         with v.at(0.2, 0, 0):
             v.box(0.9, 2.3, 0.75, (0, 4.2, 1.7), "metal_dark_rust", base=True, step=0.7, c=0.03)
+            for y in (3.35, 5.05):
+                v.box(1.7, 0.16, 0.1, (-0.2, y, 1.62), "metal_dark_rust", base=True)
             for sg in (-1, 1):
                 for k in range(4):
                     v.box(0.3, 0.4, 0.34, (sg * 0.5, 3.45 + k * 0.52, 2.45), "metal_green" if k != 2 else "metal_rust", base=True, c=0.03)
@@ -258,7 +261,7 @@ def BUILD(_):
             v.bar((-0.23, 0, 0), (0.23, 0, 0), 0.03, 0.02, "plastic_black", caps=False)
         for x, a in ((x0 - 0.1, -1), (2.7, 1)):                                     # mirrors
             b = Vector((x, 5.0, 3.0 if a > 0 else 3.6))
-            v.tube([b, b + Vector((a * 0.25, 0.25, 0.4)), b + Vector((a * 0.3, 0.3, 1.0))], 0.02, 5, "metal_dark_rust")
+            v.tube([(x, 5.0, DZ - 0.02) if a > 0 else (x0 + 0.06, y1 - 0.02, 3.5), b, b + Vector((a * 0.25, 0.25, 0.4)), b + Vector((a * 0.3, 0.3, 1.0))], 0.02, 5, "metal_dark_rust")
             v.box(0.26, 0.05, 0.44, tuple(b + Vector((a * 0.3, 0.3, 0.8))), "metal_dark_rust", c=0.01)
             v.face([tuple(b + Vector((a * 0.3 + px, 0.27, 0.8 + pz))) for px, pz in ((-0.11, -0.2), (0.11, -0.2), (0.11, 0.2), (-0.11, 0.2))], "chrome", out=(0, -1, 0))
         # exhaust, air filter, tank, boxes

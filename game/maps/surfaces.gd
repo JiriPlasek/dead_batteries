@@ -45,13 +45,14 @@ static func get_material(name: String) -> Material:
 		m.set_shader_parameter("tile", float(d.get("tile", 2.0)))
 		m.set_shader_parameter("tint", Color(str(d.get("tint", "ffffff"))))
 		m.set_shader_parameter("desaturate", float(d.get("desaturate", 0.0)))
+		m.set_shader_parameter("dust", float(d.get("dust", 1.0)))
 	else:
 		m.shader = _flat
 		m.set_shader_parameter("tint", Color(str(d["flat"])))
 		m.set_shader_parameter("metal", float(d.get("metal", 0.0)))
 		m.set_shader_parameter("rough", float(d.get("rough", 0.6)))
 		m.set_shader_parameter("glow", float(d.get("glow", 0.0)))
-		m.set_shader_parameter("dust", 0.0 if d.has("glow") else 1.0)
+		m.set_shader_parameter("dust", 0.0 if d.has("glow") else float(d.get("dust", 1.0)))
 		m.set_shader_parameter("t_grunge", tex("rusty_metal_02", "arm"))
 	_made[name] = m
 	return m

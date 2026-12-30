@@ -122,9 +122,10 @@ class Writer:
         self.g["nodes"].append(nd)
         self.g["nodes"][parent].setdefault("children", []).append(len(self.g["nodes"]) - 1)
 
-    def animation(self, name, fps, lrot, hips=None, hips_bone="Hips"):
+    def animation(self, name, fps, lrot, hips=None, hips_bone="Hips", trans=None):
         """lrot (f, bones, 4): local rotations as written to the nodes (see local_rotations).
-        hips (f,3): translation of the hips bone, Blender axes, relative to its parent's rest frame handled by the caller."""
+        hips (f,3): translation of the hips bone, Blender axes, relative to its parent's rest frame handled by the caller.
+        trans: {bone: (f,3)} local translations of other bones, in their parent's frame."""
         f = len(lrot)
         ti = self.acc((np.arange(f) / fps).astype(np.float32), "SCALAR", None, True)
         sm, ch = [], []
@@ -139,6 +140,11 @@ class Writer:
         if hips is not None:
             sm.append({"input": ti, "output": self.acc(np.asarray(hips, np.float32), "VEC3"), "interpolation": "LINEAR"})
             ch.append({"sampler": len(sm) - 1, "target": {"node": self.bone_base + self.names.index(hips_bone), "path": "translation"}})
+        for b, v in (trans or {}).items():
+            v = np.asarray(v, np.float32)
+            still = np.abs(v - v[0]).max() < 1e-6
+            sm.append({"input": self._t01(f, fps) if still else ti, "output": self.acc(v[[0, -1]] if still else v, "VEC3"), "interpolation": "LINEAR"})
+            ch.append({"sampler": len(sm) - 1, "target": {"node": self.bone_base + self.names.index(b), "path": "translation"}})
         self.g["animations"].append({"name": name, "samplers": sm, "channels": ch})
 
     def _t01(self, f, fps):

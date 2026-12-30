@@ -187,9 +187,9 @@ def conveyor():
     v.cable(h.at(-2.4, -0.3), (-2.9, 12.9, 0.3), 0.3, 0.02, 7, 5, "rubber")
     # what the belt has left below
     for g in (v, c):
-        parts.mound(g, 0.2, 14.6, 2.3, 1.95, 1.2, 4)
+        parts.mound(g, 0.2, 14.6, 2.3, 1.95, 1.2, 4, deep=0.45)
         parts.mound(g, -1.3, 13.2, 1.3, 1.1, 0.5, 7, n=18, m=4)
-    parts.rubble(v, [(-2.6, 11.6, 3.0, 16.4)], (0.07, 0.22), 16, ("concrete_dirty",), 6)
+    parts.rubble(v, [(-2.6, 11.4, 3.0, 14.4)], (0.07, 0.22), 14, ("concrete_dirty",), 6)
     # sign at the start
     with vc.at(-2.95, -12.6, 0, rz=176):
         v.box(1.72, 0.04, 1.2, (0, 0.02, 2.0), "metal_dark_rust", c=0.01, step=0.9)
@@ -243,6 +243,12 @@ def chute_line():
     for q in qs:                         # comes from +Y, so travel is -Y; b then points to -x
         _, y, z, a = ride.pick(line, q)
         F.append(ride.Fr((0, YF + line[-1][1] - y, z), (0, -math.cos(a), math.sin(a)), (0, math.sin(a), math.cos(a)), q))
+    toe, D, n = [], 1.62, 12                 # and goes on down into the ground, for places where that falls away in front
+    for i in range(n):
+        q = D * (1 - i / n)
+        a = rad(35.0) * q / D
+        toe.append(ride.Fr((0, F[0].p.y + q, -q * math.tan(a) / 2), (0, -math.cos(a), math.sin(a)), (0, math.sin(a), math.cos(a)), -q))
+    F = toe + F
     for f in F:
         f.p.z += 0.012 * (1 - f.s / S) - 0.06 * (1 - kit.smooth(0, 1.2, f.s))
     return line, F
@@ -380,7 +386,7 @@ def crusher():
     ws = linspace(-1.72, 1.72, 7)
     rub = lambda w, q: clamp(1.25 * math.exp(-(w / 1.0) ** 2) * kit.smooth(0.25, 0.6, kit.fbm((w * 1.1, q * 0.45, 2.0), 1.0, 3, 5)), 0, 0.95)
     P = ride.deck(v, c, F, ws, 0.03, "metal_rust", "sheet", under="metal_dark_rust", side="metal_rust", panel=(8, 9), cth=0.12, wear=rub)
-    print("RIDE quarry_crusher chute", ride.facets(P, len(F), len(ws)), "from y", round(F[0].p.y, 2), "deg", round(math.degrees(max(q[3] for q in line)), 1))
+    print("RIDE quarry_crusher chute", ride.facets(P, len(F), len(ws)), "from y", round(next(f for f in F if f.s >= 0).p.y, 2), "deg", round(math.degrees(max(q[3] for q in line)), 1))
     ride.seams(v, F, ws, range(8, len(F) - 1, 8), (), 0.02)
     i0 = next(i for i, f in enumerate(F) if f.p.z > 0.25)
     run = list(range(i0, len(F)))
@@ -427,6 +433,8 @@ def crusher():
                 with v.part(uvrand=True):
                     v.face(f, m, out=(0, 0, 1), grain=(sg * XW, 0, -(RG - EV)), wear=0.15)
                     v.face([(x, y, z - 0.012) for x, y, z in f], "metal_dark_rust", out=(0, 0, -1), dirt=0.7)
+                    for a_, b_, o in ((0, 1, (0, -1, 0)), (1, 2, (sg, 0, 0)), (2, 3, (0, 1, 0)), (3, 0, (-sg, 0, 0))):
+                        v.face([f[a_], f[b_], (f[b_][0], f[b_][1], f[b_][2] - 0.012), (f[a_][0], f[a_][1], f[a_][2] - 0.012)], m, out=o, wear=0.8)
         for t in (0.02, 0.35, 0.7, 1.0):
             v.channel(pt(sg, t, YB - 0.2, -0.1), pt(sg, t, YF + 0.2, -0.1), 0.07, 0.15, 0.012, "metal_rust", step=3)
         for y in (YB + 0.1, -5.3, -2.4, YF - 0.1):
@@ -438,6 +446,8 @@ def crusher():
     v.bar((0, -2.2, RG + 0.05), (0, YF + 0.4, RG + 0.05), 0.5, 0.03, "metal_rust", step=2)
     v.bar((0, YB - 0.4, RG + 0.05), (0, -6.8, RG + 0.05), 0.5, 0.03, "metal_rust", step=2)
     parts.gutter(v, (-XW * 1.08, YB - 0.3, EV - 0.2), (-XW * 1.08, YF + 0.3, EV - 0.2), (-1, 0), 0.075, "metal_rust")
+    for y in linspace(YB - 0.1, YF + 0.1, 5):
+        v.bar((-XW - 0.04, y, EV - 0.14), (-XW * 1.08 - 0.15, y, EV - 0.2), 0.03, 0.006, "metal_rust")
     parts.downpipe(v, (-XW, YF - 0.12), EV - 0.25, 0.5, (-1, 0), 0.05, "metal_rust")
     # ridge ventilator
     y0, y1, hw, zb, zt = -6.8, -2.2, 0.62, RG - 0.33, RG + 0.5
@@ -454,7 +464,8 @@ def crusher():
             v.face(f, "corrugated_rust" if sg > 0 else "corrugated", out=(0, 0, 1), grain=(sg, 0, -0.35), wear=0.3)
             v.face([(x, y, z - 0.012) for x, y, z in f], "metal_dark_rust", out=(0, 0, -1), dirt=0.6)
     for y, o in ((y0, -1), (y1, 1)):
-        v.face([(-hw, y, zb), (hw, y, zb), (hw, y, zt), (0, y, zt + 0.25), (-hw, y, zt)], "metal_rust", out=(0, o, 0))
+        for d_ in (1, -1):
+            v.face([(x, y + o * 0.006 * d_, z) for x, z in ((-hw, zb), (hw, zb), (hw, zt), (0, zt + 0.3), (-hw, zt))], "metal_rust", out=(0, o * d_, 0), dirt=1.0 if d_ > 0 else 0.6)
     with c.part():
         t = [(-hw - 0.2, zt), (0, zt + 0.32), (hw + 0.2, zt), (hw + 0.2, zb - 0.1), (-hw - 0.2, zb - 0.1)]
         for a, b in zip(t, t[1:] + t[:1]):
@@ -465,7 +476,7 @@ def crusher():
         with c.part():
             a, b = Vector((sg * XW * 1.07, 0, EV - (RG - EV) * 0.07)), Vector((0, 0, RG))
             nn = Vector((sg * (RG - EV), 0, XW)).normalized()
-            q = [a + nn * 0.03, b + nn * 0.03, b - nn * 0.09, a - nn * 0.09]
+            q = [a + nn * 0.016, b + nn * 0.016, b - nn * 0.09, a - nn * 0.09]
             lo_, hi_ = [Vector((p.x, YB - 0.35, p.z)) for p in q], [Vector((p.x, YF + 0.35, p.z)) for p in q]
             c.face(lo_, out=(0, -1, 0))
             c.face(hi_, out=(0, 1, 0))
@@ -494,14 +505,14 @@ def crusher():
                 v.box(0.16, 0.16, 0.42, (x, y, 0), "metal_rust", base=True)
         c.box(2.1, 2.1, 2.8, (0, 0, 0), base=True)
         v.cyl(0.75, 0.16, (1.05, 0, 0.85), 20, "metal_dark_rust", axis=(1, 0, 0), c=0.02)
-        v.cyl(0.14, 0.34, (1.1, 0, 0.85), 10, "steel", axis=(1, 0, 0))
+        v.cyl(0.14, 0.5, (0.94, 0, 0.85), 10, "steel", axis=(1, 0, 0))
         for a in range(4):
             with v.at(0, 0, 0, rz=a * 90):
                 f = [(-0.8, -0.8, 0), (0.8, -0.8, 0), (0.35, -0.35, -1.5), (-0.35, -0.35, -1.5)]
                 v.face(f, "metal_rust", out=(0, -1, 0), wear=0.4)
                 v.face([(x, y + 0.03, z) for x, y, z in f], "metal_dark_rust", out=(0, 1, 0), dirt=0.6)
     # dust pipe through the hall, out to the cyclone
-    v.tube([(3.7, -4.3, FZ), (3.7, -4.3, 7.9), (3.95, -4.55, 8.9), (4.5, -5.0, 9.35), (5.6, -5.85, 9.6), (7.0, -6.7, 9.5)], 0.3, 12, "metal_grey")
+    v.tube([(3.7, -4.3, FZ), (3.7, -4.3, 7.9), (3.95, -4.55, 8.9), (4.5, -5.0, 9.35), (5.6, -5.85, 9.7), (6.4, -6.33, 9.8), (6.82, -6.59, 9.7), (6.98, -6.69, 9.45), (7.0, -6.7, 9.15)], 0.3, 12, "metal_grey")
     c.cyl(0.32, 4.4, (3.7, -4.3, FZ), 8, axis=(0, 0, 1), caps=True)
     with vc.at(7.0, -6.7, 0):
         v.lathe([(0.22, 2.6), (0.35, 2.65), (1.35, 5.3), (1.35, 8.1), (1.28, 8.2), (0.5, 8.7), (0.5, 9.3), (0.004, 9.36)], 22, "metal_white_rust", wear=0.1)
@@ -515,13 +526,17 @@ def crusher():
             v.bar(q(a, 0.5), q(a + 90, 3.9), 0.06, 0.06, "metal_rust", caps=False)
             v.bar(q(a, 4.0), q(a + 90, 4.0), 0.08, 0.08, "metal_rust", caps=False)
         parts.ladder(v, (1.62, 0, 1.0), (1.46, 0, 8.4), 0.42, (1, 0, 0), 0.4, gone=(5, 6, 14))
+        for z in (5.3, 6.7, 8.05):
+            for y in (-0.21, 0.21):
+                v.bar((1.33, y, z + 0.05), (lerp(1.62, 1.46, (z - 1) / 7.4) + 0.01, y, z + 0.05), 0.012, 0.05, "metal_rust")
         v.lathe([(1.15, -0.02), (0.75, 0.3), (0.25, 0.62), (0.004, 0.68)], 16, "asphalt", smooth=True)
     # ---------- caged ladder at the back, landing, hoist
     lx = 3.4
-    parts.ladder(v, (lx, YB - 0.28, 0.3), (lx, YB - 0.28, EV + 0.5), 0.45, (0, -1, 0), 0.33, gone=(3, 17, 18))
+    parts.ladder(v, (lx, YB - 0.28, 0.3), (lx, YB - 0.28, EV + 0.5), 0.45, (0, -1, 0), 0.33, gone=(3, 17, 18), fix=(0.27, 0.27))
     hoop = lambda z, sq=1.0: [(lx + 0.36 * math.cos(rad(a)) * sq, YB - 0.3 - 0.62 * math.sin(rad(a)), z) for a in linspace(-4, 184, 7)]
     for k, z in enumerate((2.5, 3.6, 5.95, 7.0, 8.05, 9.1, 10.2)):
         pts = hoop(z, 1.0 if k != 4 else 1.25)
+        pts = [(pts[0][0], YB - 0.02, z)] + pts + [(pts[-1][0], YB - 0.02, z)]
         for a, b in zip(pts, pts[1:]):
             v.bar(a, b, 0.006, 0.05, "metal_yellow_rust", caps=False)
     for a in (40, 90, 140):
@@ -545,7 +560,7 @@ def crusher():
         v.box(6.36, 0.07, 1.92, (0, 0.1, 9.86), "planks_dark", step=1.4, grain=(1, 0, 0))
         v.sign("quarry", 6.2, 1.816, 0.14, 8.95, nx=6)
         for x in (-2.4, 2.4):
-            with v.at(x, 0.1, 10.95):
+            with v.at(x, 0.135, 10.76):
                 parts.lamp_gooseneck(v, 0.9, 0.25, 0.22, lit=x < 0)
     with vc.at(3.9, 3.7, 0, rz=-14):
         v.box(1.86, 0.04, 1.3, (0, 0.02, 1.95), "metal_dark_rust", c=0.01)

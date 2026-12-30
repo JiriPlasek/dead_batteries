@@ -220,6 +220,6 @@ def BUILD(_):
     parts.rubble(v, [(-16, 9, 16, 16.5)], (0.05, 0.16), 14, ("concrete_dirty",), 5)
     for k in range(7):
         x, y = rng.uniform(-15, 15), rng.uniform(14.0, 17.4)
-        with v.at(x, y, 0.03, rz=rng.uniform(0, 360)):
+        with v.at(x, y, -0.015, rz=rng.uniform(0, 360)):
             v.sheet(1.2, rng.uniform(1.1, 2.3), "plaster_white" if k % 3 else "metal_grey", 0.012, 3, 3, bend=lambda u, w: 0.1 * math.sin(u * 2.2 + k) ** 2 + 0.05 * math.sin(w * 3 + k) ** 2, back="metal_dark_rust")
     return s

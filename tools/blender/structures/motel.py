@@ -53,12 +53,13 @@ def plate_uv(n):
 
 def curtain(v, w, h, y, z0, x0, x1, seed):
     """Folded cloth behind a window, from x0 to x1."""
-    n = max(4, int(abs(x1 - x0) / 0.09))
+    n = max(4, int(abs(x1 - x0) / 0.12))
     with v.part():
         for i in range(n):
             a, b = lerp(x0, x1, i / n), lerp(x0, x1, (i + 1) / n)
             ya, yb = y - (0.04 if i % 2 else 0), y - (0 if i % 2 else 0.04)
-            v.face([(a, ya, z0), (b, yb, z0), (b, yb, z0 + h), (a, ya, z0 + h)], "fabric", out=(0, 1, 0), smooth=True)
+            for d in (1, -1):
+                v.face([(a, ya + d * 0.003, z0), (b, yb + d * 0.003, z0), (b, yb + d * 0.003, z0 + h), (a, ya + d * 0.003, z0 + h)], "fabric", out=(0, d, 0), smooth=True)
 
 
 def facade(v, vc, c, name, a0, a1, put, seed, state):
@@ -114,6 +115,17 @@ def BUILD(_):
                             if not on(i + di, j + dj):
                                 (xa, ya), (xb, yb) = q[a], q[b]
                                 g.face([(xa, ya, ramp_z(xa) - th), (xb, yb, ramp_z(xb) - th), (xb, yb, ramp_z(xb)), (xa, ya, ramp_z(xa))])
+    with v.part():              # deck boards seen from below, and the thickness of the roof along the torn border
+        ux = [x for x in xs if x >= R0 - 1e-6]
+        ux = ux[::2] + ([] if len(ux) % 2 else [ux[-1]])
+        uy = [-11.3, -8.1, -4.9, -1.7]
+        dn = lambda x: ramp_z(x) - 0.075
+        for xa, xb in zip(ux, ux[1:]):
+            for ya, yb in zip(uy, uy[1:]):
+                v.face([(xa, ya, dn(xa)), (xb, ya, dn(xb)), (xb, yb, dn(xb)), (xa, yb, dn(xa))], "planks_raw", [(ya, xa), (ya, xb), (yb, xb), (yb, xa)], smooth=True, out=(0, 0, -1), dirt=0.7)
+        for xa, xb in zip([x for x in xs if x >= R0 - 1e-6], [x for x in xs if x > R0 + 1e-6]):
+            for y, d in ((-11.3, -1), (-1.7, 1)):
+                v.face([(xa, y, dn(xa)), (xb, y, dn(xb)), (xb, y, ramp_z(xb)), (xa, y, ramp_z(xa))], "roof_bitumen", wear=0.8, out=(0, d, 0))
     # felt patches and bare deck, lying on the curve
     for x, y, a, b, sd, m in ((14.6, -4.6, 1.7, 1.0, 3, "plywood"), (17.6, -8.6, 1.5, 1.3, 5, "plywood"), (13.0, -9.4, 1.2, 0.8, 8, "planks_raw"), (20.0, -5.6, 1.3, 0.9, 9, "plywood"),
                               (-2.0, -8.0, 1.6, 0.9, 12, "plywood"), (-16.0, 4.0, 1.1, 1.5, 13, "plywood")):
@@ -139,7 +151,7 @@ def BUILD(_):
             v.bar((a[0] - n[0] * 0.03, a[1] - n[1] * 0.03, 4.0 + sag), (b[0] - n[0] * 0.03, b[1] - n[1] * 0.03, 4.0 + v.rng.uniform(-0.025, 0.0)), 0.36, 0.045, "planks_white", up=(n[0], n[1], 0),
                   step=1.0)
         v.box(abs(q[0] - p[0]) + 0.06, abs(q[1] - p[1]) + 0.06, 0.05, ((p[0] + q[0]) / 2 + n[0] * 0.01, (p[1] + q[1]) / 2 + n[1] * 0.01, ROOF - 0.03), "metal_white_rust", step=2.5, wear=1.4)
-        v.box(abs(q[0] - p[0]) + 0.02, abs(q[1] - p[1]) + 0.02, 0.34, ((p[0] + q[0]) / 2 - n[0] * 0.09, (p[1] + q[1]) / 2 - n[1] * 0.09, 4.0), "planks_raw", step=2.5, grain=(q[0] - p[0], q[1] - p[1], 0))
+        v.box(abs(q[0] - p[0]) + 0.02, abs(q[1] - p[1]) + 0.02, 0.47, ((p[0] + q[0]) / 2 - n[0] * 0.09, (p[1] + q[1]) / 2 - n[1] * 0.09, 3.94), "planks_raw", step=2.5, grain=(q[0] - p[0], q[1] - p[1], 0))
     fascia((-10.7, -1.7), (R0, -1.7), (0, 1), (2, 5))
     fascia((-10.7, 11.3), (-10.7, -1.7), (1, 0), (3,))
     fascia((-20.3, 11.3), (-10.7, 11.3), (0, 1), ())
@@ -151,26 +163,26 @@ def BUILD(_):
 
     # ---------- slab under everything, edges sloped so that wheels climb it
     o = [(-20.25, -11.25), (12.4, -11.25), (12.4, -1.95), (-10.95, -1.95), (-10.95, 11.25), (-20.25, 11.25)]
-    e = kit.offset(o, -0.32)
+    e = kit.offset(o, -0.72)
     for g in (v, c):
         with g.part():
             if g is v:
                 D = kit.dens(o, 1.6)
-                E = kit.offset(D, -0.32)
+                E = kit.offset(D, -0.72)
                 g.region(D, (), "concrete_dirty", 1.6, FL)
                 for i in range(len(D)):
                     j = (i + 1) % len(D)
-                    g.face([(*D[i], FL), (*E[i], -0.06), (*E[j], -0.06), (*D[j], FL)], "concrete_dirty", out=(D[j][1] - D[i][1], D[i][0] - D[j][0], 1), wear=0.55)
+                    g.face([(*D[i], FL), (*E[i], -0.33), (*E[j], -0.33), (*D[j], FL)], "concrete_dirty", out=(D[j][1] - D[i][1], D[i][0] - D[j][0], 1), wear=0.55)
             else:
                 P, T = kit.triangulate(o)
                 for t in T:
                     g.face([(*P[i], FL) for i in t])
                 P, T = kit.triangulate(e)
                 for t in T:
-                    g.face([(*P[i], -0.1) for i in reversed(t)])
+                    g.face([(*P[i], -0.33) for i in reversed(t)])
                 for i in range(6):
                     j = (i + 1) % 6
-                    g.face([(*o[i], FL), (*e[i], -0.1), (*e[j], -0.1), (*o[j], FL)], out=(o[j][1] - o[i][1], o[i][0] - o[j][0], 1))
+                    g.face([(*o[i], FL), (*e[i], -0.33), (*e[j], -0.33), (*o[j], FL)], out=(o[j][1] - o[i][1], o[i][0] - o[j][0], 1))
     for i in range(9):
         x = -10.4 + i * 2.6
         parts.crack(v, [(x, YF, FL), (x + 0.02, YW, FL)], w=0.03)
@@ -233,7 +245,7 @@ def BUILD(_):
             p, nn = put(wc)
             z0 = 1.1 if n != "OFFICE" else 0.7
             with v.facing((*p, z0), nn):
-                b = ((-0.95, 0.2, 0.95, 0.42, 0.2), (-0.9, 0.75, 0.96, 0.62, 0.22, "planks_dark"), (-0.96, 1.05, 0.9, 1.12, 0.2)) if n == "7" else None
+                b = ((-1.05, 0.2, 1.08, 0.42, 0.2), (-1.02, 0.75, 1.06, 0.62, 0.22, "planks_dark"), (-1.07, 1.05, 1.03, 1.12, 0.2)) if n == "7" else None
                 parts.window(v, 1.9, 2.4 - z0, 2 if n != "OFFICE" else 3, 1, "metal_white_rust", 0.09, glass[n], 7 + k, "concrete", boards=b)
                 if n in ("3", "2"):
                     curtain(v, 1.8, 1.2, -0.17, 0.05, -0.9, 0.9, k)
@@ -297,8 +309,10 @@ def BUILD(_):
     v.box(0.05, 1.5, 0.95, (6.46, -6.0, FL), "planks_dark", base=True, c=0.01)
     v.box(0.5, 0.45, 0.55, (6.25, -4.75, FL), "planks_dark", base=True, c=0.012)
     with v.at(6.25, -4.75, FL + 0.55):
-        v.lathe([(0.08, 0), (0.03, 0.02), (0.05, 0.16), (0.02, 0.3)], 8, "chrome")
-        v.lathe([(0.17, 0.26), (0.11, 0.5)], 10, "fabric")
+        v.lathe([(0.08, 0), (0.03, 0.02), (0.05, 0.16), (0.02, 0.3)], 7, "chrome")
+        v.lathe([(0.17, 0.26), (0.11, 0.5)], 8, "fabric")
+        v.rod((0, 0, 0.29), (0, 0, 0.45), 0.008, 3, "chrome", caps=False)
+        v.bar((-0.12, 0, 0.44), (0.12, 0, 0.44), 0.012, 0.004, "chrome", caps=False)
     with v.facing((1.48, -6.3, 1.55), (1, 0)):
         with v.at(ry=11):
             v.box(0.95, 0.03, 0.66, (0, 0.015, 0), "planks_dark", c=0.01)
@@ -308,7 +322,7 @@ def BUILD(_):
         for y in (YF - 0.1, YB + 0.1):
             with v.at(x, y, z1, ry=l):
                 v.board((0, 0, 0), (0, 0, z0 - z1 - v.rng.uniform(0.0, 0.35)), 0.09, 0.05, "planks_raw", up=(0, 1, 0), jag=(0, 0.14))
-    parts.rubble(v, [(1.6, -4.4, 2.1, -3.2), (5.9, -4.4, 6.5, -3.0), (1.7, -11.6, 2.2, -10.6), (5.9, -11.9, 6.5, -10.6)], (0.08, 0.26), 26, ("plaster_pink", "brick_old", "concrete_cracked"), 5, FL)
+    parts.rubble(v, [(1.6, -4.4, 2.1, -3.2), (5.9, -4.4, 6.5, -3.0), (1.7, -11.1, 2.2, -10.4), (5.9, -11.1, 6.5, -10.3)], (0.08, 0.26), 26, ("plaster_pink", "brick_old", "concrete_cracked"), 5, FL)
 
     # ---------- the room that came down: stumps of its walls under the ramp, rafters, rubble
     def under(x):
@@ -323,7 +337,7 @@ def BUILD(_):
         z = ramp_z(x) - 0.17
         a = math.degrees(math.atan2(ramp_z(x + 0.1) - ramp_z(x - 0.1), 0.2))
         for y0, y1 in ((-11.3 - v.rng.uniform(0.1, 0.7), -9.5), (-1.7 + v.rng.uniform(0.1, 0.8), -3.6)):
-            v.board((x, y0, z - 0.05), (x, y1, z), 0.07, 0.2, "planks_raw", up=(math.cos(math.radians(a)), 0, math.sin(math.radians(a))), jag=(v.rng.uniform(0.08, 0.3), 0))
+            v.board((x, y0, z - 0.02), (x, y1, z), 0.07, 0.2, "planks_raw", up=(-math.sin(math.radians(a)), 0, math.cos(math.radians(a))), jag=(v.rng.uniform(0.08, 0.3), 0))
     # torn border of the ramp: deck boards that stick out from under the felt, below wheel height
     for i in range(30):
         x = 11.0 + i * 0.36
@@ -338,7 +352,7 @@ def BUILD(_):
     for i in range(7):
         x, y = v.rng.uniform(13, 21), v.rng.choice((-1.1, -11.9)) + v.rng.uniform(-0.4, 0.4)
         a = v.rng.uniform(0, 3.1)
-        v.board((x, y, 0.08), (x + math.cos(a) * 1.5, y + math.sin(a) * 0.4, 0.12 + v.rng.uniform(0, 0.25)), 0.16, 0.03, "planks_raw", jag=(0.2, 0.1), twist=6)
+        v.board((x, y, 0.02), (x + math.cos(a) * 1.5, y + math.sin(a) * 0.4, 0.03 + v.rng.uniform(0, 0.2)), 0.16, 0.03, "planks_raw", jag=(0.2, 0.1), twist=6)
 
     # ---------- on the roof, out of the way
     for x, y, h in ((-18.8, -9.9, 0.7), (-9.5, -10.4, 0.5), (-1.5, -10.4, 0.6), (-19.0, 7.8, 0.6)):
@@ -390,12 +404,14 @@ def BUILD(_):
         parts.neon_on(v, "motel", "vacancy", w, h, z0, 0.29, "neon_red", (1, 5), 0.017, 0.95, 4)
         parts.neon_on(v, "motel", "no2", w, h, z0, 0.29, "neon_red", (1,), 0.017, 0.95, 4)
         parts.neon_on(v, "motel", "reason", w, h, z0, 0.29, "neon_red", (), 0.017, 0.95, 4)
-        ring = kit.circle(1.0, 26)
+        ring = kit.circle(1.0, 22)
+        for x, y in ring[2::6]:
+            v.rod((x * 1.24, 0.215, z0 + h * (1 - 0.452) + y), (x * 1.24, 0.29, z0 + h * (1 - 0.452) + y), 0.01, 3, "steel", caps=False)
         v.tube([(x * 1.24, 0.3, z0 + h * (1 - 0.452) + y * 1.0) for x, y in ring], 0.022, 5, "neon_blue", closed=True, up=(0, 1, 0))
         # star that nobody can switch off
         v.rod((0, 0, z0 + h), (0, 0, z0 + h + 0.8), 0.05, 6, "metal_dark_rust")
         with v.at(0, 0, z0 + h + 1.0, rx=20, rz=15):
-            v.ball(0.26, (0, 0, 0), 10, 6, "metal_yellow_rust")
+            v.ball(0.26, (0, 0, 0), 9, 5, "metal_yellow_rust")
             G = (1 + 5 ** 0.5) / 2
             for q in [(0, a, b * G) for a in (-1, 1) for b in (-1, 1)] + [(a, b * G, 0) for a in (-1, 1) for b in (-1, 1)] + [(a * G, 0, b) for a in (-1, 1) for b in (-1, 1)]:
                 d = kit.Vector(q).normalized()

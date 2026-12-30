@@ -117,6 +117,28 @@ static func button(s: String, action: Callable, size := 28) -> Button:
 	return b
 
 
+## Rarity as a shape as well as a colour, so it never depends on colour vision: dot, diamond, triangle, star, sun, crown.
+static func draw_mark(c: CanvasItem, r: int, at: Vector2, size: float, col: Color) -> void:
+	var p := PackedVector2Array()
+	match r:
+		0:
+			c.draw_circle(at, size * 0.36, col, true, -1.0, true)
+			return
+		1:
+			p = PackedVector2Array([Vector2(0, -0.5), Vector2(0.42, 0), Vector2(0, 0.5), Vector2(-0.42, 0)])
+		2:
+			p = PackedVector2Array([Vector2(0, -0.46), Vector2(0.5, 0.42), Vector2(-0.5, 0.42)])
+		3, 4:
+			var n := 5 if r == 3 else 9
+			for i in n * 2:
+				p.append(Vector2.from_angle(-PI * 0.5 + PI * i / n) * (0.54 if i % 2 == 0 else (0.22 if r == 3 else 0.33)))
+		_:
+			p = PackedVector2Array([Vector2(-0.5, 0.42), Vector2(-0.56, -0.34), Vector2(-0.25, 0.02), Vector2(0, -0.5), Vector2(0.25, 0.02), Vector2(0.56, -0.34), Vector2(0.5, 0.42)])
+	for i in p.size():
+		p[i] = at + p[i] * size
+	c.draw_colored_polygon(p, col)
+
+
 ## A strip of masking tape with something written on it.
 static func tape(s: String, size := 30, tilt := -1.5, col := TAPE) -> Control:
 	var t := Tape.new()

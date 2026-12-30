@@ -1,9 +1,10 @@
-"""Rebuild vehicle, gun and pickup models from the command line.
+"""Rebuild the vehicles and machines from the command line.
 
   python tools/blender/vehicles/build.py                 everything
   python tools/blender/vehicles/build.py repo fat_tony   some of it
   options: --no-render  skip the pictures in shots/vehicles
            --render     only the pictures
+           --out=FOLDER trial build into another folder instead of game/assets, no pictures
 
 Needs Blender 5.2 (set BLENDER to its path if it is somewhere else) and, for the
 contact sheets, a python with pillow.
@@ -18,7 +19,7 @@ BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blende
 SHOTS = os.path.join(ROOT, "shots", "vehicles")
 WORK = os.path.join(ROOT, ".cache", "veh", "render")
 
-# id: (script, folder, preview options)
+# id: (script, folder, preview options; "--then" starts a second set of pictures, for another pose)
 CAR = ["--views", "front34,rear34,side,top,close"]
 MACHINES = "characters/machines"
 MODELS = {
@@ -39,6 +40,17 @@ MODELS = {
     "buzzard": ("machine_buzzard.py", MACHINES, ["--views", "front34,rear34,side,top,left34,close", "--close", "0.0,0.12,-0.06,2.1,-46,-16"]),
     "abductor": ("machine_abductor.py", MACHINES, ["--views", "front34,rear34,side,top,under,close", "--close", "0,0.05,0.70,2.6,14,10", "--ev", "0.6"]),
     "teeth": ("machine_teeth.py", MACHINES, ["--views", "front34,rear34,side,front,top,close", "--close", "0.12,0.35,0.85,1.9,22,8"]),
+    "strider": ("machine_strider.py", MACHINES, ["--size", "900x900", "--views", "close", "--cam", "front34:32,12,1.1", "--cam", "rear34:215,14,1.1", "--cam", "side:90,3,1.1",
+                                                  "--cam", "front:0,2,1.12", "--cam", "low:25,-14,1.1", "--close", "0,0.6,7.1,6.5,24,6"]),
+    "landlord": ("machine_landlord.py", MACHINES, ["--size", "1300x800", "--views", "none", "--solid", "--low", "1.0", "--cam", "front34:32,-24,0.62",
+                                                    "--cam", "high:35,28,0.60", "--cam", "side:0,2,0.72", "--cam", "under:0,-80,0.80",
+                                                    "--at", "neon:0,20,3,26,0,-8", "--at", "belly:0,0,-7,24,40,-38"]),
+    "dustin": ("machine_dustin.py", MACHINES, ["--size", "1300x800", "--views", "none", "--solid", "--cam", "front34:32,11,0.70", "--cam", "left34:-34,9,0.70",
+                                                "--cam", "rear34:208,18,0.70", "--cam", "front:0,4,0.66", "--at", "speaker:0,3,6.3,17,-8,8", "--cam", "top:0,72,0.86",
+                                                "--then", "--size", "1300x800", "--views", "none", "--solid", "--turn", "lid:1,0,0,57", "--shift", "battery:0,0,2.2",
+                                                "--stretch", "battery_spring:1,1,6.5", "--cam", "open:-24,12,0.60", "--cam", "weak_spot:-28,42,0.42",
+                                                "--then", "--size", "1300x800", "--views", "none", "--solid", "--low", "1.5", "--cam", "under:30,-38,0.70",
+                                                "--then", "--size", "1300x800", "--views", "none", "--solid", "--night", "--glow", "2", "--cam", "night:24,8,0.70"]),
     "wreck": ("car_wreck.py", "vehicles", CAR + ["--paint", "0.074,0.069,0.058", "--rust", "0.112,0.030,0.009", "--accent", "0.12,0.12,0.115",
                                                  "--close", "0.35,-0.25,0.80,3.0,78,24"]),
 }
@@ -57,6 +69,10 @@ def main():
     ids = [a for a in sys.argv[1:] if not a.startswith("--")] or list(MODELS)
     os.makedirs(SHOTS, exist_ok=True)
     os.makedirs(WORK, exist_ok=True)
+    out = next((a[6:] for a in flags if a.startswith("--out=")), None)
+    if out:
+        os.environ["ASSETS_OUT"] = os.path.abspath(out)
+        flags.add("--no-render")
     done = set()
     for i in ids:
         script, folder, opts = MODELS[i]
@@ -68,9 +84,16 @@ def main():
             continue
         glb = os.path.join(ROOT, "game", "assets", folder, i + ".glb")
         pre = os.path.join(WORK, i)
-        run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, "preview.py"), "--", glb, pre, "--size", "1000x640",
-             "--samples", "64"] + opts)
-        views = opts[opts.index("--views") + 1].split(",")
+        views, sets = [], [[]]
+        for o in opts:
+            if o == "--then":
+                sets.append([])
+            else:
+                sets[-1].append(o)
+        for s in sets:
+            run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, "preview.py"), "--", glb, pre, "--size", "1000x640", "--samples", "64"] + s)
+            named = [s[n + 1].split(":")[0] for n, o in enumerate(s) if o in ("--cam", "--at")]
+            views += [v for v in s[s.index("--views") + 1].split(",") if v not in named + ["none"]] + named
         subprocess.run([sys.executable, os.path.join(HERE, "sheet.py"), os.path.join(SHOTS, i + ".png"), i]
                        + ["%s_%s.png" % (pre, v) for v in views])
 

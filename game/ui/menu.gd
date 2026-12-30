@@ -15,6 +15,8 @@ var _note_t := 0.0
 var _seats: VBoxContainer
 var _start: Button
 var _code: Label
+var _how: Label
+var _code_t := 0.0
 var _games: VBoxContainer
 var _games_t := 0.0
 var _car_box: VBoxContainer
@@ -75,7 +77,12 @@ func _init() -> void:
 	_note.add_theme_font_size_override("font_size", 26)
 	_note.add_theme_color_override("font_color", Look.AMBER)
 	_note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_note.position = Vector2(110, -64)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_note.offset_left = 110
+	_note.offset_right = 1290
+	_note.offset_bottom = -28
+	_note.offset_top = -28
 	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_note)
 	visible = false
@@ -91,6 +98,9 @@ func _ready() -> void:
 		open(V.JOIN)
 		say(why))
 	Net.address_known.connect(func() -> void: _fill_code())
+	Net.join_progress.connect(func(text: String) -> void:
+		if view == V.WAIT and _how:
+			_how.text = text)
 	Net.player_joined.connect(func(slot: int) -> void:
 		if view == V.LOBBY and Net.players.has(slot):
 			Sfx.ui("vote_cast"))
@@ -99,7 +109,7 @@ func _ready() -> void:
 ## One line of handwriting at the bottom: what went wrong, what was copied.
 func say(text: String) -> void:
 	_note.text = text
-	_note_t = 7.0
+	_note_t = maxf(7.0, text.length() * 0.11)
 
 
 func _empty(n: Node) -> void:
@@ -122,6 +132,7 @@ func open(v: V) -> void:
 	_seats = null
 	_start = null
 	_code = null
+	_how = null
 	_games = null
 	_car_box = null
 	visible = v != V.NONE
@@ -164,6 +175,11 @@ func _process(dt: float) -> void:
 		if _games_t <= 0.0:
 			_games_t = 0.6
 			_fill_games()
+	if view == V.LOBBY and _code:
+		_code_t -= dt
+		if _code_t <= 0.0:
+			_code_t = 0.5
+			_fill_code()
 	if _show and is_instance_valid(_show):
 		_turn += dt * 0.35
 
@@ -283,7 +299,7 @@ func _solo() -> void:
 func _host() -> void:
 	var err := Net.host(true)
 	if err != OK:
-		err = Net.host(true, Net.PORT + 10)
+		err = Net.host(true, Net.SPARE_PORT)
 	if err != OK:
 		say("Could not open the table: %s." % error_string(err))
 		return
@@ -394,17 +410,14 @@ func _lobby() -> void:
 		var row := HBoxContainer.new()
 		_code = Look.label("", 60, Look.GREEN, Look.big)
 		row.add_child(_code)
-		var copy := Look.button("COPY", func() -> void:
-			DisplayServer.clipboard_set(_code.text)
-			say("Copied. Now send it to somebody you trust with a vehicle."), 24)
+		var copy := Look.button("COPY", _copy_code, 24)
 		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(copy)
 		_left.add_child(row)
-		var l := Look.label("", 23, Look.DIM)
-		l.name = "How"
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 600
-		_left.add_child(l)
+		_how = Look.label("", 23, Look.DIM)
+		_how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_how.custom_minimum_size = Vector2(600, 88)
+		_left.add_child(_how)
 		_fill_code()
 	_seats = VBoxContainer.new()
 	_seats.add_theme_constant_override("separation", 6)
@@ -435,24 +448,37 @@ func _lobby() -> void:
 	_on_lobby()
 
 
-func _fill_code() -> void:
-	if _code == null:
+func _copy_code() -> void:
+	var c := Net.code()
+	if c == "":
+		say("Not ready yet. Give it a moment.")
 		return
-	var how := _left.get_node("How") as Label
-	match Net.upnp_state:
-		"open":
-			_code.text = Net.to_code(Net.external_ip, Net.port)
-			how.text = "Works over the internet. On the same network people find you in the list by themselves."
+	DisplayServer.clipboard_set(c)
+	say("Copied. Now send it to somebody you trust with a vehicle.")
+
+
+func _fill_code() -> void:
+	if _code == null or _how == null:
+		return
+	var c := Net.code()
+	_code.text = c if c != "" else "....."
+	_code.add_theme_color_override("font_color", Look.GREEN if c != "" and Net.door_ready() else Look.DIM)
+	var works := "Works from anywhere: they choose JOIN A TABLE and type this in, nothing else. On your own network they see your table in the list."
+	match Net.door:
 		"asking":
-			_code.text = Net.to_code(Net.lan_ip(), Net.port)
-			how.text = "This code works on your own network. Asking the router about the rest of the world..."
-		_:
-			if Net.external_ip.is_valid_ip_address() and not Net.is_private(Net.external_ip):
-				_code.text = Net.to_code(Net.external_ip, Net.port)
-				how.text = "The router did not open the door by itself. For friends elsewhere, forward UDP port %d to this computer. On the same network they find you in the list." % Net.port
+			_how.text = "Finding out how the rest of the world can reach you..."
+		"open":
+			_how.text = works
+		"note", "hard":
+			if not Net.door_ready():
+				_how.text = "Nearly there. Putting up a sign so that your friends can find you..." if Net.door_secs < 12.0 else \
+					"Nobody can see the sign that shows friends the way, so for now this only works if your router lets people in. Still trying. More in readme.txt."
+			elif Net.door == "note":
+				_how.text = works
 			else:
-				_code.text = Net.to_code(Net.lan_ip(), Net.port)
-				how.text = "This code works on your own network. For friends elsewhere, forward UDP port %d to this computer and give them your internet address." % Net.port
+				_how.text = "Works from most places, but your router is a difficult one. If a friend can't get in, let them host and join them instead."
+		_:
+			_how.text = "This computer does not seem to be on the internet. The code works on your own network."
 
 
 func _on_lobby() -> void:
@@ -499,7 +525,7 @@ func _on_lobby() -> void:
 
 func _join() -> void:
 	Net.leave()
-	_heading("JOIN A TABLE", "Type the code your friend sent you. An address works too.")
+	_heading("JOIN A TABLE", "Type or paste the code your friend sent you. That is all it takes. An address works too, if you like doing things the hard way.")
 	var row := HBoxContainer.new()
 	var e := LineEdit.new()
 	e.placeholder_text = "ABCDE-FGHJK"
@@ -531,15 +557,15 @@ func _try_join(text: String) -> void:
 	if a.is_empty():
 		say("That is not a code. It has ten characters, like ABCDE-FGHJK.")
 		return
-	_connect_to(str(a["ip"]), int(a["port"]))
+	_connect_to(str(a["ip"]), int(a["port"]), not a.has("typed"))
 
 
-func _connect_to(ip: String, port: int) -> void:
-	var err := Net.join(ip, port)
-	if err != OK:
-		say("Could not try: %s." % error_string(err))
-		return
+func _connect_to(ip: String, port: int, by_code := false) -> void:
 	open(V.WAIT)
+	var err := Net.call_up(ip, port, by_code)
+	if err != OK:
+		open(V.JOIN)
+		say("Could not try: %s." % error_string(err))
 
 
 func _fill_games() -> void:
@@ -570,7 +596,11 @@ func _fill_games() -> void:
 
 
 func _wait() -> void:
-	_heading("KNOCKING", "Asking for a chair...")
+	_heading("KNOCKING", "")
+	_how = Look.label("Asking for a chair...", 26, Look.PAPER)
+	_how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_how.custom_minimum_size = Vector2(600, 70)
+	_left.add_child(_how)
 	_choice("NEVER MIND", back, "", 28)
 
 
@@ -582,15 +612,25 @@ func _pause() -> void:
 	_choice("SETTINGS", func() -> void: open(V.SETTINGS))
 	if Net.online and Net.is_host():
 		_choice("COPY THE JOIN CODE", func() -> void:
-			var ip := Net.external_ip if Net.external_ip.is_valid_ip_address() and not Net.is_private(Net.external_ip) else Net.lan_ip()
-			DisplayServer.clipboard_set(Net.to_code(ip, Net.port))
-			say("Copied. People can sit down in the middle of a run."))
+			_copy_code()
+			if Net.code() != "":
+				say("Copied. People can sit down in the middle of a run."))
 	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+	_right.add_child(Look.label("KEYS", 26, Look.AMBER, Look.bold))
+	_right.add_child(Coach.List.new())
+	var st := Sticky.notice()
+	if st:
+		_right.add_child(st)
+	Sticky.look()
 
 
 func _over() -> void:
 	var r := Game.run
-	_heading("DEAD BATTERIES", "%s, wave %d. You lasted %d minutes and %d seconds." % [Content.ACTS[r.act]["name"], r.wave + 1, int(r.lasted) / 60, int(r.lasted) % 60])
+	var took := "%d minutes and %d seconds" % [int(r.lasted) / 60, int(r.lasted) % 60]
+	if r.won:
+		_heading("STILL RUNNING", "%s is face down in the car park. That took %s." % [Content.ACTS[r.act]["boss_name"], took] if Content.BOSSES_FIGHT else "%s is still standing there, watching. That took %s." % [Content.ACTS[r.act]["boss_name"], took])
+	else:
+		_heading("DEAD BATTERIES", "%s, wave %d. You lasted %s." % [Content.ACTS[r.act]["name"], r.wave + 1, took])
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 30)
@@ -609,7 +649,10 @@ func _over() -> void:
 	_left.add_child(grid)
 	_space(_left, 16)
 	if Net.is_host():
-		_choice("AGAIN", func() -> void: Game.run.start(0), "", 40)
+		if r.won:
+			_choice("KEEP GOING", func() -> void: Game.run.go_on(), "", 40)
+			_left.add_child(Look.label("Same table, same cars, worse company." if (r.stage + 1) % Content.ACTS_BUILT == 0 else "Next up: %s." % Content.ACTS[r.act + 1]["name"], 24, Look.DIM))
+		_choice("AGAIN FROM THE START" if r.won else "AGAIN", func() -> void: Game.run.start(0), "", 28 if r.won else 40)
 	else:
 		_left.add_child(Look.label("The host decides whether there is another round.", 26, Look.AMBER))
 	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
@@ -722,9 +765,12 @@ func _setting(list: VBoxContainer, k: String) -> void:
 			row.add_child(Look.button("<", step.bind(-1), 24))
 			row.add_child(l)
 			row.add_child(Look.button(">", step.bind(1), 24))
-			Settings.changed.connect(func(ch: String) -> void:
-				if ch == k and is_instance_valid(l):
-					paint.call(), CONNECT_REFERENCE_COUNTED)
+			var on_change := func(ch: String) -> void:
+				if ch == k:
+					paint.call()
+			Settings.changed.connect(on_change)
+			# The page goes, the settings stay: without this every visit leaves somebody listening for a label that is gone.
+			l.tree_exiting.connect(func() -> void: Settings.changed.disconnect(on_change))
 			paint.call()
 		"range":
 			var r: Array = sp[3]
@@ -752,6 +798,10 @@ const NOT_YET: Array[StringName] = [&"punch", &"power", &"kick", &"headbutt", &"
 
 func _keys(list: VBoxContainer) -> void:
 	list.add_child(Look.label("Pick one, then press what it should be. Escape leaves it alone.", 22, Look.DIM))
+	var st := Sticky.notice()
+	if st:
+		list.add_child(st)
+	Sticky.look()
 	for a: StringName in Inputs.DEFS:
 		if a in Inputs.HIDDEN or a in NOT_YET:
 			continue

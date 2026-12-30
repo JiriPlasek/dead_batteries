@@ -139,6 +139,13 @@ def BUILD(_):
             v.face([(x, y, zw + dz) for x, y in q], "metal_grate", grain=(math.cos((a + b) / 2), math.sin((a + b) / 2), 0))
             v.face([(x, y, zw - 0.04 + dz) for x, y in reversed(q)], "metal_grate")
             v.face([(*q[1], zw - 0.12), (*q[2], zw - 0.12), (*q[2], zw + 0.03), (*q[1], zw + 0.03)], "metal_rust", out=(math.cos(a), math.sin(a), 0), wear=0.8)
+            e = [(x * (1 - 0.012 / ro), y * (1 - 0.012 / ro)) for x, y in q[1:3]]
+            v.face([(*e[0], zw - 0.12), (*e[1], zw - 0.12), (*e[1], zw + 0.03), (*e[0], zw + 0.03)], "metal_rust", out=(-math.cos(a), -math.sin(a), 0), wear=0.4)
+            v.face([(*q[1], zw + 0.03), (*q[2], zw + 0.03), (*e[1], zw + 0.03), (*e[0], zw + 0.03)], "metal_rust", out=(0, 0, 1), wear=1.0)
+            v.face([(*q[0], zw - 0.04 + dz), (*q[3], zw - 0.04 + dz), (*q[3], zw + dz), (*q[0], zw + dz)], "metal_rust", out=(-math.cos(a), -math.sin(a), 0), wear=0.8)
+            for on, (p, r) in ((i == 18, (q[0], q[1])), (i == 16, (q[3], q[2]))):
+                if on:
+                    v.face([(*p, zw - 0.04 + dz), (*r, zw - 0.04 + dz), (*r, zw + dz), (*p, zw + dz)], "metal_rust", wear=0.8, out=(math.sin(a), -math.cos(a), 0) if p == q[0] else (-math.sin(a), math.cos(a), 0))
         with c.part():
             for w, zz in ((q, zw), (list(reversed(q)), zw - 0.12)):
                 c.face([(x, y, zz) for x, y in w])
@@ -149,7 +156,7 @@ def BUILD(_):
         a = kit.TAU * i / 12
         ca, sa = math.cos(a), math.sin(a)
         v.bar((ca * (R - 0.3), sa * (R - 0.3), zw - 0.09), (ca * ro, sa * ro, zw - 0.09), 0.07, 0.12, "metal_rust")
-        v.bar((ca * (R - 0.75), sa * (R - 0.75), zw - 0.95), (ca * (ro - 0.12), sa * (ro - 0.12), zw - 0.12), 0.05, 0.05, "metal_rust")
+        v.bar((ca * 2.95, sa * 2.95, ZB - 1.55 * math.sqrt(1 - ((2.95 - 0.36) / (R - 0.36)) ** 2)), (ca * (ro - 0.12), sa * (ro - 0.12), zw - 0.12), 0.06, 0.06, "metal_rust")
     miss = (16, 17)
     for i in range(n):
         a, b = kit.TAU * i / n, kit.TAU * (i + 1) / n
@@ -165,9 +172,9 @@ def BUILD(_):
     # ---------- ladder up a leg, over the walkway and up the tank
     p, q = leg(0.3, 1, -1), leg(ZL, 1, -1)
     o = Vector((1, -1, 0)).normalized() * 0.34
-    parts.ladder(v, p + o, q + o + Vector((0.55, -0.55, 0.4)) * 0.4, 0.42, (0.7, -0.7, 0), 0.36, gone=(9, 10, 23))
+    parts.ladder(v, p + o, q + o + Vector((0.55, -0.55, 0.4)) * 0.4, 0.42, (0.7, -0.7, 0), 0.36, gone=(9, 10, 23), fix=(0.2, 0.52), pole=True)
     a = rad(-38)
-    parts.ladder(v, (math.cos(a) * (R + 0.16), math.sin(a) * (R + 0.16), zw), (math.cos(a) * (R + 0.16), math.sin(a) * (R + 0.16), ZT + 0.7), 0.42, (math.cos(a), math.sin(a), 0), 0.36, gone=(4,))
+    parts.ladder(v, (math.cos(a) * (R + 0.16), math.sin(a) * (R + 0.16), zw), (math.cos(a) * (R + 0.16), math.sin(a) * (R + 0.16), ZT + 0.7), 0.42, (math.cos(a), math.sin(a), 0), 0.36, gone=(4,), fix=(0.17, 0.17), every=2.1)
     # ---------- riser
     v.lathe([(0.3, z) for z in cuts(0, ZB - 1.55, 2.6)], 14, "metal_rust")
     for z in (4.0, 8.0, 12.0):
@@ -176,6 +183,7 @@ def BUILD(_):
     vc.box(1.5, 1.5, 0.35, (0, 0, -0.1), "concrete_dirty", base=True, c=0.04, step=0.8)
     with v.at(0.0, 0.3, 1.0):
         v.cyl(0.16, 0.34, (0, 0, 0), 10, "metal_rust", axis=(0, 1, 0), c=0.02)
+        v.rod((0, 0.14, 0), (0, 0.44, 0), 0.022, 6, "metal_dark_rust")
         v.torus(0.24, 0.022, (0, 0.42, 0), 14, 5, "metal_red", axis=(0, 1, 0))
         for i in range(3):
             aa = kit.TAU * i / 3
