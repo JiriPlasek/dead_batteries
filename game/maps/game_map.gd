@@ -224,6 +224,11 @@ const GROUND: Dictionary[String, Dictionary] = {
 		"road": ["asphalt_02", "77767a"], "desat": 0.6, "wash": Color(0.72, 0.70, 0.66), "strata": 0.0,
 		"runway_on": 1.0, "slab": 6.0, "wet": 1.0, "ember": 1.0, "paint_colour": Color(0.70, 0.52, 0.10),
 	},
+	"floor": {
+		"sand": ["concrete_floor_worn_001", "a39a86"], "gravel": ["gravelly_sand", "d9d2c4"], "mud": ["dirty_concrete", "8a9488"],
+		"dirt": ["sandy_gravel_02", "8d8579"], "yard": ["dirty_concrete", "7d7466"], "cliff": ["concrete_floor_worn_001", "8a8a84"],
+		"road": ["asphalt_02", "77767a"], "desat": 0.2, "wash": Color(0.80, 0.76, 0.68), "strata": 0.0, "road_on": 0.0,
+	},
 }
 
 

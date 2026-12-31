@@ -159,9 +159,43 @@ A military base at night, lit by its own lamps and by a moon Dale has hung on a 
 
 ### Act 3: The Floor
 The table gives way. Everybody falls off.
-*Lines:* orange toy track with loop and jumps, cardboard tubes, book stairs, skateboard ramp, a record player that spins, a fan that lifts you, mousetraps as launch pads.
-*Enemies:* Cockroach, Spider, plastic soldiers, Chatterteeth, Fly, Rat (elite).
-*Boss, and the last one of the evening:* **Dustin**, a robot vacuum with kitchen knives, a battered party speaker and a strip of LEDs taped to it. He plays hardstyle: fast, distorted, far too loud, and it comes out of *him*. The fight is on the beat:
+
+**How it begins.** When the Landlord's loot is settled there are no shutters this time. Something cracks, one leg of the table goes, Area 51½ tilts, and everything that is not nailed down slides off it, the cars too. It gets dark. Then everybody lands on what is left of Arizona: a heap of sand on the shop's floor. Nobody puts a car down by hand. For the rest of the evening the table stands there with a corner on the ground.
+
+**The place.** Dale's shop at night, seen from four centimetres above the lino. x runs east, z south, `tools/maps/floor.py` builds it.
+
+| Where | What | What for |
+|---|---|---|
+| South-west | the heap of sand | everybody lands there, and it is the start |
+| Across the south | the drain, a half-pipe that ends in a gully | the fast way from west to east; Dustin cannot cross it (cliff sensor) |
+| West | a plank over the drain, then the cat ramp, then a second-hand table, £4 | up and through under it; its top is the highest place |
+| West wall | the radiator with its two pipes | rails to grind along |
+| North | the counter. Under it a hole somebody has kicked in, behind it Dale's feet | through the shelf and out at the front |
+| North-east | orange toy track: loop, curve, ramp, gap | ends in the gully |
+| East wall | the dock with Dustin in it, charging since the first wave, his percentage on the display; the socket, the cables, a car battery | where he comes from and what can hurt him |
+| South-east | the floor lamp with its foot switch | the light |
+| South | the rug with a fold in it, and Fort Dale, made of a cardboard box | jumps, and a place to hold |
+| In the middle | nothing | the arena, 72 metres round (15, -30) |
+
+**Things that move**
+
+- *Rat traps.* Drive onto the pedal and a quarter of a second later the bar throws you somewhere worth going: onto the table, over the drain, onto the counter's shelf. They set themselves again after six seconds. They work on enemies, too, only worse.
+- *The record player* turns. Whoever drives onto the record is thrown off it, and knows where to if he has practised.
+- *The fan* lies on its back and lifts cars.
+- *The lamp switch.* A hard landing on it turns the floor lamp off, or on again. In the dark the roaches are bolder and there are only headlights. When the light goes on, every roach runs. Everybody knows that.
+- *Dale's foot* taps along when the music is good, and stamps when somebody drives round behind the counter.
+- *The car battery* fills the nitro of whoever touches it, gives enemies a shock, and is the best thing in the room to make Dustin run into.
+
+**Who lives there**
+
+- **Cockroach.** The crowd. Runs in short bursts, stops dead, runs again. Climbs onto cars. Shy of light when it goes on, bold in the dark. Some of them get up again after they have been run over.
+- **Spider.** Lets itself down on a thread, and one can see the thread. Drops, jumps from twelve metres, and whoever is hit drags a web behind him for a while.
+- **Plastic soldiers.** A squad comes hopping, takes position and fires in volleys on command; one of them has a bazooka. They never hold on to a car and they never retreat. They weigh nothing, and they melt.
+- **Chatterteeth.** Wound up, they come hopping like mad and bite into the bumper. Run down, they stand there and have to be wound up again: that is the moment.
+- **Fly.** Three at a time. Dodges bullets sideways, so fire and shotguns are better. Sits down on the car.
+- **Rat** (elite). As big as a lorry. Took the trap and kept walking: it hangs on his tail, and he swings it. Blind on the left eye, so come from there.
+
+**Dustin,** the last one of the evening: a robot vacuum of 22 metres with kitchen knives, a battered party speaker and a strip of LEDs taped to it. He plays hardstyle: fast, distorted, far too loud, and it comes out of *him*. The fight is on the beat.
 
 - **The score is *Lockjaw*,** three tracks that follow his health: *Lockjaw* at 172 beats a minute, *Redline* at 184 from two thirds, *Hunger* at 198 for the last third. A new one always comes in on a bar, on the shared clock, so everybody at the table hears the same beat at the same moment. It is finished and stays as it is; [DUSTIN_MUSIC.md](DUSTIN_MUSIC.md) says how to hook into it. **The fight is built around it, not the other way round.**
 - The kick drum pumps the speaker cones, the lights and the knives, every kick, all the time. Shock waves leave him on *some* kicks, so you jump in time.
@@ -169,8 +203,31 @@ The table gives way. Everybody falls off.
 - The breaks are the breather, three or four bars long: he stops to find his next song, his lid opens and his battery is showing. That is the weak spot.
 - **More chaos, not less warning.** Each track adds something on top of what you already know instead of cutting the time you have to react. A jump lasts 0.84 seconds, which is two and a half beats of *Lockjaw* and nearly three of *Hunger*. So the waves come singly at first, one every other bar; then one every bar while he drives; and at last in twos and threes, a beat apart, that one jump clears together. Nothing that hurts comes with less than a second of warning, and two things that need opposite answers never land on the same beat.
 
+He thinks in phrases of four bars. In every phrase of a drop he does one of these, always announced for at least four beats, always landing on a beat:
+
+| Move | What one sees | What to do |
+|---|---|---|
+| **Charge** | he turns to somebody, the lights run forwards, four beeps, a red lane on the floor; on the first beat of the next bar he goes | get out of the lane, or stand in front of something solid and get out late: **if he hits furniture his lid springs open and he sits there for eight beats**, twice as long with the car battery |
+| **Knives** | four kitchen knives fold out, he starts to turn, one turn a bar, and comes nearer | stay away, or sit on top of him |
+| **Suction** | he opens up in front; dust, loose things, enemies and cars go in there | get out sideways; whoever goes in is chewed and spat out |
+| **Dust** | what he has swallowed comes out of the bag in lumps, one a beat, onto marked places; there are roaches in it | keep moving |
+| **Waves** | the speaker, on the beat | jump |
+
+One can drive on his back. It is the best place to shoot his battery from and the worst place to stay: the speaker is up there too, and in the drop every kick throws you a bit into the air.
+
+*Lockjaw* teaches the moves one at a time. *Redline* puts waves under every other move. *Hunger* charges two and three times running, and the knives stay out while he does.
+
 ### Table events
-Between and during waves the room interferes: a sneeze, a bumped table, falling ash, a spilt beer, a power cut, happy hour (double money). Always announced, always fair, and they hurt the enemies too.
+Once in most waves the room interferes, never in the first wave of an evening and never while they all come at once. Always announced a good two seconds before, always fair, and they hurt the enemies too:
+
+- **A sneeze** from somebody up there: one hears it coming, and then a gale goes over the map from one side.
+- **Somebody bumps into the table.** The glasses rattle, and then everything on it is in the air for a moment. Enemies fall over.
+- **Ash** falls off a cigar: glowing lumps on marked places, and they burn on for a while.
+- **A spilt beer** comes over the edge as a wave, takes along what is in its way and leaves the ground wet: slippery, no fire, twice the electricity.
+- **Power cut.** Twenty seconds of headlights and eyes.
+- **Happy hour.** Double money for half a minute, and they know it.
+
+On The Floor nobody can bump into the table any more. Dale stamps instead.
 
 ## 6. Shop, crates, money
 
@@ -207,6 +264,19 @@ A gore setting can reduce blood or leave it out, and the x-rays can be turned of
 - Empty seats can be filled with bots, which drive, shoot, shop, vote and fight.
 - Someone leaving never stops the run. Someone joining late gets a car straight away and most of the money the others have made. If the host leaves, everybody keeps what they earned.
 - **A bad line is not a goodbye.** A computer that freezes or a line that drops keeps its chair for 25 seconds; after four seconds the others are told who they are waiting for. Whoever was cut off finds a button "back to the last table" and gets back their own car, guns, money and score, for as long as that evening lasts.
+
+### Who was the best
+A table of friends wants to know who carried them and who was carried. So the game says it, all the time, by name, and lets the others do the rest.
+
+- **One number for everybody, and the same one on every screen.** The host counts, everybody else shows the host's numbers. What makes points is no secret: damage that was needed (what goes into something already dead does not count), kills by size, damage to bosses, picking somebody up, winning a fist fight, a jump with a name for the first time. Going down costs some.
+- **The crown.** Whoever leads has a bent bottle cap for a crown on the roof of their car, and everybody can see it. When it changes hands, everybody reads both names.
+- **In the corner**, only with two or more people: places, names, points. Somebody being overtaken is shown as it happens.
+- **Tab** opens the whole table: points, damage, kills, damage to the boss, pick-ups, times down, longest streak, fights and bets won. The best in each column is marked.
+- **After a wave** a strip for a few seconds: best of this wave, and by how much. Nobody waits for it.
+- **After a boss** the best of the act gets a card with their face on it, MVP, and what they did. **Everybody gets a title**, and not all of them are nice: *Nurse*, *Most Expensive Driver*, *Human Shield*, *Bookmaker*, *Pacifist*, *Was Also There*.
+- **At the end** the best one stands in the room with Dale's cup (BEST DRIVER 1994, his own), the others stand around it the way people do who have not won it. The board on the wall has all the numbers.
+- Whoever comes back after losing the connection keeps their points. Whoever comes late is measured from when they came, and the board says so. Bots are listed and cannot win; if one of them was better than all of you, the board says that, too.
+- Alone there is no MVP, only your own records.
 
 ## 9. Look and sound
 
