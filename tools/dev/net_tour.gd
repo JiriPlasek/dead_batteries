@@ -274,6 +274,8 @@ func _on_phase(p: int) -> void:
 				done = true
 		Run.P.SHOP:
 			await get_tree().create_timer(3.5 + Net.my_slot * 0.4).timeout
+			while run.phase == Run.P.SHOP and Game.my_car() == null:
+				await get_tree().process_frame      # Drove over the edge at the last moment. The shop waits for whoever has their car in their hand.
 			if run.phase == Run.P.SHOP and run.shops.has(Net.my_slot):
 				run.shops[Net.my_slot].shop_like_a_bot()
 				run.say_ready()

@@ -37,11 +37,13 @@ func _ready() -> void:
 		Game.run.start(act)
 		while Game.run.phase in [Run.P.PLACE, Run.P.INTRO, Run.P.IDLE]:
 			await get_tree().process_frame
+		Game.run.stage = act                    # As if they had played the acts before it.
 		Game.run._go(Run.P.WAVE, act * 4 + int(App.opt("wave", "3")), secs)
 	else:
 		Net.join("127.0.0.1", port)
 		await Net.joined
 		print(who, " joined as ", Net.my_slot)
+	Game.run.stage = act
 	while Game.my_car() == null or Game.run.phase != Run.P.WAVE or Game.run.wave < act * 4 + 1:
 		await get_tree().create_timer(0.4).timeout
 		if Game.placing.puts.has(Net.my_slot):
@@ -50,13 +52,22 @@ func _ready() -> void:
 	var c := Game.my_car()
 	c.control.clear()
 	# In a row, thirty metres apart, so that everybody has their own crowd.
-	var at := c.global_position + Vector3(30.0 * Net.my_slot, 0, 0)
+	var at := Vector3(clampf(c.global_position.x, -120.0, 60.0) + 30.0 * Net.my_slot, 0, c.global_position.z)
 	c.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(at.x, at.z) + Vector3.UP * 1.2), Vector3.ZERO)
 	var t0 := Net.now()
 	var next := t0 + 4.0
 	var seen := 0
-	while Net.now() < t0 + secs - 4.0 and is_instance_valid(c) and Net.online:
+	var was := c.global_position
+	var told := 0.0
+	while Net.now() < t0 + secs - 4.0 and Net.online:
 		await get_tree().physics_frame
+		if not is_instance_valid(c):
+			print("%s GRAB lost the car at %.1f, it was at %s (%s)" % [who, Net.now() - t0, was.round(), Game.cars.why])
+			break
+		if Net.now() > told:
+			told = Net.now() + 1.0
+			print("%s AT %.1f %s hp %d" % [who, Net.now() - t0, c.global_position.round(), roundi(c.hp)])
+		was = c.global_position
 		most = maxi(most, c.riders.size())
 		if c.riders.size() > 0 and seen == 0:
 			seen = Engine.get_physics_frames()

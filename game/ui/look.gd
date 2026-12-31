@@ -142,6 +142,8 @@ static func draw_mark(c: CanvasItem, r: int, at: Vector2, size: float, col: Colo
 
 ## The four kinds of damage that have a name, each a shape of its own: a flame, a snowflake, a drop with two bubbles, a bolt.
 static func draw_element(c: CanvasItem, e: int, at: Vector2, size: float, col: Color) -> void:
+	if size < 2.0:
+		return                              # Smaller than that a shape is no shape, and cannot be cut into triangles.
 	match e:
 		Element.FIRE:
 			c.draw_colored_polygon(_shape(FLAME, at, size), col)
@@ -164,6 +166,8 @@ static func draw_element(c: CanvasItem, e: int, at: Vector2, size: float, col: C
 
 ## The same inside a shield: somebody takes less of that.
 static func draw_resist(c: CanvasItem, e: int, at: Vector2, size: float, alpha := 1.0, hit := 0.0) -> void:
+	if size < 2.0:
+		return
 	c.draw_colored_polygon(_shape(SHIELD, at, size * 1.24), Color(0.02, 0.018, 0.015, 0.9 * alpha))
 	c.draw_colored_polygon(_shape(SHIELD, at, size * 1.10), Color(Element.colour(e).lerp(PAPER, 0.35).lerp(Color.WHITE, hit), alpha))
 	c.draw_colored_polygon(_shape(SHIELD, at, size * 0.90), Color(Color(0.10, 0.09, 0.08).lerp(Element.colour(e), 0.55 * hit), alpha))
