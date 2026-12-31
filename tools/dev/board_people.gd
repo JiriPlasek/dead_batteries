@@ -58,6 +58,18 @@ func company(n: int) -> void:
 	b._best_of_wave()
 
 
+## The wave is over, or the boss: whoever was hanging on to a car has died with the rest of them.
+func _shaken_off(now: Callable) -> void:
+	var c := Game.my_car()
+	var hung: Array[Foe] = []
+	if c:
+		hung.assign(c.riders)
+		c.riders.clear()
+	await now.call()
+	if c:
+		c.riders.assign(hung)
+
+
 ## Puts everything where it belongs for this picture. Drawing is up to whoever asks: `now` is called when all is ready.
 ## Gives back which old screenshot the preview lies on.
 func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
@@ -112,7 +124,7 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 			hud._title_col = Look.GREEN
 			hud._title_t = 1.2
 			ui._best_t = 1.6
-			await now.call()
+			await _shaken_off(now)
 			return "drive_quarry_2.jpg"
 		"shop":
 			run.phase = Run.P.SHOP
@@ -130,7 +142,7 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 			hud._said = "It's Marcus. Don't ask him about it. Somebody's asked him about it."
 			hud._said_by = "dale"
 			hud._said_t = 3.0
-			await now.call()
+			await _shaken_off(now)
 			hud._said_t = 0.0
 			return "change_00.jpg"
 		"minutes":

@@ -18,13 +18,19 @@ func _ready() -> void:
 	run.start(int(App.opt("act", "0")))
 	while Game.my_car() == null:
 		await get_tree().physics_frame
-	# Long enough for something to go on around them.
-	await get_tree().create_timer(float(App.opt("wait", "14")), false).timeout
+	# Long enough for something to go on around them. Nobody may die of standing about before the picture has been taken.
+	var until := Net.now() + float(App.opt("wait", "14"))
+	while Net.now() < until:
+		for s: int in Game.cars.all:
+			var c := Game.cars.all[s]
+			c.hp = maxf(c.hp, c.max_hp() * 0.3)
+		await get_tree().create_timer(0.05, false).timeout
 	var only := App.opt("only").split(",", false)
 	var ui := Game.main.board_ui
 	var hud := Game.hud
 	var sizes := App.opt("sizes", "1280x720,1920x1080,2560x1080").split(",")
 	get_tree().paused = true
+	run.wave = 2
 	ui.set_process(false)                        # The interface goes on in a pause, and would put everything away again.
 	hud.set_process(false)
 	for z in sizes:
@@ -47,7 +53,7 @@ func _ready() -> void:
 	hud.set_process(true)
 	if only.is_empty() or "shop" in only:
 		_who.company(8)
-		run._go(Run.P.SHOP, 0, Run.NO_CLOCK)
+		run._go(Run.P.SHOP, 2, Run.NO_CLOCK)
 		while not Game.main.shop.is_open():
 			await get_tree().process_frame
 		await get_tree().create_timer(0.8).timeout

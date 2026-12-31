@@ -336,12 +336,12 @@ static func _foot(on: CanvasItem, xf: Transform2D, slim: bool, w: float, h: floa
 	var fs := 14 if slim else 16
 	var ink := Color(Look.INK, 0.62)
 	var at := Vector2(pad, y + (h - y) * 0.5 - (6.0 if slim else 8.0))
-	say(on, Look.semi, at, "%d damage make a point, if they were needed. Kills count by size. Picking somebody up %d," % [roundi(1.0 / ScoreBoard.PER_DAMAGE), ScoreBoard.HELP], fs, ink)
+	say(on, Look.semi, at, "%d damage is a point, if it was needed. Kills count by size. Picking somebody up %d," % [roundi(1.0 / ScoreBoard.PER_DAMAGE), ScoreBoard.HELP], fs, ink)
 	say(on, Look.semi, at + Vector2(0, fs * 1.18), "winning a fist fight %d, a jump nobody has done in this wave %d a skull. Going down costs %d." % [ScoreBoard.FIST, ScoreBoard.SKULL, ScoreBoard.DOWN], fs, ink)
 	var run := Game.run
 	var pool := LAST_WORDS if run.phase == Run.P.OVER else (ALONE if alone else ASIDES)
 	var words := pool[(run.wave + run.act) % pool.size()] if not alone or HouseRules.in_words() == "" else NOT_IN_THE_BOOK
-	var room := w - pad * 2.4 - at.x - Look.semi.get_string_size("damage make a point, if they were needed. Kills count by size. Picking somebody up 400,", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - (30.0 if slim else 60.0)
+	var room := w - pad * 2.4 - at.x - Look.semi.get_string_size("10 damage is a point, if it was needed. Kills count by size. Picking somebody up 400,", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - (30.0 if slim else 60.0)
 	var ds := fit(Look.hand, words, 20 if slim else 25, room, 0.5)
 	on.draw_set_transform_matrix(xf * Transform2D(-0.022, Vector2(w - pad - 34.0, y + (h - y) * 0.5 + 8.0)))
 	say(on, Look.hand, Vector2.ZERO, words, ds, BIRO, 2)
