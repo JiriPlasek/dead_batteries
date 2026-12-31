@@ -296,9 +296,14 @@ func _take_aim(q: Squad, c: Car, now: float) -> void:
 	q.beside.clear()
 	var along := Vector2(-q.front.y, q.front.x)
 	ready.sort_custom(func(a: Foe, b: Foe) -> bool: return flat(a.pos).dot(along) < flat(b.pos).dot(along))
+	# One of them always aims right at him: whoever does not move at all gets no gap to sit in.
+	var rifles := ready.size() - (1 if ready.any(_tube) else 0)
+	var middle := (rifles - 1) / 2 + (randi() % 2 if rifles % 2 == 0 else 0)
+	var k := 0
 	for i in ready.size():
 		var f := ready[i]
-		q.beside[f.id] = (i - (ready.size() - 1) * 0.5) * COMB
+		q.beside[f.id] = 0.0 if _tube(f) else (k - middle) * COMB
+		k += 0 if _tube(f) else 1
 		horde._go(f, S.AIM)
 		folk.tell(f, AIMS, q.at, Vector3(q.beside[f.id], 1.0 if i == 0 else 0.0, c.slot))
 

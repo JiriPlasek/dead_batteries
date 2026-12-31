@@ -82,6 +82,12 @@ func grab(f: Foe, c: Car) -> bool:
 func _physics_process(dt: float) -> void:
 	if horde.data == null or Engine.get_physics_frames() % 2 != 0:
 		return
+	if Net.online and multiplayer.is_server() and Engine.get_physics_frames() % 120 == 0:
+		# Said again every second, for those who have only just come, or have not heard anything for a while. Without it they
+		# would see somebody sit there who does not bite and cannot be shaken off.
+		for f in horde.list:
+			if f.rides >= 0:
+				horde.tell_ride(f, f.rides, f.seat)
 	dt *= 2.0
 	for c: Car in Game.cars.all.values():
 		if c.riders.is_empty():

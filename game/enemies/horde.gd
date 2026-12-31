@@ -674,12 +674,12 @@ func _play(d: PackedByteArray) -> void:
 				var slot := i.get_8()
 				var place := i.get_u8()
 				var f: Foe = foes.get(id)
-				if f == null:
+				var c := Game.cars.get_car(slot)
+				if f == null or (c and f.seat == place and c.riders.has(f)):
 					continue
 				if f.rides >= 0:
 					view.lost(f)
 				_unseat(f)
-				var c := Game.cars.get_car(slot)
 				if c:
 					f.rides = slot
 					f.seat = place
