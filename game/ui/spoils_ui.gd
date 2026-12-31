@@ -1,7 +1,7 @@
 class_name SpoilsUi
 extends Control
 ## What the boss had on him, laid out for everybody. One finger each. When two fingers point at the same thing there will
-## be words.
+## be words. Whoever wins a gun and has no mount left for it says here which one comes off.
 
 const BASE := Vector2(1920, 1080)
 
@@ -15,6 +15,14 @@ var _state := Spoils.S.NONE
 var _state_t := 0.0
 var _shown: Dictionary[int, bool] = {}
 var _sorry: ItemCard
+var _new: ItemCard                         ## The gun I have won, while I think about where it goes...
+var _mine_now: Array[ItemCard] = []        ## ...and the ones I have.
+var _leave: Button
+var _least := 0                            ## The one that goes when the clock runs out.
+var _gone := UNDECIDED                     ## Which one went. -1: none, Dale has bought the new one.
+
+const UNDECIDED := -2
+const CARDS_Y := 338.0
 
 
 func _init() -> void:
@@ -94,6 +102,7 @@ func _lay_out() -> void:
 	for c in _cards:
 		c.queue_free()
 	_cards.clear()
+	_put_away()
 	if _sorry:
 		_sorry.queue_free()
 		_sorry = null
@@ -121,7 +130,92 @@ func shut() -> void:
 		return
 	_open = false
 	visible = false
+	_put_away()
 	Game.main.menu_changed()
+
+
+# --- Which one comes off -------------------------------------------------------------------------------------------------
+
+func _put_away() -> void:
+	for c in _mine_now:
+		c.queue_free()
+	_mine_now.clear()
+	if _new:
+		_new.queue_free()
+		_leave.queue_free()
+	_new = null
+	_leave = null
+	_gone = UNDECIDED
+
+
+## The new one on the left, everything that is on the car to the right of it.
+func _ask() -> void:
+	var sp := Game.run.spoils
+	var shop: Shop = Game.run.shops[Net.my_slot]
+	var b := shop.build()
+	for c in _cards:
+		c.visible = false
+	_least = maxi(shop.least(), 0)
+	var n := b.guns.size()
+	var x := 960.0 - (n + 1) * 159.0 - 25.0
+	_new = _swap_card(x, sp.swap)
+	_new.disabled = true
+	_new.focus_mode = Control.FOCUS_NONE
+	_new.tag = "YOU HAVE WON THIS"
+	for i in n:
+		var m := b.guns[i]
+		var c := _swap_card(x + 368.0 + 318.0 * i, m.id)
+		c.tag = "MK %s" % ItemCard.ROMAN[m.mk]
+		c.note = "Does %d damage a second." % b.per_second(i) if m.def().kind != "hole" else "Opens drains."
+		if Content.guns[sp.swap].kind != "hole":
+			c.note += " The new one would do %d here." % b.worth(sp.swap, 1, i == 0)
+		c.pressed.connect(_choose.bind(i))
+		_mine_now.append(c)
+	var o := Shop.Offer.new()
+	o.kind = "gun"
+	o.id = sp.swap
+	_leave = Look.button("LEAVE THEM ALL. DALE PAYS $%d FOR THE NEW ONE." % Shop.scrap_value(o), _choose.bind(-1), 28)
+	_leave.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page.add_child(_leave)
+	_leave.size = Vector2(760, 64)
+	_leave.position = Vector2(960.0 - 380.0, 880.0)
+	_mine_now[_least].grab_focus()
+	Sfx.ui("ping", -8.0)
+
+
+func _swap_card(x: float, id: String) -> ItemCard:
+	var c := ItemCard.new()
+	_page.add_child(c)
+	c.size = Vector2(ItemCard.W, ItemCard.H)
+	c.position = Vector2(x, CARDS_Y)
+	c.pivot_offset = c.size * 0.5
+	c.show_thing("gun", id, Game.cars.builds.get(Net.my_slot))
+	c.deal(0.05 + (x - 100.0) * 0.0002)
+	return c
+
+
+func _choose(at: int) -> void:
+	if _new == null or _gone != UNDECIDED:
+		return
+	Game.run.spoils.choose(at)
+	_went(at)
+
+
+## Said and done, by me or by the clock.
+func _went(at: int) -> void:
+	_gone = at
+	for c in _mine_now:
+		c.disabled = true
+		c.release_focus()
+	_leave.visible = false
+	if at >= 0:
+		_mine_now[at].hit_stamp("sold")
+		_new.hit_stamp("mine")
+		Sfx.ui("upgrade_bolt")
+		Inputs.rumble(0.4, 0.6, 0.2)
+	else:
+		_new.hit_stamp("sold")
+		Sfx.ui("sell")
 
 
 func _point(i: int) -> void:
@@ -147,6 +241,11 @@ func _process(dt: float) -> void:
 			_cards[i].rotation = sin(_state_t * 47.0 + i) * 0.022 if many else 0.0
 			_cards[i].modulate.a = 1.0 if many else 0.35
 	elif _state == Spoils.S.SETTLE:
+		if _new == null:
+			if sp.swap != "" and _state_t > _when(_my_prize()) + 1.4:
+				_ask()
+		elif _gone == UNDECIDED and sp.swap == "":
+			_went(_least)
 		for c in _cards:
 			c.rotation = 0.0
 			if _sorry == null:
@@ -184,6 +283,14 @@ func _process(dt: float) -> void:
 	_page.queue_redraw()
 
 
+func _my_prize() -> int:
+	var sp := Game.run.spoils
+	for i in sp.prizes.size():
+		if sp.prizes[i].winner == Net.my_slot:
+			return i
+	return 0
+
+
 ## When prize `i` is decided, in seconds after the vote closed. Contested ones take longer.
 func _when(i: int) -> float:
 	var sp := Game.run.spoils
@@ -208,7 +315,11 @@ func _draw_page() -> void:
 	if not _open or sp.prizes.is_empty():
 		return
 	var boss := str(Content.ACTS[Game.run.act]["boss_name"])
-	_words(Look.big, Vector2(960, 128), "WHAT %s HAD ON HIM" % boss.to_upper() if Content.BOSSES_FIGHT else "WHAT THEY LEFT BEHIND", 82, Look.PAPER)
+	var asking := _new != null and _gone == UNDECIDED
+	var title := "WHAT %s HAD ON HIM" % boss.to_upper() if Content.BOSSES_FIGHT else "WHAT THEY LEFT BEHIND"
+	if _new:
+		title = "WHICH ONE COMES OFF?" if asking else ("BOLTED ON" if _gone >= 0 else "SOLD")
+	_words(Look.big, Vector2(960, 128), title, 82, Look.PAPER)
 	var many := Net.players.size() > 1
 	var sub := "Take one."
 	if many:
@@ -219,7 +330,11 @@ func _draw_page() -> void:
 		sub = "That means trouble."
 	elif _state == Spoils.S.SETTLE:
 		sub = "That's that, then."
-	var said := Game.hud.words_now()
+		if asking:
+			sub = "All your mounts are taken. The new gun goes where the old one was, and Dale buys the old one."
+		elif sp.left() <= 0.0 and not sp.thinking.is_empty():
+			sub = "Waiting for %s to make room for a gun." % " and ".join(sp.thinking.map(func(s: int) -> String: return Game.fight.title_of(s)))
+	var said := Game.hud.words_now() if not asking else ""
 	if said != "":
 		var fs := 28
 		while fs > 16 and Look.hand.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 1500.0:
@@ -231,6 +346,9 @@ func _draw_page() -> void:
 		_words(Look.semi, Vector2(960, 190), sub, 32, Look.AMBER)
 	if sp.state == Spoils.S.VOTE and sp.left() < 1000.0:
 		_words(Look.big, Vector2(960, 268), str(ceili(sp.left())), 60, Look.RED if sp.left() < 5.0 else Look.PAPER)
+	if _new:
+		_draw_swap(asking)
+		return
 	for i in _cards.size():
 		var c := _cards[i]
 		var x := c.position.x + c.size.x * 0.5
@@ -266,3 +384,21 @@ func _draw_page() -> void:
 	elif _sorry:
 		_words(Look.big, Vector2(960, 850), "NOTHING FOR YOU?", 48, Look.PAPER)
 		_words(Look.semi, Vector2(960, 890), "Dale found this behind the seat.", 30, Look.AMBER)
+
+
+func _draw_swap(asking: bool) -> void:
+	var sp := Game.run.spoils
+	var b: Build = Game.cars.builds.get(Net.my_slot)
+	var clock := sp.swap_until - Net.now()
+	if asking and clock < 1000.0:
+		_words(Look.big, Vector2(960, 268), str(maxi(0, ceili(clock))), 60, Look.RED if clock < 5.0 else Look.PAPER)
+	var top := CARDS_Y - 26.0
+	_words(Look.bold, Vector2(_new.position.x + 150.0, top), "THE NEW ONE", 28, Look.GREEN)
+	_page.draw_rect(Rect2(_new.position.x + 333.0, CARDS_Y, 2.0, ItemCard.H), Color(Look.PAPER, 0.25))
+	for i in _mine_now.size():
+		var x := _mine_now[i].position.x + 150.0
+		_words(Look.bold, Vector2(x, top), ShopUi.MountSlot.NAMES[i], 28, Look.AMBER if i == 0 else Look.PAPER)
+		if asking and b and i < b.guns.size():
+			_words(Look.semi, Vector2(x, CARDS_Y + ItemCard.H + 40.0), "Dale pays $%d for it." % b.sell_value(i), 26, Look.PAPER)
+			if i == _least and clock < 1000.0:
+				_words(Look.bold, Vector2(x, CARDS_Y + ItemCard.H + 72.0), "Goes when the clock runs out.", 24, Look.RED)

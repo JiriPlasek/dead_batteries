@@ -395,6 +395,10 @@
  "Fair. Fair. That's fair. Can you pass me my ear.",
  "Take it. Take it. I'll be down here for a bit."
 ],
+"table_sneeze_self": [
+ "Excuse me. That's the dust. It's a model shop, it's all dust.",
+ "Pardon. I've been holding that in since Tuesday."
+],
 "table_sneeze": [
  "Oh, somebody's going to. Hold on to something.",
  "Cover your mouth. Cover your. Oh, for God's sake."
@@ -403,9 +407,18 @@
  "Who kicked the table?",
  "Mind your knees, there's a civilisation up here."
 ],
+"table_stamp": [
+ "Got him. Did I get him? Don't tell me.",
+ "That was meant for the roach. Mostly.",
+ "Stand still when I'm stamping."
+],
 "table_ash": [
  "Somebody's dropped their ash. There's no smoking in here. I've got a sign. It's on fire.",
  "That's hot. That's hot. Move."
+],
+"table_ash_self": [
+ "My shop. My ash.",
+ "Don't look at me like that. It's my shop."
 ],
 "table_beer": [
  "Beer. On the desert. Do you know what that does to sawdust?",
@@ -533,5 +546,56 @@
 ],
 "dv_dead": [
  "Cleaning complete. Good night."
+],
+"board_mvp_ron": [
+ "Big Ron. Twenty years on the road, and this is what he's good at.",
+ "It's Ron. He'll want that in writing. For the solicitor."
+],
+"board_mvp_denise": [
+ "Denise. Came straight from a night shift and still did more than you.",
+ "It's Denise. Nobody's surprised. Least of all Denise."
+],
+"board_mvp_father_mike": [
+ "Father Mike. That's a lot of killing for a Thursday, Father.",
+ "The church wins. First time since the raffle."
+],
+"board_mvp_kev": [
+ "Kev's on top. I'd sell now, Kev. You know what happened last time.",
+ "Kev. Somebody check the numbers. No. Check them again."
+],
+"board_mvp_svetlana": [
+ "Svetlana. Nobody argue. I've seen her do the VAT.",
+ "It's Svetlana. I had a joke ready, but she's looking at me."
+],
+"board_mvp_terry": [
+ "Uncle Terry. Whose uncle is he, actually? Anybody?",
+ "It's Terry. No relation. To anyone."
+],
+"board_mvp_marcus": [
+ "Marcus. And now we'll all hear about nineteen ninety-eight again.",
+ "It's Marcus. Don't ask him about it. Somebody's asked him about it."
+],
+"board_mvp_pat": [
+ "Pat. Seventy-four years old. You should all be ashamed.",
+ "Pat's won. That's what they said at the bowls club, and look how that ended."
+],
+"board_bot_better": [
+ "The best one was a machine. So this goes to the best of what's left.",
+ "A computer did better than all of you. It doesn't even like cars."
+],
+"board_cap_taken": [
+ "That cap's got a new head under it.",
+ "Somebody's been demoted.",
+ "That's off my bottle, that cap. I want it back after."
+],
+"board_finale": [
+ "That's my cup. That's my actual cup. One evening. And both hands.",
+ "Nineteen ninety-four, that was. There were three of us. One had a flat.",
+ "Not by the handles. The handles are glue.",
+ "Enjoy it. I'm having it back in a minute."
+],
+"board_finale_alone": [
+ "Nobody to give it to. I'll keep it warm, then.",
+ "Best driver. Still me."
 ]
 }

@@ -19,7 +19,7 @@ static func power(c: Car, f: Foe, flags: int) -> float:
 	if b.fx("full_power") > 0.0 and c.battery > b.battery * 0.7:
 		k *= 1.0 + b.fx("full_power")
 	if b.fx("hoard") > 0.0 and Game.run:
-		k *= 1.0 + minf(b.fx("hoard") * floorf(Game.run.money_of(c.slot) / 100.0), 0.8 * maxf(1.0, b.count("hoard")))
+		k *= 1.0 + minf(b.fx("hoard") * floorf(Game.run.money_of(c.slot) / 100.0), 0.6 * maxf(1.0, b.count("hoard")))
 	if b.fx("bull") > 0.0 and flags & Foe.RAM and c.speed_total() > 34.0:
 		k *= 1.0 + 0.6 * b.fx("bull")
 	# These two help everybody.
@@ -49,7 +49,8 @@ static func after_hit(c: Car, f: Foe, dmg: float, flags: int) -> void:
 				break
 			seen[o.id] = true
 			Game.vfx.beam(at, o.centre(), 0.12, Color(0.55, 0.8, 1.0), 0.12, 0.6)
-			Arsenal.strike(c.slot, o, dmg * 0.5, Foe.PIERCE_SHIELD, (o.centre() - at).normalized(), 1.0)
+			# Half of what the hit came to. Everything the car adds is in there already.
+			Game.horde.hit(o, dmg * 0.5, Foe.PIERCE_SHIELD, (o.centre() - at).normalized(), b.knock, c.slot)
 		Sfx.at("zap", at, -8.0)
 		_depth -= 1
 
@@ -71,10 +72,12 @@ static func killed(c: Car, f: Foe, flags: int) -> void:
 		Game.cars.tell_boom(p, 4.5 * b.aoe, c.slot)
 		Game.shots.blast(p, 4.5 * b.aoe, 30.0 + f.max_hp * 0.4, 9.0, c.slot)
 		_depth -= 1
-	if _depth < 2 and b.fx("contagion") > 0.0 and (f.burn > 0.0 or f.bleed > 0.0 or flags & Foe.DOT):
+	# What was on it goes on: with the chemistry set both, with the best torch only the fire.
+	var on := flags & (Foe.IGNITE | Foe.BLEED) if b.fx("contagion") > 0.0 else (flags & Foe.IGNITE if b.mark("hairspray_torch") >= 5 else 0)
+	if _depth < 2 and on:
 		_depth += 1
 		for o in Game.horde.near(p, 6.0):
-			Arsenal.strike(c.slot, o, 8.0, Foe.IGNITE | Foe.BLEED, Vector3.UP, 0.0)
+			Arsenal.strike(c.slot, o, 8.0, on, Vector3.UP, 0.0)
 		_depth -= 1
 	c.charge(2.5 if f.elite else 0.7)
 

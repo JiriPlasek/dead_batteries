@@ -12,6 +12,7 @@ const INTRO_SECS := 3.0
 const WAVES := 4                       ## Per act.
 const SHOP_OPENS := 2.6                ## The dead fall over and the coins come in first.
 const NO_CLOCK := 36000.0              ## Alone at the table nobody hurries you.
+const PICK_SECS := 8.0                 ## For putting a car back that fell off. The others are busy keeping things warm.
 
 class Score:
 	var kills := 0
@@ -30,6 +31,7 @@ var ends := 0.0
 var earned: Dictionary[int, int] = {}  ## The host counts what comes in...
 var spent: Dictionary[int, int] = {}   ## ...and everybody counts what they spend. So nobody waits for the till.
 var crates: Dictionary[int, int] = {}  ## Not opened yet.
+var boxes: Dictionary[int, int] = {}   ## How many each has bought this evening. It makes the next one dearer.
 var shops: Dictionary[int, Shop] = {}  ## For the cars this machine looks after.
 var spoils := Spoils.new()
 var scores: Dictionary[int, Score] = {}
@@ -49,6 +51,7 @@ var _streak_t := 0.0
 var _seed := 0
 var _rents: Dictionary[int, int] = {}  ## Kills with the rent book in the glove box.
 var _kept: Dictionary[int, Dictionary] = {}         ## What somebody who came back had on their car. It is back on once the car is on the table.
+var _pocket: Dictionary[int, Dictionary] = {}       ## Where the car lives: what was left of one that fell off, until it is back.
 var _coats: Dictionary[String, Dictionary] = {}     ## Host: what people had who got up or were cut off, by who they are.
 
 
@@ -73,8 +76,9 @@ func _ready() -> void:
 			_all_ready())
 	Game.loot.collected.connect(func(kind: int, _slot: int, _value: int) -> void:
 		if kind == Loot.Kind.CRATE:
-			for s: int in Game.cars.all:
-				crates[s] = int(crates.get(s, 0)) + 1)
+			for s: int in Net.players:
+				if build_of(s):
+					crates[s] = int(crates.get(s, 0)) + 1)
 
 
 ## Back to nobody at the table.
@@ -114,6 +118,12 @@ func fighting() -> bool:
 	return phase == P.WAVE or phase == P.BOSS
 
 
+## What somebody drives, also while they have it in their hand. Null: they are not playing.
+func build_of(slot: int) -> Build:
+	var b: Build = Game.cars.builds.get(slot)
+	return b if b else Game.placing.build_of(slot)
+
+
 ## Which wave of this act, 0 to 3.
 func in_act() -> int:
 	return wave - stage * WAVES
@@ -132,14 +142,16 @@ func money_of(slot: int) -> int:
 ## Money leaves (or, when something was sold, comes back). Called where the car lives.
 func spend(slot: int, amount: int) -> void:
 	spent[slot] = int(spent.get(slot, 0)) + amount
-	_paid.rpc(slot, spent[slot])
+	_paid.rpc(slot, spent[slot], int(boxes.get(slot, 0)), int(crates.get(slot, 0)))
 	money_changed.emit(slot)
 
 
 @rpc("any_peer", "call_remote", "reliable", 6)
-func _paid(slot: int, total: int) -> void:
+func _paid(slot: int, total: int, bought: int, shut: int) -> void:
 	if Net.players.has(slot) and Net.players[slot].peer == multiplayer.get_remote_sender_id():
 		spent[slot] = total
+		boxes[slot] = bought
+		crates[slot] = shut
 		money_changed.emit(slot)
 
 
@@ -172,10 +184,12 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	earned.clear()
 	spent.clear()
 	crates.clear()
+	boxes.clear()
 	shops.clear()
 	scores.clear()
 	_rents.clear()
 	_kept.clear()
+	_pocket.clear()
 	_coats.clear()
 	bots.clear()
 	spoils.clear()
@@ -183,6 +197,8 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Game.fight.wipe()
 	director = Director.new()
 	director.rng.seed = seed_
+	if HouseRules.in_words() != "":
+		print("House rules: ", HouseRules.in_words())
 	Game.cars.clear()
 	Game.placing.clear()
 	Game.change.stop()
@@ -227,10 +243,10 @@ func _got_up(slot: int) -> void:
 	var had: Dictionary = Game.cars.builds[slot].pack() if Game.cars.builds.has(slot) else _kept.get(slot, {})
 	if multiplayer.is_server() and who and not who.bot and who.ticket != "" and not had.is_empty():
 		_coats[who.ticket] = {"build": had, "earned": int(earned.get(slot, 0)), "spent": int(spent.get(slot, 0)),
-			"crates": int(crates.get(slot, 0)), "score": scores.get(slot)}
+			"crates": int(crates.get(slot, 0)), "boxes": int(boxes.get(slot, 0)), "score": scores.get(slot)}
 	Game.cars.remove(slot)
 	shops.erase(slot)
-	for d: Dictionary in [earned, spent, crates, scores, ready_slots, _rents, _kept]:
+	for d: Dictionary in [earned, spent, crates, boxes, scores, ready_slots, _rents, _kept, _pocket]:
 		d.erase(slot)
 
 
@@ -248,12 +264,21 @@ func seat(slot: int, at: Transform3D) -> void:
 	_kept.erase(slot)
 	earned[slot] = int(earned.get(slot, 0))
 	spent[slot] = int(spent.get(slot, 0))
+	if _pocket.has(slot):
+		var had := _pocket[slot]
+		_pocket.erase(slot)
+		c.take_over(had)
+		if int(had["wave"]) < wave:
+			_new_wave(c)
+	if fighting():
+		Game.cars.make_room(c)
 	if Net.owns_slot(slot):
-		# The same shop all evening, or it would offer the same things all over again.
+		# The same shop all evening, or it would offer the same things all over again. Nor does it deal again for somebody
+		# who has only been away for a moment.
 		if not shops.has(slot):
 			shops[slot] = Shop.new(slot, _seed + slot * 101 + 7)
-		if phase == P.SHOP:
-			shops[slot].open()
+		if phase == P.SHOP and shops[slot].visit < wave:
+			_open_shop(slot)
 	if p.bot and multiplayer.is_server():
 		var b := BotDriver.new()
 		b.car = c
@@ -263,6 +288,36 @@ func seat(slot: int, at: Transform3D) -> void:
 		Game.driver.car = c
 		Game.driver.cam = Game.cam
 		Game.cam.follow(c)
+
+
+## A car has left the table. If its driver has their hands free they get it back into them and put it down again, the way
+## it came to the table in the first place. Otherwise somebody else does it for them (Cars._fetch_fallen).
+func can_pick_up(c: Car) -> bool:
+	return by_hand() and c.alive and Game.driver.active and phase in [P.INTRO, P.WAVE, P.SHOP, P.BOSS] and not (Game.boss and Game.boss.dead)
+
+
+## Mine is on the floor.
+func pick_up(c: Car) -> void:
+	c.hp = maxf(1.0, c.hp - c.max_hp() * Cars.FALL_COST)
+	var had := c.left_over()
+	had["wave"] = wave
+	_pocket[c.slot] = had
+	Sfx.dale("left_table", 2, 12.0)
+	_picked_up.rpc(c.slot, c.global_position, Net.now() + PICK_SECS, c.build.pack())
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _picked_up(slot: int, at: Vector3, t: float, pack: Dictionary) -> void:
+	if not Game.cars._from_owner(slot) or not Game.cars.all.has(slot) or not at.is_finite() or phase in [P.IDLE, P.PLACE, P.CHANGE, P.OVER]:
+		return
+	_kept[slot] = pack
+	if slot == Net.my_slot:
+		Game.driver.car = null
+		Game.cam.target = null
+	Game.cars.remove(slot)
+	if slot == Net.my_slot:
+		Game.main.to_placing()
+	Game.placing.begin([slot] as Array[int], t, at)
 
 
 ## Everybody picks their car up again: the world under it is about to go. What is bolted on stays on.
@@ -304,10 +359,11 @@ func catch_up(peer: int, slot: int) -> void:
 		earned[slot] = coat["earned"]
 		spent[slot] = coat["spent"]
 		crates[slot] = coat["crates"]
+		boxes[slot] = coat["boxes"]
 		if coat["score"]:
 			scores[slot] = coat["score"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, Game.horde.dmg_scale], earned, spent, packs, _kept)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, Game.horde.dmg_scale, boxes, crates], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -356,6 +412,10 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]), where[8] as Array)
 	Game.horde.hp_scale = float(where[9])           # This wave was made for those who were there when it began.
 	Game.horde.dmg_scale = float(where[10])
+	for s: int in where[11]:
+		boxes[s] = int(where[11][s])
+	for s: int in where[12]:
+		crates[s] = int(where[12][s])
 	if phase == P.CHANGE:
 		Game.change.join(act)
 
@@ -397,7 +457,7 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 	ends = t1
 	rush.stop()
 	if phase != P.SPOILS:
-		spoils.state = Spoils.S.NONE
+		spoils.close_up()
 	var host := multiplayer.is_server()
 	if phase in [P.WAVE, P.BOSS]:
 		Director.tune(wave, Net.players.size())
@@ -416,10 +476,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 				director.begin(act, wave, mini(in_act(), 3), Net.players.size())
 			for s: int in shops:
 				var c := Game.cars.get_car(s)
-				if c and c.build.fx("wave_heal") > 0.0:
-					Game.cars.heal(s, c.max_hp() * c.build.fx("wave_heal"))
 				if c:
-					c.airbags = 0
+					_new_wave(c)
 		P.SHOP:
 			Sfx.ui("wave_clear")
 			Sfx.dale("wave_clear", 1, 5.0)
@@ -466,7 +524,16 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 			# What the table will have to show next, whatever they decide now. Nobody is driving, so it may take its time out of
 			# every picture: whoever wants to go again at once should not have to wait for it.
 			Game.arena.prepare(next_act() if won else 0, 12.0)
+	if phase in [P.RISE, P.SPOILS, P.OVER]:
+		Game.placing.hurry()
 	phase_changed.emit(phase)
+
+
+## What a car gets back when the next wave begins.
+func _new_wave(c: Car) -> void:
+	if c.build.fx("wave_heal") > 0.0:
+		Game.cars.heal(c.slot, c.max_hp() * c.build.fx("wave_heal"))
+	c.airbags = 0
 
 
 ## Host: whoever is lying about gets put back on their wheels.
@@ -480,23 +547,27 @@ func _everybody_up(host: bool) -> void:
 			Game.cars.revive(s, 0.6)
 
 
-## Every car this machine looks after gets its own counter. Bots get theirs over with at once.
+## Every car this machine looks after gets its own counter.
 func _open_shops() -> void:
 	for s: int in shops:
-		var b: Build = Game.cars.builds.get(s)
-		if b == null:
-			continue
-		if b.fx("interest") > 0.0:
-			var got := mini(int(money_of(s) * b.fx("interest")), 150 * b.count("accounting"))
-			if got > 0:
-				spend(s, -got)
-				if s == Net.my_slot and Game.hud:
-					Game.hud.note("Interest: $%d" % got)
-		shops[s].open()
-		if Net.players.has(s) and Net.players[s].bot:
-			get_tree().create_timer(SHOP_OPENS + randf_range(0.5, 3.0), false).timeout.connect(func() -> void:
-				if phase == P.SHOP and shops.has(s) and Game.cars.builds.has(s):
-					shops[s].shop_like_a_bot())
+		if Game.cars.builds.has(s):
+			_open_shop(s)
+
+
+## Bots get theirs over with at once.
+func _open_shop(s: int) -> void:
+	var b := Game.cars.builds[s]
+	if b.fx("interest") > 0.0:
+		var got := mini(int(money_of(s) * b.fx("interest")), 150 * b.count("accounting"))
+		if got > 0:
+			spend(s, -got)
+			if s == Net.my_slot and Game.hud:
+				Game.hud.note("Interest: $%d" % got)
+	shops[s].open()
+	if Net.players.has(s) and Net.players[s].bot:
+		get_tree().create_timer(SHOP_OPENS + randf_range(0.5, 3.0), false).timeout.connect(func() -> void:
+			if phase == P.SHOP and shops.has(s) and Game.cars.builds.has(s):
+				shops[s].shop_like_a_bot())
 
 
 func _stop_dustin() -> void:
@@ -556,8 +627,9 @@ func _physics_process(dt: float) -> void:
 		director.run(dt, 0.5)
 	if left() <= 0.0:
 		_next()
-	# Everybody down at once: that was it. Unless the boss has gone first, then nobody can take that away any more.
-	if fighting() and not (Game.boss and Game.boss.dead) and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
+	# Everybody down at once: that was it. Unless the boss has gone first, then nobody can take that away any more. And as
+	# long as somebody has their car in their hand there is still hope.
+	if fighting() and not (Game.boss and Game.boss.dead) and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty() and Game.placing.waiting() == 0:
 		_dead_t += dt
 		if spares > 0 and _dead_t > 2.6:
 			_dead_t = 0.0
@@ -582,7 +654,7 @@ func _use_spares() -> void:
 	spares -= 1
 	if Game.hud:
 		var alone := "That was the spare battery." if spares <= 0 else "A spare battery. There is one more."
-		Game.hud.note(alone if Game.cars.all.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
+		Game.hud.note(alone if Net.players.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
 
 
 ## Host: what comes after what.
@@ -758,16 +830,19 @@ func _wave_secs() -> float:
 
 ## Host: a coin was picked up. Everybody gets all of it.
 func income(value: int, _slot: int) -> void:
-	for s: int in Game.cars.builds:
-		earned[s] = int(earned.get(s, 0)) + _whole(value * Game.cars.builds[s].cash)
+	for s: int in Net.players:
+		var b := build_of(s)
+		if b:
+			earned[s] = int(earned.get(s, 0)) + _whole(value * b.cash)
 	_dirty = true
 	money_changed.emit(-1)
 
 
 ## Host: money for the whole table that nobody had to pick up.
 func bonus(value: int) -> void:
-	for s: int in Game.cars.builds:
-		earned[s] = int(earned.get(s, 0)) + value
+	for s: int in Net.players:
+		if build_of(s):
+			earned[s] = int(earned.get(s, 0)) + value
 	_dirty = true
 	money_changed.emit(-1)
 
@@ -790,9 +865,13 @@ func _purses(e: Dictionary[int, int]) -> void:
 	money_changed.emit(-1)
 
 
-## More people means more enemies and everybody is paid for all of them, so each one is worth less.
+## What a kill is worth compared with what stands in the table of enemies.
+const PAY := 0.9
+
+## More people means more enemies and everybody is paid for all of them, so each one is worth less. Friends are still worth
+## something, because what they meet can take more as well: two earn a quarter more than one, four two thirds.
 static func share_of(people: int) -> float:
-	return pow(1.04 / (0.62 + 0.42 * people), 0.85)
+	return PAY * pow(Director.RATE[0] / Director.RATE[clampi(people, 1, Director.RATE.size()) - 1], 0.6)
 
 
 func _on_died(f: Foe, slot: int, flags: int) -> void:
@@ -825,7 +904,7 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 				worth *= 2.0
 		var cash := _whole(worth)
 		if cash > 0:
-			Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / 5)
+			Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / Loot.PER_COIN)
 		if f.elite and randf() < (0.7 if f.def.elite else 0.25):
 			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
 		if randf() < (0.35 if f.elite else 0.016):
@@ -845,7 +924,7 @@ func _rent(slot: int) -> float:
 
 func _on_down(slot: int, _cause: String) -> void:
 	score(slot).downs += 1
-	if Game.cars.all.size() > 1:
+	if Net.players.size() > 1:
 		var up := Game.cars.alive_cars().size()
 		Sfx.dale("last_standing" if up == 1 else "car_down", 2, 8.0)
 
@@ -856,7 +935,7 @@ func _on_back(slot: int) -> void:
 		for o: Car in Game.cars.alive_cars():
 			if o != c and Cars.in_circle(o, c):
 				score(o.slot).revives += 1
-	if phase == P.WAVE and Game.cars.all.size() > 1:
+	if phase == P.WAVE and Net.players.size() > 1:
 		Sfx.dale("revive", 1, 12.0)
 
 

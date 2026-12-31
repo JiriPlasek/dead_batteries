@@ -21,7 +21,9 @@ var _dust: GPUParticles3D
 var _falling: Node3D                   ## The gun on its way down.
 var _fall_t := 1.0
 var _fall_to := Vector3.ZERO
-var _zoom := 0.0
+var _big := 1.0                        ## How big the car is meant to be...
+var _shown := 1.0                      ## ...and is right now: it swells and shrinks in front of your eyes.
+var _swell := 0.0
 var _heavy := false
 
 # The crate
@@ -222,12 +224,17 @@ func put_car(b: Build, worn: Dictionary) -> void:
 		vis.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		turn.add_child(vis)
 		vis.position.y = 0.06
+		vis.scale = Vector3.ONE * b.size
+		_shown = b.size
+		_swell = 0.0
 		_heavy = b.car in ["fat_tony", "mr_drippy"]
+	_big = b.size
 	vis.bolt(b)
 
 
 ## Shows the car as it is now, dropping the gun at `mount` onto it.
 func bolt_on(b: Build, mount: int) -> void:
+	_big = b.size
 	vis.bolt(b)
 	if mount >= 0 and mount < vis.guns.size():
 		_falling = vis.guns[mount]
@@ -331,6 +338,10 @@ func _process(dt: float) -> void:
 		_angle += _spin * dt
 		_spin = lerpf(_spin, 0.22, 1.0 - exp(-0.6 * dt))
 	turn.rotation.y = lerp_angle(turn.rotation.y, _angle, 1.0 - exp(-7.0 * dt))
+	if vis and (absf(_big - _shown) > 0.001 or absf(_swell) > 0.001):
+		_swell += ((_big - _shown) * 150.0 - _swell * 9.0) * dt
+		_shown += _swell * dt
+		vis.scale = Vector3.ONE * _shown
 	if _fall_t < 1.0 and is_instance_valid(_falling):
 		_fall_t = minf(1.0, _fall_t + dt * 5.2)
 		_falling.position = _fall_to + Vector3.UP * 2.6 * (1.0 - _fall_t * _fall_t)
@@ -357,7 +368,7 @@ func _process(dt: float) -> void:
 			lid.rotation.x = 1.95 - 1.95 * exp(-16.0 * _open_t) + 0.35 * exp(-4.0 * _open_t) * sin(_open_t * 21.0)
 			crate.rotation = Vector3(-0.10 * exp(-6.0 * _open_t) * cos(_open_t * 17.0), PI + 0.35, 0)
 			_glow.light_energy = lerpf(_glow.light_energy, 6.0, 1.0 - exp(-2.5 * dt))
-	var far := 11.2 if _heavy or _crate_t >= 0.0 else 9.6
+	var far := (11.2 if _heavy or _crate_t >= 0.0 else 9.6) * (1.0 + 0.7 * maxf(0.0, _shown - 1.0))
 	var eye := Vector3(0.0, 3.1, far)
 	var look := Vector3(0, 1.18, 0)
 	eye += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.10 * _shake * Settings.pct("access/shake")

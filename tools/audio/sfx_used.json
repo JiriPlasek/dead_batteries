@@ -670,6 +670,95 @@
 "face_slap4",
 "fly2"
 ],
+"roach_scatter": [
+"dice_roll",
+"insect_tex86",
+"king_takes"
+],
+"spider_thread": [
+"insect_tex86",
+"tape_measure"
+],
+"spider_drop": [
+"l_zither1",
+"polysnap",
+"ratchet_click",
+"whoosh_gust"
+],
+"web_hit": [
+"l_tape_short",
+"l_zither1",
+"ss_juicy7",
+"tin_lid"
+],
+"web_tear": [
+"l_tape_duct",
+"l_tape_short",
+"paper_rip2",
+"polysnap"
+],
+"teeth_rundown": [
+"king_takes",
+"windup_toy"
+],
+"teeth_key": [
+"latch_thunk",
+"windup_toy"
+],
+"fly_dart": [
+"fly2"
+],
+"fly_land": [
+"car_metal1",
+"fly2",
+"jelly09"
+],
+"fly_bite": [
+"gor_w11",
+"jelly09",
+"mud_splat3"
+],
+"trap_sweep": [
+"chain_scrape",
+"whoosh_gust"
+],
+"rat_sniff": [
+"breath_strong",
+"drain_suck"
+],
+"boards_burst": [
+"f_woodpieces7",
+"fall_wood",
+"wood_break_small"
+],
+"trap_drag_loop": [
+"desk_scrape",
+"rd_100sfx:spring_05",
+"t_chain_heavy",
+"t_steel_drag",
+"wood_hard1"
+],
+"rat_step": [
+"f_dice_wood2",
+"f_socks_wood",
+"fall_wood"
+],
+"plastic_hit": [
+"f_little_plastic",
+"f_plasticbox"
+],
+"plastic_clatter": [
+"f_plasticbox",
+"king_takes"
+],
+"rifles_up": [
+"f_plasticbox"
+],
+"plastic_melt": [
+"dryice_sizzle",
+"f_blood_drips",
+"fire_crackle"
+],
 "coin_pickup": [
 "coins_count"
 ],
@@ -868,6 +957,38 @@
 "soundfont:MuseScore_General",
 "timpani"
 ],
+"board_sheet": [
+"paper_a4"
+],
+"board_strip": [
+"f_mug_wood",
+"l_tape_short",
+"paper_a4"
+],
+"board_mvp": [
+"f_little_plastic",
+"f_mug_wood",
+"paper_a4"
+],
+"board_title": [
+"f_mug_wood",
+"paper_a4"
+],
+"board_up": [
+"paper_a4"
+],
+"board_down": [
+"f_mug_wood",
+"paper_a4"
+],
+"board_cap": [
+"beercap",
+"metallic_ring"
+],
+"board_cap_land": [
+"bottlecaps",
+"rebuild_ducts"
+],
 "whoosh_light": [
 "hkw115",
 "hkw21",
@@ -984,6 +1105,26 @@
 ],
 "heartbeat_loop": [
 "heart_throb"
+],
+"ash_tap": [
+"paper_crumple",
+"wood_hard1"
+],
+"ash_land": [
+"air_nail",
+"fire_crackle",
+"paper_crumple"
+],
+"ash_burn_loop": [
+"fire_crackle"
+],
+"table_rattle": [],
+"sneeze_gale": [
+"bike_gravel",
+"paper_a4",
+"paper_flick",
+"paper_slide",
+"whoosh_gust"
 ],
 "neon_buzz_loop": [
 "street_buzz2"
@@ -1113,6 +1254,17 @@
 "boom_dist2",
 "g_doppler",
 "whoosh_gust"
+],
+"stamp_land": [
+"f_step_loop",
+"face_slap4",
+"leather_smack",
+"soil13"
+],
+"stamp_peel": [
+"f_step_loop",
+"face_slap4",
+"y_wriggle"
 ],
 "footstep_concrete": [
 "g_asphalt",

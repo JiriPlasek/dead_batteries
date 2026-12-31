@@ -23,6 +23,7 @@ class Seat:
 	var s := 0.0                             ## Where on the way round the table.
 	var want := 0.0
 	var speed := 0.0
+	var haste := 1.0
 	var turn := 0.0                          ## Turned towards where they are walking.
 	var base := "idle_stand"
 	var acting := 0.0                        ## Seconds left of something done once.
@@ -243,7 +244,7 @@ func park(slot: int, car: String, worn := {}, build: Build = null) -> void:
 	q.car.bolt(build if build else Build.start(car))
 	q.car.shrink_lights(Room.SCALE)
 	add_child(q.car)
-	q.car.transform = Transform3D((way(q.s).basis * Basis(Vector3.UP, PI - 0.75)).scaled(Vector3.ONE * Room.SCALE * CarModels.SIZE * IN_HAND), over(q.s, RIM_IN, Room.RIM_Y))
+	q.car.transform = Transform3D((way(q.s).basis * Basis(Vector3.UP, PI - 0.75)).scaled(Vector3.ONE * Room.SCALE * CarModels.SIZE * IN_HAND * (build.size if build else 1.0)), over(q.s, RIM_IN, Room.RIM_Y))
 
 
 func unpark() -> void:
@@ -361,7 +362,7 @@ func _process(dt: float) -> void:
 
 func _walk(q: Seat, dt: float) -> void:
 	var way_left := between(q.s, q.want)
-	var v := clampf(way_left * 5.0, -PACE, PACE)
+	var v := clampf(way_left * 5.0, -PACE * q.haste, PACE * q.haste)
 	q.speed = lerpf(q.speed, v, 1.0 - exp(-9.0 * dt))
 	q.s = fposmod(q.s + q.speed * dt, ONCE)
 	var going := absf(q.speed) > 0.22

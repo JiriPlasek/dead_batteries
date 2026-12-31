@@ -434,3 +434,76 @@ def defeat_sting():
     x = x * np.interp(s, [0, t + 0.5, t + 1.6, t + 2.6], [1, 1, 0.6, 0.0])
     click = hit("breaker_on", 0.04, 0.6, 0.85)
     return [fade(stack((fit(x, t + 2.6, 500), 0, -15), (click, t + 0.38, -21), (hit("timpani", 0, 2, 0.85, out=900), t, -19)), 0, 500)]
+
+
+# Scoreboard. Keep the same paper cut for both directions of each price tag.
+def _page(i, speed, duration):
+    a = (.0, .21, .5, .12)[i]
+    x = hit("paper_a4", a, a + .6, speed)
+    return norm(fade(x[:round(duration * SR)], 1, 32))
+
+
+def _press(i, speed=1):
+    a = (.07, 8.29, 11.20, .07)[i]
+    x = hit("f_mug_wood", a, a + .15, speed, start=-14)
+    return norm(fade(lp(x, 950)[:round(.11 * SR)], .5, 48))
+
+
+@sfx("board_sheet", mix=-26, bus="ui", voices=1, pitch_var=.02)
+def board_sheet():
+    return [hp(_page(i, r, .25), 360) for i, r in enumerate((1.12, 1.24, 1.16))]
+
+
+@sfx("board_strip", mix=-22, bus="ui", voices=1, pitch_var=.02)
+def board_strip():
+    return [mix((norm(fade(hit("l_tape_short", r=r)[:int(.33*SR)], 1, 25)), 0, -3),
+                (_press(i), .35, -1), (_page(i, .75, .15), .35, -10))
+            for i, r in enumerate((.92, 1.02, 1.12))]
+
+
+@sfx("board_mvp", mix=-19, bus="ui", voices=1, pitch_var=0)
+def board_mvp():
+    return [mix((_press(i, .78), 0, 0), (_page(i, .83, .14), 0, -5),
+                (norm(hit("f_little_plastic", .064, .20, r)), .089, -7),
+                (_press(i+1, 1.2), .35, -3), (_page(i+1, .91, .25), .35, -12))
+            for i, r in enumerate((.91, 1.08))]
+
+
+@sfx("board_title", mix=-22, bus="ui", voices=4, pitch_var=.025)
+def board_title():
+    return [mix((_press(i, r), 0, 0), (lp(_page(i, r, .12), 2400), .003, -11))
+            for i, r in enumerate((.81, .94, .88, 1.02))]
+
+
+@sfx("board_up", mix=-24, bus="ui", voices=1, pitch_var=.02)
+def board_up():
+    return [hp(_page(i, 1.55, .15), 1300) for i in range(3)]
+
+
+@sfx("board_down", mix=-24, bus="ui", voices=1, pitch_var=.02)
+def board_down():
+    return [mix((lp(_page(i, .82, .15), 1600), 0, -5), (_press(i, .86), .04, -3)) for i in range(3)]
+
+@sfx("board_cap", mix=-15, bus="ui", voices=1, pitch_var=0.015, low=300)
+def board_cap():
+    out = []
+    for r in (1.05, 1.12, 1.19):
+        crack = hit("beercap", 1.44, 1.55, r, start=-16, out=35)
+        ring = hp(seg("metallic_ring", 2.26, 2.97, 1.36*r, inn=8, out=260), 1800)
+        t = np.arange(len(ring)) / SR
+        spin = ring * (0.72 + 0.28*np.cos(2*np.pi*(21*r*t - 12*t*t)))
+        out.append(stack((crack, 0, -16), (spin, 0.035, -23)))
+    return out
+
+
+@sfx("board_cap_land", mix=-19, range_m=60, voices=2, pitch_var=0.02, low=160)
+def board_cap_land():
+    out = []
+    for i, r in enumerate((0.89, 0.95, 1.01)):
+        panel = hit("rebuild_ducts", 4+6*i, 4.18+6*i, 1.3, start=-12, out=85)
+        cap = hit("bottlecaps", 0.24, 0.33, r, start=-16, out=48)
+        layers = [(panel, 0, -19), (rate(cap, 0.7), 0, -21)]
+        for j, delay in enumerate((0.15, 0.267, 0.354, 0.418)):
+            layers.append((rate(cap, 1.13+0.07*(j%2)), delay+0.004*i, -26-2*j))
+        out.append(stack(*layers))
+    return out

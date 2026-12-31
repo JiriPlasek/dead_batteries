@@ -12,7 +12,7 @@ func _ready() -> void:
 		Net.add_bot()
 	Game.run.start(0)
 	Game.main.menu.visible = false
-	Game.placing.until = Net.now()
+	Game.placing.hurry()
 	for i in 260:
 		await get_tree().process_frame
 	Game.horde.calm = true

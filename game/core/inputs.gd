@@ -18,7 +18,7 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"slide": ["Powerslide, air roll", "Ctrl", "b2"],
 	&"fire": ["Main gun", "m1", "b10"],
 	&"special": ["Special", "m2", "b9"],
-	&"use": ["Slam down", "E", "b3"],
+	&"use": ["Slam down (needs a Manhole Cover)", "E", "b3"],
 	&"ping": ["Horn and ping", "Q", "b11"],
 	&"look_back": ["Look back", "C", "b8"],
 	&"rescue": ["Stuck: put me back (hold)", "T", "b12"],

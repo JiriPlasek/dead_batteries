@@ -55,7 +55,8 @@ var bleed := 0.0
 var bleed_dps := 0.0
 var bleed_by := -1
 var slow := 0.0
-var stuck := 0.0                   ## Glued: slower and softer.
+var stuck := 0.0                   ## Glued: slower.
+var soaked := 0.0                  ## Glued with the best there is: softer, too.
 var frost := 0.0
 var stun := 0.0
 

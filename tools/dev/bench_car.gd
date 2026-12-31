@@ -1,5 +1,6 @@
 extends Node
 ## Measures how the car behaves on a flat plate. Run headless with --fixed-fps 120.
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/bench_car.gd [--cars=repo,fat_tony] [--items=eat_me:3,manhole:1]
 
 var car: Car
 var log_: Array[String] = []
@@ -19,7 +20,11 @@ func _ready() -> void:
 	for id: String in App.opt("cars", "repo").split(","):
 		car = Car.new()
 		world.add_child(car)
-		car.setup(0, Build.start(id), true)
+		var b := Build.start(id)
+		for k: String in App.opt("items", "").split(",", false):
+			b.items[k.get_slice(":", 0)] = int(k.get_slice(":", 1))
+		b.recompute()
+		car.setup(0, b, true)
 		await _bench(id)
 		car.queue_free()
 		await get_tree().physics_frame

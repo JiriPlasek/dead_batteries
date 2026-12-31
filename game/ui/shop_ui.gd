@@ -12,6 +12,7 @@ var _in := 0.0                          ## Sliding in.
 var _back := ColorRect.new()
 var _page := Control.new()
 var _bench := Bench.new()
+var _health := HealthBar.new()
 var _cards: Array[ItemCard] = []
 var _crate: ItemCard
 var _mounts: Array[MountSlot] = []
@@ -29,7 +30,8 @@ var _choice := HBoxContainer.new()
 var _picked := -1
 var _show := CrateShow.new()
 var _fly: Array[Flier] = []
-var _seen := -1
+var _seen := -1                         ## The visit I have already been to...
+var _seen_at: Shop                      ## ...and whose counter that was: a new evening has a new one, and starts at nought again.
 
 
 func _init() -> void:
@@ -47,6 +49,7 @@ func _init() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page)
 	_put(_bench, Rect2(46, 118, 838, 506))
+	_put(_health, Rect2(62, 566, 806, 44))
 	_put(_head, Rect2(0, 0, 1920, 110))
 	for i in 5:
 		var c := ItemCard.new()
@@ -138,8 +141,9 @@ func open() -> void:
 	shop = Game.run.shops.get(Net.my_slot)
 	if shop == null or Game.cars.get_car(Net.my_slot) == null:
 		return
-	var first := _seen != shop.visit + Game.run.stage * 1000
-	_seen = shop.visit + Game.run.stage * 1000
+	var first := _unseen()
+	_seen = shop.visit
+	_seen_at = shop
 	_open = true
 	visible = true
 	_in = 0.0
@@ -256,22 +260,26 @@ func _refresh() -> void:
 	var n := int(Game.run.crates.get(shop.slot, 0))
 	_crate.kind = "crate"
 	_crate.id = "crate"
-	_crate.rarity = Content.Rarity.RARE if n == 0 else Content.Rarity.LEGENDARY
-	_crate.title = "Somebody's crate" if n == 0 else ("Your crate" if n == 1 else "Your crates")
-	_crate.line = "Uncommon or better. It rattles." if n == 0 else "Found on the battlefield. Nobody has asked for it back."
+	_crate.title = "Somebody's crate" if n == 0 else ("Crate you found" if n == 1 else "Crates you found")
+	_crate.line = shop.crate_words()
+	_crate.does = "Nobody knows what is inside. " + shop.crate_words()
+	_crate.more = "Every one you buy makes the next dearer, all evening. After this one: $%d." % shop.crate_price(1) if n == 0 else "Finding them does not make the ones you buy any dearer."
 	_crate.joke = "Unclaimed since 1996. The owner is not coming. We checked."
 	_crate.tag = "" if n == 0 else ("OPEN IT" if n == 1 else "OPEN ONE OF %d" % n)
-	_crate.price = shop.crate_price() if n == 0 else -1
+	_crate.price = shop.crate_price() if n == 0 else 0
 	_crate.broke = n == 0 and cash < shop.crate_price()
 	var p := shop.reroll_price()
 	_reroll.text = "OTHER THINGS   %s" % ("FREE" if p == 0 else "$%d" % p)
 	_reroll.disabled = cash < p
 	var r := shop.repair_price()
 	var car := Game.cars.get_car(shop.slot)
-	_repair.text = "NOTHING TO REPAIR" if r <= 0 else "REPAIR   $%d" % r
+	_repair.text = "NOTHING TO REPAIR" if r <= 0 or car == null else "REPAIR  +%d   $%d" % [ceili(car.max_hp() - car.hp), r]
 	_repair.disabled = r <= 0 or cash < r or car == null
 	for i in 4:
 		_mounts[i].show_gun(shop.build(), i)
+	if car:
+		_health.hp = car.hp
+		_health.most = car.max_hp()
 	_owned.build = shop.build()
 	_owned.queue_redraw()
 	_tip.hide_it()
@@ -282,7 +290,7 @@ func _look_at(i: int) -> void:
 	if shop == null or _swap:
 		return
 	if i == 5:
-		_info.show_words(_crate.title, _crate.line, _crate.joke, _crate.rarity)
+		_info.show_words(_crate.title, _crate.does, _crate.joke, _crate.rarity, _crate.more)
 	elif i < shop.offers.size():
 		var c := _cards[i]
 		_info.show_words(c.title, c.does if c.kind == "item" else c.line, c.joke, c.rarity, c.more, c.wasted)
@@ -494,7 +502,7 @@ func scrapped(o: Shop.Offer) -> void:
 
 func _process(dt: float) -> void:
 	var run := Game.run
-	if run.phase == Run.P.SHOP and not _open and _seen != _visit_now() and Net.now() > run.starts + Run.SHOP_OPENS and not Game.main.menu.visible:
+	if run.phase == Run.P.SHOP and not _open and _unseen() and Net.now() > run.starts + Run.SHOP_OPENS and not Game.main.menu.visible:
 		open()
 	if not _open:
 		return
@@ -513,9 +521,9 @@ func _process(dt: float) -> void:
 		_look_at(0)
 
 
-func _visit_now() -> int:
+func _unseen() -> bool:
 	var s: Shop = Game.run.shops.get(Net.my_slot)
-	return s.visit + Game.run.stage * 1000 if s else -1
+	return s != null and (s != _seen_at or s.visit != _seen)
 
 
 # --- Pieces ------------------------------------------------------------------------------------------------------------------------
@@ -599,6 +607,45 @@ class Header extends Control:
 			var secs := str(ceili(left))
 			var tw := Look.big.get_string_size(secs, HORIZONTAL_ALIGNMENT_LEFT, -1, 66).x
 			draw_string(Look.big, Vector2(1560 - tw, 88), secs, HORIZONTAL_ALIGNMENT_LEFT, -1, 66, Look.RED if left < 6.0 and fmod(left, 1.0) > 0.4 else Look.PAPER)
+
+
+## How much of the car is left. Big, because it is what decides whether the money goes into a repair.
+class HealthBar extends Control:
+	var hp := 1.0
+	var most := 1.0
+	var _shown := 0.0
+	var _ghost := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(dt: float) -> void:
+		var want := clampf(hp / maxf(most, 1.0), 0.0, 1.0)
+		_shown = lerpf(_shown, want, 1.0 - exp(-9.0 * dt))
+		_ghost = want if want > _ghost else lerpf(_ghost, want, 1.0 - exp(-3.0 * dt))
+		queue_redraw()
+
+	func _draw() -> void:
+		var col := Look.RED.lerp(Look.AMBER, clampf(_shown * 2.0 - 0.25, 0.0, 1.0)).lerp(Look.GREEN, clampf(_shown * 2.0 - 1.0, 0.0, 1.0))
+		draw_rect(Rect2(Vector2.ZERO, size).grow(4.0), Color(0, 0, 0, 0.72))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.09))
+		if _shown < 0.35:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(Look.RED, 0.12 + 0.10 * sin(Time.get_ticks_msec() * 0.006)))
+		draw_rect(Rect2(0, 0, size.x * _ghost, size.y), Color(1, 1, 1, 0.22))
+		draw_rect(Rect2(0, 0, size.x * _shown, size.y), col.darkened(0.12))
+		draw_rect(Rect2(0, 0, size.x * _shown, 5.0), col.lightened(0.3))
+		for i in range(1, 10):
+			draw_rect(Rect2(size.x * i / 10.0 - 1.0, 0, 2.0, size.y), Color(0, 0, 0, 0.28))
+		_say("HEALTH", 16.0, 27, 0)
+		_say("%d / %d" % [ceili(hp), roundi(most)], size.x - 16.0, 33, 2)
+
+	func _say(words: String, x: float, fs: int, align: int) -> void:
+		var f := Look.big
+		if align == 2:
+			x -= f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p := Vector2(x, size.y * 0.5 + fs * 0.36)
+		draw_string_outline(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(0, 0, 0, 0.8))
+		draw_string(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Look.PAPER)
 
 
 class MountSlot extends Button:
@@ -703,7 +750,8 @@ class Tip extends Control:
 		"SPEED": "Top speed without nitro. 100% is an ordinary car.",
 		"ARMOUR": "How much of every hit does not reach you. It stops at 65%.",
 		"BATTERY": "How much nitro you can carry. Batteries on the ground and drifting fill it up.",
-		"CASH": "What a coin is worth to you. 100% is an ordinary car."}
+		"CASH": "What a coin is worth to you. 100% is an ordinary car.",
+		"LUCK": "A little more of the rare stuff on the counter and in crates."}
 
 	var _pic: Texture2D
 	var _head := ""
@@ -742,7 +790,7 @@ class Tip extends Control:
 		_mark = it.rarity
 		_col = Content.RARITY_COLOURS[it.rarity]
 		_sub = Content.RARITY_NAMES[it.rarity] + ("   you have %d" % n if n > 1 else "")
-		_lines = [[it.text, Look.semi, 24, Look.PAPER]]
+		_lines = [[Content.words(it.text), Look.semi, 24, Look.PAPER]]
 		if n > 1:
 			var sum := Build.together(what, n)
 			if sum != "":
@@ -750,6 +798,32 @@ class Tip extends Control:
 		_lines.append([Build.again(what, n).replace("With this one:", "With another one:"), Look.semi, 20, Look.DIM if Build.wasted(what, n) else Look.AMBER])
 		_lines.append([it.joke, Look.hand, 19, Look.TAPE])
 		_lay(over)
+
+	## What a car can do that no other can.
+	func show_special(s: Content.Gun, over: Rect2) -> void:
+		_pic = ItemCard.icon_for(s.id)
+		_head = s.name
+		_mark = -1
+		_col = Look.AMBER
+		_sub = "Special   %s" % Inputs.label(&"special")
+		_lines = [[s.what, Look.semi, 24, Look.PAPER], [_sums(s), Look.bold, 23, Look.GREEN],
+			["Ready again after %d seconds." % roundi(s.cooldown), Look.semi, 21, Look.AMBER], [s.blurb, Look.hand, 19, Look.TAPE]]
+		_lay(over)
+
+	## The same numbers Arsenal.do_special works with.
+	static func _sums(s: Content.Gun) -> String:
+		match s.id:
+			"special_rockets":
+				return "%d rockets, %d damage each, to everybody within %s of where one lands." % [s.count, s.dmg, Units.far(s.aoe)]
+			"special_blades":
+				return "About %d damage a second to everybody within %s." % [roundi(s.dmg * 3.4), Units.far(s.aoe * 0.75)]
+			"special_stomper", "special_subwoofer":
+				return "%d damage to everybody within %s." % [s.dmg, Units.far(s.aoe)]
+			"special_freezer":
+				return "%d damage, reaches %s, frozen for 3 seconds. Big ones thaw after 1.5." % [s.dmg, Units.far(s.aoe)]
+			"special_coffin":
+				return "%d damage. Pulls from %s around, flies up to %s." % [s.dmg, Units.far(s.aoe), Units.far(60.0)]
+		return ""
 
 	func show_gun(b: Build, i: int, over: Rect2) -> void:
 		var m := b.guns[i]
@@ -761,7 +835,7 @@ class Tip extends Control:
 		_sub = "%s   Mk %s" % [Content.RARITY_NAMES[g.rarity], ItemCard.ROMAN[m.mk]]
 		_lines = [["%s %s" % [ItemCard.WHAT.get(g.kind, "Shoots things."), "You aim this one." if i == 0 else "It aims by itself: half the damage, half the fire rate."], Look.semi, 24, Look.PAPER]]
 		if g.kind != "hole":
-			_lines.append(["%d damage a second, reaches %d m." % [b.per_second(i), roundi(g.range_m)], Look.bold, 23, Look.GREEN])
+			_lines.append(["%d damage a second, reaches %s." % [b.per_second(i), Units.far(g.range_m)], Look.bold, 23, Look.GREEN])
 		_lines.append(["Mk III: " + g.mk3, Look.semi, 21, Look.PAPER if m.mk >= 3 else Look.DIM])
 		_lines.append(["Mk V: " + g.mk5, Look.semi, 21, Look.PAPER if m.mk >= 5 else Look.DIM])
 		if m.mk < Build.MAX_MK:
@@ -830,7 +904,7 @@ class OwnedPanel extends Control:
 	signal pointed(what: String, r: Rect2)
 	signal left
 
-	const STATS_N := 8
+	const STATS_N := 9
 
 	var build: Build
 	var _old: Dictionary[String, String] = {}
@@ -874,7 +948,7 @@ class OwnedPanel extends Control:
 
 	func numbers(b: Build) -> Array[Array]:
 		return [["HEALTH", "%d" % roundi(b.max_hp)], ["DAMAGE", "%d%%" % roundi(b.dmg * 100.0)], ["FIRE RATE", "%d%%" % roundi(b.rate * 100.0)], ["CRITS", "%d%%" % roundi(b.crit * 100.0)],
-			["SPEED", "%d%%" % roundi(b.speed * 100.0)], ["ARMOUR", "%d%%" % roundi(b.armour * 100.0)], ["BATTERY", "%d" % roundi(b.battery)], ["CASH", "%d%%" % roundi(b.cash * 100.0)]]
+			["SPEED", "%d%%" % roundi(b.speed * 100.0)], ["ARMOUR", "%d%%" % roundi(b.armour * 100.0)], ["BATTERY", "%d" % roundi(b.battery)], ["CASH", "%d%%" % roundi(b.cash * 100.0)], ["LUCK", "%d%%" % roundi(b.fx("luck") * 100.0)]]
 
 	func changed(b: Build) -> void:
 		for n in numbers(b):

@@ -36,6 +36,7 @@ const SPEC: Dictionary[String, Array] = {
 	"game/air_assist": [true, "Landing assist", "bool", [], "Gently rights the car in the air when you are not steering it."],
 	"game/cam_follow": [1, "Camera follows the car", "choice", ["Never", "Gamepad only", "Always"], ""],
 	"game/drift_key": [0, "Drift key", "choice", ["Hold", "Press on / off"], "Hold: you drift for as long as the key is down."],
+	"game/units": [0, "Units", "choice", ["Metric", "Imperial"], "Kilometres an hour and metres, or miles an hour and feet."],
 	"game/numbers": [true, "Damage numbers", "bool", [], ""],
 	"game/hints": [true, "Key reminders", "bool", [], "One short line about a key you have not used yet."],
 	"game/loot_rows": [0, "Two people want the same loot", "choice", ["Fists", "A coin"], "How it is settled at your table. The host decides."],

@@ -314,6 +314,9 @@ func _car(here: Vector3) -> void:
 		c.pitch = -1.0
 		c.jump_pressed = true, 1.6)
 	c.clear()
+	me.build.items["manhole"] = 1
+	Game.cars.tell_build(me.slot)
+	await _secs(0.3)
 	await _step("slam", func() -> void:
 		me.place(Transform3D(Basis.IDENTITY, me.global_position + Vector3.UP * 16.0), Vector3.ZERO)
 		await _secs(0.1)

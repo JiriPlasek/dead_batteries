@@ -8,7 +8,7 @@ const VIEW: Dictionary[String, Vector4] = {
 	"tape": Vector4(30, 38, 0, 1.0), "smokes": Vector4(200, 20, 8, 1.0), "tetanus": Vector4(90, 30, 35, 1.0), "sofa_change": Vector4(35, 40, 0, 1.0),
 	"marked_cards": Vector4(35, 38, 0, 1.0), "bull_bar": Vector4(70, 60, 40, 1.0), "fridge_magnet": Vector4(35, 10, -25, 1.0), "tape_measure": Vector4(30, 30, 0, 1.0),
 	"bat": Vector4(20, 20, 50, 1.0), "prybar": Vector4(20, 70, 40, 1.0), "plunger": Vector4(20, 10, 30, 1.0), "steel_toes": Vector4(70, 20, 40, 1.0),
-	"katana": Vector4(90, 20, 25, 1.0), "knife_drawer": Vector4(80, 60, 40, 1.0), "saucer_tap": Vector4(120, 20, 20, 1.0),
+	"katana": Vector4(90, 20, 25, 1.0), "manhole": Vector4(-8, 58, 0, 1.0), "knife_drawer": Vector4(80, 60, 40, 1.0), "saucer_tap": Vector4(120, 20, 20, 1.0),
 	"earls_boot": Vector4(118, 14, 0, 1.0), "earls_hat": Vector4(148, 16, -8, 1.0), "earls_smoke": Vector4(60, 24, 28, 1.0),
 }
 

@@ -19,7 +19,8 @@ func _ready() -> void:
 	for i in 90:
 		await get_tree().process_frame
 	if App.has("room"):
-		Game.placing.until += 100.0
+		for p: Placing.Put in Game.placing.puts.values():
+			p.until += 100.0
 	var s := (load("C:/github/personal/dead_batteries/tools/dev/stalls.gd") as GDScript).new() as Node
 	s.set(&"over", float(App.opt("over", "60")))
 	s.set(&"note", _told)

@@ -2,12 +2,48 @@
 
 ## 0.4.1: Full Table (2026-12-31)
 
+All twenty points from your notes on 0.4.0, and a full table that runs at full speed.
+
+**From your notes: broken**
+- **The mouse is dead when a boss appears.** It was the entrance: the camera let go of the mouse for the film and never took it back. Fixed, and the test that plays a whole evening now looks at it at both bosses.
+- **A gun won after a boss with all four mounts full.** It used to throw out whatever stood in the way, the main gun first. Now you see your four guns, what each is worth, and say which one comes off, or leave the new one and take its price. If the clock runs out, the weakest side gun goes, never the main one.
+- **"Legendary Crate".** It never promised a legendary, it was only called that. It is simply a crate now, and its card says what is in how many of them.
+
+**From your notes: screens**
+- **What a car can do** is explained in the same tooltip as everything else: what the special does, with its numbers, how long it takes to come back, and what is always on.
+- **Kilometres or miles**, under Settings, kilometres unless you say otherwise.
+- **Your health is on the shop's counter**, large, as a bar and a number, next to what a repair costs.
+- **Coins are less than half as big** and lie closer together. What enemies drop no longer hides them.
+
+**From your notes: money**
+- **Crates get dearer the more you buy**, each by 60 %, and it stays that way for the rest of the run: about $80, 130, 205, 330, 525, 840, and shop prices climb on top of that. Bolt Cutters take 15 % off and flatten the climb; you can own five. With one or two you save something, with four or five you can live off crates.
+- **Crates hold less.** Out of a hundred: 74 uncommon, 21 rare, 4 epic, 1 legendary at first, and only slightly better later.
+- **New things on the counter** cost $25 in the first shop and $10 more in each later one, and 60 % more each time within the same shop.
+- **You earn a little less**: every kill pays 10 % less than before if you play alone, 16 to 21 % less with others.
+- **The counter is random**: five things, whatever they are, and the crate. Luck makes rare ones likelier, a little.
+
+**From your notes: balance**
+- **You get stronger more slowly.** Upgrades of guns give less (a Mk V hits 2.35 times as hard as a Mk I, not 3.1 times), the main gun has a bonus of 35 % instead of 50 %, fourteen things from the shop that did too much do less, and the enemies' health grows faster in the second act. The first act stays about as hard as it was; the second is a good deal harder. The bosses have less health to go with the weaker guns: Big Earl 17 %, the Landlord a third.
+- **Ramming does half as much.** With a car straight from the box a plain Shambler comes apart from about 96 km/h, in the fourth wave from 128.
+- **Walls hurt from 100 km/h on**, a little: 1.5 % of your health at 100, 5 % at 200, and they never kill.
+- **Fist fights: nobody is helpless any more.** @FIST@
+
+**From your notes: new**
+- **Falling off the table**: the car is in your hand again, as at the start, and you put it down where you like. It costs 12 % of its health and you have eight seconds.
+- **Dropping out of the air like a stone (E)** now needs a Manhole Cover from the shop, or Earl's Hat.
+- **Eat Me** makes your car 18 % larger and tougher, and slower. **Drink Me** makes it 15 % smaller, and faster. Up to three of each.
+- **House rules.** Whoever hosts can set the enemies' health and damage and the players' health and damage before the run, from 25 % to 400 %. Everybody sees them in the lobby, and the results say what was played with.
+
 **A full table no longer plays in slow motion.** With eight cars and the biggest crowds of act two, the computer of whoever hosts could not keep up, and the whole game slowed down for everybody. The same test, eight cars and 200 enemies, everybody shooting, old and new code taking turns: 0.4.0 ran at 92 % and 70 % of real time, 0.4.1 at 97 % and 95 %, with a quarter to a half more pictures a second. Smaller tables gain as well. Nothing was taken out for it: the same enemies do the same things.
 
 **From now on an update is a small file.** This one still has to be downloaded whole. After it, a new version is one file of a few megabytes that you put next to the game. The menu says bottom right which version you have.
 
-**Fixed**
+**Also fixed**
+- **Cards that promised something the game did not do.** The Chemistry Set did not make fire and bleeding stronger at all, and passed on fire and bleeding from people who had neither. The Torch's and the Wasp Nest's last upgrade did nothing. Every glue made people softer, not only the Mk V. The Frayed Wiring counted your bonuses twice. Several cards did not mention that they stun or bleed. All of it now does what it says, and a test holds it to that.
 - An explosion could miss somebody who stood right in it, because somebody else had died in the same moment.
+- In a second run the first shop did not open by itself.
+- The burning ground of Big Earl and of the striders ignored how strong the wave was.
+- While somebody puts their car down in the middle of a wave, the enemies on the table can be seen.
 
 ## 0.4.0: The Rent Is Due (2026-12-31)
 

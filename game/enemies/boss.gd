@@ -177,7 +177,7 @@ func fight() -> void:
 	awake = true
 	# The second time round the table everybody has twice the guns.
 	# A team does far more damage per car than one car alone, who has to dodge everything himself.
-	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage)
+	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage) * HouseRules.of("foe_hp")
 	hp = max_hp
 	for p in parts:
 		p.max_hp = max_hp * plate_share(p)
@@ -342,9 +342,9 @@ func take(f: Foe, dmg: float, flags: int, dir: Vector3, slot: int) -> void:
 		dmg *= 1.35
 	if flags & Foe.DOT == 0:
 		if flags & Foe.IGNITE:
-			_dot += dmg * 0.25
+			_dot += dmg * 0.25 * Horde.lasting(slot)
 		if flags & Foe.BLEED and p.broken:
-			_dot += dmg * 0.3
+			_dot += dmg * 0.3 * Horde.lasting(slot)
 	hp -= dmg
 	f.hit_by = slot
 	if p.plate and not p.broken:

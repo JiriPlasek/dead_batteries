@@ -216,12 +216,14 @@ func _colours(f: Foe, dt: float) -> void:
 func burst(data: MapData, dir: Vector3, power: float) -> void:
 	_data = data
 	dead()
-	var at := global_position + global_basis.y * 0.6
+	# As big as the map is, also while somebody looks at it as a small one on a table.
+	var into := (get_parent() as Node3D).global_transform.affine_inverse()
+	var at := position + basis.y * 0.6
 	Sfx.at("teeth_yelp", at, 3.0)
 	Sfx.at("plastic_break", at, 2.0, 0.8)
 	Game.vfx.chunks("plastic", at, dir * power * 0.25 + Vector3.UP * 5.0, 6)
 	Game.vfx.chunks("metal", at, Vector3.UP * 6.0, 3)
-	Game.vfx.shock(global_position, 2.6, Color(0.9, 0.85, 0.8, 0.6), 0.3)
+	Game.vfx.shock(position, 2.6, Color(0.9, 0.85, 0.8, 0.6), 0.3)
 	var push := Vector3(dir.x, 0.0, dir.z) * minf(power * 0.45, 15.0)
 	var lower := body.find_child("body", true, false) as Node3D
 	for n: Node3D in [jaw, key, feet[0], feet[1], lower if lower and lower != body else null]:
@@ -230,7 +232,7 @@ func burst(data: MapData, dir: Vector3, power: float) -> void:
 		var p := Piece.new()
 		p.node = n
 		p.mid = _middle(n)
-		var xf := n.global_transform.orthonormalized()
+		var xf := (into * n.global_transform).orthonormalized()
 		p.rot = xf.basis.get_rotation_quaternion()
 		p.pos = xf * (p.mid * scale.x)
 		var light := n != lower
@@ -260,6 +262,7 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	_dead_t += dt
+	var map := (get_parent() as Node3D).global_transform
 	for p in _pieces:
 		if _dead_t > LOOSE:
 			p.pos.y -= dt * 0.5
@@ -275,6 +278,6 @@ func _process(dt: float) -> void:
 					Sfx.at("plastic_clatter" if own else "plastic_break", p.pos, clampf(-15.0 - p.vel.y, -14.0, -4.0), randf_range(0.8, 1.0) if own else 1.4)
 				p.vel = Vector3(p.vel.x * 0.62, -p.vel.y * 0.36 if p.vel.y < -2.0 else 0.0, p.vel.z * 0.62)
 				p.spin = p.spin * 0.6 if p.spin > 1.2 else 0.0
-		p.node.global_transform = Transform3D(Basis(p.rot).scaled(Vector3.ONE * _size), p.pos - Basis(p.rot) * (p.mid * _size))
+		p.node.global_transform = map * Transform3D(Basis(p.rot).scaled(Vector3.ONE * _size), p.pos - Basis(p.rot) * (p.mid * _size))
 	if _dead_t > LOOSE + 1.6:
 		queue_free()

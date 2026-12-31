@@ -45,7 +45,8 @@ LL = {"recipe": 1, "voice": {"bm_fable": 0.6, "bm_george": 0.4}, "speed": 0.95, 
 FIRST = """wave_start wave_last wave_clear act1_start car_down car_down_solo revive last_standing left_table roadkill big_air
 kill_streak elite_spawn bloater_first defeat menu_welcome""".split()
 # he is standing in the room himself in these, not at the microphone
-IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power"}
+IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power", "board_finale", "board_finale_alone"}
+DALE_SPEED = {"board_finale_3": 0.89}
 # the microphone rings for a moment before he speaks
 SQUEAL = {"menu_welcome_2", "act1_start_1", "boss2_intro_1", "victory_2"}
 # the current goes instead of the switch
@@ -54,6 +55,8 @@ DYING = {"ll_dead"}
 # line as written -> line as spoken. [word](/sounds/) sets the sounds, [word](+1) or (-1) moves the stress,
 # {0.9} is a pause in seconds instead of the usual one between two sentences
 SAY = {
+    "Not by the handles. The handles are glue.": "Not by the handles! The handles are GLUE!",
+    "Pat. Seventy-four years old. You should all be ashamed.": "Pat! Seventy-four years old. You should all be ashamed.",
     # menu, lobby
     "Shop's shut. Table's open.": "Shop's shut. {0.65} Table's open.",
     "Evening. Wipe your feet. Not on that. That's a village.": "Evening. {0.6} Wipe your feet. {0.8} Not on that. {0.45} That's a village.",
@@ -586,6 +589,8 @@ def words(t):
     s = " " + " ".join(out) + " "
     s = s.replace(" two thousand and nine ", " 2009 ").replace(" twenty five ", " 25 ").replace(" fifty one ", " 51 ").replace("'", "")
     s = s.replace(" seventy five ", " 75 ")
+    s = s.replace(" seventy four ", " 74 ").replace(" nineteen ninety eight ", " 1998 ")
+    s = s.replace(" nineteen ninety four ", " 1994 ")
     return [str(NUM[w]) if w in NUM else w for w in s.split()]
 
 
@@ -624,7 +629,7 @@ def key(id, event, text):
         return hashlib.sha1(json.dumps(recipe).encode()).hexdigest()[:16]
     if landlord(event):
         return hashlib.sha1(json.dumps([LL, SAY.get(text, text), event in DYING]).encode()).hexdigest()[:16]
-    return hashlib.sha1(json.dumps([RECIPE, VOICE, SPEED, TAPE, LUFS, SAY.get(text, text), event in IN_PERSON, id in SQUEAL]).encode()).hexdigest()[:16]
+    return hashlib.sha1(json.dumps([RECIPE, VOICE, DALE_SPEED.get(id, SPEED), TAPE, LUFS, SAY.get(text, text), event in IN_PERSON, id in SQUEAL]).encode()).hexdigest()[:16]
 
 
 def write(path, data):
@@ -669,7 +674,7 @@ def main():
             if "--force" not in opt and state.get(id, {}).get("key") == k and state[id].get("text") == text and os.path.exists(path):
                 continue
             best = None
-            usual = DV_SPEED.get(id, DV["speed"]) if e.startswith("dv_") else LL["speed"] if landlord(e) else SPEED
+            usual = DV_SPEED.get(id, DV["speed"]) if e.startswith("dv_") else LL["speed"] if landlord(e) else DALE_SPEED.get(id, SPEED)
             for speed in (usual, usual * 0.93, usual * 1.06, usual * 0.87):
                 y = make(id, e, SAY.get(text, text), speed)
                 h = hear(y)

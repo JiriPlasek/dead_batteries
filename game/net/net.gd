@@ -160,6 +160,7 @@ func my_look() -> Dictionary:
 
 func host(open_to_others: bool, on_port := PORT) -> Error:
 	leave()
+	HouseRules.lay_out()
 	port = on_port
 	if open_to_others:
 		var err := OK
@@ -268,6 +269,7 @@ func leave() -> void:
 	active = false
 	my_slot = -1
 	players.clear()
+	HouseRules.now.clear()
 	_clock_offset = 0.0
 	_best_rtt = 999.0
 	_join_deadline = 0.0
@@ -392,7 +394,7 @@ func _push_lobby() -> void:
 	for p: Player in players.values():
 		all.append(p.pack())
 	if online:
-		_lobby.rpc(all)
+		_lobby.rpc(all, HouseRules.now)
 	lobby_changed.emit()
 
 
@@ -402,7 +404,8 @@ func tell_lobby() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _lobby(all: Array[Dictionary]) -> void:
+func _lobby(all: Array[Dictionary], rules: Dictionary) -> void:
+	HouseRules.take(rules)
 	var missing: Array[int] = []
 	var next: Dictionary[int, Player] = {}
 	for d in all:

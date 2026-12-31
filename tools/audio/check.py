@@ -22,14 +22,18 @@ plughole_loop wasps_loop explosion_small:3 explosion_medium:3 explosion_big:3 bu
 shatter_ice bass_drop coffin_open
 zombie_idle:6 zombie_attack:4 zombie_death:6 sprinter_scream:3 bloater_gurgle bloater_burst gib_splat:6 bone_crunch:6 roadkill_thump:6 rifle_shot dynamite_fuse enemy_car_loop drone_loop alien_chatter:5
 alien_death:4 alien_shot saucer_loop tractor_beam_loop insect_skitter_loop insect_squash:5 insect_screech toy_soldier_shout chatter_teeth_loop fly_buzz_loop rat_squeal sheriff_shot giant_step:4 giant_laugh
+stamp_land:2 stamp_peel:2
 giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop vacuum_rev vacuum_beep knife_scrape vacuum_powerdown
+trap_drag_loop rat_step:5
 dustin_knives_out:2 dustin_slash:4 dustin_charge:2 dustin_ram:2 dustin_wave:4 dustin_suck_loop dustin_spit:3
 dustin_lid_open:2 dustin_lid_close:2 dustin_battery_loop dustin_battery_hit:4
-coin_pickup:8 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
+board_sheet:3 board_strip:3 board_mvp:2 board_title:4 board_up:3 board_down:3
+coin_pickup:8 board_cap:3 board_cap_land:3 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
 ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown_go boss_intro_sting boss_dead vote_cast vote_clash level_up combo_up headline_sting defeat_sting victory_sting ping
 whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:4
 crowd_gasp:4 bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
-neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump sneeze_giant liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
+ash_tap:3 ash_land:4 ash_burn_loop
+neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump table_rattle:2 sneeze_giant sneeze_gale:2 liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
 crowd_ooh:3 crowd_boo:4 crowd_chant_loop footstep_concrete:6 footstep_wood:6 car_set_down:4 car_switch_click:4 car_motor_start:4 strip_light_hum_loop strip_light_flicker:4 camera_rise camera_dive
@@ -37,8 +41,12 @@ wire_snap:3 wire_creak:2 stamp_out:2 stamp_hit:3 stamp_back:2 paper_storm paper_
 ink_splat:3 clamp_on:2 spat_out:2 boiler_hum_loop silo_lift_loop
 horde_scream:2 posse_horn rush_drums_loop rush_over lunge_snarl:5 coyote_howl:3 coyote_growl:3 coyote_bite:4 coyote_yelp:3 coyote_pant_loop
 roach_growl:3 roach_bite:3 roach_yelp:3 spider_growl:3 spider_bite:3 spider_yelp:3
+roach_scatter:2 spider_thread:3 spider_drop:3 web_hit:3 web_tear:3
 rat_growl:3 rat_bite:3 rat_yelp:3 rat_trap_snap:3 plastic_shot:3 plastic_rocket:3 plastic_break:3
 teeth_windup:3 teeth_bite:3 teeth_yelp:3 fly_yelp:3
+trap_sweep:2 rat_sniff:3 boards_burst:2
+teeth_rundown:2 teeth_key:4 fly_dart:4 fly_land:3 fly_bite:3
+rifles_up:3 plastic_hit:5 plastic_clatter:5 plastic_melt:2
 worm_rumble_loop worm_burst:2 worm_lunge:3 worm_bite:2 worm_hiss:2 worm_die:2 worm_squelch:4 worm_dive:2 grab_car:4 tear_metal:5 heart_car_loop bet_placed:2 bet_lost
 fist_on_table:4 fist_on_table_far:3 tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
 """.split():
@@ -136,7 +144,7 @@ def sfx():
                 fault(base, info.subtype)
             env = np.abs(x)
             first = int(np.argmax(env > pk * 10 ** (-26 / 20))) - int(LEAD.get(k, 0) * sr)
-            if first > (0.06 if k in SOFT else 0.02) * sr and k not in SLOW:
+            if first > (0.10 if k == "sneeze_gale" else 0.06 if k in SOFT else 0.02) * sr and k not in SLOW:
                 fault(base, "starts after %.0f ms" % (1000 * first / sr))
             if first < 0:
                 fault(base, "starts %.0f ms too early" % (-1000 * first / sr))

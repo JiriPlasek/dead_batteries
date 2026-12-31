@@ -160,7 +160,7 @@ func figure() -> Node3D:
 
 
 func toughness() -> float:
-	return 18000.0
+	return 15000.0
 
 
 func plate_share(p: Part) -> float:
@@ -1211,7 +1211,7 @@ func _fly_butt(now: float, dt: float) -> void:
 		_butt.visible = false
 		Game.vfx.explosion(_butt_to, 5.0)
 		squash(_butt_to, 6.0, 30.0, 10.0, 6.0, "fire")
-		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0, -1, true)
+		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0 * Game.horde.dmg_scale, -1, true)
 		return
 	k = maxf(k, 0.0)
 	var p := _butt_from.lerp(_butt_to, k) + Vector3.UP * sin(k * PI) * 7.0

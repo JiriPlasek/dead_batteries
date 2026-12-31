@@ -83,9 +83,15 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 ## car, and whatever somebody shoots falls over on their screen first.
 static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
-	h.hp_scale = (1.0 + 0.17 * wave_ + 0.012 * wave_ * wave_) * (1.0 + 0.10 * (players_ - 1))
-	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() else 1.0)
+	h.hp_scale = grit(wave_) * (1.0 + 0.10 * (players_ - 1)) * HouseRules.of("foe_hp")
+	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() else 1.0) * HouseRules.of("foe_dmg")
 	h.calm = false
+
+
+## How much more they can take, wave by wave. Slow at first: the first act is for getting somewhere. Then faster than anybody
+## can buy guns, so that nobody arrives at the point where they stop thinking.
+static func grit(wave_: int) -> float:
+	return 0.92 + 0.13 * wave_ + 0.035 * wave_ * wave_
 
 
 ## How much harder everything hits than in the first wave. Steep in the first act; later the company itself is worse.

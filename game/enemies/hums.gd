@@ -18,6 +18,9 @@ func _init(id_: String, n: int) -> void:
 func share(parent: Node, them: Array[Foe], reach: float, how: Callable) -> void:
 	if not Sfx.has(id) or not parent.is_inside_tree():
 		return
+	if Game.room and Game.room.shown:
+		quiet()                              # The map lies on the table, and nobody on it can be heard.
+		return
 	var cam := parent.get_viewport().get_camera_3d()
 	var ear := cam.global_position if cam else Vector3.ZERO
 	var near: Array[Foe] = []
