@@ -19,14 +19,14 @@ All twenty points from your notes on 0.4.0, and a full table that runs at full s
 - **Crates get dearer the more you buy**, each by 60 %, and it stays that way for the rest of the run: about $80, 130, 205, 330, 525, 840, and shop prices climb on top of that. Bolt Cutters take 15 % off and flatten the climb; you can own five. With one or two you save something, with four or five you can live off crates.
 - **Crates hold less.** Out of a hundred: 74 uncommon, 21 rare, 4 epic, 1 legendary at first, and only slightly better later.
 - **New things on the counter** cost $25 in the first shop and $10 more in each later one, and 60 % more each time within the same shop.
-- **You earn a little less**: every kill pays 10 % less than before if you play alone, 16 to 21 % less with others.
+- **You earn a little less**: every kill pays about a fifth less. Coins lie closer together now, so more of them end up in your pocket, and over a whole act 10 to 20 % less comes in.
 - **The counter is random**: five things, whatever they are, and the crate. Luck makes rare ones likelier, a little.
 
 **From your notes: balance**
-- **You get stronger more slowly.** Upgrades of guns give less (a Mk V hits 2.35 times as hard as a Mk I, not 3.1 times), the main gun has a bonus of 35 % instead of 50 %, fourteen things from the shop that did too much do less, and the enemies' health grows faster in the second act. The first act stays about as hard as it was; the second is a good deal harder. The bosses have less health to go with the weaker guns: Big Earl 17 %, the Landlord a third.
-- **Ramming does half as much.** With a car straight from the box a plain Shambler comes apart from about 96 km/h, in the fourth wave from 128.
+- **You get stronger more slowly.** Upgrades of guns give less (a Mk V hits 2.35 times as hard as a Mk I, not 3.1 times), the main gun has a bonus of 35 % instead of 50 %, and fourteen things from the shop that did too much do less. In the first act the enemies have a tenth less health and hit a tenth softer to make up for it, so it stays about as hard as it was. In the second act their health runs ahead of you: at its end they can take a third more than in 0.4.0. The bosses have less health because the guns are weaker: Big Earl 17 %, the Landlord 40 %.
+- **Ramming does half as much.** With a car straight from the box a plain Shambler comes apart from about 90 km/h, in the fourth wave from about 120.
 - **Walls hurt from 100 km/h on**, a little: 1.5 % of your health at 100, 5 % at 200, and they never kill.
-- **Fist fights: nobody is helpless any more.** @FIST@
+- **Fist fights: nobody is helpless any more.** The cause was in the timing: a jab stunned for 0.30 seconds and the next blow could already land after 0.07. Now one-two is still quick, but after the second and every later blow whoever was hit has about a quarter of a second to get their arms up, step out or hit back, and arms you are already holding up go up by themselves. Whoever swings into raised arms, or misses with a big one, stands there open for a moment. Flapping your arms no longer counts as a parry. Somebody who only taps the left button used to win three in four fights against a simulated person, and now wins about three in ten. A fight takes about 28 seconds for two and 46 for eight.
 
 **From your notes: new**
 - **Falling off the table**: the car is in your hand again, as at the start, and you put it down where you like. It costs 12 % of its health and you have eight seconds.

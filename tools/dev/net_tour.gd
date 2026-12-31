@@ -180,8 +180,19 @@ func _eat(what: String, n: int) -> void:
 	print("%s eats %d %s and is %.2f as big" % [who, n, what, Game.my_car().big])
 
 
+var _falling := false
+
+
 ## Over the edge in the middle of a wave. Everybody has to see the car go and come back with all it had.
 func _fall() -> void:
+	if _falling:
+		return          # The last wave was a short one.
+	_falling = true
+	await _over_the_edge()
+	_falling = false
+
+
+func _over_the_edge() -> void:
 	await get_tree().create_timer(3.0).timeout
 	var c := Game.my_car()
 	if c == null or not c.alive or Game.run.phase != Run.P.WAVE:

@@ -295,7 +295,7 @@ func _ready() -> void:
 	me = Game.my_car()
 	Game.run._go(Run.P.WAVE, 0, 60.0)
 	await _secs(3.0)
-	_ok(absf(Game.horde.hp_scale - 1.25 * 1.3) < 0.01, "and the enemies are as tough as the host said (x%.2f)" % Game.horde.hp_scale)
+	_ok(absf(Game.horde.hp_scale - 1.25 * 1.3 * Director.grit(0)) < 0.01, "and the enemies are as tough as the host said (x%.2f)" % Game.horde.hp_scale)
 	HouseRules.reset()
 	me.safe = 0.0
 	Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
