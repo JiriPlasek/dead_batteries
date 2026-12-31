@@ -2,7 +2,7 @@ class_name Menu
 extends Control
 ## Title, lobby, joining, settings, pause and results. One screen at a time; Escape or B always goes one step back.
 
-enum V { NONE, MAIN, JOIN, WAIT, LOBBY, SETTINGS, PAUSE, OVER, CREDITS }
+enum V { NONE, MAIN, JOIN, WAIT, LOBBY, SETTINGS, PAUSE, OVER, CREDITS, RULES }
 
 var view := V.NONE
 var _back := V.NONE
@@ -28,6 +28,9 @@ var _listening_pad := false
 var _ready_on := false
 var _askers: Dictionary[int, bool] = {}   ## Guests who would like to go back to the lobby.
 var _asked: Label
+var _rules_line: Label                 ## What the host has changed about health and damage. Everybody can read it.
+var _tip := ShopUi.Tip.new()           ## What the special of a car does.
+var _tip_t := 0.0                      ## Seconds until it goes away by itself.
 var _ask: Button
 
 
@@ -94,6 +97,7 @@ func _init() -> void:
 	ver.offset_right = -90
 	ver.offset_bottom = -22
 	add_child(ver)
+	add_child(_tip)
 	visible = false
 
 
@@ -146,6 +150,8 @@ func open(v: V) -> void:
 	_car_box = null
 	_asked = null
 	_ask = null
+	_rules_line = null
+	_tip.hide_it()
 	if v == V.NONE or v == V.LOBBY or v == V.MAIN:
 		_askers.clear()
 	visible = v != V.NONE
@@ -163,6 +169,7 @@ func open(v: V) -> void:
 		V.PAUSE: _pause()
 		V.OVER: _over()
 		V.CREDITS: _credits()
+		V.RULES: _rules()
 	Game.main.menu_changed()
 	Game.main.scenery()
 	_focus_first.call_deferred()
@@ -189,6 +196,10 @@ func _process(dt: float) -> void:
 		_note.modulate.a = clampf(_note_t, 0.0, 1.0)
 	if not visible:
 		return
+	if _tip_t > 0.0:
+		_tip_t -= dt
+		if _tip_t <= 0.0:
+			_tip.hide_it()
 	if view == V.JOIN and _games:
 		_games_t -= dt
 		if _games_t <= 0.0:
@@ -231,6 +242,8 @@ func back() -> void:
 		V.LOBBY:
 			Net.leave()
 			open(V.MAIN)
+		V.RULES:
+			open(V.LOBBY)
 		V.SETTINGS, V.CREDITS:
 			Settings.save()
 			open(_back)
@@ -379,12 +392,28 @@ func _car_panel(with_name: bool) -> void:
 	_car_box.add_child(about)
 	_space(_car_box, 2)
 	_picker("Pick", _next_car)
-	for n: Array in [["Kind", 24, Look.AMBER, Look.bold], ["Blurb", 24, Look.TAPE, Look.hand], ["Facts", 24, Look.PAPER, Look.semi]]:
+	for n: Array in [["Kind", 24, Look.AMBER, Look.bold], ["Blurb", 24, Look.TAPE, Look.hand]]:
 		var l := Look.label("", n[1], n[2], n[3])
 		l.name = n[0]
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 440
 		_car_box.add_child(l)
+	var chips := HBoxContainer.new()
+	chips.name = "Chips"
+	chips.add_theme_constant_override("separation", 8)
+	for n: String in ["Special", "Gun"]:
+		var c := Chip.new()
+		c.name = n
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.pointed.connect(_tell_about.bind(n, 0.0))
+		c.left.connect(_tip.hide_it)
+		chips.add_child(c)
+	_car_box.add_child(chips)
+	var always := Look.label("", 24, Look.PAPER, Look.semi)
+	always.name = "Always"
+	always.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	always.custom_minimum_size.x = 440
+	_car_box.add_child(always)
 	var stats := StatBars.new()
 	stats.name = "Stats"
 	_car_box.add_child(stats)
@@ -467,6 +496,58 @@ class StatBars extends Control:
 				draw_rect(Rect2(96 + k * 34.0, y + 7, 30, 11), Look.GREEN if on else Color(1, 1, 1, 0.09))
 
 
+## A thing the car comes with. Point at it and it says what it does.
+class Chip extends Button:
+	signal pointed
+	signal left
+
+	var what := ""                       ## Its picture has the same name.
+	var kind := ""
+	var title := ""
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 74)
+		mouse_entered.connect(func() -> void: pointed.emit())
+		focus_entered.connect(func() -> void: pointed.emit())
+		pressed.connect(func() -> void: pointed.emit())
+		mouse_exited.connect(func() -> void: left.emit())
+		focus_exited.connect(func() -> void: left.emit())
+
+	func show_what(id: String, kind_: String) -> void:
+		what = id
+		kind = kind_
+		title = Content.guns[id].name if Content.guns.has(id) else id
+		queue_redraw()
+
+	func _draw() -> void:
+		var hot := is_hovered() or has_focus()
+		var pic := ItemCard.icon_for(what)
+		var x := 14.0
+		if pic:
+			draw_texture_rect(pic, Rect2(6, 5, 64, 64), false)
+			x = 78.0
+		draw_string(Look.bold, Vector2(x, 27), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.INK if hot else Look.AMBER)
+		var fs := 27
+		while fs > 17 and Look.big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - x - 10.0:
+			fs -= 1
+		draw_string(Look.big, Vector2(x, 58), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Look.INK if hot else Look.PAPER)
+
+
+## The same kind of note the shop has for everything you own, above the panel, where nothing else is.
+func _tell_about(which: String, secs := 0.0) -> void:
+	if _car_box == null:
+		return
+	var d := Content.cars[str(Profile.data["car"])]
+	var chip := _car_box.get_node("Chips/" + which) as Chip
+	var panel := (_car_box.get_parent() as Control).get_global_rect()
+	var over := Rect2(chip.get_global_rect().position.x, panel.position.y, chip.size.x, panel.size.y)
+	if which == "Special":
+		_tip.show_special(Content.guns[d.special], over)
+	else:
+		_tip.show_gun(Build.start(d.id), 0, over)
+	_tip_t = secs
+
+
 func _next_car(d: int) -> void:
 	var ids := Content.car_ids()
 	var i := posmod(ids.find(str(Profile.data["car"])) + d, ids.size())
@@ -477,6 +558,9 @@ func _next_car(d: int) -> void:
 	Sfx.ui("car_place_on_table", -6.0)
 	Game.main.scenery()
 	Game.main.look_at_me("car")
+	# The words on the panel may have changed how tall it is.
+	await get_tree().process_frame
+	_tell_about("Special", 9.0)
 
 
 func _fill_car() -> void:
@@ -486,7 +570,9 @@ func _fill_car() -> void:
 	(_car_box.get_node("Pick/Name") as Label).text = d.name.to_upper()
 	(_car_box.get_node("Kind") as Label).text = d.kind.to_upper()
 	(_car_box.get_node("Blurb") as Label).text = d.blurb
-	(_car_box.get_node("Facts") as Label).text = "%s\nSpecial: %s. Starts with the %s." % [d.passive, Content.guns[d.special].name if Content.guns.has(d.special) else d.special, Content.guns[d.gun].name]
+	(_car_box.get_node("Chips/Special") as Chip).show_what(d.special, "SPECIAL")
+	(_car_box.get_node("Chips/Gun") as Chip).show_what(d.gun, "STARTS WITH")
+	(_car_box.get_node("Always") as Label).text = "Always: " + Content.words(d.passive)
 	var s := _car_box.get_node("Stats") as StatBars
 	s.def = d
 	s.queue_redraw()
@@ -499,7 +585,7 @@ func _lobby() -> void:
 	var host := Net.is_host()
 	var alone := not Net.online and Net.players.size() < 2
 	_heading("THE TABLE" if Net.online else ("JUST YOU" if alone else "YOU AND THE BOTS"),
-		"Send the code to your friends. Empty chairs can be filled with bots." if Net.online and host else
+		"Send your friends the code. Bots can take empty chairs." if Net.online and host else
 		("Pick your car on the right, then say when you are ready. The host starts." if Net.online else
 		("Pick your car on the right. Bots are free, if you want company." if alone else "They are not very good, but they turn up. Pick your car on the right.")))
 	if Net.online and host:
@@ -512,14 +598,15 @@ func _lobby() -> void:
 		_left.add_child(row)
 		_how = Look.label("", 23, Look.DIM)
 		_how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_how.custom_minimum_size = Vector2(600, 88)
+		_how.custom_minimum_size = Vector2(600, 62)
 		_left.add_child(_how)
 		_fill_code()
 	_seats = VBoxContainer.new()
-	_seats.add_theme_constant_override("separation", 6)
+	_seats.add_theme_constant_override("separation", 3)
 	_seats.custom_minimum_size.x = 600
 	_left.add_child(_seats)
-	_space(_left, 8)
+	_add_rules_line()
+	_space(_left, 2 if Net.online else 8)
 	if host:
 		_start = _choice("START", func() -> void: Game.run.start(0), "", 40)
 		var bots := HBoxContainer.new()
@@ -534,6 +621,9 @@ func _lobby() -> void:
 				if Net.players[k].bot:
 					Net.remove_player(k)
 					return, 26))
+		var rules := Look.button("HOUSE RULES", func() -> void: open(V.RULES), 26)
+		rules.name = "HouseRules"
+		bots.add_child(rules)
 		_left.add_child(bots)
 	else:
 		_start = _choice("READY", func() -> void:
@@ -542,6 +632,59 @@ func _lobby() -> void:
 	_choice("LEAVE", back, "", 26)
 	_car_panel(false)
 	_on_lobby()
+
+
+## Nothing to read as long as everything is as it comes out of the box.
+func _add_rules_line() -> void:
+	_rules_line = Look.label("", 24, Look.AMBER, Look.bold)
+	_rules_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rules_line.custom_minimum_size.x = 600
+	_left.add_child(_rules_line)
+	_fill_rules()
+
+
+func _fill_rules() -> void:
+	if _rules_line:
+		_rules_line.text = "House rules: %s." % HouseRules.in_words()
+		_rules_line.visible = HouseRules.in_words() != ""
+
+
+## Host: how much everybody can take and how hard everybody hits.
+func _rules() -> void:
+	_heading("HOUSE RULES", "For everybody at this table, until you change them back. Good for finding out how hard is hard enough.")
+	var p := PanelContainer.new()
+	p.custom_minimum_size.x = 640
+	_left.add_child(p)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 10)
+	p.add_child(list)
+	for k: String in HouseRules.WHAT:
+		var row := _row(list, HouseRules.WHAT[k][0], HouseRules.WHAT[k][1])
+		var l := Look.label("", 28, Look.PAPER, Look.bold)
+		l.custom_minimum_size.x = 110
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var paint := func() -> void:
+			l.text = "%d%%" % HouseRules.percent(k)
+			l.add_theme_color_override("font_color", Look.PAPER if HouseRules.percent(k) == 100 else Look.AMBER)
+		var step := func(d: int) -> void:
+			HouseRules.turn(k, d)
+			Net.tell_lobby()
+			paint.call()
+		var less := Look.button("<", step.bind(-1), 26)
+		less.name = "Less_" + k
+		var more := Look.button(">", step.bind(1), 26)
+		more.name = "More_" + k
+		row.add_child(less)
+		row.add_child(l)
+		row.add_child(more)
+		paint.call()
+	_space(_left, 8)
+	_choice("DONE", back)
+	_choice("ALL BACK TO 100%", func() -> void:
+		HouseRules.reset()
+		Net.tell_lobby()
+		open(V.RULES), "", 26)
+	_car_panel(false)
 
 
 func _copy_code() -> void:
@@ -582,13 +725,14 @@ func _on_lobby() -> void:
 		return
 	Game.main.scenery()
 	_fill_person()
+	_fill_rules()
 	_empty(_seats)
 	var waiting := 0
 	for i in Net.MAX_PLAYERS:
 		var row := HBoxContainer.new()
-		row.custom_minimum_size.y = 40
+		row.custom_minimum_size.y = 36
 		var chip := ColorRect.new()
-		chip.custom_minimum_size = Vector2(10, 34)
+		chip.custom_minimum_size = Vector2(10, 32)
 		var p: Net.Player = Net.players.get(i)
 		chip.color = Net.colour(i) if p else Color(1, 1, 1, 0.07)
 		row.add_child(chip)
@@ -725,6 +869,7 @@ func _pause() -> void:
 		_choice_sure("LEAVE THE TABLE", "SEND EVERYBODY HOME?" if many else "END THIS RUN?", func() -> void: Game.main.go_home(""))
 	else:
 		_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+	_add_rules_line()
 	_right.add_child(Look.label("KEYS", 26, Look.AMBER, Look.bold))
 	_right.add_child(Coach.List.new())
 	var st := Sticky.notice()
@@ -765,6 +910,7 @@ func _over() -> void:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(l)
 	_left.add_child(grid)
+	_add_rules_line()
 	_space(_left, 16)
 	if Net.is_host():
 		if r.won:

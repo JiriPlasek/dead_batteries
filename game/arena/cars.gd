@@ -10,6 +10,7 @@ const REVIVE_REACH := 10.0           ## How wide the circle around a dead car is
 const REVIVE_SLACK := 1.2            ## A car counts as soon as its nose is in it.
 const UP_PUSH := 11.0                 ## How far a car that comes back throws whatever stands round it.
 const FALL_OFF := 2.4                ## Seconds after which a dead car leaves a place nobody can drive to.
+const FALL_COST := 0.12               ## Part of its health a car leaves on the floor of the pub.
 
 signal spawned(slot: int)
 signal gone(slot: int)
@@ -64,7 +65,7 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 	c.look = p.worn if p else {}
 	var v := CarVisual.make(build.car, c.look)
 	v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	v.scale = Vector3.ONE * CarModels.SIZE
+	v.scale = Vector3.ONE * CarModels.SIZE * c.big
 	v.add_headlights()
 	v.bolt(build)
 	c.add_child(v)
@@ -79,6 +80,7 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 		if c.mine:
 			Perks.landed(c, drop))
 	c.slammed.connect(func(power: float) -> void: _slam(c, power))
+	c.crashed.connect(func(speed: float, lost: float, where: Vector3) -> void: _crash(c, speed, lost, where))
 	c.safe = 2.5
 	c.reset_physics_interpolation()
 	spawned.emit(slot)
@@ -192,13 +194,17 @@ func _up(slot: int, share: float) -> void:
 	c.battery = maxf(c.battery, c.build.battery * 0.5)
 	c.safe = 2.5
 	c.stunned = 0.0
-	Game.vfx.shock(c.global_position, UP_PUSH, Color(0.7, 1.0, 0.2), 0.5)
 	Game.vfx.sparks(c.global_position + Vector3.UP, Vector3.UP, 24, Color(0.7, 1.0, 0.3))
 	Sfx.at("jumpstart_done", c.global_position)
-	if c.mine:
-		# Whatever stood round the wreck goes flying, or it would be down again before it has turned a wheel.
-		Game.shots.blast(c.global_position, UP_PUSH, 20.0, 22.0, slot, Foe.LIFT)
+	make_room(c)
 	came_back.emit(slot)
+
+
+## Whatever stands round a car that comes back into the fight goes flying, or it would be down before it has turned a wheel.
+func make_room(c: Car) -> void:
+	Game.vfx.shock(c.global_position, UP_PUSH, Color(0.7, 1.0, 0.2), 0.5)
+	if c.mine:
+		Game.shots.blast(c.global_position, UP_PUSH, 20.0, 22.0, c.slot, Foe.LIFT)
 
 
 func _from_owner(slot: int) -> bool:
@@ -229,7 +235,7 @@ func _watch_downed(dt: float) -> void:
 		if c.mine and c.down_t >= FALL_OFF and c.down_t - dt < FALL_OFF:
 			_fall_off(c)
 		# Alone at the table there is nobody to come.
-		if all.size() > 1 and not _rings.has(c.slot):
+		if Net.players.size() > 1 and not _rings.has(c.slot):
 			_rings[c.slot] = ReviveRing.make(c)
 			add_child(_rings[c.slot])
 		var help := 0
@@ -267,6 +273,16 @@ func _slam(c: Car, power: float) -> void:
 		tell_shock(c.slot, r)
 
 
+## Into a wall with a hundred on the clock. It hurts a little, and it is never what finishes a car off.
+func _crash(c: Car, speed: float, lost: float, where: Vector3) -> void:
+	if Net.now() < c.crash_at or c.safe > 0.0 or not c.alive:
+		return
+	c.crash_at = Net.now() + CarTuning.CRASH_REST
+	var k := clampf(inverse_lerp(CarTuning.CRASH_SPEED, CarTuning.BOOST_SPEED, speed), 0.0, 1.0)
+	var dmg := c.max_hp() * lerpf(CarTuning.CRASH_HURT.x, CarTuning.CRASH_HURT.y, k) * clampf(lost / speed, 0.4, 1.0)
+	hurt(c.slot, minf(dmg, c.hp - 1.0), where, "wall")
+
+
 ## For whoever is wedged somewhere: back to where it last drove freely. The hand that does this has done it before.
 func put_back(c: Car) -> void:
 	if not c.mine or not c.alive or Game.arena.map == null:
@@ -293,7 +309,8 @@ func put_back(c: Car) -> void:
 var _under_t: Dictionary[int, int] = {}
 
 
-## The table ends somewhere. Whoever finds out is put back where the ground last held them.
+## The table ends somewhere. Whoever finds out has their car in their hand again and puts it down where they like. When
+## nobody can do that just now, it goes back to where the ground last held it.
 func _fetch_fallen() -> void:
 	var d := Game.arena.map.data if Game.arena.map else null
 	if d == null:
@@ -312,6 +329,9 @@ func _fetch_fallen() -> void:
 				push_warning("car %d was under the ground at %s" % [s, p])
 				c.place(Transform3D(Basis(Vector3.UP, c.global_basis.get_euler().y), Vector3(p.x, d.height(p.x, p.z) + 1.6, p.z)))
 			continue
+		if s == Net.my_slot and Game.run.can_pick_up(c):
+			Game.run.pick_up(c)
+			return                                  # It is not one of `all` any more.
 		var back := c.safe_spot()
 		if not back.is_finite() or not d.inside(back.x, back.z, 20.0):
 			back = Vector3(clampf(p.x, -180.0, 180.0), 0.0, clampf(p.z, -180.0, 180.0)) if p.is_finite() else Vector3.ZERO
@@ -321,7 +341,7 @@ func _fetch_fallen() -> void:
 		c.place(Transform3D(Basis(Vector3.UP, yaw), back + Vector3.UP * 1.6))
 		c.stunned = 0.0
 		if c.alive:
-			c.hp = maxf(1.0, c.hp - c.max_hp() * 0.12)
+			c.hp = maxf(1.0, c.hp - c.max_hp() * FALL_COST)
 			c.safe = 1.5
 			hurt_by.emit(s, 10.0, back)
 		if s == Net.my_slot:
@@ -459,10 +479,21 @@ func _build(slot: int, d: Dictionary) -> void:
 	b.car = c.build.car
 	c.build = b
 	builds[slot] = b
+	var was := c.big
 	c.refresh()
 	c.arsenal.rebuild()
 	visuals[slot].bolt(b)
+	if c.big != was:
+		_resize(c, was)
 	c.gadgets.refit()
+
+
+## It has just become bigger or smaller. A bigger one needs a bit of air under it, or it would be stuck in the ground.
+func _resize(c: Car, was: float) -> void:
+	var v := visuals[c.slot]
+	v.create_tween().tween_property(v, "scale", Vector3.ONE * CarModels.SIZE * c.big, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if c.mine and c.big > was:
+		c.place(Transform3D(c.global_basis.orthonormalized(), c.global_position + Vector3.UP * (0.25 + (c.big - was) * 0.6)), c.linear_velocity)
 
 
 func _physics_process(dt: float) -> void:

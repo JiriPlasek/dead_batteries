@@ -1,14 +1,17 @@
 class_name Build
 ## What one player has bolted on during this run, and the numbers that come out of it.
 
-const MK_DMG: Array[float] = [1.0, 1.38, 1.85, 2.4, 3.1]
-const MK_RATE: Array[float] = [1.0, 1.05, 1.1, 1.15, 1.22]
+const MK_DMG: Array[float] = [1.0, 1.28, 1.6, 1.95, 2.35]
+const MK_RATE: Array[float] = [1.0, 1.04, 1.08, 1.12, 1.16]
 const MAX_MK := 5
 const SIDE_MOUNTS := 3
 ## The gun you aim yourself does the work. The others help: they never miss, never blink and never stop.
-const MAIN_DMG := 1.5
+const MAIN_DMG := 1.35
 const SIDE_DMG := 0.5
 const SIDE_RATE := 0.5
+const SLAM_AGAIN := 0.5                ## What a second thing that makes the car heavy is worth, once it can slam at all.
+const SMALLEST := 0.6
+const BIGGEST := 1.6
 
 class Mount:
 	var id := ""
@@ -24,6 +27,7 @@ var items: Dictionary[String, int] = {}
 var special := ""
 
 var max_hp := 120.0
+var size := 1.0                        ## How much bigger or smaller the car is than it was built.
 var armour := 0.0
 var battery := 100.0
 var speed := 1.0
@@ -96,6 +100,15 @@ func upgrade_at(id: String) -> int:
 	return -1
 
 
+## How far the best one of a kind has got. 0: there is none.
+func mark(id: String) -> int:
+	var best := 0
+	for m in guns:
+		if m.id == id:
+			best = maxi(best, m.mk)
+	return best
+
+
 func has_gun(id: String) -> bool:
 	for m in guns:
 		if m.id == id:
@@ -132,18 +145,21 @@ func recompute() -> void:
 	var c := Content.cars[car]
 	var sum: Dictionary[String, float] = {}
 	var armour_left := 1.0
-	var tipsy_cap := 0.0
+	var grown := 1.0
 	for id: String in items:
 		var it := Content.items[id]
 		var n := items[id] if it.cap == 0 else mini(items[id], it.cap)
 		for k: String in it.mods:
 			if k == "armour":
 				armour_left *= pow(1.0 - float(it.mods[k]), n)
+			elif k == "size":
+				grown *= pow(1.0 + float(it.mods[k]), n)
 			else:
 				sum[k] = sum.get(k, 0.0) + float(it.mods[k]) * n
 	_fx = sum
 	var pc := func(k: String, low := 0.1) -> float: return maxf(low, 1.0 + sum.get(k, 0.0) / 100.0)
-	max_hp = maxf(20.0, (c.hp + sum.get("hp", 0.0)) * pc.call("hp%", 0.2))
+	size = clampf(grown, SMALLEST, BIGGEST)
+	max_hp = maxf(20.0, (c.hp + sum.get("hp", 0.0)) * pc.call("hp%", 0.2)) * HouseRules.of("hp")
 	armour = minf(1.0 - armour_left, 0.65)
 	battery = c.battery * pc.call("battery%")
 	speed = c.speed * minf(pc.call("speed%"), 1.7)
@@ -160,11 +176,11 @@ func recompute() -> void:
 	knock = pc.call("knock%")
 	ram = pc.call("ram%") * (2.0 if car == "fat_tony" else 1.0)
 	flip = pc.call("flip%")
-	slam = pc.call("slam%")
+	slam = pc.call("slam%") * (1.0 + SLAM_AGAIN * maxf(0.0, sum.get("slam", 0.0) - 1.0))
 	magnet = minf(pc.call("magnet%"), 5.0)
 	cash = pc.call("cash%")
 	price = clampf(1.0 + sum.get("price%", 0.0) / 100.0, 0.4, 1.0)
-	crate = clampf(1.0 + sum.get("crate%", 0.0) / 100.0, 0.35, 1.0)
+	crate = clampf(1.0 + sum.get("crate%", 0.0) / 100.0, 0.25, 1.0)
 	dot = pc.call("dot%")
 	boost_cost = clampf(1.0 + sum.get("boost_cost%", 0.0) / 100.0, 0.25, 1.0)
 
@@ -173,10 +189,10 @@ func recompute() -> void:
 const SUMS: Dictionary[String, Array] = {
 	"hp": ["%+d health", 1.0, 1e9], "hp%": ["%+d%% health", 1.0, 1e9], "battery%": ["%+d%% battery size", 1.0, 1e9], "speed%": ["%+d%% speed", 1.0, 70.0],
 	"accel%": ["%+d%% acceleration", 1.0, 1e9], "rate%": ["%+d%% fire rate", 1.0, 300.0], "dmg%": ["%+d%% damage", 1.0, 1e9], "cash%": ["%+d%% cash", 1.0, 1e9],
-	"crit": ["%+d%% critical hit chance", 100.0, 1e9], "ram%": ["%+d%% ram damage", 1.0, 1e9], "jump%": ["%+d%% jump height", 1.0, 120.0], "slam_cost%": ["slams cost %d%% less", -1.0, 80.0],
+	"crit": ["%+d%% critical hit chance", 100.0, 1e9], "ram%": ["%+d%% ram damage", 1.0, 1e9], "jump%": ["%+d%% jump height", 1.0, 120.0],
 	"magnet%": ["%+d%% pickup range", 1.0, 400.0], "armour": ["take %d%% less damage", 100.0, 65.0], "special%": ["specials recharge %d%% faster", 1.0, 1e9], "aoe%": ["%+d%% blast size", 1.0, 160.0],
 	"wave_heal": ["heal %d%% at the start of a wave", 100.0, 100.0], "bleed": ["%d%% chance to cause bleeding", 100.0, 100.0], "ignite": ["%d%% chance to set them on fire", 100.0, 100.0],
-	"kill_boom": ["%d%% chance to explode", 100.0, 100.0], "arc": ["arcs to %d enemies", 1.0, 1e9], "ram_heal": ["ram kills heal %d", 1.0, 1e9], "crate%": ["crates cost %d%% less", -1.0, 65.0],
+	"kill_boom": ["%d%% chance to explode", 100.0, 100.0], "arc": ["arcs to %d enemies", 1.0, 1e9], "ram_heal": ["ram kills heal %d", 1.0, 1e9], "crate%": ["crates cost %d%% less", -1.0, 75.0],
 	"dodge": ["%d%% chance to ignore a hit", 100.0, 40.0], "last_stand": ["%d%% less damage when it gets tight", 100.0, 60.0], "flip%": ["flips hit %d%% harder", 1.0, 1e9],
 	"flip_batt": ["%d battery per hit", 1.0, 1e9], "special_haste": ["%+d%% fire rate after a special", 100.0, 1e9], "full_power": ["%+d%% damage on a full battery", 100.0, 1e9],
 	"spree": ["%+d%% fire rate for each kill", 100.0, 1e9], "interest": ["%d%% interest", 100.0, 1e9], "marked": ["%+d%% damage to those near you", 100.0, 1e9], "knock%": ["%+d%% knockback", 1.0, 1e9],
@@ -206,6 +222,10 @@ static func _says(k: String, each: float, n: int) -> String:
 	match k:
 		"armour":
 			return "take %d%% less damage" % roundi(minf(1.0 - pow(1.0 - each, n), 0.65) * 100.0)
+		"size":
+			return "%+d%% size" % roundi((clampf(pow(1.0 + each, n), SMALLEST, BIGGEST) - 1.0) * 100.0)
+		"slam":
+			return "slams hit %d%% harder" % roundi(SLAM_AGAIN * (n - 1) * 100.0) if n > 1 else "press %s in the air to slam down" % Inputs.label(&"use")
 		"execute":
 			return "ramming finishes anything below %d%% health" % roundi(finish_at(each * n) * 100.0)
 		"bull":
@@ -221,15 +241,15 @@ static func _says(k: String, each: float, n: int) -> String:
 		"tipsy":
 			return "the car pulls to one side%s" % _times(mini(n, 3))
 		"drag":
-			return "nitro drags in everybody within %d m" % roundi(tow_reach(n))
+			return "nitro drags in everybody within %s" % Units.far(tow_reach(n))
 		"air_jumps":
 			return "jump as often as you like" + (", each jump %d%% harder" % (20 * (n - 1)) if n > 1 else "")
 		"hazmat":
-			return "immune to gas, acid and fire"
+			return "immune to acid and fire"
 		"float":
 			return "fall slower while holding jump"
 		"contagion":
-			return "both jump to others on death"
+			return "whoever you kill passes them on"
 	if not SUMS.has(k):
 		return ""
 	return str(SUMS[k][0]) % roundi(clampf(each * n * float(SUMS[k][1]), -float(SUMS[k][2]), float(SUMS[k][2])))
@@ -250,6 +270,11 @@ static func again(id: String, have: int) -> String:
 	if wasted(id, have):
 		return "Another one does nothing: %d is all a car can use." % have
 	return ("With this one: " if have > 0 else "A second one: ") + ("another copy of every common item you own" if id == "receipt" else together(id, have + 1)) + "."
+
+
+## True when this car can come down like something heavy: it takes a thing from the shop, or a dead boss's.
+func slams() -> bool:
+	return fx("slam") > 0.0
 
 
 ## Below which share of their health a ram finishes them: 30% with one katana, 45% with two.

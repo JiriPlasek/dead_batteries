@@ -19,6 +19,7 @@ var _think := 0.0
 var _shown: Dictionary[StringName, int] = {}
 var _held: Dictionary[StringName, float] = {}
 var _car: Car
+var _slams := false                    ## Whether that car could slam a moment ago.
 
 
 func _init() -> void:
@@ -56,6 +57,7 @@ func _meet(c: Car) -> void:
 	if c == null:
 		return
 	c.jumped.connect(func(kind: String) -> void: _learnt(StringName(kind) if kind != "double" else &"jump"))
+	_slams = c.build.slams()
 
 
 ## How long something has been going on, in seconds.
@@ -97,6 +99,12 @@ func _watch(c: Car, dt: float) -> void:
 	var sp := absf(c.speed)
 	var foes := Game.horde.near(c.global_position, 45.0).size()
 	var pick: StringName = &""
+	if c.build.slams() != _slams:
+		# Bought a moment ago. Once more from the beginning: last time may have been a whole run ago.
+		_slams = c.build.slams()
+		if _slams:
+			(Profile.data["seen_tips"] as Array).erase("slam")
+			_shown.erase(&"slam")
 	for id in LESSONS:
 		if knows(id):
 			continue
@@ -123,7 +131,7 @@ func _watch(c: Car, dt: float) -> void:
 			&"flip":
 				fits = knows(&"jump") and not c.grounded and c.air_time > 0.25 and c.flipping <= 0.0
 			&"slam":
-				fits = knows(&"jump") and not c.grounded and c.air_time > 0.55 and c.battery > 20.0
+				fits = _slams and not c.grounded and c.air_time > 0.4 and c.battery > 20.0
 			&"drift":
 				if _for(&"sideways", c.sliding and absf(c.sideways) > 4.0, dt) > 0.35:
 					_learnt(id)
@@ -211,7 +219,7 @@ class List extends Control:
 			[k.call([&"boost"] as Array[StringName]), "Nitro, on the ground and in the air"],
 			[k.call([&"slide"] as Array[StringName]), "Hold: drift. In the air: roll"],
 			[["LS"] if pad else k.call([&"pitch_down", &"pitch_up"] as Array[StringName]), "In the air: tip the nose"],
-			[k.call([&"use"] as Array[StringName]), "In the air: slam down"],
+			[k.call([&"use"] as Array[StringName]), "In the air: slam down, with a Manhole Cover from the shop"],
 			[k.call([&"ping", &"look_back"] as Array[StringName]), "Horn and ping, look back"],
 			[k.call([&"team", &"ready"] as Array[StringName]), "Who carries what, ready"],
 		]

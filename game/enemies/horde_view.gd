@@ -76,6 +76,7 @@ var scenes: Dictionary[String, PackedScene] = {}
 var _moan := 0.0
 var _lifts := 0                      ## How often somebody here has been told how to get out of a beam.
 var _snarl := 0.0                     ## Seconds before the next one is heard making up his mind.
+var _on_table := false
 
 
 func clear() -> void:
@@ -87,6 +88,19 @@ func clear() -> void:
 	for c in get_children():
 		if c is BaitModel or c is BaitModel.Pit or c is BaitModel.Lump:
 			c.queue_free()
+
+
+## Figures on a table, 64 times smaller. What digs is under the table top then.
+func lay_on_table(on: bool) -> void:
+	_on_table = on
+	transform = Transform3D(Basis.from_scale(Vector3.ONE * Room.SCALE), Vector3(0, Room.TABLE_Y, 0)) if on else Transform3D.IDENTITY
+	_hide_diggers()
+
+
+func _hide_diggers() -> void:
+	for c in get_children():
+		if c is BaitModel or c is BaitModel.Pit or c is BaitModel.Lump:
+			(c as Node3D).visible = not _on_table
 
 
 ## Picks the looks for a new enemy.
@@ -524,6 +538,9 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var eye := cam.global_position if cam else Vector3.ZERO
 	var look := -cam.global_basis.z if cam else Vector3.FORWARD
+	if _on_table:
+		eye = Room.off_table(eye)
+		_hide_diggers()
 	for m: CrowdModel in models.values():
 		m.begin()
 	var k := 1.0 - exp(-22.0 * dt)
@@ -600,7 +617,7 @@ func _ray(f: Foe, dt: float) -> void:
 		f.goal = to
 		if absf(to.y - Game.ground(to)) < 1.0:
 			Game.arena.scorch(to, 1.15)
-			Game.shots.zone("fire", to, 0.9, 1.8, 14.0, -1, false)
+			Game.shots.zone("fire", to, 0.9, 1.8, 14.0 * horde.dmg_scale, -1, false)
 
 
 ## Goes where the car goes. What can be hit of him is where he is seen, however far he leans.

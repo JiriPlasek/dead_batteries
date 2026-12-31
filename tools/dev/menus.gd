@@ -29,11 +29,35 @@ func _ready() -> void:
 				for i in bots:
 					Net.add_bot()
 				m.menu.open(Menu.V.LOBBY)
+			"rules":
+				if Net.players.is_empty():
+					Net.host(false)
+				# As somebody at the table would do it: open the page, press the arrows.
+				m.menu.open(Menu.V.RULES)
+				await get_tree().create_timer(0.3).timeout
+				for b: String in ["More_foe_hp", "More_foe_hp", "Less_foe_dmg", "More_hp"]:
+					(m.menu.find_child(b, true, false) as Button).pressed.emit()
+			"cars":
+				# The panel with every car's special told, one picture each.
+				if Net.players.is_empty():
+					Net.host(false)
+				m.menu.open(Menu.V.LOBBY)
+				await get_tree().create_timer(1.0).timeout
+				for id in Content.car_ids():
+					while str(Profile.data["car"]) != id:
+						await m.menu._next_car(1)
+					await get_tree().create_timer(1.6).timeout
+					await App.shot(OUT + "menu_car_%s.jpg" % id)
+				m.menu._tell_about("Gun", 5.0)
+				await get_tree().create_timer(0.3).timeout
 			"host":
 				Net.host(true, 27177)
 				for i in 2:
 					Net.add_bot()
 				m.menu.open(Menu.V.LOBBY)
+				if App.has("long"):
+					m.menu._code = null                # The longest explanation there is stays where it is.
+					m.menu._how.text = "Nobody can see the sign that shows friends the way, so for now this only works if your router lets people in. Still trying. More in readme.txt."
 			"settings":
 				m.menu._tab = App.opt("tab", "video")
 				m.menu.open(Menu.V.SETTINGS)
@@ -57,7 +81,7 @@ func _ready() -> void:
 					for i in bots:
 						Net.add_bot()
 				Game.run.start(0)
-				Game.placing.until = Net.now()
+				Game.placing.hurry()
 				for s: int in Net.players:
 					var sc := Game.run.score(s)
 					sc.kills = randi_range(20, 400)
@@ -86,6 +110,10 @@ func _ready() -> void:
 		var vp := get_viewport().get_viewport_rid()
 		print("%-8s %.1f ms a frame, gpu %.1f, cpu %.1f, draws %d, tris %.2fM" % [v, (Time.get_ticks_usec() - t0) / 30000.0, RenderingServer.viewport_get_measured_render_time_gpu(vp), RenderingServer.viewport_get_measured_render_time_cpu(vp),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+		var room := get_viewport().get_visible_rect().size.y - 130.0           # The box itself grows with what is in it.
+		for side: Control in [m.menu._left, m.menu._right]:
+			if side.get_combined_minimum_size().y > room:
+				print("TOO TALL: %s needs %.0f px of %.0f" % [v, side.get_combined_minimum_size().y, room])
 		await App.shot(OUT + "menu_%s.jpg" % v)
 	get_tree().quit()
 

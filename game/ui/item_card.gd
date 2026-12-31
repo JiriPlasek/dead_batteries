@@ -104,8 +104,8 @@ func show_thing(kind_: String, id_: String, b: Build = null) -> void:
 		title = it.name
 		rarity = it.rarity
 		joke = it.joke
-		does = it.text
-		line = it.text
+		does = Content.words(it.text)
+		line = Content.words(it.text)
 		more = Build.again(id, have)
 		if have > 0:
 			tag = "YOU HAVE ONE" if have == 1 else "YOU HAVE %d" % have
@@ -209,8 +209,11 @@ func _draw() -> void:
 		for i in 4:
 			draw_rect(Rect2(o, Vector2(W, H)).grow(3.0 + i * 3.5), Color(col, 0.20 * _lift * (1.0 - i * 0.2)))
 	draw_texture_rect(card_back(rarity), Rect2(o, Vector2(W, H)), false, Color(dim, dim, dim, d))
-	Look.draw_mark(self, rarity, o + Vector2(24, 50), 17.0, ink)
-	_words(Look.bold, o + Vector2(41, 57), Content.RARITY_NAMES[rarity].to_upper(), 21, ink)
+	if kind == "crate":
+		_words(Look.bold, o + Vector2(15, 57), "COULD BE ANYTHING", 21, ink)
+	else:
+		Look.draw_mark(self, rarity, o + Vector2(24, 50), 17.0, ink)
+		_words(Look.bold, o + Vector2(41, 57), Content.RARITY_NAMES[rarity].to_upper(), 21, ink)
 	_words(Look.bold, o + Vector2(W - 14, 57), "GUN" if kind == "gun" else ("CRATE" if kind == "crate" else ""), 21, Color(ink, 0.7), 2)
 	# The goods
 	var pic := icon_for(id)

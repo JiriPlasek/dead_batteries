@@ -15,15 +15,19 @@ class Offer:
 	func rarity() -> Content.Rarity:
 		return Content.guns[id].rarity if kind == "gun" else Content.items[id].rarity
 
-const GUNS := 2
-const ITEMS := 3
+const OFFERS := 5
+const GUN_SHARE := 0.30                ## How often an offer is a gun. There can be none on the counter, or five.
+const AGAIN := 0.35                    ## How often it is one you already have, when there is one that rare. Five of a kind should be a plan, not a miracle.
+const LUCK := 0.35                     ## Luck helps, but not much: 100% of it is worth less than coming back one visit later.
+const NEW_TRICK := 3                    ## By how much more often the thing that lets a car slam turns up as long as it cannot.
+const CRATE_BASE := 80.0
+const CRATE_CLIMB := 0.6               ## By how much each crate makes the next one dearer.
 
 var slot := -1
 var visit := -1                        ## How many shops this player has been to.
 var offers: Array[Offer] = []
 var rerolls := 0
 var free := 0
-var crates_bought := 0
 var rng := RandomNumberGenerator.new()
 
 
@@ -65,11 +69,15 @@ func price_for(kind: String, id: String) -> int:
 func reroll_price() -> int:
 	if free > 0:
 		return 0
-	return _round((10.0 + 5.0 * visit) * pow(1.45, rerolls) * build().price)
+	return _round((25.0 + 10.0 * visit) * pow(1.6, rerolls) * build().price)
 
 
-func crate_price() -> int:
-	return _round(75.0 * inflation() * (1.0 + 0.25 * crates_bought) * build().crate * build().price)
+## Every crate somebody has bought makes the next one dearer, faster each time and for the rest of the evening. Bolt Cutters
+## take the edge off the price and off the climb. Without a few of them nobody can live off crates.
+## `after`: what it will cost once so many more have been bought.
+func crate_price(after := 0) -> int:
+	var k := build().crate
+	return _round(CRATE_BASE * inflation() * k * pow(1.0 + CRATE_CLIMB * k, int(Game.run.boxes.get(slot, 0)) + after) * build().price)
 
 
 func repair_price() -> int:
@@ -83,7 +91,28 @@ func repair_price() -> int:
 # --- What is on offer -------------------------------------------------------------------------------------------------
 
 func quality() -> float:
-	return 0.15 + 0.42 * visit + build().fx("luck")
+	return 0.15 + 0.32 * visit + LUCK * build().fx("luck")
+
+
+## How many crates out of a hundred hold what, common to legendary.
+func crate_odds() -> Array[float]:
+	var w := Content.crate_weights(quality())
+	var sum := 0.0
+	for x in w:
+		sum += x
+	for i in w.size():
+		w[i] *= 100.0 / sum
+	return w
+
+
+## The same in words. Nobody is promised anything.
+func crate_words() -> String:
+	var parts: Array[String] = []
+	var w := crate_odds()
+	for r in w.size():
+		if w[r] > 0.0:
+			parts.append("%s%% %s" % [String.num(w[r], 0 if w[r] >= 9.5 else 1), Content.RARITY_NAMES[r].to_lower()])
+	return ", ".join(parts) + "."
 
 
 ## Which mount already carries this gun and could still be improved, or -1.
@@ -93,9 +122,8 @@ func owned(id: String) -> int:
 
 ## A new visit: what was kept stays, the rest is new.
 func open() -> void:
-	visit += 1
+	visit = maxi(visit + 1, Game.run.wave)     # Whoever comes late pays what everybody pays.
 	rerolls = 0
-	crates_bought = 0
 	free = int(build().fx("free_rerolls"))
 	_deal()
 
@@ -116,50 +144,70 @@ func reroll() -> bool:
 func _deal() -> void:
 	var old := offers
 	offers = []
-	for i in GUNS + ITEMS:
+	var there: Dictionary[String, bool] = {}
+	for o in old:
+		if o.kept and not o.sold:
+			there[o.id] = true
+	for i in OFFERS:
 		if i < old.size() and old[i].kept and not old[i].sold:
 			offers.append(old[i])
 			continue
 		var o := Offer.new()
-		o.kind = "gun" if i < GUNS else "item"
 		for t in 24:
-			o.id = _roll_gun() if o.kind == "gun" else _roll_item()
-			if not offers.any(func(x: Offer) -> bool: return x.id == o.id):
+			_roll(o)
+			if not there.has(o.id):
 				break
+		there[o.id] = true
 		o.price = price_for(o.kind, o.id)
 		offers.append(o)
 	changed.emit()
 
 
-func _roll_gun() -> String:
-	var b := build()
-	# Something for what you already have comes up often: five of a kind should be a plan, not a miracle.
-	if rng.randf() < 0.42:
-		var mine: Array[String] = []
-		for m in b.guns:
-			if m.mk < Build.MAX_MK:
-				mine.append(m.id)
-		if not mine.is_empty():
-			return mine[rng.randi() % mine.size()]
-	return roll_gun(rng, quality())
+## How rare it is comes first, and then what it is.
+func _roll(o: Offer) -> void:
+	var r := Content.roll_rarity(rng, quality())
+	o.kind = "gun" if rng.randf() < GUN_SHARE else "item"
+	if o.kind == "gun":
+		if rng.randf() < AGAIN:
+			var mine: Array[String] = []
+			for m in build().guns:
+				if m.mk < Build.MAX_MK and m.def().rarity == r:
+					mine.append(m.id)
+			if not mine.is_empty():
+				o.id = mine[rng.randi() % mine.size()]
+				return
+		o.id = _one_of(_guns(r))
+		if o.id != "":
+			return
+		o.kind = "item"
+	o.id = _one_of(_items(r, build()))
+	if o.id == "":
+		o.id = "tape"
 
 
-func _roll_item() -> String:
-	return roll_item(rng, quality(), build())
+func _one_of(pool: Array[String]) -> String:
+	return "" if pool.is_empty() else pool[rng.randi() % pool.size()]
 
 
-static func roll_gun(r: RandomNumberGenerator, q: float, at_least := Content.Rarity.COMMON) -> String:
-	for t in 20:
-		var pool := Content.gun_ids(Content.roll_rarity(r, q, at_least)).filter(func(id: String) -> bool: return GunModel.exists(id))
-		if not pool.is_empty():
-			return pool[r.randi() % pool.size()]
-	return "nail_gun"
+static func _guns(r: Content.Rarity) -> Array[String]:
+	return Content.gun_ids(r).filter(func(id: String) -> bool: return GunModel.exists(id))
+
+
+## Without what this car can no longer make use of. What teaches it something new turns up more often until it has it.
+static func _items(r: Content.Rarity, b: Build) -> Array[String]:
+	var out: Array[String] = Content.item_ids(r).filter(func(id: String) -> bool:
+		return not Perks.LATER.has(id) and (Content.items[id].cap == 0 or b.count(id) < Content.items[id].cap))
+	if not b.slams():
+		for id: String in out.duplicate():
+			if Content.items[id].mods.has("slam"):
+				for i in NEW_TRICK - 1:
+					out.append(id)
+	return out
 
 
 static func roll_item(r: RandomNumberGenerator, q: float, b: Build, at_least := Content.Rarity.COMMON) -> String:
 	for t in 20:
-		var pool := Content.item_ids(Content.roll_rarity(r, q, at_least)).filter(func(id: String) -> bool:
-			return not Perks.LATER.has(id) and (Content.items[id].cap == 0 or b.count(id) < Content.items[id].cap))
+		var pool := _items(Content.roll_rarity(r, q, at_least), b)
 		if not pool.is_empty():
 			return pool[r.randi() % pool.size()]
 	return "tape"
@@ -217,17 +265,28 @@ func give(kind: String, id: String, at := -1) -> int:
 	return to
 
 
-## For prizes nobody turns down: when every mount is taken, the cheapest gun makes room.
-func force(kind: String, id: String) -> void:
+## The gun that makes room when nobody says which: the cheapest of those that aim by themselves. Never the one you aim.
+func least() -> int:
+	var b := build()
 	var at := -1
-	if kind == "gun" and place_for(id) < 0:
-		var low := INF
-		var b := build()
-		for i in b.guns.size():
-			if b.sell_value(i) < low:
-				low = b.sell_value(i)
-				at = i
-	give(kind, id, at)
+	for i in range(1, b.guns.size()):
+		if at < 0 or b.sell_value(i) < b.sell_value(at):
+			at = i
+	return at
+
+
+## For prizes when there is nobody to ask.
+func squeeze_in(kind: String, id: String) -> void:
+	give(kind, id, least())
+
+
+## Dale has it instead, and pays what he always pays.
+func cash_in(kind: String, id: String) -> void:
+	var o := Offer.new()
+	o.kind = kind
+	o.id = id
+	Game.run.spend(slot, -scrap_value(o))
+	changed.emit()
 
 
 func sell(at: int) -> bool:
@@ -277,9 +336,9 @@ func buy_crate() -> bool:
 	var p := crate_price()
 	if money() < p:
 		return false
-	Game.run.spend(slot, p)
-	crates_bought += 1
+	Game.run.boxes[slot] = int(Game.run.boxes.get(slot, 0)) + 1
 	Game.run.crates[slot] = int(Game.run.crates.get(slot, 0)) + 1
+	Game.run.spend(slot, p)
 	changed.emit()
 	return true
 
@@ -289,11 +348,14 @@ func open_crate() -> Offer:
 	if int(Game.run.crates.get(slot, 0)) <= 0:
 		return null
 	Game.run.crates[slot] -= 1
+	Game.run.spend(slot, 0)                   # So that everybody knows there is one less.
 	var o := Offer.new()
-	var q := quality() * 1.25 + 0.9
-	var least := Content.Rarity.UNCOMMON
-	o.kind = "gun" if rng.randf() < 0.32 else "item"
-	o.id = roll_gun(rng, q, least) if o.kind == "gun" else roll_item(rng, q, build(), least)
+	var r := Content.pick_rarity(rng, Content.crate_weights(quality()))
+	o.kind = "gun" if rng.randf() < GUN_SHARE else "item"
+	o.id = _one_of(_guns(r) if o.kind == "gun" else _items(r, build()))
+	if o.id == "":
+		o.kind = "item"
+		o.id = roll_item(rng, quality(), build(), Content.Rarity.UNCOMMON)
 	o.price = scrap_value(o)
 	return o
 

@@ -12,6 +12,7 @@ var _s_held := false
 var _ping_rest := 0.0
 var _help_t := 0.0
 var _wedged := 0.0
+var _light := 0                        ## How often somebody has tried to slam with a car that cannot.
 
 
 func _init() -> void:
@@ -43,6 +44,9 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed(&"jump"):
 		c.jump_pressed = true
 	c.use_pressed = Input.is_action_just_pressed(&"use")
+	if c.use_pressed and _light < 3 and car.alive and not car.build.slams() and car.air_time > 0.12 and Game.hud:
+		_light += 1
+		Game.hud.note("TOO LIGHT TO SLAM DOWN.  THE SHOP HAS MANHOLE COVERS", Look.PAPER)
 	if Input.is_action_just_pressed(&"special"):
 		c.special_pressed = true               # Stays until the arsenal has seen it.
 

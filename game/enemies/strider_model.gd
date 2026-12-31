@@ -250,7 +250,7 @@ func _turn_head(f: Foe, dt: float) -> void:
 			to = c.middle()
 	var want := Vector2.ZERO
 	if to != Vector3.ZERO:
-		var l := global_transform.affine_inverse() * to - Vector3(0.0, 8.1, 0.0)
+		var l := transform.affine_inverse() * to - Vector3(0.0, 8.1, 0.0)
 		want = Vector2(clampf(atan2(-l.x, -l.z), -2.4, 2.4), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.95, 0.35))
 	_look.x = rotate_toward(_look.x, want.x, (6.0 if f.ray_slot >= 0 else 1.9) * dt)
 	_look.y = move_toward(_look.y, want.y, (5.0 if f.ray_slot >= 0 else 1.2) * dt)

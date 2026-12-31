@@ -65,9 +65,10 @@ static func _v3(a: Array) -> Vector3:
 
 
 ## A chamfered block: tucked in at the bottom and the nose, so it slides up ramps and off walls instead of catching.
-static func hull(id: String) -> Shape3D:
-	if _hulls.has(id):
-		return _hulls[id]
+static func hull(id: String, big := 1.0) -> Shape3D:
+	var key := "%s %.3f" % [id, big]
+	if _hulls.has(key):
+		return _hulls[key]
 	var i := info(id)
 	var s: Vector3 = i["size"]
 	var lo := maxf(float(i["min_y"]), 0.24 * SIZE)
@@ -77,8 +78,8 @@ static func hull(id: String) -> Shape3D:
 	for e: Vector3 in [Vector3(x * 0.72, lo, z * 0.66), Vector3(x, lo + 0.28 * SIZE, z * 0.96), Vector3(x, s.y * 0.62, z * 0.97), Vector3(x * 0.74, s.y, z * 0.55)]:
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
-				pts.append(Vector3(e.x * sx, e.y, e.z * sz))
+				pts.append(Vector3(e.x * sx, e.y, e.z * sz) * big)
 	var h := ConvexPolygonShape3D.new()
 	h.points = pts
-	_hulls[id] = h
+	_hulls[key] = h
 	return h

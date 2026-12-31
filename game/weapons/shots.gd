@@ -525,12 +525,16 @@ func _my_step(s: Shot, next: Vector3, dt: float) -> bool:
 				s.pos = p
 				_expire(s, f)
 				return true
-			Arsenal.strike(s.slot, f, s.dmg, s.flags, dir, s.knock)
+			var dead := Arsenal.strike(s.slot, f, s.dmg, s.flags, dir, s.knock)
 			if s.kind == "blade":
 				Game.vfx.blood(p, dir * 6.0 + Vector3.UP * 2.0, 8, f.def.stuff)
 				Sfx.at("gib_splat", p, -6.0)
 				continue
 			if s.kind == "wasp":
+				if dead and s.mk >= 5:
+					# It stings once. Otherwise a crowd would turn into wasps.
+					launch("wasp", p + Vector3.UP * 0.5, Vector3(randfn(0.0, 1.0), 1.2, randfn(0.0, 1.0)).normalized() * s.vel.length(), s.slot, true, s.gun, s.mk, s.dmg,
+						{"homing": 9.0, "life": 4.0, "size": 0.5, "child": 0})
 				if s.child > 0:
 					s.target = null
 					s.child -= 1

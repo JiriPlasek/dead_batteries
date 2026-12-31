@@ -19,6 +19,7 @@ const GONE_AT := 1.35                      ## The hand is out of the way.
 const SEND_EVERY := 8                      ## Physics ticks between two messages about a hand.
 const COME_SECS := 1.05                    ## From wherever the camera was into my own eyes. The hand listens from the start.
 const COME_ARC := 0.16
+const HURRY := 3.2                         ## How much quicker people walk round the table when their car is on the floor.
 
 enum H { HOLD, DOWN, DONE }
 
@@ -32,6 +33,7 @@ class Put:
 	var at := Vector3.ZERO                   ## The hand, in the room's metres.
 	var fresh := true
 	var car: CarVisual
+	var big := 1.0                           ## How much bigger it is than it was built.
 	var tall := 0.01                         ## From its wheels to its middle, on the table.
 	var long := 0.04                         ## Nose to tail, on the table.
 	var nose := 0.0                          ## How far its nose points away from where its owner looks. A wrist only turns so far.
@@ -41,9 +43,11 @@ class Put:
 	var goal := Vector2.ZERO
 	var seated := false
 	var clicked := false
+	var until := 0.0                         ## Then it is put down where the hand happens to be.
+	var build: Build
+	var fell := false                        ## It has been on the table before. Somebody found the edge.
 
 var puts: Dictionary[int, Put] = {}
-var until := 0.0
 var diving := false
 var _dive := 0.0
 var _dive_from := Transform3D.IDENTITY
@@ -72,9 +76,9 @@ func _ready() -> void:
 
 # --- Beginning and end ---------------------------------------------------------------------------------------------------------
 
-## These people have a car in their hand now. On every machine.
-func begin(slots: Array[int], until_: float) -> void:
-	until = until_
+## These people have a car in their hand now. On every machine. `near`: it fell off there, so that is where it comes back
+## to first, and whoever it belongs to hurries round the table.
+func begin(slots: Array[int], until: float, near := Vector3.INF) -> void:
 	for s in slots:
 		if puts.has(s) or not Net.players.has(s):
 			continue
@@ -83,8 +87,23 @@ func begin(slots: Array[int], until_: float) -> void:
 		var p := Put.new()
 		p.slot = s
 		p.s = q.s
+		p.until = until
+		if near.is_finite():
+			var w := Crew.whence(Room.on_table(near))
+			p.fell = true
+			p.s = fposmod(w.x, Crew.ONCE)
+			p.depth = clampf(w.y, NEAR, FAR)
+			q.haste = HURRY
+			if s == Net.my_slot:
+				# Nobody watches themselves run.
+				q.s = p.s
+				q.want = p.s
+				q.speed = 0.0
 		p.spot = _free(_map_at(p))
-		var size := CarModels.info(pl.car)["size"] as Vector3
+		var build := Game.run.first_build(s)
+		p.build = build
+		p.big = build.size
+		var size := (CarModels.info(pl.car)["size"] as Vector3) * p.big
 		p.tall = size.y * 0.5 * Room.SCALE
 		p.long = size.z * Room.SCALE
 		p.nose = deg_to_rad(q.person.prop_fact(q.person.own("car"), "nose_deg", 0.0))
@@ -92,7 +111,7 @@ func begin(slots: Array[int], until_: float) -> void:
 		p.think = randf_range(0.3, 1.0)
 		p.goal = Vector2(p.s, p.depth)
 		p.car = CarVisual.make(pl.car, pl.worn)
-		p.car.bolt(Game.run.first_build(s))
+		p.car.bolt(build)
 		p.car.shrink_lights(Room.SCALE)
 		p.car.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		Game.crew.add_child(p.car)
@@ -134,6 +153,7 @@ func _drop(slot: int) -> void:
 	puts.erase(slot)
 	var q: Crew.Seat = Game.crew.seats.get(slot)
 	if q:
+		q.haste = 1.0
 		q.bending = false
 		q.held = null
 		q.eyes = false
@@ -152,6 +172,20 @@ func mine() -> bool:
 
 func holding(slot: int) -> bool:
 	return puts.has(slot) and not puts[slot].seated
+
+
+## What is on the car in somebody's hand. Null: they hold none.
+func build_of(slot: int) -> Build:
+	return puts[slot].build if holding(slot) else null
+
+
+## The table has other plans: whoever still holds their car lets go of it now.
+func hurry() -> void:
+	for p: Put in puts.values():
+		if p.state == H.HOLD:
+			p.until = minf(p.until, Net.now())
+			p.clicked = true
+			p.think = 0.0
 
 
 func waiting() -> int:
@@ -239,7 +273,7 @@ func _physics_process(dt: float) -> void:
 			if Input.is_action_just_pressed(&"fire") or Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"ready"):
 				me.clicked = true
 		me.spot = _free(_map_at(me))
-		if me.clicked or Net.now() > until:
+		if me.clicked or Net.now() > me.until:
 			_down.rpc(me.slot, me.s, me.depth, me.spot)
 		elif Net.online and _tick % SEND_EVERY == 0:
 			_hand.rpc(me.slot, me.s, me.depth)
@@ -268,7 +302,7 @@ func _bots(dt: float) -> void:
 		if p.state != H.HOLD:
 			continue
 		if not p.bot:
-			if Net.now() > until + 1.5:
+			if Net.now() > p.until + 1.5:
 				_down.rpc(p.slot, p.s, p.depth, _free(_map_at(p)))
 			continue
 		p.think -= dt
@@ -372,9 +406,13 @@ func _show(p: Put, dt: float) -> void:
 		q.person.wide = move_toward(q.person.wide, 0.0, dt * 6.0)
 	q.look = p.at
 	p.car.visible = not p.seated
+	if p.fell and p.slot != Net.my_slot:
+		# On their way round the table it stays in their pocket.
+		q.bending = absf(Crew.between(q.s, q.want)) < 0.9
+		p.car.visible = p.car.visible and q.bending
 	var held := Crew.way(q.s).basis * Basis(Vector3.UP, p.nose)
 	q.turned = Basis(held.get_rotation_quaternion().slerp(stand(p.s, p.spot, p.nose).basis.get_rotation_quaternion(), low))
-	q.held_size = Room.SCALE * CarModels.SIZE * big
+	q.held_size = Room.SCALE * CarModels.SIZE * p.big * big
 	q.held_half = p.tall * big
 	q.held_long = p.long * big
 	if p.slot == Net.my_slot and Game.room.shown:
@@ -429,6 +467,12 @@ func _look(dt: float) -> void:
 	cam.blur(cam.global_position.distance_to(q.hand), 0.07)
 	# So that one can see what one is so proud of.
 	Game.room.spotlight(_eye.origin + _eye.basis * Vector3(-0.35, 0.30, 0.10), q.hand, 0.42)
+	if me.seated and Game.run.phase == Run.P.RISE:
+		# Something is getting up over there, and everybody is looking at it already.
+		Game.room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
+		_drop(me.slot)
+		Game.main.to_table()
+		return
 	if me.state != H.HOLD and me.t >= DIVE_AT and me.seated:
 		Game.room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
 		diving = true

@@ -54,6 +54,12 @@ const LEVEL_FORCE := 26.0
 const LEVEL_DAMP := 7.0
 const SLAM_SPEED := 58.0
 
+# Walls
+const CRASH_SPEED := 100.0 / 3.6    ## From here on running into something solid costs health.
+const CRASH_INTO := 16.0            ## ...if it was going at least so fast straight at it.
+const CRASH_HURT := Vector2(0.015, 0.05)  ## Share of the health at that speed, and at full nitro.
+const CRASH_REST := 1.0
+
 # Battery
 const BOOST_COST := 30.0            ## Per second.
 const SLAM_COST := 14.0
