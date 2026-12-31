@@ -759,6 +759,7 @@ class Tip extends Control:
 	var _sub := ""
 	var _col := Look.PAPER
 	var _mark := -1                    ## Rarity, or -1 for things without one.
+	var _made := Element.NONE
 	var _lines: Array[Array] = []      ## [words, font, size, colour, height]
 	var _over := Rect2()
 	var _t := 0.0
@@ -772,6 +773,7 @@ class Tip extends Control:
 		visible = false
 
 	func show_owned(p: OwnedPanel, what: String, over: Rect2) -> void:
+		_made = Element.NONE
 		if STATS.has(what):
 			_pic = null
 			_head = what
@@ -805,6 +807,7 @@ class Tip extends Control:
 		_pic = ItemCard.icon_for(s.id)
 		_head = s.name
 		_mark = -1
+		_made = s.element
 		_col = Look.AMBER
 		_sub = "Special   %s" % Inputs.label(&"special")
 		_lines = [[s.what, Look.semi, 24, Look.PAPER], [_sums(s), Look.bold, 23, Look.GREEN],
@@ -832,11 +835,12 @@ class Tip extends Control:
 		_pic = ItemCard.icon_for(m.id)
 		_head = g.name
 		_mark = g.rarity
+		_made = g.element
 		_col = Content.RARITY_COLOURS[g.rarity]
 		_sub = "%s   Mk %s" % [Content.RARITY_NAMES[g.rarity], ItemCard.ROMAN[m.mk]]
 		_lines = [["%s %s" % [ItemCard.WHAT.get(g.kind, "Shoots things."), "You aim this one." if i == 0 else "It aims by itself: half the damage, half the fire rate."], Look.semi, 24, Look.PAPER]]
 		if g.kind != "hole":
-			_lines.append(["%d damage a second, reaches %s." % [b.per_second(i), Units.far(g.range_m)], Look.bold, 23, Look.GREEN])
+			_lines.append(["%d damage a second%s, reaches %s." % [b.per_second(i), ItemCard._each(g, m.mk), Units.far(g.range_m)], Look.bold, 23, Look.GREEN])
 		_lines.append(["Mk III: " + g.mk3, Look.semi, 21, Look.PAPER if m.mk >= 3 else Look.DIM])
 		_lines.append(["Mk V: " + g.mk5, Look.semi, 21, Look.PAPER if m.mk >= 5 else Look.DIM])
 		if m.mk < Build.MAX_MK:
@@ -893,6 +897,11 @@ class Tip extends Control:
 				Look.draw_mark(self, _mark, Vector2(left + 8, 68), 15.0, _col)
 				sx += 24.0
 			draw_string(Look.bold, Vector2(sx, 75), _sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, _col)
+		if _made != Element.NONE:
+			var says := Element.title(_made)
+			var ex := WIDE - 20.0 - Look.bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			draw_string(Look.bold, Vector2(ex, 75), says, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Look.PAPER)
+			Look.draw_element(self, _made, Vector2(ex - 15.0, 67.5), 21.0, Element.colour(_made))
 		var at := 100.0 if _pic else (84.0 if _sub != "" else 56.0)
 		for l in _lines:
 			var f: Font = l[1]

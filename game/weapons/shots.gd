@@ -56,9 +56,13 @@ class Flair:
 		f.goo = goo_
 		return f
 
-## Something lying on the ground that keeps hurting: fire, glue, acid, molten glass.
+## What lies on the ground is made of what its name says. Glue only holds on, that is not one of the four.
+const GROUND: Dictionary[String, int] = {"fire": Element.FIRE, "molten": Element.FIRE, "acid": Element.ACID, "live": Element.ELECTRIC, "glue": Element.NONE}
+
+## Something lying on the ground that keeps hurting: fire, glue, acid, molten glass, a line that is still live.
 class Zone:
 	var kind := ""
+	var by := ""                     ## Whose it is, if it is one of theirs.
 	var pos := Vector3.ZERO
 	var radius := 3.0
 	var life := 4.0
@@ -104,7 +108,7 @@ var flair: Dictionary[String, Flair] = {
 	"plug": Flair.of(1.4, 10, 0.3, Color(0.5, 0.25, 1.0), 1.0),
 	# Theirs always look the same, so that nobody has to think about whose it was.
 	"bullet": Flair.of(1.0, 5, 0.2, Color(1.0, 0.1, 0.2), 0.62),
-	"plasma": Flair.of(1.0, 6, 0.3, Color(0.2, 1.0, 0.3), 0.95),
+	"plasma": Flair.of(1.0, 6, 0.3, Color(0.5, 0.22, 1.0), 0.95),
 }
 var _batches: Dictionary[String, Batch] = {}
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -297,11 +301,12 @@ func blast(p: Vector3, radius: float, dmg: float, knock: float, slot: int, flags
 	return kills
 
 
-func zone(kind: String, p: Vector3, radius: float, life: float, dps: float, slot: int, mine: bool) -> void:
+func zone(kind: String, p: Vector3, radius: float, life: float, dps: float, slot: int, mine: bool, by := "") -> void:
 	if zones.size() > MAX_ZONES:
 		zones.pop_front()
 	var z := Zone.new()
 	z.kind = kind
+	z.by = by
 	z.pos = p
 	z.radius = radius
 	z.life = life
@@ -366,7 +371,7 @@ func foe_blast(p: Vector3, radius: float, dmg: float, kind: int, by := "") -> vo
 			Game.horde._take(f, dmg * 1.6, Foe.BLAST, (to.normalized() + Vector3.UP * 0.5).normalized(), 16.0, -1)
 
 
-func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String, by := "") -> void:
+func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String, by := "", element := Element.NONE) -> void:
 	for c: Car in Game.cars.all.values():
 		if not c.mine or not c.alive:
 			continue
@@ -375,7 +380,7 @@ func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String, by := "") 
 			var k := 0.35 + 0.65 * (1.0 - gap / radius)
 			var dir := (c.middle() - p).normalized()
 			Game.cars.who = by
-			Game.cars.hurt(c.slot, dmg * k, p, cause, (dir + Vector3.UP * 0.7).normalized() * (6.0 + dmg * 0.22) * k)
+			Game.cars.hurt(c.slot, dmg * k, p, cause, (dir + Vector3.UP * 0.7).normalized() * (6.0 + dmg * 0.22) * k, element)
 
 
 # --- Flying ---------------------------------------------------------------------------------------------------------------------------
@@ -462,8 +467,8 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 		if Horde.car_gap(c, q) < s.size:
 			if c.mine:
 				Game.cars.who = s.by
-				Game.cars.hurt(c.slot, s.dmg, s.pos - s.vel.normalized() * 6.0, "bullet", s.vel.normalized() * 0.4)
-			Game.vfx.sparks(q, -s.vel.normalized(), 4, Color(0.4, 1.0, 0.5) if s.kind == "plasma" else Color(1.0, 0.62, 0.25))
+				Game.cars.hurt(c.slot, s.dmg, s.pos - s.vel.normalized() * 6.0, s.kind, s.vel.normalized() * 0.4, Element.ELECTRIC if s.kind == "plasma" else Element.NONE)
+			Game.vfx.sparks(q, -s.vel.normalized(), 4, Color(0.75, 0.55, 1.0) if s.kind == "plasma" else Color(1.0, 0.62, 0.25))
 			Sfx.at("bullet_impact_metal", q)
 			return true
 	var hit := _world(s.pos, next)
@@ -500,8 +505,8 @@ func _burst(s: Shot) -> void:
 		"acid":
 			Game.vfx.blood(s.pos, Vector3.UP * 5.0, 14, "slime")
 			Sfx.at("gib_splat", s.pos)
-			_hurt_cars(s.pos, s.aoe, s.dmg, "acid", s.by)
-			zone("acid", s.pos, s.aoe, 5.0, s.dmg * 0.5, -1, true)
+			_hurt_cars(s.pos, s.aoe, s.dmg, "acid", s.by, Element.ACID)
+			zone("acid", s.pos, s.aoe, 5.0, s.dmg * 0.5, -1, true, s.by)
 		_:
 			foe_blast(s.pos, s.aoe, s.dmg, 1, s.by)
 
@@ -608,10 +613,12 @@ func _expire(s: Shot, on: Foe = null, n := Vector3.UP) -> void:
 				if on:
 					Arsenal.strike(s.slot, on, s.dmg, s.flags | Foe.BLAST, s.vel.normalized() + Vector3.UP * 0.3, s.knock * 1.4)
 				blast(s.pos, s.aoe, s.dmg * 0.85, s.knock, s.slot, s.flags, on)
-			if s.child > 0:
-				for i in s.child:
-					var a := TAU * i / s.child + randf()
-					launch(s.kind, s.pos + n * 0.4, Vector3(cos(a), 1.1, sin(a)) * 8.0 + n * 3.0, s.slot, s.mine, g, 1, s.dmg * 0.35, {"aoe": s.aoe * 0.55, "grav": 22.0, "life": 0.7, "knock": s.knock * 0.4})
+			for i in s.child:
+				# These are for the people around. Whoever had the big one lets them pass.
+				var a := TAU * i / s.child + randf()
+				var small := launch(s.kind, s.pos + n * 0.4, Vector3(cos(a), 1.1, sin(a)) * 8.0 + n * 3.0, s.slot, s.mine, g, 1, s.dmg * 0.35, {"aoe": s.aoe * 0.55, "grav": 22.0, "life": 0.7, "knock": s.knock * 0.4})
+				if on:
+					small.done[on.id] = true
 		"glob":
 			Sfx.at("gib_splat", s.pos, -6.0)
 			Game.vfx.blood(s.pos, n * 5.0, 12, "glue")
@@ -657,6 +664,14 @@ func _run_zones(dt: float) -> void:
 				"fire":
 					z.puff = 0.09 / maxf(z.radius * 0.5, 0.6)
 					Game.vfx.flame(p, randf_range(0.6, 1.1))
+				"live":
+					# Forks run over the ground from one spot to the next.
+					z.puff = 0.07
+					var b := randf() * TAU
+					var q := z.pos + Vector3(cos(b), 0.0, sin(b)) * z.radius * randf_range(0.5, 1.0)
+					q.y = maxf(Game.ground(q), z.pos.y - 0.6) + 0.12
+					Game.vfx.beam(p, q, 0.12, Color(0.45, 0.8, 1.0), 0.10, 0.8)
+					Game.vfx.sparks(p, Vector3.UP, 1, Color(0.7, 0.9, 1.0))
 				"molten":
 					z.puff = 0.05
 					Game.vfx.ember(p, Color(1.0, 0.6, 0.2))
@@ -672,11 +687,14 @@ func _run_zones(dt: float) -> void:
 		z.tick = 0.25
 		if z.slot < 0:
 			for c: Car in Game.cars.all.values():
-				if c.mine and c.alive and Horde.car_gap(c, z.pos) < z.radius and c.build.fx("hazmat") <= 0.0:
-					Game.cars.hurt(c.slot, z.dps * 0.25, z.pos, z.kind)
-					c.slowed = maxf(c.slowed, 0.5)
+				if c.mine and c.alive and Horde.car_gap(c, z.pos) < z.radius:
+					Game.cars.who = z.by
+					Game.cars.hurt(c.slot, z.dps * 0.25, z.pos, z.kind, Vector3.ZERO, GROUND[z.kind])
+					# Fire burns. What eats at the tyres holds them, too.
+					if z.kind == "acid" and c.build.fx("hazmat") <= 0.0:
+						c.slowed = maxf(c.slowed, 0.5)
 		elif z.mine:
-			var fl := Foe.DOT
+			var fl := Foe.DOT | Element.hit(GROUND[z.kind])
 			if z.kind == "fire" or z.kind == "molten":
 				fl |= Foe.IGNITE
 			elif z.kind == "glue":
@@ -704,7 +722,13 @@ func _process(dt: float) -> void:
 				Game.trails.path(s.path, p - back, look.wide * s.big, Color(c, 1.0 if look.goo else 0.0))
 			if look.dot > 0.0:
 				Game.trails.dot(p - back, look.dot * s.big * randf_range(0.88, 1.12), c)
-			if s.kind == "bullet" or s.kind == "plasma":
+			if s.kind == "plasma":
+				# A lightning bolt that is going somewhere: forks play round it and earth themselves in the air.
+				if randf() < dt * 45.0:
+					var side := Vector3(randfn(0.0, 0.5), randfn(0.0, 0.5), randfn(0.0, 0.5))
+					Game.vfx.beam(p, p - s.vel.normalized() * randf_range(0.6, 1.8) + side, 0.10, Color(0.8, 0.65, 1.0), 0.07, 0.8)
+				continue
+			if s.kind == "bullet":
 				continue
 		var b: Batch = _batches.get(s.kind, _batches["nail"])
 		if b.n >= CAP:

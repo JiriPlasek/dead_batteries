@@ -28,9 +28,10 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Fist fight over contested loot, for 2 to 8 people or against Dale, with betting | done |
 | Coming back to one's own car after a lost connection | done |
 | Updates as a small file next to the game, instead of the whole download | done, from 0.4.1 on |
-| Damage with a name: fire, frost, acid, electricity. Every card says what it does and does what it says, and three enemies shrug off one of the four ([below](#042-fire-frost-acid-electricity), [ELEMENTS.md](ELEMENTS.md)) | 0.4.2, before the rest of 0.5 |
+| Damage with a name: fire, frost, acid, electricity. Every card says what it does and does what it says, and three enemies shrug off one of the four ([below](#042-fire-frost-acid-electricity), [ELEMENTS.md](ELEMENTS.md)) | done, 0.4.2 |
+| A scoreboard that says who was best: places, crown, delivery note, MVP, titles, Dale's cup | done, 0.4.2 |
 | Eight new things for the shop ([PRE_APPROVED_IDEAS.md](PRE_APPROVED_IDEAS.md)) | 0.5 |
-| Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events, a scoreboard that says who was best | 0.5 |
+| Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events | 0.5 |
 | In every act: an optional way down with its own boss, another one high up in the air, enemies that fly from the first act on, a till that runs away with the money ([PLAN_0.5.md](PLAN_0.5.md)) | 0.5 |
 | Something to take home from every run: a currency, things to unlock, permanent upgrades; skins, blister packs | 0.6 |
 | Steam: lobby, invites, relay | after that, needs a Steam app id |
@@ -38,14 +39,14 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 ## 0.4.2: fire, frost, acid, electricity
 
-The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026 and checked against the code. What it says about today's game is right, and the plan makes sense. The plain mistakes it found on cards (Chemistry Set, Torch, Wasp Nest, glue, Frayed Wiring, stuns and bleeding nobody mentioned) were put right in 0.4.1 already; `tools/dev/hurts.gd` checks them. It comes before the rest of 0.5 because Dustin, the bosses of the ways down, everything that flies and the spilt beer get their attacks from it. The other way round they would have to be made twice.
+The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026, checked against the code and built, except for the eight new things. It came before the rest of 0.5 because Dustin, the bosses of the ways down, everything that flies and the spilt beer get their attacks from it. The other way round they would have to be made twice.
 
-| Step | What | It is done when |
+| Step | What | State |
 |---|---|---|
-| 1 | Every hit carries its element through launch, flight, splash, puddle, burning and the network, next to who did it and what else it does. Nobody resists anything yet | the same fights end with the same numbers as before |
-| 2 | Cards and game agree: every row of *Things to fix together* | each row has a test, and nothing talks of gas, poison or cold as a kind of damage any more |
-| 3 | Buzzards and the Landlord take 25 % less from electricity, the Strider 25 % less from fire, each with a shield one can see | 100 becomes 75 for the host, for a guest and for somebody who sat down late, and eight cars with 200 enemies cost no more than before |
-| 4 | The eight new things, with 0.5.0, together with the marks for the air on the guns' cards | each of them is worth its price when bots play whole acts with it |
+| 1 | Every hit carries its element through launch, flight, splash, puddle, burning and the network, next to who did it and what else it does | done. `tools/dev/elements.gd` looks at every hit of every gun, special and puddle |
+| 2 | Cards and game agree: every row of *Things to fix together* | done. `tools/dev/cards.gd` fires every gun and holds it against its card, `tools/dev/hurts.gd` has a test for each promise that once was not kept |
+| 3 | Buzzards and the Landlord take 25 % less from electricity, the Strider 25 % less from fire, each with a shield one can see | done. 100 becomes 75 for the host and for a guest. Eight cars with 200 enemies run as fast as in 0.4.1 (measured in turns: 93 and 93 % of real time before, 95 and 99 % now, on a busy computer) |
+| 4 | The eight new things, together with the marks for the air on the guns' cards | with 0.5.0. Done when each of them is worth its price when bots play whole acts with it |
 
 **Decided differently from the proposal**
 
@@ -82,6 +83,7 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026 and
 - **Every kind of router.** Playing by code works between real homes. There are routers it cannot get through, strict company and mobile networks above all; the Steam version will send those through Steam's relay.
 - **The fist fight with real hands.** Length, fairness and what breaks were measured over hundreds of fights between bots. Whether it feels good is for people to say.
 - **Sound.** Music, effects and Dale were chosen by description and checked by measurement. Nobody has listened to them yet.
+- **The scoreboard with people.** Five copies of the game and a bot agreed on all of 138,743 numbers, and 133 ways out of an evening ended with the right person holding the cup. Whether the titles are funny and the points fair is for a table of friends to say.
 - **Other computers.** Everything ran on one laptop with an RTX 3080. Speed on weaker cards is unknown.
 - **A gamepad.** The bindings exist, no pad was plugged in.
 
@@ -91,6 +93,10 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026 and
 |---|---|
 | `tools/dev/flow.gd --full` | title, putting the car down, run, pause, shop, buying, last wave, the mouse at the boss, falling off the table, loot, the fight with Dale, winning, going on, dying, spare battery, results, again, bots, house rules; with real key presses |
 | `tools/dev/fight.gd --runs=40` | fights between bots: how long, who wins, what breaks; with `--shots` pictures of one; with `--left=spam --right=person` whether somebody who only taps can keep somebody else helpless |
+| `tools/dev/cards.gd` | every gun fired at one patient person, at Mk I, II, III and V, against the "damage a second" on its card |
+| `tools/dev/elements.gd`, `tools/dev/shields.gd` | what everything that hurts is made of, what a shield takes off and only once, hits from a guest, the Gas Mask, the Rounders Bat; the second one takes pictures |
+| `tools/dev/board_counts.gd`, `tools/dev/evening.gd`, `tools/dev/net_board.sh` | whether every bit of health an enemy loses is on the board, a whole evening's worth of scores, and the same numbers on five copies of the game |
+| `tools/dev/finale.gd`, `tools/dev/crown.gd`, `tools/dev/titles.gd`, `tools/dev/paper.gd` | the picture at the end of the evening, the bottle cap, who gets which title, the delivery note |
 | `tools/dev/hurts.gd` | what a wall, a rammed enemy, the house rules and the things that burn, bleed, stick and arc really cost, against what the cards say |
 | `tools/dev/falls.gd` | cars going over the edge: by hand, alone, bots, in a break, at the boss, on the wreck of the Landlord |
 | `tools/dev/swap.gd`, `tools/dev/hands.gd` | a gun won with all mounts full; whether the main gun is still the main gun afterwards |

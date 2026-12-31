@@ -5,10 +5,10 @@ class_name Legends
 const EDGE := 205.0
 
 
-static func fire(a: Arsenal, g: Content.Gun, m: Build.Mount, b: Arsenal.Barrel, from: Vector3, dir: Vector3, dmg: float) -> void:
+static func fire(a: Arsenal, g: Content.Gun, m: Build.Mount, b: Arsenal.Barrel, from: Vector3, dir: Vector3, dmg: float, flags: int) -> void:
 	match g.kind:
 		"finger":
-			_finger(a, g, m, from, dir, dmg)
+			_finger(a, g, m, from, dir, dmg, flags)
 		"lens":
 			_lens(a, g, m, b, from, dir, dmg)
 		"hole":
@@ -40,13 +40,13 @@ static func _below(at: Vector3, f: Foe) -> Vector3:
 
 # --- The Finger ---------------------------------------------------------------------------------------------------------------
 
-static func _finger(a: Arsenal, g: Content.Gun, m: Build.Mount, from: Vector3, dir: Vector3, dmg: float) -> void:
+static func _finger(a: Arsenal, g: Content.Gun, m: Build.Mount, from: Vector3, dir: Vector3, dmg: float, flags: int) -> void:
 	var c := a.car
 	var got := _spot(a, from, dir, g.range_m, 1.1)
 	var f: Foe = got[1]
 	var at := _below((f.show + f.vel * 0.55) if f and not f.boss else got[0], f)
 	var hand := m.mk >= 5
-	SkyFinger.poke(at, g.aoe * c.build.aoe * (1.55 if hand else 1.0), dmg * (1.35 if hand else 1.0), g.knock, c, f, 0.62, hand, dir)
+	SkyFinger.poke(at, g.aoe * c.build.aoe * (1.55 if hand else 1.0), dmg * (SkyFinger.HAND if hand else 1.0), g.knock, c, f, 0.62, hand, dir, flags)
 	if m.mk >= 3:
 		# The second one goes for somebody else.
 		var seen := {}
@@ -55,7 +55,7 @@ static func _finger(a: Arsenal, g: Content.Gun, m: Build.Mount, from: Vector3, d
 		var o := Game.horde.nearest(at + dir * 3.0, 15.0, seen)
 		var side := Vector3(-dir.z, 0.0, dir.x).normalized()
 		var to := _below(o.show + o.vel * 0.7 if o and not o.boss else at + side * 5.0 + dir * 3.0, o)
-		SkyFinger.poke(to, g.aoe * c.build.aoe, dmg * 0.8, g.knock, c, o, 0.80, false, dir)
+		SkyFinger.poke(to, g.aoe * c.build.aoe, dmg * 0.8, g.knock, c, o, 0.80, false, dir, flags)
 
 
 # --- The Magnifying Glass ---------------------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ static func _lens(a: Arsenal, g: Content.Gun, m: Build.Mount, b: Arsenal.Barrel,
 	for f in Game.horde.near(b.last + Vector3.UP * 0.6, r):
 		var d := maxf((f.show - b.last).length() - f.radius(), 0.0) if not f.boss else maxf(f.skin(b.last), 0.0)
 		var k := (0.35 + 0.65 * focus) * (1.0 - 0.5 * clampf(d / r, 0.0, 1.0))
-		Arsenal.strike(c.slot, f, dmg * k, Foe.PIERCE_SHIELD | (Foe.IGNITE if b.count % 4 == 0 else 0), Vector3.DOWN, 0.0)
+		Arsenal.strike(c.slot, f, dmg * k, Foe.PIERCE_SHIELD | Element.hit(g.element) | (Foe.IGNITE if b.count % 4 == 0 else 0), Vector3.DOWN, 0.0)
 	if m.mk >= 5 and b.count % 5 == 0:
 		Game.shots.zone("molten", b.last, r * 0.7, 3.0, dmg * 1.6, c.slot, true)
 

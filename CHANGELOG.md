@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.2: Who Carried Whom (2027-01-01)
+
+The game now says who was the best, by name, all evening. And damage has a name, too: fire, frost, acid and electricity.
+
+**Who is the best**
+- **One number for everybody.** Ten needed damage are a point, a kill is worth more the bigger it was, picking a friend up brings 400, winning a fist fight 600, being the first of a wave over a jump with a name 100 for each of its skulls. Going down costs 300. The host counts, and the same numbers stand on every screen.
+- **Whoever leads wears a bottle cap for a crown**, on the roof of their car, for everybody to see and to be jealous of. It flies to whoever overtakes them, and both names are read out.
+- **Places in the corner** as soon as two people play, and **Tab** opens the delivery note *Who carried whom*: points, damage, kills, damage to the boss, pick-ups, times down, longest streak, fights, bets. Turn it over (R) and it says what everybody is carrying.
+- **After every wave** a strip says who was best, and by how much.
+- **After every boss the best one gets a card with their face on it: MVP.** Everybody else gets a title, and there are more than fifty of them. *Human Shield. Most Expensive Driver. Vulture, 12 finished off that somebody else had paid for.* They are about the driving, never about the person.
+- **At the end** the best one stands there with Dale's cup, the others stand round it like people who have not won it, and everybody's numbers hang beside them.
+- Whoever loses the connection and comes back keeps their points. Whoever comes late is measured from then on. Bots are listed and cannot win. Alone there is no MVP, only you and your own records.
+
+**Damage has a name**
+- **Fire, frost, acid and electricity.** Everything else is nothing special, and that is most of it. A gun that is made of one of the four has its symbol and its name on the card, in your loadout and behind Tab, and its numbers fly in that colour.
+- **Three of them do not care much for one of the four.** A shield with the symbol on it says so: the Buzzard and the Landlord take a quarter less from electricity, the Strider a quarter less from fire. Everybody else takes everything.
+- **The Railgun's last upgrade leaves the line live**, not on fire. Greys and the Landlord shoot electricity, and it is no longer green. When something kills you, the game says what it was made of.
+- **Gas Mask**: fire and acid do nothing to you, and acid does not slow you down any more. That goes for the Strider's ray as well now. Standing in fire no longer slows anybody.
+
+**Guns do what their cards say**
+- Every gun was fired at a dummy and held against its card. About twenty of sixty numbers were wrong, all of them too small. A card now counts all pellets, both rockets, both shells and the faster staples, and a test holds it to that.
+- **Three guns did far more than anybody was told, and come down to what they promise.** The Soldering Beam did 2.6 times what its card said, more than a legendary, straight from the shelf: it now does twice as much once it has been on somebody for a second, and starts a quarter lower. The small bursts of a Mk V Bottle Rocket or Firework Mortar all hit the one who had already had the big one, four to five times what the card said; now they are for the people around.
+- **Rounders Bat**: every tenth shot really sends them flying, with any gun that is not a flame or a beam.
+
 ## 0.4.1: Full Table (2026-12-31)
 
 All twenty points from your notes on 0.4.0, and a full table that runs at full speed.

@@ -510,3 +510,75 @@ def fire_out():
         x = stack((hp(hiss, 1400), 0, -16), (hp(steam, 2200), .13, -23))
         takes.append(x[:int(.59*SR)] * np.exp(-np.arange(int(.59*SR))/(.16*SR)))
     return takes
+
+
+def _room_motor():
+    return stack((load("fridge_rhythm", .2, 3), 0, -20),
+                 (load("g_school_light", 2.82, 5), 0, -23))
+
+
+@sfx("mains_sag", mix=-13, voices=1, pitch_var=0, bus="room", end=-95, out=65)
+def mains_sag():
+    takes = []
+    for i in range(3):
+        times = [0, .08, .33, .42, .58, .7]
+        bed = pitch_env(_room_motor(), [1, 1, .52+.06*i, .53, 1.03, 1], times)
+        bed *= np.interp(np.arange(len(bed))/SR, times, [.6, 1, .09, .08, 1, .8])
+        relay = hit("lightswitch19", .01, .12, .62+.06*i)
+        takes.append(stack((bed, 0, -15), (relay, .13+.02*i, -16),
+                           (rate(relay, 1.3), .45, -19)))
+    return takes
+
+
+@sfx("mains_back", mix=-16, voices=1, pitch_var=0, bus="room", start=-105, end=-95, out=230)
+def mains_back():
+    layers = [(hit("lightswitch19", .01, .1, 1.9), 0, -20),
+              (hit("coin_spin", 0, .24, 1.3), 0, -21),
+              (hit("steel_barrel", 0, .16, 1.8), .11, -23),
+              (seg("coins_register", .43, .95, 1.4), .12, -16),
+              (seg("ratchet_click", 13.43, 13.93, 2.8), .4, -18)]
+    for t, duration in ((.6, .18), (1.22, .13), (1.6, 1.8)):
+        layers.append((hit("lightswitch19", .01, .12, 1.2), t, -16))
+        layers.append((hit("g_school_light", 2.284, 2.544, 1.35, out=85), t, -19))
+        bed = pitch_env(_room_motor(), [.78, 1], [0, duration])
+        bed *= np.linspace(.22, 1, len(bed))
+        layers.append((fade(bed, 5, 45), t, -20))
+    return [stack(*layers)]
+
+
+@sfx("dark_loop", mix=-35, loop=True, bus="room", voices=1, pitch_var=0)
+def dark_loop():
+    wind = texture(rate(load("whoosh_gust", .25, 3.6), .46), 14, 2, 151)
+    board = seg("floor_creak4", 2.85, 4.4, .84, inn=80, out=500)
+    drip = hit("smartsplash", .06, .25, 1.65, out=80)
+    return [noloop(stack((lp(wind, 740), 0, -22), (lp(rate(wind, .54), 65), 0, -29),
+                         (board, 3.35, -20), (drip, 8.7, -24),
+                         (lp(drip, 1300), 8.81, -35)), 12, 1)]
+
+
+def _flint(i):
+    speed = .78+.065*i
+    wheel = seg("ratchet_click", 13.43, 13.68, speed, out=65)
+    grit = seg("dryice_sizzle", .2, .5, 1.3, out=120)
+    return stack((wheel, 0, -17), (hp(grit, 2400), .05, -22),
+                 (hit("lightswitch19", .01, .12, speed), .18, -18),
+                 (seg("fire_crackle", 1+i, 1.3+i, 1.2, out=160), .1, -24))
+
+
+@sfx("lighter_strike", mix=-16, bus="room", range_m=400, end=-95)
+def lighter_strike():
+    return [_flint(i) for i in range(3)]
+
+
+@sfx("lighter_light", mix=-15, bus="room", range_m=400, end=-95, out=145)
+def lighter_light():
+    return [stack((_flint(i), 0, -17),
+                  (lp(seg("fire_ignite", 0, .78, 1.4+.1*i, inn=20), 1800), .2, -15),
+                  (seg("air_hiss3", .1, .7, 1.2), .2, -25))[:int(.7*SR)] for i in range(2)]
+
+
+@sfx("lighter_flame_loop", mix=-33, loop=True, bus="room", range_m=400, voices=1, pitch_var=0)
+def lighter_flame_loop():
+    gas = texture(even(load("air_hiss3", .1, .7), .1), 6, .18, 152, lap=5)
+    flutter = seg("fire_wind", 8.8, 13.2, 1.3, inn=550, out=850)
+    return [noloop(stack((hp(gas, 950), 0, -21), (lp(flutter, 950), 1, -26)), 5, .65)]

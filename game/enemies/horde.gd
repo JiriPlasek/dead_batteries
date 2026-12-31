@@ -442,7 +442,8 @@ func _part_along(from: Vector3, dir: Vector3, reach: float, pad: float) -> Array
 
 # --- Getting hurt -------------------------------------------------------------------------------------------------------
 
-const HIT_BYTES := 12                ## One hit on the wire: id, damage, flags, direction, push, who.
+const HIT_BYTES := 13                ## One hit on the wire: id, damage, flags, what it is made of, direction, push, who.
+const HOME_RUN := 165.0              ## The push of a Rounders Bat. Somebody of ordinary weight leaves at 13 m/s.
 
 
 ## Something of mine hit an enemy. It shows at once here; the host does the sums. True when this should have killed it.
@@ -460,19 +461,24 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 		dmg *= f.boss.worth(f)
 	if f.kind:
 		dmg *= f.kind.worth(f, flags, dir)
+	if flags & Foe.HOME:
+		knock = maxf(knock, HOME_RUN)
 	if slot >= 0:
 		dmg *= HouseRules.of("dmg")
 	dmg *= _soaked(f, flags)
+	# What it shrugs off is taken away once, by whoever does the sums. Here it is only for the eye.
+	var felt := dmg * f.lets_in(flags)
 	# A scratch glints, a proper hit lights up.
-	f.flash = maxf(f.flash, clampf(0.3 + 1.7 * dmg / maxf(f.max_hp, 1.0), 0.3, 1.0) if flags & Foe.DOT == 0 else 0.2)
+	f.flash = maxf(f.flash, clampf(0.3 + 1.7 * felt / maxf(f.max_hp, 1.0), 0.3, 1.0) if flags & Foe.DOT == 0 else 0.2)
 	f.last_hit = Net.now()
-	struck.emit(f, dmg, flags, slot)
+	struck.emit(f, felt, flags, slot)
 	if multiplayer.is_server():
 		_take(f, dmg, flags, dir, knock, slot)
 		return not f.alive
 	_hits.put_u16(f.id)
 	_hits.put_half(dmg)
-	_hits.put_u16(flags)
+	_hits.put_u16(flags & 0xFFFF)
+	_hits.put_u8(Element.of(flags))
 	_hits.put_8(roundi(dir.x * 127.0))
 	_hits.put_8(roundi(dir.y * 127.0))
 	_hits.put_8(roundi(dir.z * 127.0))
@@ -480,7 +486,7 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 	_hits.put_u8(slot)
 	if f.boss:
 		return false
-	f.hp -= dmg
+	f.hp -= felt
 	if f.kind and f.kind.spared(f, flags, dir, knock):
 		return false
 	if f.hp <= 0.0:
@@ -501,20 +507,24 @@ func _hits_in(d: PackedByteArray) -> void:
 		var id := i.get_u16()
 		var dmg := i.get_half()
 		var flags := i.get_u16()
+		var made := i.get_u8()
 		var dir := Vector3(i.get_8() / 127.0, i.get_8() / 127.0, i.get_8() / 127.0)
 		var knock := i.get_half()
 		var slot := i.get_u8()
 		var f: Foe = foes.get(id)
 		if f == null or not is_finite(dmg) or not is_finite(knock) or not Net.players.has(slot) or Net.players[slot].peer != from:
 			continue
+		if made > Element.ELECTRIC:
+			continue
+		flags |= Element.hit(made)
 		f.flash = maxf(f.flash, 0.7)
 		dmg = clampf(dmg, 0.0, 20000.0) * _soaked(f, flags)
 		if f.alive:
-			struck.emit(f, dmg, flags, slot)
+			struck.emit(f, dmg * f.lets_in(flags), flags, slot)
 		_take(f, dmg, flags, dir, clampf(knock, 0.0, 200.0), slot)
 
 
-## Host: the sums.
+## Host: the sums. `dmg` is what arrives, before anybody shrugs anything off: fires and wounds are as bad as the hit was.
 func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) -> void:
 	if not f.alive:
 		return
@@ -522,8 +532,9 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 		if slot >= 0:
 			f.boss.take(f, dmg, flags, dir, slot)
 		return
-	Game.run.board.hurt(f, minf(dmg, f.hp), slot)
-	f.hp -= dmg
+	var lost := dmg * f.lets_in(flags)          # What it sets off counts from the whole hit.
+	Game.run.board.hurt(f, minf(lost, f.hp), slot)
+	f.hp -= lost
 	f.hit_by = slot
 	if flags & Foe.IGNITE:
 		f.burn = maxf(f.burn, 3.5)
@@ -552,7 +563,7 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 	if f.def.brain == "burrow":
 		return                              # Pushing it gets nobody anywhere.
 	var push := knock * 0.08 / maxf(f.def.mass, 0.05)
-	if f.rides >= 0 and flags & (Foe.LIFT | Foe.STUN | Foe.FREEZE | Foe.BLAST):
+	if f.rides >= 0 and flags & (Foe.LIFT | Foe.STUN | Foe.FREEZE | Foe.BLAST | Foe.HOME):
 		riders.let_go(f)
 		f.state = S.MOVE
 	if push > 0.4 and not f.def.flies and f.state != S.HELD:
@@ -610,7 +621,7 @@ func _kill(f: Foe, slot: int, flags: int, dir: Vector3, power: float) -> void:
 	_ev.put_u8(Ev.DEATH)
 	_ev.put_u16(f.id)
 	_ev.put_8(slot)
-	_ev.put_u16(flags)
+	_ev.put_u16(flags & 0xFFFF)
 	_ev.put_8(roundi(clampf(dir.x, -1, 1) * 127.0))
 	_ev.put_8(roundi(clampf(dir.y, -1, 1) * 127.0))
 	_ev.put_8(roundi(clampf(dir.z, -1, 1) * 127.0))
@@ -1047,10 +1058,11 @@ func _go(f: Foe, s: Foe.S) -> void:
 func _conditions(f: Foe, dt: float) -> void:
 	if f.burn > 0.0:
 		f.burn -= dt
-		Game.run.board.hurt(f, minf(f.burn_dps * dt, f.hp), f.burn_by)
-		f.hp -= f.burn_dps * dt
+		var heat := f.burn_dps * dt * f.lets_in(Element.FIRE_HIT)
+		Game.run.board.hurt(f, minf(heat, f.hp), f.burn_by)
+		f.hp -= heat
 		if f.hp <= 0.0:
-			_kill(f, f.burn_by, Foe.DOT | Foe.IGNITE, Vector3.UP, 1.0)
+			_kill(f, f.burn_by, Foe.DOT | Foe.IGNITE | Element.FIRE_HIT, Vector3.UP, 1.0)
 			return
 		if f.burn <= 0.0:
 			f.burn_dps = 0.0
@@ -2131,8 +2143,8 @@ func _burn_along(f: Foe, eye: Vector3) -> void:
 		for k in range(1, 5):
 			burnt = burnt or car_gap(c, f.ray_end + back * k * 1.4) < 0.6
 		if burnt:
-			Game.cars.hurt(c.slot, f.def.shot_dmg * dmg_scale, eye, f.def.id, Vector3(-back.x, 0.0, -back.z).normalized() * 1.2 + Vector3.UP * 0.6)
+			Game.cars.hurt(c.slot, f.def.shot_dmg * dmg_scale, eye, f.def.id, Vector3(-back.x, 0.0, -back.z).normalized() * 1.2 + Vector3.UP * 0.6, Element.FIRE)
 	if multiplayer.is_server():
 		for o in near(f.ray_end, RAY_WIDE):
 			if o != f and not o.boss and o.def.mass < 2.0:
-				_take(o, 15.0 * hp_scale, Foe.IGNITE, Vector3.UP * 0.3, 0.0, -1)
+				_take(o, 15.0 * hp_scale, Foe.IGNITE | Element.FIRE_HIT, Vector3.UP * 0.3, 0.0, -1)

@@ -18,7 +18,8 @@ signal hurt_by(slot: int, amount: float, from: Vector3)
 signal went_down(slot: int, cause: String)
 signal came_back(slot: int)
 
-var why := ""                          ## What the last hurt_by was about.
+var why := ""                          ## What the last hurt_by was about...
+var made := Element.NONE               ## ...and what it was made of.
 var who := ""                          ## Whose doing the next one is, when that is not clear from what it is.
 
 var all: Dictionary[int, Car] = {}
@@ -110,7 +111,7 @@ func _process(dt: float) -> void:
 # --- Getting hurt -------------------------------------------------------------------------------------------------------
 
 ## Something reached a car. Only counts on the machine that owns it, which then tells the rest.
-func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.ZERO) -> void:
+func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.ZERO, element := Element.NONE) -> void:
 	var c := get_car(slot)
 	var by := who if who != "" else cause
 	who = ""
@@ -120,7 +121,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		c.shove(push)
 	if c.safe > 0.0:
 		return
-	dmg = Perks.soften(c, dmg, cause)
+	dmg = Perks.soften(c, dmg, element)
 	if dmg <= 0.0:
 		return
 	if c.shield > 0.0:
@@ -131,6 +132,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 	c.last_hurt = Net.now()
 	visuals[slot].hurt_flash(clampf(dmg / 12.0, 0.1, 1.0))
 	why = by
+	made = element
 	hurt_by.emit(slot, dmg, from)
 	Perks.was_hit(c, dmg)
 	if c.hp <= 0.0:

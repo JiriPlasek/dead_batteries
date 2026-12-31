@@ -7,12 +7,15 @@ const DIVE := 0.18                 ## Seconds for the last stretch down.
 const PRESS := 0.26
 const LEAVE := 0.6
 const SIZE := 1.15
+const UNDER := 0.7                 ## Whoever is right under it gets this share on top of what everybody around gets.
+const HAND := 1.35                 ## The whole hand hits this much harder.
 
 var at := Vector3.ZERO
 var secs := 0.62
 var radius := 6.5
 var dmg := 0.0
 var knock := 18.0
+var flags := 0
 var slot := -1
 var mine := false
 var hand := false
@@ -24,12 +27,13 @@ var _shade := Decal.new()
 static var _dark: GradientTexture2D
 
 
-static func poke(p: Vector3, r: float, damage: float, push: float, c: Car, f: Foe, after: float, whole: bool, dir: Vector3) -> void:
+static func poke(p: Vector3, r: float, damage: float, push: float, c: Car, f: Foe, after: float, whole: bool, dir: Vector3, more := 0) -> void:
 	var s := SkyFinger.new()
 	s.at = p
 	s.radius = r
 	s.dmg = damage
 	s.knock = push
+	s.flags = more
 	s.slot = c.slot
 	s.mine = c.mine
 	s.foe = f
@@ -131,5 +135,5 @@ func _land() -> void:
 	if not mine:
 		return
 	for f in Game.horde.near(p, 5.5 if hand else 2.2):
-		Arsenal.strike(slot, f, dmg * 0.7, Foe.BLAST | Foe.PIERCE_SHIELD, Vector3.DOWN, 24.0)
-	Game.shots.blast(p + Vector3.UP * 0.4, radius, dmg, knock, slot, Foe.LIFT)
+		Arsenal.strike(slot, f, dmg * UNDER, Foe.BLAST | Foe.PIERCE_SHIELD, Vector3.DOWN, 24.0)
+	Game.shots.blast(p + Vector3.UP * 0.4, radius, dmg, knock, slot, Foe.LIFT | flags)

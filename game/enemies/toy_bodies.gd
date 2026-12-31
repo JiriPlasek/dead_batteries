@@ -45,7 +45,7 @@ func clear() -> void:
 func knock(f: Foe, flags: int, dir: Vector3, power: float, soft: float) -> void:
 	var b := _make(f, soft)
 	var up := Vector3.UP
-	var hard := flags & (Foe.RAM | Foe.BLAST) != 0
+	var hard := flags & (Foe.RAM | Foe.BLAST | Foe.HOME) != 0
 	var side := up.cross(Vector3(dir.x, 0.0, dir.z)).normalized() if absf(dir.x) + absf(dir.z) > 0.01 else Vector3.RIGHT
 	if hard and power > 5.0:
 		# It weighs nothing.
