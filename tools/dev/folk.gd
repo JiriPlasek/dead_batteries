@@ -3,6 +3,8 @@ extends Node
 ##   GODOT_ARGS="--headless --fixed-fps 120" bash tools/dev/run.sh -t 300 tools/dev/folk.gd [--who=roach,spider] [--car=repo] [--wave=9]
 ## Prints one line for every check, GOOD or BAD, and how many were bad. folkshow.gd takes the pictures.
 
+const TRIES := 12                      ## So many volleys for each way of getting out of them: with six it was chance that decided.
+
 var me: Car
 var data: MapData
 var horde: Horde
@@ -524,7 +526,7 @@ func _squad() -> void:
 		var hits := 0
 		var shot := 0
 		var worst := 0
-		for k in 6:
+		for k in TRIES:
 			await _empty()
 			horde.calm = true
 			them = await _men(5, 24.0, false)
@@ -565,9 +567,9 @@ func _squad() -> void:
 			hits += blows.size()
 			worst = maxi(worst, blows.size())
 			shot += s.shots - n0
-		var share := hits / 6.0
+		var share := hits / float(TRIES)
 		var good := share >= 0.7 and share <= 2.6 if how == "drives on" else share <= 1.0
-		_tell(good and shot >= 24, "whoever %s: %.1f of %.1f shots hit, %d at the worst" % [how, share, shot / 6.0, worst])
+		_tell(good and shot >= TRIES * 4, "whoever %s: %.1f of %.1f shots hit, %d at the worst" % [how, share, shot / float(TRIES), worst])
 
 	# Driven into.
 	await _empty()
@@ -585,12 +587,12 @@ func _squad() -> void:
 	await _secs(1.0)
 	pace = me.speed
 	me.control.clear()
-	await _secs(4.0)
+	await _secs(5.5)
 	for b in s.toys.all:
 		dead.append(Vector2(b.pos.x - s.toys._from[b].x, b.pos.z - s.toys._from[b].z).length())
 	dead.sort()
 	var lie := s.toys.all.filter(func(b: ToyBodies.Toy) -> bool: return b.still).size()
-	_tell(dead.size() >= 3 and dead[-1] > 12.0 and lie >= dead.size() - 1 and pace > 24.0, "driven into: %d dead, they flew %.0f to %.0f m, %d lie still after four seconds; the car still does %.1f m/s" % [dead.size(), dead[0] if dead.size() else 0.0, dead[-1] if dead.size() else 0.0, lie, pace])
+	_tell(dead.size() >= 3 and dead[-1] > 12.0 and lie >= dead.size() - 1 and pace > 24.0, "driven into: %d dead, they flew %.0f to %.0f m, %d lie still six seconds later; the car still does %.1f m/s" % [dead.size(), dead[0] if dead.size() else 0.0, dead[-1] if dead.size() else 0.0, lie, pace])
 
 	# On fire.
 	await _empty()

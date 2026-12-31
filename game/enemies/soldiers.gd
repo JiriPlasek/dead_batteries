@@ -15,14 +15,15 @@ const MOST := 6                        ## Rifles in a squad. The one with the tu
 const TOGETHER := 14.0                 ## Whoever stands this close belongs together...
 const JOIN := 26.0                     ## ...and what is left of a squad looks for another one this near.
 const SIGHT := 38.0                    ## From here on they form a line...
-const FAR := 48.0                      ## ...and up to here they go on firing.
+const FAR := 48.0                      ## ...and up to here they go on firing...
+const FAR_DARK := 36.0                 ## ...or here, when the lamp is out: they have no headlights.
 const CLOSE := 13.0                    ## No nearer than this do they come of their own accord.
 const ABREAST := 2.1                   ## From man to man in the line...
 const COMB := 2.2                      ## ...and from shot to shot where they arrive.
 const FORM_SECS := 1.7                 ## Longer than that nobody waits for the last one.
 const AIM_SECS := 1.3                  ## From the shout to the volley...
 const HOLD := 0.6                      ## ...of which for so long the lines stay where they are.
-const LOAD_SECS := 1.7
+const LOAD_SECS := 1.5
 const VOLLEYS := 2                     ## Then they come closer,
 const STEP := 9.0                      ## by so much.
 const SWING := 0.9                     ## Whoever drives round them by this much makes them turn the line.
@@ -30,7 +31,7 @@ const ARM := 2.3                       ## This close it is the bayonet.
 const TUBE := 0.8                      ## Seconds from lifting the tube to the rocket being out of it.
 const ROCKET := 5.2                    ## How wide that goes off.
 const SOFT := 2.0                      ## How much more fire does to them than to others...
-const HOLLOW := 2.5                    ## ...and a car that drives into them.
+const HOLLOW := 9.0                    ## ...and a car that drives into them. At full speed that is the end of a rifleman, whatever wave it is.
 const MUZZLE := Vector3(0.188, 1.6, -1.1)
 const TUBE_END := Vector3(0.188, 2.02, -0.46)
 const HEEL := Vector3(0.0, 0.0, 0.3)   ## The edge of what they stand on. Over that they tip.
@@ -221,9 +222,10 @@ func _command(q: Squad, now: float) -> void:
 	mid /= n
 	var to := flat(c.global_position) - mid
 	var d := to.length()
+	var far := FAR_DARK if folk.dark else FAR
 	match q.phase:
 		Phase.MARCH:
-			if d < SIGHT and _fit(lead) and _sees(lead, c):
+			if d < minf(SIGHT, far) and _fit(lead) and _sees(lead, c):
 				q.volleys = 0
 				_line_up(q, mid, to / maxf(d, 0.1), now)
 		Phase.FORM:
@@ -234,7 +236,7 @@ func _command(q: Squad, now: float) -> void:
 			if there >= n or now > q.due:
 				if horde.calm:
 					q.due = now + 0.5
-				elif d < FAR and _sees(lead, c):
+				elif d < far and _sees(lead, c):
 					_take_aim(q, c, now)
 				else:
 					q.phase = Phase.MARCH
@@ -245,7 +247,7 @@ func _command(q: Squad, now: float) -> void:
 				_fire(q, c, now)
 		Phase.LOAD:
 			if now >= q.due:
-				if d > FAR or not _sees(lead, c):
+				if d > far or not _sees(lead, c):
 					q.phase = Phase.MARCH
 				elif q.volleys >= VOLLEYS:
 					q.volleys = 0

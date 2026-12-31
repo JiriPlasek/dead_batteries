@@ -240,6 +240,8 @@ func _report(p: int) -> void:
 		var up := maxf(a[0] - a[4], 1.0)
 		line += "  %s %.0f m/s, health %.0f%%, crowd %.1f, dead %.0f%%, kills %d, dmg %.0f;" % [Game.cars.builds[s].car, a[1] / up, a[2] / up * 100.0, a[3] / up, a[4] / maxf(a[0], 1) * 100.0, run.score(s).kills, run.score(s).dmg]
 	print(line, "  heals %d, foes %d, holds on cars %d of %d tries" % [healed, Game.horde.count(), Game.horde.riders.held, Game.horde.lunges])
+	print("    everybody has: ", ", ".join(Game.cars.builds.values().map(func(b: Build) -> String:
+		return "%.0f health, %d%% armour%s" % [b.max_hp, roundi(b.armour * 100.0), ", the rent book" if b.count("rent_book") > 0 else ""])))
 	if run.act == 2:
 		_on_the_floor()
 	feel.clear()
@@ -252,8 +254,7 @@ func _on_the_floor() -> void:
 	var now: Dictionary[String, int] = {"spiders let go": k.spiders.drops, "hit": k.spiders.hits, "were shot down": k.spiders.shot_down, "volleys": k.soldiers.volleys, "shots": k.soldiers.shots,
 		"teeth ran down": k.teeth.run_down, "bit": k.teeth.bitten, "flies got out of the way": k.flies.slipped, "rat bit": k.rats.bites, "swung": k.rats.swings, "ran": k.rats.runs,
 		"into a wall": k.rats.walls, "and hit": k.rats.bitten + k.rats.swept + k.rats.trampled, "roaches got up again": k.roaches.got_up}
-	print("    on the floor: ", ", ".join(now.keys().map(func(w: String) -> String: return "%s %d" % [w, now[w] - int(_floor.get(w, 0))])),
-		"; everybody has: ", ", ".join(Game.cars.builds.values().map(func(b: Build) -> String: return "%.0f health, %d%% armour%s" % [b.max_hp, roundi(b.armour * 100.0), ", the rent book" if b.count("rent_book") > 0 else ""])))
+	print("    on the floor: ", ", ".join(now.keys().map(func(w: String) -> String: return "%s %d" % [w, now[w] - int(_floor.get(w, 0))])))
 	_floor = now
 
 
