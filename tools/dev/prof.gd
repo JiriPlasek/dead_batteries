@@ -1,5 +1,6 @@
 extends Node
-## Times every system by calling it by hand.  --bots=5 --foes=80 --secs=8
+## What a full table costs. Filled up with enemies before it starts to count.   --act=1 --wave=3 --bots=7 --foes=190 --secs=10
+## Times every system by calling it by hand, so nothing else should run on the computer meanwhile.
 
 var _phys: Array[Array] = []
 var _proc: Array[Array] = []
@@ -13,6 +14,12 @@ var _gap := 0
 var _gaps := 0
 var _draw_from := 0
 var _draw_us := 0
+var _t0 := 0
+var _all := PackedFloat32Array()       ## Every tick, scripts and engine together, ms.
+var _pics := PackedFloat32Array()      ## Every picture, start to start, ms.
+var _pic0 := 0
+var _foes := 0.0
+var _mix: Array[String] = []
 
 
 class Last extends Node:
@@ -39,16 +46,23 @@ func _ready() -> void:
 	for i in int(App.opt("bots", "5")):
 		Net.add_bot()
 	_want = int(App.opt("foes", "80"))
-	Game.run.start(0)
+	Game.run.start(int(App.opt("act", "0")))
+	Game.run.stage = Game.run.act
+	_mix.assign("shambler shambler shambler shambler shambler shambler sprinter sprinter coyote gunhand bloater".split(" ") if Game.run.act == 0 else "skitterer skitterer skitterer skitterer infected infected infected infected grey spitter".split(" "))
 	var me := Game.my_car()
 	var b := BotDriver.new()
 	b.car = me
 	me.add_child(b)
 	Game.driver.car = null
-	Game.run._go(Run.P.WAVE, 3, 900.0)
+	Game.run._go(Run.P.WAVE, Game.run.act * Run.WAVES + int(App.opt("wave", "3")), 900.0)
 	for c: Car in Game.cars.all.values():
 		c.safe = 1e9
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(3.0).timeout
+	while Game.horde.count() < _want:
+		await get_tree().physics_frame
+		for i in 3:
+			_one_more()
+	await get_tree().create_timer(3.0).timeout
 	_take("horde", Game.horde)
 	_take("loot", Game.loot)
 	_take("shots", Game.shots)
@@ -88,6 +102,14 @@ func _ready() -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("%.1f fps, %.2f physics steps per frame, foes %d, drops %d" % [_frames * 1000.0 / el, float(Engine.get_physics_frames() - e0) / _frames, Game.horde.count(), Game.loot.drops.size()])
 	print("engine and car bodies between two steps %.2f ms, from the last script of a frame to the next frame %.2f ms" % [_gap / 1000.0 / maxi(_gaps, 1), _draw_us / 1000.0 / maxi(_frames, 1)])
+	var sum := 0.0
+	for x in _all:
+		sum += x
+	_all.sort()
+	_pics.sort()
+	print("TICK act %d wave %d, %d cars, %.0f enemies on average: %.1f ms on average, half under %.1f, 95 %% under %.1f, worst %.1f (%d ticks); %.0f fps, 95 %% of pictures under %.0f ms, %.2f steps a picture, game runs at %.0f %% of real time" % [
+		Game.run.act + 1, Game.run.wave + 1, Game.cars.all.size(), _foes / maxi(_ticks, 1), sum / maxi(_all.size(), 1), _all[_all.size() / 2], _all[int(_all.size() * 0.95)], _all[_all.size() - 1], _all.size(),
+		_frames * 1000.0 / el, _pics[int(_pics.size() * 0.95)], float(_ticks) / _frames, _ticks / 120.0 / (el * 0.001) * 100.0])
 	_print("PHYSICS, ms per step", _phys, _ticks)
 	_print("PROCESS, ms per frame", _proc, _frames)
 	get_tree().quit()
@@ -119,6 +141,11 @@ func _physics_process(dt: float) -> void:
 	if not _on:
 		return
 	_ticks += 1
+	var u := Time.get_ticks_usec()
+	if _t0 > 0:
+		_all.append((u - _t0) * 0.001)
+	_t0 = u
+	_foes += Game.horde.count()
 	if _end > 0:
 		_gap += Time.get_ticks_usec() - _end
 		_gaps += 1
@@ -126,10 +153,7 @@ func _physics_process(dt: float) -> void:
 		_draw_us += Time.get_ticks_usec() - _draw_from
 		_draw_from = 0
 	if Game.horde.count() < _want and _ticks % 8 == 0:
-		var c: Car = Game.cars.all.values().pick_random()
-		var p := Game.horde.spot_near(c.global_position, 20.0, 60.0)
-		if p != Vector3.INF:
-			Game.horde.spawn(["shambler", "sprinter", "bloater", "gunhand"].pick_random(), p)
+		_one_more()
 	for r in _phys:
 		var t := Time.get_ticks_usec()
 		(r[1] as Node).call(&"_physics_process", dt)
@@ -140,7 +164,21 @@ func _process(dt: float) -> void:
 	if not _on:
 		return
 	_frames += 1
+	var u := Time.get_ticks_usec()
+	if _t0 > 0:
+		_all.append((u - _t0) * 0.001)
+		_t0 = 0
+	if _pic0 > 0:
+		_pics.append((u - _pic0) * 0.001)
+	_pic0 = u
 	for r in _proc:
 		var t := Time.get_ticks_usec()
 		(r[1] as Node).call(&"_process", dt)
 		r[2] = int(r[2]) + Time.get_ticks_usec() - t
+
+
+func _one_more() -> void:
+	var c: Car = Game.cars.all.values().pick_random()
+	var p := Game.horde.spot_near(c.global_position, 20.0, 60.0)
+	if p != Vector3.INF:
+		Game.horde.spawn(_mix.pick_random(), p)

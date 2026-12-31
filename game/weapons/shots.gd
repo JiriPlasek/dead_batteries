@@ -86,6 +86,8 @@ const MAX_ZONES := 150
 
 var shots: Array[Shot] = []
 var zones: Array[Zone] = []
+var _who: Array[Car] = []              ## Everybody who can be hit...
+var _mids := PackedVector3Array()      ## ...and where, during this step.
 ## Meshes that are used one at a time: the finger, the hands.
 var models: Dictionary[String, Mesh] = {}
 var flair: Dictionary[String, Flair] = {
@@ -382,6 +384,12 @@ func _physics_process(dt: float) -> void:
 	if Game.arena == null or Game.arena.map == null or Engine.get_physics_frames() % 2 != 0:
 		return
 	dt *= 2.0
+	_who.clear()
+	_mids.clear()
+	for c: Car in Game.cars.all.values():
+		if c.alive:
+			_who.append(c)
+			_mids.append(c.middle())
 	for i in range(shots.size() - 1, -1, -1):
 		var s := shots[i]
 		s.t += dt
@@ -446,13 +454,11 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 		if s.kind == "dynamite" and randf() < 0.4:
 			Game.vfx.sparks(s.pos + Vector3.UP * 0.2, Vector3.UP, 1)
 		return false
-	for c: Car in Game.cars.all.values():
-		if not c.alive:
+	for i in _mids.size():
+		if _mids[i].distance_squared_to(next) > 16.0:
 			continue
-		var mid := c.global_position + c.global_basis.y * c.def.size.y * 0.5
-		if mid.distance_squared_to(next) > 16.0:
-			continue
-		var q := Geometry3D.get_closest_point_to_segment(mid, s.pos, next)
+		var c := _who[i]
+		var q := Geometry3D.get_closest_point_to_segment(_mids[i], s.pos, next)
 		if Horde.car_gap(c, q) < s.size:
 			if c.mine:
 				Game.cars.who = s.by

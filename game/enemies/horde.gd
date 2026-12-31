@@ -11,6 +11,8 @@ const DIRECT := 22.0
 const SNAP_EVERY := 8                  ## Physics ticks between pictures of the horde: 15 a second.
 const LATE := 0.13                     ## How far behind the host the others see it.
 const CELLS := 112
+const STRAY := 2.0                     ## How far somebody may have got since the grid was made, in metres.
+const CROWDED := 110                   ## From this many on everybody thinks a little less often.
 const S := Foe.S
 const KIND_BULLET := 0
 const KIND_PELLETS := 1
@@ -60,7 +62,12 @@ var _tick := 0
 var _turn := 0
 var _head := PackedInt32Array()
 var _link := PackedInt32Array()
+var _in_grid: Array[Foe] = []          ## Whom the numbers in there mean. Not `list`: that one moves up whenever somebody dies.
+var _feet := PackedVector3Array()      ## Where they stood then: x, z, and in between how thick they are.
+var _widest := 0.0                     ## The thickest of them, from the middle to the side.
+var _parked: Array[Car] = []           ## Cars slow enough to be walked round.
 var _walkers: Array[Foe] = []          ## Those with legs one can run into.
+var _coming: Array[Foe] = []           ## Those who are throwing themselves at somebody just now.
 var worms: Array[Foe] = []             ## Those who are long, and mostly not where they stand.
 var _ev := StreamPeerBuffer.new()
 var _hits := StreamPeerBuffer.new()
@@ -109,6 +116,10 @@ func clear() -> void:
 	foes.clear()
 	list.clear()
 	worms.clear()
+	_head.fill(-1)
+	_in_grid.clear()
+	_walkers.clear()
+	_coming.clear()
 	burrow.clear()
 	for f in parts:
 		foes[f.id] = f
@@ -187,15 +198,26 @@ func _drop(f: Foe) -> void:
 
 func _rebuild_grid() -> void:
 	_head.fill(-1)
-	if _link.size() < list.size():
-		_link.resize(list.size() + 32)
+	_in_grid.assign(list)
+	if _link.size() < _in_grid.size():
+		_link.resize(_in_grid.size() + 32)
+		_feet.resize(_link.size())
 	_walkers.clear()
-	for i in list.size():
-		var p := list[i].show
-		if list[i].def.brain == "burrow":
+	_coming.clear()
+	_widest = 0.0
+	var now := Net.now()
+	for i in _in_grid.size():
+		var f := _in_grid[i]
+		if f.state == S.LEAP or f.state == S.LUNGE or f.air_till > now:
+			_coming.append(f)
+		if f.digs:
 			continue
-		if list[i].def.brain == "stride":
-			_walkers.append(list[i])
+		if f.strides:
+			_walkers.append(f)
+		if f.wide > _widest:
+			_widest = f.wide
+		_feet[i] = Vector3(f.pos.x, f.wide, f.pos.z)
+		var p := f.show
 		var c := clampi(int((p.z + 224.0) * 0.25), 0, CELLS - 1) * CELLS + clampi(int((p.x + 224.0) * 0.25), 0, CELLS - 1)
 		_link[i] = _head[c]
 		_head[c] = i
@@ -204,23 +226,22 @@ func _rebuild_grid() -> void:
 ## Everybody alive within `r` of a point, measured to their edge.
 func near(p: Vector3, r: float) -> Array[Foe]:
 	var out: Array[Foe] = []
-	var x0 := clampi(int((p.x - r - 3.0 + 224.0) * 0.25), 0, CELLS - 1)
-	var x1 := clampi(int((p.x + r + 3.0 + 224.0) * 0.25), 0, CELLS - 1)
-	var z0 := clampi(int((p.z - r - 3.0 + 224.0) * 0.25), 0, CELLS - 1)
-	var z1 := clampi(int((p.z + r + 3.0 + 224.0) * 0.25), 0, CELLS - 1)
+	var side := r + _widest + STRAY
+	var x0 := clampi(int((p.x - side + 224.0) * 0.25), 0, CELLS - 1)
+	var x1 := clampi(int((p.x + side + 224.0) * 0.25), 0, CELLS - 1)
+	var z0 := clampi(int((p.z - side + 224.0) * 0.25), 0, CELLS - 1)
+	var z1 := clampi(int((p.z + side + 224.0) * 0.25), 0, CELLS - 1)
 	for z in range(z0, z1 + 1):
-		for x in range(x0, x1 + 1):
-			var i := _head[z * CELLS + x]
+		for c in range(z * CELLS + x0, z * CELLS + x1 + 1):
+			var i := _head[c]
 			while i >= 0:
-				if i < list.size():
-					var f := list[i]
-					if f.alive and f.doomed <= 0.0:
-						var d := f.centre() - p
-						d.y = maxf(absf(d.y) - f.top() * 0.5, 0.0)
-						var rr := r + f.radius()
-						if d.length_squared() < rr * rr:
-							out.append(f)
+				var f := _in_grid[i]
 				i = _link[i]
+				var d := f.show - p
+				d.y = maxf(absf(d.y + f.chest) - f.tall * 0.5, 0.0)
+				var rr := r + f.wide
+				if d.length_squared() < rr * rr and f.alive and f.doomed <= 0.0:
+					out.append(f)
 	for f in worms:
 		if f.alive and not f.under and f.doomed <= 0.0 and f.core(p).distance_to(p) < r + f.radius():
 			out.append(f)
@@ -253,11 +274,10 @@ func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
 	var best: Foe = null
 	var bd := r * r
 	for f in list:
-		if f.alive and not f.under and f.doomed <= 0.0 and f.state != S.RISE and not skip.has(f.id):
-			var d := f.core(p).distance_squared_to(p)
-			if d < bd:
-				bd = d
-				best = f
+		var d := Vector3(f.show.x, f.show.y + f.chest, f.show.z).distance_squared_to(p) if f.spine.is_empty() else f.core(p).distance_squared_to(p)
+		if d < bd and f.alive and not f.under and f.doomed <= 0.0 and f.state != S.RISE and not skip.has(f.id):
+			bd = d
+			best = f
 	if not parts.is_empty() and not parts.any(func(f: Foe) -> bool: return skip.has(f.id)):
 		var f := _part_near(p, sqrt(bd))
 		if f:
@@ -270,7 +290,10 @@ func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
 func target_for(from: Vector3, reach: float, facing := Vector3.ZERO, spread := -1.0, mine := -1) -> Foe:
 	var best: Foe = null
 	var bs := 1e9
+	var far := reach + 24.0                 # Nobody is longer than that.
 	for f in list:
+		if f.show.distance_squared_to(from) > far * far:
+			continue
 		if not f.alive or f.under or f.doomed > 0.0 or (f.state == S.RISE and f.t < 0.5) or (mine >= 0 and f.rides == mine):
 			continue
 		var to := f.centre() - from
@@ -317,24 +340,36 @@ func clear_line(a: Vector3, b: Vector3) -> bool:
 ## Every enemy along a line, nearest first: [distance, foe].
 func along(from: Vector3, dir: Vector3, reach: float, pad := 0.0) -> Array[Array]:
 	var out: Array[Array] = []
-	for f in list:
-		if not f.alive or f.under or f.doomed > 0.0:
-			continue
-		if f.spine.size() > 1:
+	# Only the squares the line goes over and those next to it, row by row.
+	var side := pad + _widest + STRAY
+	var ax := from.x + 224.0
+	var az := from.z + 224.0
+	var bx := ax + dir.x * reach
+	var bz := az + dir.z * reach
+	for z in range(clampi(int((minf(az, bz) - side) * 0.25), 0, CELLS - 1), clampi(int((maxf(az, bz) + side) * 0.25), 0, CELLS - 1) + 1):
+		var xa := ax
+		var xb := bx
+		if absf(dir.z) > 0.02:
+			# How far along the line this row begins and ends.
+			var k0 := (z * 4.0 - side - az) / dir.z
+			var k1 := (z * 4.0 + 4.0 + side - az) / dir.z
+			xa += dir.x * clampf(minf(k0, k1), 0.0, reach)
+			xb = ax + dir.x * clampf(maxf(k0, k1), 0.0, reach)
+		var c0 := z * CELLS + clampi(int((minf(xa, xb) - side) * 0.25), 0, CELLS - 1)
+		var c1 := z * CELLS + clampi(int((maxf(xa, xb) + side) * 0.25), 0, CELLS - 1)
+		for c in range(c0, c1 + 1):
+			var i := _head[c]
+			while i >= 0:
+				var f := _in_grid[i]
+				i = _link[i]
+				_on_line(f, from, dir, reach, pad, out)
+	for f in worms:
+		if f.spine.size() < 2:
+			_on_line(f, from, dir, reach, pad, out)
+		elif f.alive and not f.under and f.doomed <= 0.0:
 			var at := _spine_along(f, from, dir, reach, pad)
 			if at < reach:
 				out.append([at, f])
-			continue
-		var h := f.half()
-		var c := f.show
-		c.y += f.mid()
-		var t := (c - from).dot(dir)
-		if t < -1.0 or t > reach + 1.0:
-			continue
-		var q := from + dir * t - c
-		var r := f.radius() + pad
-		if q.x * q.x + q.z * q.z < r * r and absf(q.y) < h + pad:
-			out.append([maxf(t - r * 0.7, 0.0), f])
 	if not parts.is_empty():
 		var got := _part_along(from, dir, reach, pad)
 		if not got.is_empty():
@@ -342,6 +377,19 @@ func along(from: Vector3, dir: Vector3, reach: float, pad := 0.0) -> Array[Array
 	if out.size() > 1:
 		out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
+
+
+## Is he on the line? Then he goes on the list, with the distance.
+func _on_line(f: Foe, from: Vector3, dir: Vector3, reach: float, pad: float, out: Array[Array]) -> void:
+	var c := f.show
+	c.y += f.mid
+	var t := (c - from).dot(dir)
+	if t < -1.0 or t > reach + 1.0:
+		return
+	var q := from + dir * t - c
+	var r := f.wide + pad
+	if q.x * q.x + q.z * q.z < r * r and absf(q.y) < f.half + pad and f.alive and not f.under and f.doomed <= 0.0:
+		out.append([maxf(t - r * 0.7, 0.0), f])
 
 
 ## Where a line first touches somebody who is long and bent, in metres from its start. INF: nowhere.
@@ -857,14 +905,20 @@ func _host_tick(dt: float) -> void:
 			_crowd[f.target] = _crowd.get(f.target, 0) + 1
 			f.far = Game.cars.nearest_alive(f.pos, 85.0) == null
 			f.alone = f.alone + 1 if f.far else 0
+	_parked.clear()
+	for c: Car in Game.cars.all.values():
+		if c.speed_total() <= 12.0:
+			_parked.append(c)
 	var now := Net.now()
-	# Everybody thinks twenty times a second, those far from any car ten times. The picture runs ahead in between.
-	_turn = (_turn + 1) % 6
-	for i in range(_turn % 3, list.size(), 3):
+	# Everybody thinks twenty times a second, in a big crowd fifteen times, and those far from any car half as often. The
+	# picture runs ahead in between.
+	var share := 3 if list.size() < CROWDED else 4
+	_turn = (_turn + 1) % (share * 2)
+	for i in range(_turn % share, list.size(), share):
 		var f := list[i]
-		if f.far and (i / 3 + _turn / 3) % 2 == 0:
+		if f.far and (i / share + _turn / share) % 2 == 0:
 			continue
-		_think(f, minf(now - f.thought, 0.2) if f.thought > 0.0 else dt * 3.0, now)
+		_think(f, minf(now - f.thought, 0.2) if f.thought > 0.0 else dt * share, now)
 		f.thought = now
 	_send()
 
@@ -895,7 +949,7 @@ func _think(f: Foe, dt: float, now: float) -> void:
 			f.vel = f.vel.move_toward(Vector3.ZERO, 30.0 * dt)
 			_step(f, dt)
 			return
-	if f.def.brain in ["abduct", "stride"] and (f.state == S.WINDUP or f.state == S.STRIKE):
+	if (f.state == S.WINDUP or f.state == S.STRIKE) and f.def.brain in ["abduct", "stride"]:
 		if f.def.brain == "abduct":
 			_beam(f, dt, now)
 		else:
@@ -1014,9 +1068,8 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 	var to := c.global_position - f.pos
 	var flat := Vector2(to.x, to.z)
 	var d := flat.length()
-	var lifted := c.global_position.y - data.height(c.global_position.x, c.global_position.z)
 	var ready := now >= f.ready_at and not calm
-	var gap := car_gap(c, f.pos + Vector3(0, minf(f.top() * 0.5, 1.0), 0))
+	var gap := car_gap(c, f.pos + Vector3(0, minf(f.tall * 0.5, 1.0), 0)) if d < f.def.reach + 6.0 else d
 	if f.def.lunge > 0.0 and ready and now > f.lunge_at and _dares(f, c, to, d, now, dt):
 		return
 	match f.def.brain:
@@ -1027,7 +1080,8 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			if ready and f.def.throws and d > 13.0 and d < 44.0 and randf() < 1.1 * dt and clear_line(f.pos + Vector3(0, f.top() * 0.95, 0), c.middle()):
 				_wind(f, c, now, How.THROW)
 				return
-			if ready and f.def.brain != "boom" and d < 32.0 and absf(to.y) > 4.0 and lifted > 3.5 and c.speed_total() < 9.0 and randf() < 0.4 * dt:
+			if ready and f.def.brain != "boom" and d < 32.0 and absf(to.y) > 4.0 and c.speed_total() < 9.0 and randf() < 0.4 * dt \
+					and c.global_position.y - data.height(c.global_position.x, c.global_position.z) > 3.5:
 				_throw_rock(f, c, now)
 				return
 			var weave := 0.0
@@ -1264,35 +1318,38 @@ func _face_target(f: Foe, dt: float) -> void:
 ## One step on the ground: keeps apart from others, out of cars and out of walls.
 func _step(f: Foe, dt: float) -> void:
 	var push := Vector2.ZERO
-	var r := f.radius()
-	var cx := clampi(int((f.pos.x + 224.0) * 0.25), 1, CELLS - 2)
-	var cz := clampi(int((f.pos.z + 224.0) * 0.25), 1, CELLS - 2)
-	for z in range(cz - 1, cz + 2):
-		for x in range(cx - 1, cx + 2):
-			var i := _head[z * CELLS + x]
+	var r := f.wide
+	var px := f.pos.x
+	var pz := f.pos.z
+	var cx := clampi(int((px + 224.0) * 0.25), 1, CELLS - 2)
+	var cz := clampi(int((pz + 224.0) * 0.25), 1, CELLS - 2)
+	for row in range((cz - 1) * CELLS + cx - 1, (cz + 1) * CELLS + cx, CELLS):
+		for c in range(row, row + 3):
+			var i := _head[c]
 			while i >= 0:
-				if i < list.size():
-					var o := list[i]
-					if o != f and o.state != S.THROWN:
-						var dx := f.pos.x - o.pos.x
-						var dz := f.pos.z - o.pos.z
-						var want := (r + o.radius()) * 1.15
-						var dd := dx * dx + dz * dz
-						if dd < want * want:
-							var dl := sqrt(dd)
-							if dl < 0.02:
-								dx = f.side * 0.1
-								dl = 0.1
-							var w := (want - dl) / dl * clampf(o.def.mass / f.def.mass, 0.25, 1.0)
-							push.x += dx * w
-							push.y += dz * w
+				var at := _feet[i]
+				var o := _in_grid[i]
 				i = _link[i]
+				var want := (r + at.y) * 1.15
+				if absf(at.x - px) > want + 0.6 or absf(at.z - pz) > want + 0.6:
+					continue
+				var dx := px - o.pos.x
+				var dz := pz - o.pos.z
+				var dd := dx * dx + dz * dz
+				if dd < want * want and o != f and o.state != S.THROWN and o.alive:
+					var dl := sqrt(dd)
+					if dl < 0.02:
+						dx = f.side * 0.1
+						dl = 0.1
+					var w := (want - dl) / dl * clampf(o.def.mass / f.def.mass, 0.25, 1.0)
+					push.x += dx * w
+					push.y += dz * w
 	if push != Vector2.ZERO:
 		push = push.limit_length(5.0 * dt) if push.length() * 0.4 > 5.0 * dt else push * 0.4
-	for c: Car in Game.cars.all.values():
-		var dx := f.pos.x - c.global_position.x
-		var dz := f.pos.z - c.global_position.z
-		if dx * dx + dz * dz > 25.0 or absf(c.global_position.y - f.pos.y) > 3.0 or c.speed_total() > 12.0:
+	for c in _parked:
+		var dx := px - c.global_position.x
+		var dz := pz - c.global_position.z
+		if dx * dx + dz * dz > 25.0 or absf(c.global_position.y - f.pos.y) > 3.0:
 			continue
 		var l := c.global_transform.affine_inverse() * f.pos
 		var h := c.def.size * 0.5
@@ -1305,17 +1362,17 @@ func _step(f: Foe, dt: float) -> void:
 	var nx := f.pos.x + f.vel.x * dt + push.x
 	var nz := f.pos.z + f.vel.z * dt + push.y
 	if not _open(f, nx, nz):
-		if _open(f, nx, f.pos.z):
-			nz = f.pos.z
+		if _open(f, nx, pz):
+			nz = pz
 			f.vel.z *= 0.3
-		elif _open(f, f.pos.x, nz):
-			nx = f.pos.x
+		elif _open(f, px, nz):
+			nx = px
 			f.vel.x *= 0.3
-		elif not _open(f, f.pos.x, f.pos.z):
+		elif not _open(f, px, pz):
 			pass                                # Already inside something: let it walk out.
 		else:
-			nx = f.pos.x
-			nz = f.pos.z
+			nx = px
+			nz = pz
 	f.pos.x = clampf(nx, -205.0, 205.0)
 	f.pos.z = clampf(nz, -205.0, 205.0)
 	var g := data.height(f.pos.x, f.pos.z)
@@ -1543,7 +1600,11 @@ func _land(f: Foe, c: Car, push: float) -> void:
 func _touch() -> void:
 	var now := Net.now()
 	var late := 0.05 if multiplayer.is_server() else LATE + 0.05
-	for f in list:
+	var mine: Array[Car] = []
+	for c: Car in Game.cars.all.values():
+		if c.mine and c.alive:
+			mine.append(c)
+	for f in _coming:
 		if f.rides >= 0:
 			continue
 		if f.state == S.LEAP or f.state == S.LUNGE and f.def.brain != "boom":
@@ -1554,8 +1615,8 @@ func _touch() -> void:
 			continue
 		if f.bit or not f.alive or f.doomed > 0.0 or f.stun > 0.0 or f.frost > 0.0:
 			continue
-		for c: Car in Game.cars.all.values():
-			if c.mine and c.alive and car_gap(c, f.show + Vector3(0, minf(f.top() * 0.5, 1.0), 0)) < f.radius() + 0.45 and not _runs_over(c, f):
+		for c in mine:
+			if f.show.distance_squared_to(c.global_position) < 64.0 and car_gap(c, f.show + Vector3(0, minf(f.tall * 0.5, 1.0), 0)) < f.wide + 0.45 and not _runs_over(c, f):
 				f.bit = true
 				# Who gets hold of the car does his harm from there. Who does not has at least hit it.
 				if not riders.grab(f, c):

@@ -5,6 +5,7 @@ For everybody who builds a part of it. What the game is meant to be stands in [D
 ## What must never happen
 
 - **Nothing may appear on the screen, take the focus or make a sound.** The owner works and plays on this computer. Start Godot, Blender and the finished game only through the scripts in `tools/dev` and `tools/release`, or through `.cache/bin/hidden_run.exe -t <seconds> <program> …`. They run on a hidden desktop.
+- **Whoever plays comes first.** While the finished game stands on the owner's screen, `hidden_run.exe` starts nothing that needs the graphics card (code 75) and ends what is running. That is not a fault in your test: go on with code and with `GODOT_ARGS="--headless --fixed-fps 120"`, one run at a time, and take the pictures later.
 - **Never touch `%APPDATA%\Dead Batteries`.** That is the owner's real save. The scripts use `.cache/devdata` instead (another folder: `DEV_DATA=<absolute path>`).
 - **Never stop or change a program you did not start.** The owner may be playing one of the builds under `builds/`. End your own by name *and* command line.
 - **No sounds.** Whoever needs one writes a task into `docs/AUDIO_TODO.md` **in the main folder** (`C:/github/personal/dead_batteries/docs/AUDIO_TODO.md`), following its template and marked `[READY]`, and goes on working with the cue ID. A separate agent makes it. Look whether the cue exists first: `game/audio/sfx.json`, `voice.json`, `dale_lines.json`. Do not edit files under `game/audio` or `game/assets/audio`.

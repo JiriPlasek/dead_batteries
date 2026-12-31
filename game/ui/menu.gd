@@ -86,6 +86,14 @@ func _init() -> void:
 	_note.offset_top = -28
 	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_note)
+	# People can only sit down together with the same version: it has to be somewhere they can read it out to each other.
+	var ver := Look.label("version " + App.version, 20, Look.DIM)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_right = -90
+	ver.offset_bottom = -22
+	add_child(ver)
 	visible = false
 
 

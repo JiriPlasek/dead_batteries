@@ -27,6 +27,7 @@ class Bit:
 	var tint := 0.0
 	var wet := true
 	var still := false
+	var xf: Transform3D            ## Where it came to lie.
 	var stuff := "flesh"
 
 ## Somebody who is mostly in one piece but not getting up.
@@ -103,11 +104,13 @@ func dress(f: Foe) -> void:
 			models[pick] = m
 			add_child(m.near)
 			add_child(m.far)
+			add_child(m.shade)
 			m.mat.set_shader_parameter("gut", {"flesh": Color(0.33, 0.012, 0.008), "slime": Color(0.12, 0.3, 0.03), "bug": Color(0.32, 0.3, 0.06),
 				"plastic": Color(0.10, 0.22, 0.06), "bone": Color(0.4, 0.34, 0.24)}.get(f.def.stuff, Color(0.33, 0.012, 0.008)))
 			# On the visitors, and on those who caught something from them, the bright green shines.
 			m.mat.set_shader_parameter("neon", 2.6 if f.def.act == 1 else 0.0)
 		f.model = models[pick]
+		f.clip_of = &""
 		return
 	for n in names:
 		f.node = MachineModel.make(n)
@@ -523,12 +526,12 @@ func _process(dt: float) -> void:
 	var look := -cam.global_basis.z if cam else Vector3.FORWARD
 	for m: CrowdModel in models.values():
 		m.begin()
+	var k := 1.0 - exp(-22.0 * dt)
 	for f: Foe in horde.list:
 		var on := Game.cars.get_car(f.rides) if f.rides >= 0 else null
 		if on:
 			_ride(f, on, now, dt)
 		elif host:
-			var k := 1.0 - exp(-22.0 * dt)
 			f.show = f.show.lerp(f.pos + f.vel * clampf(now - f.thought, 0.0, 0.12), k)
 			f.show_yaw = lerp_angle(f.show_yaw, f.yaw, k)
 		else:
@@ -645,10 +648,16 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 	var m := f.model
 	if m == null:
 		return
-	var sp := Vector2(f.vel.x, f.vel.z).length()
+	var sp := sqrt(f.vel.x * f.vel.x + f.vel.z * f.vel.z)
 	var want := f.anim
-	var hold := f.frost > 0.0
 	match f.state:
+		S.MOVE, S.RISE, S.FROZEN:
+			if f.anim == f.act and f.act != &"aim" and f.t < 0.6 and f.anim_t < m.anim(f.act).z * 0.92:
+				want = f.act
+			elif sp > 0.5:
+				want = &"run" if sp > 6.5 and m.runs else &"walk"
+			else:
+				want = &"idle"
 		S.WINDUP, S.STRIKE:
 			want = f.act
 		S.THROWN, S.DOWN:
@@ -662,47 +671,48 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		S.HELD:
 			want = &"cling" if m.anims.has(&"cling") else &"attack"
 			f.act = want
-		_:
-			if f.anim == f.act and f.act != &"aim" and f.anim_t < m.anim(f.act).z * 0.92 and f.t < 0.6:
-				want = f.act
-			elif sp > 0.5:
-				want = &"run" if sp > 6.5 and m.anims.has(&"run") else &"walk"
-			else:
-				want = &"idle"
 	if want != f.anim:
 		f.from_row = f.row
 		f.mix = 1.0
 		f.anim = want
 		if want == f.act or want == &"hit" or want == &"jump":
 			f.anim_t = 0.0
-	var a := m.anim(want)
+	if f.clip_of != want:
+		f.clip_of = want
+		f.clip = m.anim(want)
+	var a := f.clip
+	var loop := true
 	if want == &"walk" or want == &"run":
 		f.rate = clampf(sp / ((1.5 if want == &"walk" else 5.0) * f.size), 0.5, 3.1) * (a.z if a.z > 0.0 else 1.0) / maxf(a.z, 0.1)
-	elif want == &"idle" or want == &"hit" or want == &"jump":
+	elif want == &"idle":
 		f.rate = 1.0
+	elif want == &"hit" or want == &"jump":
+		f.rate = 1.0
+		loop = f.rides >= 0
 	elif f.rides >= 0:
 		f.rate = 1.15 + 0.1 * sin(f.id)
-	if not hold:
+	else:
+		loop = want == &"aim"
+	if f.frost <= 0.0:
 		f.anim_t += dt * f.rate
 	f.mix = maxf(0.0, f.mix - dt * 7.0)
-	var loop := want == &"walk" or want == &"run" or want == &"idle" or want == &"aim" or f.rides >= 0
-	var ph := fposmod(f.anim_t / a.z, 1.0) if loop else clampf(f.anim_t / a.z, 0.0, 1.0)
-	f.row = a.x + ph * a.y
+	f.row = a.x + (fposmod(f.anim_t / a.z, 1.0) if loop else clampf(f.anim_t / a.z, 0.0, 1.0)) * a.y
 
-	var to := f.show - eye
+	var p := f.show
+	var to := p - eye
 	var d := to.length()
-	if d > 270.0 or (d > 34.0 and to.dot(look) < 0.0):
+	# Behind the camera, or well beside what it can see. Close up they still throw a shadow into the picture.
+	if d > 270.0 or (d > 34.0 and to.dot(look) < d * 0.2):
 		return
 	var b := Basis(Vector3.UP, f.show_yaw)
-	var p := f.show
 	if f.rides >= 0:
 		b = f.hang.basis.orthonormalized()
-		p = f.show + Vector3(0, f.top() * 0.55, 0) - b.y * f.top() * 0.55
+		p = f.show + Vector3(0, f.tall * 0.55, 0) - b.y * f.tall * 0.55
 	elif f.state == S.LUNGE:
 		b = b * Basis(Vector3.RIGHT, -0.34 * clampf(f.t * 6.0, 0.0, 1.0))
 	elif f.state == S.RISE and not f.def.flies:
 		var k := clampf(f.t / Horde.RISE_SECS, 0.0, 1.0)
-		p.y -= f.top() * (1.0 - k) * 1.05
+		p.y -= f.tall * (1.0 - k) * 1.05
 		b = b * Basis(Vector3.RIGHT, (1.0 - k) * -0.35)
 		if randf() < dt * 22.0:
 			Game.vfx.dirt(Vector3(f.show.x, horde.data.height(f.show.x, f.show.z) + 0.1, f.show.z), Vector3.UP * 3.0, 2)
@@ -713,7 +723,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		p.y += sin(lean * PI * 0.5) * 0.5 * f.size
 	elif f.stun > 0.0:
 		b = b * Basis(Vector3.FORWARD, sin(Net.now() * 21.0 + f.id) * 0.10)
-	if f.def.brain == "boom" and f.state == S.WINDUP:
+	if f.state == S.WINDUP and f.def.brain == "boom":
 		b = b.scaled(Vector3.ONE * (1.0 + 0.22 * clampf(f.t / f.def.windup, 0.0, 1.0) + sin(f.t * 60.0) * 0.02))
 	var hurt := clampf(1.0 - f.hp / maxf(f.max_hp, 1.0), 0.0, 1.0)
 	var heat := 0.0
@@ -804,8 +814,8 @@ func _run_bits(dt: float, eye: Vector3, look: Vector3) -> void:
 		if b.t > b.life:
 			bits.remove_at(i)
 			continue
-		var g := data.height(b.pos.x, b.pos.z) + 0.10
 		if not b.still:
+			var g := data.height(b.pos.x, b.pos.z) + 0.10
 			b.vel.y -= 22.0 * dt
 			b.pos += b.vel * dt
 			b.rot = (Quaternion(b.axis, b.spin * dt) * b.rot).normalized()
@@ -823,11 +833,12 @@ func _run_bits(dt: float, eye: Vector3, look: Vector3) -> void:
 					b.spin *= 0.8
 					if b.vel.length_squared() < 0.3:
 						b.still = true
+			b.xf = Transform3D(Basis(b.rot).scaled(Vector3.ONE * b.size), b.pos) * Transform3D(Basis.IDENTITY, -b.joint)
 		elif b.t > b.life - 1.0:
 			b.pos.y -= dt * 0.4
+			b.xf.origin.y -= dt * 0.4
 		var to := b.pos - eye
-		var d := to.length()
-		if d > 90.0 or to.dot(look) < -2.0:
+		var d := to.length_squared()
+		if d > 8100.0 or to.dot(look) < -2.0:
 			continue
-		var xf := Transform3D(Basis(b.rot).scaled(Vector3.ONE * b.size), b.pos) * Transform3D(Basis.IDENTITY, -b.joint)
-		b.model.add(xf, Color(1.0, 0.0, b.tint, 4.55 if b.wet else 4.2), Color(b.row, 0.0, 0.0, 64 + b.part), false)
+		b.model.add(b.xf, Color(1.0, 0.0, b.tint, 4.55 if b.wet else 4.2), Color(b.row, 0.0, 0.0, 64 + b.part), false)

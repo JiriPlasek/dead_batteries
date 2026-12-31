@@ -12,10 +12,12 @@ var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
 var events: Dictionary[StringName, float] = {}         ## When a blow lands, a stick leaves the hand.
 var swings: Array[StringName] = []                     ## Its blows. Not the same one every time.
+var runs := false                                      ## Has a way of running, not only of walking.
 var muzzle := Vector3.ZERO                             ## Where what it shoots or spits comes out.
 var pivots: Dictionary = {}
 var near := MultiMeshInstance3D.new()
 var far := MultiMeshInstance3D.new()
+var shade := MultiMeshInstance3D.new()                 ## The shadows of those who are near, from the light version: the sun draws every one of them four times.
 var buf_n := PackedFloat32Array()
 var buf_f := PackedFloat32Array()
 var n := 0
@@ -57,6 +59,7 @@ func _load() -> void:
 	for k: String in info["anims"]:
 		var a: Dictionary = info["anims"][k]
 		anims[StringName(k)] = Vector3(a["at"], int(a["n"]) - 1, a["len"])
+	runs = anims.has(&"run")
 	for k: StringName in [&"attack", &"attack2", &"bash"]:
 		if anims.has(k):
 			swings.append(k)
@@ -95,7 +98,8 @@ func _load() -> void:
 				var f := dir + str(d.get(k, ""))
 				if ResourceLoader.exists(f):
 					mat.set_shader_parameter("t_" + k, load(f))
-	for e: Array in [[near, mesh, true], [far, far_mesh, false]]:
+	for e: Array in [[near, mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], [far, far_mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF],
+			[shade, far_mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
 		var mi: MultiMeshInstance3D = e[0]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -105,7 +109,7 @@ func _load() -> void:
 		mi.multimesh = mm
 		mi.material_override = mat
 		mi.custom_aabb = AABB(Vector3(-300, -60, -300), Vector3(600, 260, 600))
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = e[2]
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mi.layers = 2                         # Marks on the ground do not paint them.
 
@@ -154,8 +158,10 @@ func add(xf: Transform3D, col: Color, cust: Color, distant: bool) -> void:
 
 func finish() -> void:
 	_push(near.multimesh, buf_n, n)
+	_push(shade.multimesh, buf_n, n)
 	_push(far.multimesh, buf_f, nf)
 	near.visible = n > 0
+	shade.visible = n > 0
 	far.visible = nf > 0
 
 
