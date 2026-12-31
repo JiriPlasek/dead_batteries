@@ -294,8 +294,9 @@ func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float)
 	_put(on, s, Look.big, Vector2(right, y + 30.0 * s), words, ps, col if c.alive or taped else Look.PAPER, 2, taped)
 	var room := right - pw - 14.0 * s - (m + 46.0 * s)
 	var cap := r.slot == b.crown
-	var fs := 23
-	var name_ := ScoreSheet.cut(Look.bold, r.name, roundi(fs * s), room - (34.0 * s if cap else 0.0))
+	var wide := room - (34.0 * s if cap else 0.0)
+	var fs := roundi(ScoreSheet.fit(Look.bold, r.name, roundi(23 * s), wide, 0.8) / s)
+	var name_ := ScoreSheet.cut(Look.bold, r.name, roundi(fs * s), wide)
 	_put(on, s, Look.bold, Vector2(m + 46.0 * s, y + 18.0 * s), name_, fs, Look.RED.darkened(0.25) if taped and not c.alive else col, 0, taped)
 	if cap:
 		var x := m + 50.0 * s + Look.bold.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fs * s)).x
@@ -427,10 +428,10 @@ func _draw_card(s: float) -> void:
 	var many := _card.list.size()
 	var nh := _note_high(many)
 	var note_w := float(NOTE.get_width())
-	# Small windows and long lists: it all gets smaller, so that it ends above what Dale says.
-	var k := minf(s, minf((size.x * 0.5 - 20.0 * s) / (note_w + (CARD_SIZE.x + 14.0 if _card.mvp >= 0 else 0.0)), size.y * 0.56 / maxf(nh, CARD_SIZE.y)))
+	# Small windows and long lists: it all gets smaller, so that it fits between the headline and what Dale says.
+	var k := minf(s, minf((size.x * 0.5 - 20.0 * s) / (note_w + (CARD_SIZE.x + 14.0 if _card.mvp >= 0 else 0.0)), size.y * 0.54 / maxf(nh, CARD_SIZE.y)))
 	var right := size.x - 40.0 * s
-	var mid := size.y * 0.505
+	var mid := size.y * 0.536
 	ScoreSheet.sharp(k)
 	if _card.mvp >= 0:
 		_mvp(Transform2D(0.0, Vector2.ONE * k, 0.0, Vector2(right - (note_w + 14.0 + CARD_SIZE.x * 0.5) * k, mid)), t)

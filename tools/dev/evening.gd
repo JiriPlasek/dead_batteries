@@ -132,10 +132,18 @@ func _won(what: String) -> void:
 	Game.boss._check()
 	await _until(func() -> bool: return run.phase in [Run.P.SPOILS, Run.P.OVER], 60.0, "what he had on him")
 	if run.phase == Run.P.SPOILS:
+		for t in 4:
+			await _secs(1.1)
+			await _look(what + "_card_%d" % t)
 		await _until(func() -> bool: return run.spoils.state == Spoils.S.VOTE, 60.0, "the vote")
+		await _secs(0.6)
+		await _look(what + "_vote")
 		for k: int in Net.players:
 			run.spoils._vote(k, 0, true)
 		run.spoils._bots.clear()
+		await _until(func() -> bool: return Game.fight.phase == Fight.F.GO, 60.0, "fists")
+		await _secs(2.0)
+		await _look(what + "_fight")
 		await _until(func() -> bool:
 			if run.spoils.state == Spoils.S.FIGHT:
 				for x: Fighter in Game.fight.all.values():

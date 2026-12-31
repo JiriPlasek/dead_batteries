@@ -115,6 +115,10 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 			run.spoils.state = Spoils.S.PARTY
 			ui._card_t = 4.5
 			ui._dealt = 99
+			hud._title = "%s IS DOWN" % str(Content.ACTS[run.act]["boss_name"]).to_upper()
+			hud._sub = "Somebody should go through the pockets."
+			hud._title_col = Look.GREEN
+			hud._title_t = 1.2
 			await now.call()
 			return "change_00.jpg"
 		"minutes":
