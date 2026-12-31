@@ -1205,6 +1205,19 @@
 "orc_vo4",
 "whoosh_gust"
 ],
+"bottle_set": [
+"beer_knock",
+"ginger_pour",
+"wineglass_hit",
+"wood_hard1"
+],
+"bottle_tip": [
+"beer_knock",
+"f_mug_wood",
+"ginger_pour",
+"wineglass_hit",
+"wood_hard1"
+],
 "liquid_spill": [
 "can_open_pour",
 "ginger_pour",

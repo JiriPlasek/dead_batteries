@@ -36,7 +36,7 @@ ash_tap:3 ash_land:4 ash_burn_loop
 beer_wave_loop beer_fizz_loop beer_hit:3 fire_out:4
 happy_bell:2 neon_on neon_off happy_tune
 mains_sag:3 mains_back dark_loop lighter_strike:3 lighter_light:2 lighter_flame_loop
-neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump table_rattle:2 sneeze_giant sneeze_gale:2 liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
+neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump table_rattle:2 sneeze_giant sneeze_gale:2 bottle_set:2 bottle_tip:2 liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
 crowd_ooh:3 crowd_boo:4 crowd_chant_loop footstep_concrete:6 footstep_wood:6 car_set_down:4 car_switch_click:4 car_motor_start:4 strip_light_hum_loop strip_light_flicker:4 camera_rise camera_dive
