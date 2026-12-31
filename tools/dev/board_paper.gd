@@ -52,11 +52,14 @@ func _ready() -> void:
 						head._draw()
 						return
 					if not what in ["minutes", "alone"]:
+						ui._list_on = -9
 						hud._draw()
+						if ui._list_on >= 0:
+							ui._draw_list()
 					if what != "corner":
 						ui._draw())
 				_paper.save("%sboard_%s_%s_%s.json" % [_out, what, n, z], _back + back)
-	for c: Node in [ui, hud, head]:
+	for c: Node in [ui._list, ui, hud, head]:
 		c.free()
 	_paper.done()
 	get_tree().quit()

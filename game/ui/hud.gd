@@ -720,7 +720,7 @@ func _draw_team(m: float) -> void:
 	if Game.cars.all.size() < 2:
 		return
 	if Game.run.board.contest():
-		Game.main.board_ui.corner(self, m, s)
+		Game.main.board_ui.corner(m, s)
 		return
 	var y := m + 6.0 * s
 	for slot: int in Game.cars.all:

@@ -27,6 +27,12 @@ class Slip:
 	var paid: Array[Array] = []            ## [words, colour, seconds].
 
 var _slips: Dictionary[int, Slip] = {}
+var _list := Control.new()             ## The list in the corner. It lies on the Hud, and is only drawn again when it has changed.
+var _list_m := 46.0                    ## Where the Hud wants it, and how large.
+var _list_s := 1.0
+var _list_on := -9                     ## The last picture in which the Hud wanted it at all.
+var _list_was := 0
+var _list_wait := 0.0
 var _tale := ""                        ## Who took the cap off whom.
 var _tale_t := 99.0
 var _best: ScoreBoard.Best
@@ -48,6 +54,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	var b := Game.run.board
+	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.draw.connect(_draw_list)
+	Game.main.hud.add_child(_list)
 	b.counted.connect(_on_counted)
 	b.crowned.connect(_on_crowned)
 	b.paid.connect(_on_paid)
@@ -201,9 +210,11 @@ func _process(dt: float) -> void:
 	var run := Game.run
 	# Not when the whole evening has just been read out.
 	_minutes = move_toward(_minutes, 1.0 if run.phase == Run.P.CHANGE and Net.now() > run.starts + 0.8 and _card and not _card.evening else 0.0, dt * 2.0)
+	var moving := false
 	for s: int in _slips:
 		var q := _slips[s]
 		q.y = lerpf(q.y, q.at, 1.0 - exp(-9.0 * dt)) if absf(q.y - q.at) > 0.004 else float(q.at)
+		moving = moving or q.y != q.at or q.up > 0.0 or q.down > 0.0 or not q.paid.is_empty()
 		q.up = maxf(0.0, q.up - dt)
 		q.down = maxf(0.0, q.down - dt)
 		q.quiet = maxf(0.0, q.quiet - dt)
@@ -211,6 +222,15 @@ func _process(dt: float) -> void:
 			q.paid[i][2] = float(q.paid[i][2]) + dt
 			if float(q.paid[i][2]) > 2.4:
 				q.paid.remove_at(i)
+	_list.visible = Engine.get_process_frames() - _list_on <= 1
+	_list_wait -= dt
+	if _list.visible and (_list_wait <= 0.0 or moving):
+		# Twenty times a second is enough for eight bars. Whoever is on the way to another place needs every picture.
+		var now := _list_now()
+		if now != _list_was:
+			_list_was = now
+			_list_wait = 0.05
+			_list.queue_redraw()
 	queue_redraw()
 
 
@@ -238,8 +258,29 @@ func _draw() -> void:
 
 # --- In the corner ---------------------------------------------------------------------------------------------------------------------
 
-## The list, drawn by the Hud in its own corner: who is where, how they are doing, and how far it is to the next one.
-func corner(on: CanvasItem, m: float, s: float) -> void:
+## The Hud wants the list in its corner, in this picture.
+func corner(m: float, s: float) -> void:
+	_list_on = Engine.get_process_frames()
+	_list_m = m
+	_list_s = s
+
+
+## Everything the list shows, as one number.
+func _list_now() -> int:
+	var b := Game.run.board
+	var a: Array = [b.seq, b.crown, _list_m, _list_s, _held > 0.4 and not other_page(), Settings.on("access/hud_contrast")]
+	for s: int in _slips:
+		var c: Car = Game.cars.all.get(s)
+		if c:
+			var q := _slips[s]
+			a.append_array([s, q.y, q.up, q.down, c.alive, int(c.hp / maxf(c.max_hp(), 1.0) * 75.0), int(c.revive * 75.0)])
+			for p in q.paid:
+				a.append(p[2])
+	return a.hash()
+
+
+## Who is where, how they are doing, and how far it is to the next one.
+func _draw_list() -> void:
 	if _held > 0.4 and not other_page():
 		return                                   # The whole sheet is there, and lies on top of this.
 	var b := Game.run.board
@@ -250,7 +291,7 @@ func corner(on: CanvasItem, m: float, s: float) -> void:
 	# Whoever is passing somebody lies on top.
 	list.sort_custom(func(x: ScoreBoard.Row, y: ScoreBoard.Row) -> bool: return _slips[x.slot].up < _slips[y.slot].up)
 	for r in list:
-		_line(on, r, b, m, s)
+		_line(_list, r, b, _list_m, _list_s)
 
 
 ## Arrows on the rim of the picture go round the list instead of over it.
