@@ -1667,6 +1667,8 @@ func _ram() -> void:
 		for f in near(c.global_position + Vector3(0, half.y, 0), half.z + 0.4):
 			if f.boss or f.def.brain == "stride" or f.rides == c.slot and c.flipping <= 0.0:
 				continue                   # Those have their own way of being run into: see below. And nobody runs over his own passengers.
+			if f.kind and not f.kind.solid(f):
+				continue
 			var mid := f.core(c.global_position + Vector3(0, half.y, 0))
 			var l := inv * mid
 			var r := f.radius() + 0.3

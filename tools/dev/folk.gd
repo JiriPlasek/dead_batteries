@@ -211,3 +211,161 @@ func _roach() -> void:
 			horde.hit(f, 9999.0, Foe.RAM, Vector3(0, 0.2, -1).normalized(), 30.0, me.slot)
 			twice += 1 if f.alive else 0
 	_tell(twice == 0, "nobody does it twice")
+
+
+# --- Spiders ----------------------------------------------------------------------------------------------------------------------
+
+## One that hangs there, with its thread. Nobody is under it yet.
+func _hanging() -> Foe:
+	var f := _put("spider", 0.0, 0.0)
+	var s := horde.folk.spiders
+	horde.calm = true
+	var t0 := Net.now()
+	while Net.now() < t0 + 6.0 and (f.state != Foe.S.HANG or f.pos.y - s._lines[f.id].foot.y > Spiders.HIGH + 0.4):
+		await _secs(0.02)
+	return f
+
+
+func _spider() -> void:
+	var s := horde.folk.spiders
+	var f := await _hanging()
+	var l: Spiders.Line = s._lines.get(f.id)
+	if f.state != Foe.S.HANG or l == null:
+		_tell(false, "it does not hang anywhere (state %d)" % f.state)
+		return
+	_tell(l.top.y - l.foot.y > Spiders.LOW_CEILING and Game.trails._sm.visible_instance_count >= 4, "hangs %.1f m high on a thread %.1f m long, %.0f m from the car, after %.1f s" % [
+		f.pos.y - l.foot.y, l.top.y - f.pos.y, _flat(l.foot, me.global_position), f.t])
+
+	# Whoever stays under it.
+	var off := 0.0
+	var late := 0.0
+	var got := 0
+	var warned := 99.0
+	for k in 5:
+		await _empty()
+		f = await _hanging()
+		l = s._lines[f.id]
+		_park(l.foot + Vector3(2.5, 0.0, 1.0))
+		hurt = 0.0
+		me.webbed = 0.0
+		horde.calm = false
+		while l.go <= 0.0 and f.t < 9.0:
+			await _secs(0.0084)
+		var t0 := Net.now()
+		while f.state == Foe.S.HANG and Net.now() < t0 + 3.0:
+			await _secs(0.0084)
+		warned = minf(warned, l.land - t0)
+		late = maxf(late, absf(Net.now() - l.land))
+		off = maxf(off, _flat(f.show, l.to))
+		await _secs(0.1)
+		got += 1 if hurt > 0.0 and me.webbed > 2.0 else 0
+		off = maxf(off, _flat(f.show, l.to))
+	_tell(got == 5 and off < 0.2 and warned > 1.0 and late < 0.1, "dropped on a car that stays: %d of 5 hit and webbed; mark to spider %.2f m at most; %.2f s of warning at least, down within %.2f s of the time announced" % [got, off, warned, late])
+
+	# Whoever drives on as soon as the mark is there.
+	got = 0
+	for k in 5:
+		await _empty()
+		f = await _hanging()
+		l = s._lines[f.id]
+		_park(l.foot + Vector3(1.5, 0.0, 0.0))
+		hurt = 0.0
+		horde.calm = false
+		while l.go <= 0.0 and f.t < 9.0:
+			await _secs(0.0084)
+		await _secs(0.25)                       # How long it takes somebody to notice.
+		me.control.throttle = 1.0
+		me.control.boost = true
+		await _secs(1.4)
+		me.control.clear()
+		got += 1 if hurt > 0.0 else 0
+		horde.wipe()
+	_tell(got == 0, "whoever steps on it a quarter of a second after the mark: %d of 5 hit" % got)
+
+	# Whoever drives through under it without looking.
+	got = 0
+	var fell := 0
+	for k in 6:
+		await _empty()
+		f = await _hanging()
+		l = s._lines[f.id]
+		var a := atan2(l.foot.x - at.x, l.foot.z - at.z)
+		var from := l.foot + Vector3(sin(a), 0.0, cos(a)) * -34.0
+		if data.is_blocked(from.x, from.z) or not horde.flow.can_stand(from.x, from.z):
+			from = l.foot + Vector3(sin(a), 0.0, cos(a)) * -22.0
+		_park(from, a + PI, 29.0)               # Not faster and not slower than it can.
+		me.control.throttle = 1.0
+		hurt = 0.0
+		horde.calm = false
+		var t0 := Net.now()
+		while Net.now() < t0 + 2.6 and hurt <= 0.0:
+			await _secs(0.02)
+			f.ready_at = Net.now() + 9.0          # Only from above, this time.
+			if l.go > 0.0 and absf(Net.now() - l.land) < 0.012:
+				var ahead := me.global_basis.inverse() * (l.to - me.global_position)
+				print('   car at %.1f m/s, the spider lands %.1f m in front of its middle, %.1f m beside; gap %.2f' % [me.speed, -ahead.z, ahead.x, Horde.car_gap(me, l.to + Vector3.UP * 0.4)])
+		got += 1 if hurt > 0.0 else 0
+		fell += 1 if l.go > 0.0 else 0
+		me.control.clear()
+	_tell(fell >= 5 and got >= fell - 1 and got >= 4, "driving straight on under it: it fell %d of 6 times and hit %d" % [fell, got])
+
+	# Shot off its thread.
+	await _empty()
+	f = await _hanging()
+	l = s._lines[f.id]
+	horde.hit(f, f.max_hp * 0.2, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
+	var t1 := Net.now()
+	while f.state != Foe.S.FLAT and Net.now() < t1 + 4.0:
+		await _secs(0.02)
+	var fall := Net.now() - t1
+	var soft := horde.folk.spiders.worth(f, 0, Vector3.ZERO)
+	while f.state == Foe.S.FLAT and Net.now() < t1 + 8.0:
+		await _secs(0.02)
+	_tell(fall < 1.6 and soft > 1.4 and f.alive and f.state == Foe.S.MOVE and not s._lines.has(f.id), "shot off its thread: on its back after %.2f s, up again after %.2f s, hits count %.1f times until then" % [fall, Net.now() - t1, soft])
+
+	# From the ground.
+	await _empty()
+	f = _put("spider", 0.0, -16.0)
+	horde.calm = false
+	await _secs(0.1)
+	f.pos = data.on_ground(at.x, at.z - 16.0)
+	f.show = f.pos
+	_up(f)
+	hurt = 0.0
+	var t2 := Net.now()
+	var wind := 0.0
+	var start := Vector3.ZERO
+	var d := 0.0
+	while Net.now() < t2 + 9.0 and hurt <= 0.0:
+		var before := Net.now()
+		await _secs(0.0084)
+		if f.state == Foe.S.WINDUP:
+			wind += Net.now() - before
+			start = f.pos
+			d = _flat(f.pos, me.global_position)
+	_tell(hurt > 0.0 and d < Spiders.LEAP + 0.1 and d > 5.0 and wind > 0.4, "on the ground: %.1f s until it had the car, %.2f s of warning, jumped from %.1f m" % [Net.now() - t2, wind, d])
+
+	# The web.
+	var secs: Array[float] = []
+	var pace: Array[float] = []
+	for how in 3:
+		await _empty()
+		_park(at + Vector3(0, 0, room - 5.0), 0.0, 18.0)
+		me.webbed = Spiders.WEB if how > 0 else 0.0
+		me.control.throttle = 1.0
+		me.battery = 100.0
+		me.control.boost = how == 2
+		var t3 := Net.now()
+		await _secs(1.0)
+		pace.append(me.speed)
+		while me.webbed > 0.0 and Net.now() < t3 + 6.0:
+			_park(at + Vector3(0, 0, room - 5.0), 0.0, 18.0)
+			me.control.throttle = 1.0
+			me.control.boost = how == 2
+			me.battery = 100.0
+			for i in 50:
+				if me.webbed > 0.0:
+					await _secs(0.0084)
+		secs.append(Net.now() - t3)
+		me.control.clear()
+	_tell(secs[1] > 2.7 and secs[1] < 3.4 and secs[2] < 1.4 and pace[1] < pace[0] * 0.8, "the web: %.1f m/s after a second instead of %.1f; gone after %.1f s, with nitro after %.1f s" % [pace[1], pace[0], secs[1], secs[2]])

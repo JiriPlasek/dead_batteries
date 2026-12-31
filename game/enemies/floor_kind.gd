@@ -41,6 +41,11 @@ func spared(_f: Foe, _flags: int, _dir: Vector3, _knock: float) -> bool:
 	return false
 
 
+## Can a car run it over just now?
+func solid(_f: Foe) -> bool:
+	return true
+
+
 ## It has hit this car, which is one of mine.
 func landed(_f: Foe, _c: Car) -> void:
 	pass

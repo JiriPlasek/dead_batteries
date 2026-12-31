@@ -2,6 +2,7 @@ extends Node
 ## Those who live on the floor, photographed from the player's camera while they do what they do.
 ##   bash tools/dev/run.sh -t 300 tools/dev/folkshow.gd [--who=roach,spider] [--hud] [--wave=8] [--every=0.25] [--n=12]
 ## The pictures are shots/dev/folk_<who>_<what>_<nn>.jpg. tools/dev/sheet.py puts several of them on one sheet.
+## With GODOT_ARGS="--headless --fixed-fps 120" it writes down what is there instead, and sketch.py draws it.
 const OUT := "C:/github/personal/dead_batteries/shots/dev/folk_"
 
 var me: Car
@@ -10,10 +11,12 @@ var horde: Horde
 var at := Vector3.ZERO
 var room := 0.0
 var _k: Dictionary[String, int] = {}
+var sketch: GDScript = load("C:/github/personal/dead_batteries/.cache/wt/enemies/tools/dev/sketch.gd")
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Net.by_steps = DisplayServer.get_name() == "headless"
 	Profile.data["car"] = App.opt("car", "repo")
 	Net.host(false)
 	Game.run.start(2)
@@ -102,6 +105,9 @@ func _up(f: Foe) -> void:
 func _shot(what: String) -> void:
 	var k: int = _k.get(what, 0)
 	_k[what] = k + 1
+	if DisplayServer.get_name() == "headless":
+		sketch.call("take", "%s_%02d" % [what, k])
+		return
 	await App.shot("%s%s_%02d.jpg" % [OUT, what, k])
 
 
@@ -158,3 +164,104 @@ func _roach() -> void:
 	await _secs(1.2)
 	horde.lights(true)
 	await _film("roach_light", 6, 0.35)
+
+
+# --- Spiders ----------------------------------------------------------------------------------------------------------------------
+
+func _hanging(x: float, z: float) -> Foe:
+	var f := _put("spider", x, z)
+	f.state = Foe.S.MOVE
+	await get_tree().physics_frame
+	# Not where it likes, but where the camera is.
+	var s := horde.folk.spiders
+	var foot := data.on_ground(at.x + x, at.z + z)
+	var l := s._thread(f, foot)
+	f.pos = l.top + Vector3.DOWN * 1.2
+	f.show = f.pos
+	l.hp = f.hp
+	l.last = f.hp
+	l.patience = 60.0
+	f.vel = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+	horde._go(f, Foe.S.HANG)
+	return f
+
+
+func _spider() -> void:
+	horde.calm = true
+	_park(at + Vector3(0, 0, 14.0))
+	var them: Array[Foe] = []
+	for p: Vector2 in [Vector2(-5, -6), Vector2(4, 0), Vector2(0, -16)]:
+		them.append(await _hanging(p.x, p.y))
+	await _film("spider_hang", 5, 0.55)
+	# Off it goes, onto whoever drives through under it.
+	horde.calm = false
+	me.control.throttle = 0.6
+	await _film("spider_drop", 14, 0.16)
+	me.control.clear()
+	horde.calm = true
+	# Shot off its thread.
+	await _empty()
+	_park(at + Vector3(0, 0, 9.0))
+	var f := await _hanging(0.5, -2.0)
+	await _secs(3.0)
+	horde.hit(f, f.max_hp * 0.2, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
+	await _film("spider_shot", 7, 0.28)
+	# From the ground, and what comes of it.
+	await _empty()
+	for x: float in [-4.0, 3.0]:
+		f = _put("spider", x, -14.0)
+		await get_tree().physics_frame
+		f.pos = data.on_ground(at.x + x, at.z - 14.0)
+		f.show = f.pos
+		_up(f)
+	horde.calm = false
+	await _film("spider_jump", 12, 0.17)
+	horde.wipe()
+	me.webbed = Spiders.WEB
+	me.control.throttle = 1.0
+	await _film("spider_web", 6, 0.3)
+	me.webbed = Spiders.WEB
+	me.control.clear()
+	for p: Vector3 in [Vector3(-2.6, 1.7, 3.2), Vector3(2.4, 1.5, -2.8)]:
+		me.webbed = Spiders.WEB
+		_from(p, Vector3(0.0, 0.4, 0.0))
+		await _shot("spider_web_near")
+		await _secs(0.2)
+
+
+# --- Everybody else, whom the same changes have touched ------------------------------------------------------------------------------
+
+func _others() -> void:
+	horde.calm = true
+	var ids: Array[String] = ["shambler", "sprinter", "coyote", "bloater", "skitterer", "infected", "grey", "tall_one"]
+	var them: Array[Foe] = []
+	_park(at + Vector3(0, 0, 18.0))
+	for i in ids.size():
+		for k in 2:
+			var f := _put(ids[i], (i - 3.5) * 2.6, -8.0 - k * 2.5)
+			_up(f)
+			them.append(f)
+	Game.cam.locked = true
+	Game.cam.film(at + Vector3(0, 3.0, 13.0), at + Vector3(0, 0.8, 0), 60.0, 0.0)
+	await _film("others_walk", 4, 0.3)
+	# Three of a kind each: thrown, knocked over, and shot while it ran.
+	for id: String in ["shambler", "sprinter", "coyote", "skitterer", "infected", "grey"]:
+		await _empty()
+		Game.cam.locked = true
+		horde.calm = true
+		them.clear()
+		_park(at + Vector3(0, 0, 30.0))
+		for i in 3:
+			var f := _put(id, (i - 1) * 3.4, -1.0)
+			_up(f)
+			f.stun = 99.0
+			them.append(f)
+		Game.cam.film(at + Vector3(0, 3.0, 7.5), at + Vector3(0, 0.5, -3.0), 60.0, 0.0)
+		await _secs(0.3)
+		horde._kill(them[0], -1, Foe.RAM, Vector3(0.1, 0.25, -1.0).normalized(), 12.0)
+		horde._kill(them[1], -1, 0, Vector3(0.0, 0.0, -1.0), 3.0)
+		them[2].vel = Vector3(0, 0, 8.0)
+		horde._kill(them[2], -1, 0, Vector3(0.0, 0.0, -1.0), 1.0)
+		await _film("others_" + id, 3, 0.3)
+		await _secs(1.6)
+		await _shot("others_" + id)

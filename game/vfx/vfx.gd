@@ -367,6 +367,13 @@ func warn(p: Vector3, radius: float, secs: float, col := Color(1.0, 0.22, 0.10))
 	best.fill.size = Vector3(0.1, high, 0.1)
 
 
+## Nothing is coming down there after all.
+func unwarn(p: Vector3) -> void:
+	for w in _warns:
+		if w.left > 0.0 and w.rim.global_position.distance_squared_to(p) < 0.1:
+			w.until = minf(w.until, Net.now() + 0.05)
+
+
 ## Which way out of the marks somebody is standing in, or zero.
 func danger(p: Vector3) -> Vector2:
 	for w in _warns:

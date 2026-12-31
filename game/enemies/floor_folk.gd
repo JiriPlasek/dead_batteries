@@ -8,13 +8,14 @@ var horde: Horde
 var dark := false                      ## The big lamp is off.
 var kinds: Dictionary[String, FloorKind] = {}      ## By the brain in their definition.
 var roaches := Roaches.new()
+var spiders := Spiders.new()
 
 
 static func make(horde_: Horde) -> FloorFolk:
 	var n := FloorFolk.new()
 	n.name = "FloorFolk"
 	n.horde = horde_
-	n.kinds = {"roach": n.roaches}
+	n.kinds = {"roach": n.roaches, "spider": n.spiders}
 	for k: FloorKind in n.kinds.values():
 		k.horde = horde_
 		k.folk = n

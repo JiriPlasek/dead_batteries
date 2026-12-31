@@ -442,8 +442,9 @@ static func _build_enemies() -> void:
 	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
 		{"hp": 26.0, "speed": 17.0, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 6.4, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
 			"grabs": true, "hold": 4.0, "voice": "roach"})
-	_enemy("spider", "Spider", 2, "leap", ["spider"],
-		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 18.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4})
+	_enemy("spider", "Spider", 2, "spider", ["spider"],
+		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 12.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4,
+			"voice": "spider"})
 	_enemy("rifleman", "Plastic Rifleman", 2, "shoot", ["plastic_soldier_rifle"],
 		{"hp": 40.0, "speed": 5.0, "dmg": 8.0, "reach": 50.0, "cost": 2.0, "cash": 9, "weight": 36.0, "limit": 30, "stuff": "plastic", "windup": 0.5, "cooldown": 2.0, "shot_speed": 90.0})
 	_enemy("bazooka", "Plastic Bazooka", 2, "lob", ["plastic_soldier_bazooka"],

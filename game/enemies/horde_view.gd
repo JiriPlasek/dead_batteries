@@ -372,17 +372,18 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	b.tint = tint
 	b.wet = wet
 	b.stuff = f.def.stuff
-	if f.def.flies or power > 6.5 and flags & (Foe.RAM | Foe.BLAST):
+	var high := f.def.flies or at.y > horde.data.height(at.x, at.z) + 1.5
+	if high or power > 6.5 and flags & (Foe.RAM | Foe.BLAST):
 		b.tumble = true
 		b.axis = Vector3.UP.cross(dir).normalized() if absf(dir.y) < 0.95 else Vector3.RIGHT
 		b.axis = (b.axis + Vector3(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))).normalized()
 		b.spin = randf_range(4.0, 9.0) * (1.0 if randf() < 0.8 else -1.0)
 		b.pos = mid
-		if f.def.flies:
+		if high:
 			b.vel += f.vel * 0.6           # It drops out of the air, going on the way it was going.
 		else:
 			b.vel.y = maxf(b.vel.y, 4.0)
-		b.rot = Quaternion(Vector3.UP, f.show_yaw) * f.model.lying().inverse()
+		b.rot = (f.hang.basis.get_rotation_quaternion() if f.state == S.HANG else Quaternion(Vector3.UP, f.show_yaw)) * f.model.lying().inverse()
 	else:
 		# Whoever was running goes on in the same direction, only no longer on its feet. The rest is knocked over backwards:
 		# turned so that falling back means falling away from what hit it.
