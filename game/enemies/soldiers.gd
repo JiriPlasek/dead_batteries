@@ -27,11 +27,12 @@ const LOAD_SECS := 1.5
 const VOLLEYS := 2                     ## Then they come closer,
 const STEP := 9.0                      ## by so much.
 const SWING := 0.9                     ## Whoever drives round them by this much makes them turn the line.
-const ARM := 2.3                       ## This close it is the bayonet.
+const ARM := 2.3                       ## This close it is the bayonet...
+const JAB := 0.24                      ## ...one after the other: six at the same moment would be the end of any car.
 const TUBE := 0.8                      ## Seconds from lifting the tube to the rocket being out of it.
 const ROCKET := 5.2                    ## How wide that goes off.
 const SOFT := 2.0                      ## How much more fire does to them than to others...
-const HOLLOW := 9.0                    ## ...and a car that drives into them. At full speed that is the end of a rifleman, whatever wave it is.
+const HOLLOW := 10.0                   ## ...and a car that drives into them. At full speed that is the end of a rifleman, whatever wave it is.
 const MUZZLE := Vector3(0.188, 1.6, -1.1)
 const TUBE_END := Vector3(0.188, 2.02, -0.46)
 const HEEL := Vector3(0.0, 0.0, 0.3)   ## The edge of what they stand on. Over that they tip.
@@ -46,6 +47,7 @@ class Squad:
 	var at := 0.0                        ## When they fire.
 	var held := false
 	var volleys := 0
+	var jab := 0.0                       ## Not before then does the next one of them thrust.
 	var front := Vector2(0.0, -1.0)      ## Where the line looks.
 	var places: Dictionary[int, Vector2] = {}
 	var sums: Dictionary[int, Vector3] = {}      ## What each of them is going to hit...
@@ -92,10 +94,11 @@ func think(f: Foe, dt: float, now: float) -> bool:
 		return false
 	if f.state == S.AIM and q.phase != Phase.AIM:
 		horde._go(f, S.MOVE)
-	if now >= f.ready_at and not horde.calm:
+	if now >= f.ready_at and now >= q.jab and not horde.calm:
 		for o in Game.cars.alive_cars():
 			if o.global_position.distance_squared_to(f.pos) < 36.0 and Horde.car_gap(o, f.pos + Vector3.UP * 0.9) < ARM:
 				f.target = o.slot
+				q.jab = now + JAB
 				horde._wind(f, o, now, Horde.How.BLOW, 0.4)
 				return true
 	if f.state == S.AIM:

@@ -472,26 +472,27 @@ static func _build_enemies() -> void:
 		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0})
 	# Act 3: The Floor
 	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
-		{"hp": 36.0, "speed": 18.5, "dmg": 14.0, "radius": 0.9, "height": 0.7, "reach": 8.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
-			"grabs": true, "hold": 7.0, "voice": "roach"})
+		{"hp": 42.0, "speed": 18.5, "dmg": 15.0, "radius": 0.9, "height": 0.7, "reach": 8.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
+			"grabs": true, "hold": 8.0, "voice": "roach"})
 	_enemy("spider", "Spider", 2, "spider", ["spider"],
-		{"hp": 100.0, "speed": 12.0, "dmg": 26.0, "radius": 1.2, "height": 1.2, "reach": 12.0, "cost": 2.4, "cash": 11, "weight": 36.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4,
+		{"hp": 115.0, "speed": 12.0, "dmg": 28.0, "radius": 1.2, "height": 1.2, "reach": 12.0, "cost": 2.4, "cash": 11, "weight": 36.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4,
 			"voice": "spider"})
 	_enemy("rifleman", "Plastic Rifleman", 2, "squad", ["plastic_soldier_rifle"],
-		{"hp": 48.0, "speed": 7.5, "dmg": 14.0, "shot_dmg": 14.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 1.8, "cash": 8, "weight": 42.0, "limit": 30, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 90.0,
+		{"hp": 55.0, "speed": 7.5, "dmg": 15.0, "shot_dmg": 15.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 1.8, "cash": 8, "weight": 42.0, "limit": 30, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 90.0,
 			"with": "bazooka", "voice": "plastic"})
-	# Never comes alone: one of them is with every squad from the second wave on.
+	# Never comes alone: one of them is with every squad from the second wave on. Whoever stands still for a volley gets a
+	# bullet and the rocket, and in the last wave the weakest car survives just that.
 	_enemy("bazooka", "Plastic Bazooka", 2, "squad", ["plastic_soldier_bazooka"],
-		{"hp": 62.0, "speed": 7.5, "dmg": 36.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 0.0, "limit": 9, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 40.0,
+		{"hp": 70.0, "speed": 7.5, "dmg": 28.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 0.0, "limit": 9, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 40.0,
 			"group": Vector2i(1, 1), "voice": "plastic"})
 	_enemy("fly", "Bluebottle", 2, "fly", ["fly"],
-		{"hp": 42.0, "speed": 19.0, "dmg": 13.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "mass": 0.06, "stuff": "bug", "cooldown": 1.5, "windup": 0.3,
-			"grabs": true, "hold": 7.0, "group": Vector2i(3, 3), "voice": "fly"})
+		{"hp": 48.0, "speed": 19.0, "dmg": 14.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "mass": 0.06, "stuff": "bug", "cooldown": 1.5, "windup": 0.3,
+			"grabs": true, "hold": 8.0, "group": Vector2i(3, 3), "voice": "fly"})
 	_enemy("teeth", "Chatterteeth", 2, "teeth", ["teeth"],
-		{"hp": 165.0, "speed": 18.0, "dmg": 28.0, "radius": 0.85, "height": 1.35, "reach": 7.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 20.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
+		{"hp": 190.0, "speed": 18.0, "dmg": 28.0, "radius": 0.85, "height": 1.35, "reach": 7.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 20.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
 			"grabs": true, "hold": 12.0, "jaws": Vector3(0.0, 0.62, -0.56), "voice": "teeth"})
 	_enemy("rat", "The Rat", 2, "rat", ["rat"],
-		{"hp": 1500.0, "speed": 11.0, "dmg": 42.0, "radius": 1.45, "height": 3.4, "reach": 9.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6,
+		{"hp": 1700.0, "speed": 11.0, "dmg": 42.0, "radius": 1.45, "height": 3.4, "reach": 9.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6,
 			"voice": "rat"})
 
 

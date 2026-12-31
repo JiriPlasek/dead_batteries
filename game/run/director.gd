@@ -41,9 +41,9 @@ const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## ...and nobody, or only one, who picks them up. What hurts them hurts a little less.
 const TENDER: Array[float] = [0.76, 0.80]
-## One or two are let off lightly for being so few. From the third act on no longer quite so lightly: so many more come, and
-## they hit so much harder than that.
-const FEW := 1.25
+## The third act has no mercy with anybody: one or two people are hit as hard as a full table, and they get so much more of a
+## crowd than their share is according to these numbers.
+const FEW: Array[float] = [1.3, 1.12]
 
 var act := 0
 var step := 0                          ## Which wave of this act.
@@ -90,12 +90,12 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
 	h.hp_scale = grit(wave_) * (1.0 + 0.10 * (players_ - 1)) * HouseRules.of("foe_hp")
-	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() else 1.0) * few(wave_, players_) * HouseRules.of("foe_dmg")
+	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() and wave_ < 2 * Run.WAVES else 1.0) * HouseRules.of("foe_dmg")
 	h.calm = false
 
 
 static func few(wave_: int, players_: int) -> float:
-	return FEW if wave_ >= 2 * Run.WAVES and players_ <= TENDER.size() else 1.0
+	return FEW[players_ - 1] if wave_ >= 2 * Run.WAVES and players_ <= FEW.size() else 1.0
 
 
 ## How much more they can take, wave by wave. Slow at first: the first act is for getting somewhere. Then faster than anybody

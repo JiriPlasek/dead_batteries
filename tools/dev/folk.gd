@@ -119,6 +119,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 # --- All of them ------------------------------------------------------------------------------------------------------------------
 
 ## Whoever is healthy survives any single blow, in the last wave, in the weakest car, with any number of people at the table.
+## What a volley does to somebody who stands still, a bullet and the rocket, counts as one.
 func _fair() -> void:
 	var weak := INF
 	for c: Content.CarDef in Content.cars.values():
@@ -127,8 +128,8 @@ func _fair() -> void:
 	var worst := 0.0
 	for n: int in [1, 2, 3, 8]:
 		Director.tune(3 * Run.WAVES - 1, n)
-		var most := 0.0
-		var who := ""
+		var most := (Content.enemies["rifleman"].shot_dmg + Content.enemies["bazooka"].dmg) * horde.dmg_scale
+		var who := "a volley"
 		for e in Content.enemy_list:
 			var d := maxf(e.dmg, e.shot_dmg) * horde.dmg_scale
 			if e.act == 2 and d > most:

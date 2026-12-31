@@ -138,7 +138,7 @@ The crowd is a crowd: up to two hundred of them. That alone frightens nobody who
 - **Something is under the ground.** Bait, a worm the size of a lorry, hunts the car that drives in a straight line. You hear it and see the mound coming; stop dead or turn hard.
 - **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many.
 - **Nothing is given away.** Medkits are rare and come mostly when somebody is really badly off. Crates are not certain either.
-- **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you. From the third act on that counts for less.
+- **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you. In the third act it hits you as hard as a full table, and it is no longer quite as small.
 - Below a third of its health one hears the car's own heart.
 
 **The director** (`game/run/director.gd`) decides who comes. It has a purse that fills faster with every wave and every player, saves up for the dear ones instead of always buying the cheapest, and introduces each new kind early in the wave in which it first appears.
