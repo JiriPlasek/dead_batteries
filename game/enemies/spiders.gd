@@ -476,6 +476,7 @@ func _thread(f: Foe, at: Vector3) -> Line:
 	l.top = Vector3(at.x, _over_head(l.foot), at.z)
 	l.tail = l.top
 	_lines[f.id] = l
+	Sfx.at("spider_thread", f.centre(), 2.0)
 	return l
 
 

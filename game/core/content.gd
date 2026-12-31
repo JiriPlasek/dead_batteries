@@ -455,8 +455,9 @@ static func _build_enemies() -> void:
 			"group": Vector2i(1, 1), "voice": "plastic"})
 	_enemy("fly", "Bluebottle", 2, "drone", ["fly"],
 		{"hp": 34.0, "speed": 19.0, "dmg": 8.0, "radius": 0.9, "height": 0.9, "reach": 3.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "stuff": "bug", "cooldown": 1.6, "windup": 0.2})
-	_enemy("teeth", "Chatterteeth", 2, "bite", ["teeth"],
-		{"hp": 130.0, "speed": 13.0, "dmg": 18.0, "radius": 1.0, "height": 1.4, "reach": 5.0, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.3, "cooldown": 1.2})
+	_enemy("teeth", "Chatterteeth", 2, "teeth", ["teeth"],
+		{"hp": 120.0, "speed": 15.5, "dmg": 16.0, "radius": 0.85, "height": 1.35, "reach": 6.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
+			"grabs": true, "hold": 8.0, "jaws": Vector3(0.0, 0.62, -0.56), "voice": "teeth"})
 	_enemy("rat", "The Rat", 2, "brute", ["rat"],
 		{"hp": 1300.0, "speed": 15.0, "dmg": 32.0, "radius": 2.4, "height": 3.4, "reach": 7.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6})
 

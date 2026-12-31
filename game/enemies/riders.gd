@@ -50,7 +50,7 @@ static func room(c: Car) -> int:
 static func place(f: Foe, c: Car, now: float) -> Transform3D:
 	var h := c.def.size * 0.5
 	var by_teeth := f.def.jaws != Vector3.ZERO
-	var s: Array = (JAWS if by_teeth else (CLIMB if f.def.stuff == "bug" else (LOW if f.def.height < 1.3 else TALL)))[f.seat]
+	var s: Array = (f.kind.seats if f.kind and not f.kind.seats.is_empty() else (JAWS if by_teeth else (CLIMB if f.def.stuff == "bug" else (LOW if f.def.height < 1.3 else TALL))))[f.seat]
 	var off: Vector3 = s[0]
 	# Behind means behind the bumper, beside means beside the doors, whatever the size of the car.
 	var p := Vector3(off.x + BESIDE[f.seat] * h.x, off.y * (h.y / 0.36), off.z + BEHIND[f.seat] * h.z)

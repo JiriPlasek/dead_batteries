@@ -575,3 +575,113 @@ func _squad() -> void:
 	hurt = 0.0
 	await _secs(2.5)
 	_tell(hurt > 0.0, "right in front of them: %.0f health in 2.5 s, from the bayonet" % hurt)
+
+
+# --- Chatterteeth -----------------------------------------------------------------------------------------------------------------
+
+func _teeth() -> void:
+	var s := horde.folk.teeth
+	# The rhythm. It is not allowed to bite for now.
+	horde.calm = false
+	var f := _put("teeth", 0.0, -minf(room - 3.0, 50.0))
+	var t0 := Net.now()
+	var spans: Array[Vector2] = []           # state, seconds
+	var was := -1
+	var since := t0
+	var way := 0.0
+	var secs := 0.0
+	var off := 0.0
+	var n := 0
+	var last := f.pos
+	while Net.now() < t0 + 26.0 and spans.size() < 6:
+		await _secs(0.0084)
+		_park(at + Vector3(20.0 * sin(Net.now() * 0.7), 0.0, 0.0))
+		f.ready_at = Net.now() + 9.0
+		if f.state != was:
+			if was >= 0:
+				spans.append(Vector2(was, Net.now() - since))
+			was = f.state
+			since = Net.now()
+		if f.state == Foe.S.MOVE:
+			way += _flat(f.pos, last)
+			secs += 0.0167
+			if f.vel.length() > 3.0:
+				off += absf(Vector2(f.vel.x, f.vel.z).angle_to(Vector2(me.global_position.x - f.pos.x, me.global_position.z - f.pos.z)))
+				n += 1
+		last = f.pos
+	var text := ""
+	for v in spans:
+		text += " %s %.1f" % [Foe.S.keys()[int(v.x)], v.y]
+	var mad := spans.filter(func(v: Vector2) -> bool: return int(v.x) == Foe.S.MOVE)
+	var spent := spans.filter(func(v: Vector2) -> bool: return int(v.x) == Foe.S.SPENT)
+	_tell(mad.size() >= 1 and spent.size() >= 2 and (mad[0] as Vector2).y > 5.9 and (mad[0] as Vector2).y < 8.2 and absf((spent[1] as Vector2).y - Teeth.WIND) < 0.2,
+		"rhythm:%s s; %.1f m/s while it is wound up, %d degrees beside the way to the car on average" % [text, way / maxf(secs, 0.1), roundi(rad_to_deg(off / maxi(n, 1)))])
+
+	# What a hit is worth.
+	var hp := f.hp
+	while f.state != Foe.S.MOVE and Net.now() < t0 + 60.0:
+		await _secs(0.02)
+	hp = f.hp
+	horde.hit(f, 10.0, 0, Vector3.FORWARD, 0.0, me.slot)
+	var shut := hp - f.hp
+	while f.state != Foe.S.SPENT and Net.now() < t0 + 60.0:
+		_park(at + Vector3(40.0, 0.0, 0.0))
+		f.ready_at = Net.now() + 9.0
+		await _secs(0.02)
+	hp = f.hp
+	horde.hit(f, 10.0, 0, Vector3.FORWARD, 0.0, me.slot)
+	_tell(shut < 8.0 and hp - f.hp > 19.0, "a hit of 10 takes %.0f off it while it hops, %.0f when it has run down" % [shut, hp - f.hp])
+
+	# Into the bumper, and off it again when it has run down.
+	await _empty()
+	horde.calm = false
+	f = _put("teeth", 0.0, -30.0)
+	t0 = Net.now()
+	while f.rides < 0 and Net.now() < t0 + 20.0:
+		await _secs(0.02)
+	var got := Net.now() - t0
+	var held := Net.now()
+	hurt = 0.0
+	var gap := 0.0
+	while f.rides >= 0 and Net.now() < t0 + 40.0:
+		await _secs(0.02)
+		if Net.now() > held + 0.4:
+			gap = maxf(gap, Horde.car_gap(me, me.global_transform * Riders.place(f, me, Net.now()) * (f.def.jaws * f.size)))
+	var on := Net.now() - held
+	var over := Net.now() - f.due
+	while f.state != Foe.S.SPENT and Net.now() < t0 + 45.0:
+		await _secs(0.02)
+	_tell(got < 12.0 and on > 0.5 and absf(over) < 0.2 and f.state == Foe.S.SPENT and gap < 0.25, "it has the bumper after %.1f s and keeps it for %.1f s, %.1f health a second; its teeth are never more than %.2f m from the metal; it lets go %.2f s after its spring has run down" % [got, on, hurt / maxf(on, 0.1), gap, over])
+
+	# Somebody who keeps driving, with three of them after him.
+	await _empty()
+	horde.calm = false
+	for k in 3:
+		_put("teeth", (k - 1) * 12.0, -30.0)
+	hurt = 0.0
+	blows.clear()
+	var bites := horde.riders.held
+	var r := minf(room - 12.0, 26.0)
+	t0 = Net.now()
+	var a := 0.0
+	while Net.now() < t0 + 30.0:
+		await _secs(0.0084)
+		a += 24.0 / r * 0.0167
+		var b := Basis(Vector3.UP, -a)
+		me.place(Transform3D(b, data.on_ground(at.x + cos(a) * r, at.z + sin(a) * r) + Vector3.UP * 0.1), b.z * -24.0 * -1.0)
+	_tell(horde.riders.held - bites >= 1, "three of them after a car that goes round at 24 m/s and never shakes them off: they got hold of it %d times in 30 s, %.0f health" % [horde.riders.held - bites, hurt])
+
+	# And in pieces.
+	await _empty()
+	await _secs(7.5)
+	f = _put("teeth", 0.0, -12.0)
+	await _secs(1.5)
+	horde.hit(f, 9999.0, Foe.RAM, Vector3(0.2, 0.2, -1.0).normalized(), 25.0, me.slot)
+	await _secs(0.5)
+	var broken := TeethModel._broken.size()
+	var far := 0.0
+	if broken > 0:
+		for q in TeethModel._broken[0]._pieces:
+			far = maxf(far, _flat(q.pos, f.pos))
+	await _secs(7.0)
+	_tell(broken == 1 and not f.alive and far > 1.0 and TeethModel._broken.is_empty(), "killed: %d pieces after half a second, up to %.1f m away; all gone after 7 s" % [5 if broken else 0, far])

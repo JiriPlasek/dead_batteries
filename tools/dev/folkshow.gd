@@ -314,6 +314,48 @@ func _squad() -> void:
 	await _film("squad_burn", 9, 0.42)
 
 
+# --- Chatterteeth -----------------------------------------------------------------------------------------------------------------
+
+func _teeth() -> void:
+	horde.calm = true
+	_park(at + Vector3(0, 0, 9.0))
+	var f := _put("teeth", 0.0, -2.0)
+	Game.cam.locked = true
+	Game.cam.film(at + Vector3(2.5, 2.6, 7.5), at + Vector3(0, 1.4, -2.0), 55.0, 0.0)
+	await _film("teeth_fall", 6, 0.12)
+	# It winds itself up.
+	horde.calm = false
+	Game.cam.film(f.show + Vector3(2.6, 1.5, -3.2).rotated(Vector3.UP, f.show_yaw), f.show + Vector3(0, 0.6, 0), 50.0, 0.0)
+	await _film("teeth_wind", 5, 0.3)
+	# Like mad.
+	await _empty()
+	_park(at + Vector3(0, 0, 16.0))
+	for x: float in [-7.0, 1.0, 8.0]:
+		f = _put("teeth", x, -12.0)
+	await _secs(2.4)
+	horde.calm = false
+	await _film("teeth_come", 12, 0.16)
+	# On the bumper.
+	var t0 := Net.now()
+	while me.riders.is_empty() and Net.now() < t0 + 8.0:
+		await _secs(0.02)
+	await _film("teeth_bite", 3, 0.12)
+	for p: Vector3 in [Vector3(2.2, 1.6, 4.2), Vector3(-3.4, 1.2, 2.0)]:
+		_from(p, Vector3(0.0, 0.5, 0.6))
+		await _shot("teeth_near")
+		await _secs(0.17)
+	Game.cam.locked = false
+	Game.cam.follow(me)
+	# In pieces.
+	await _empty()
+	horde.calm = true
+	f = _put("teeth", 0.0, 1.0)
+	_park(at + Vector3(0, 0, 10.0))
+	await _secs(1.6)
+	horde.hit(f, 9999.0, Foe.RAM, Vector3(0.2, 0.2, -1.0).normalized(), 18.0, me.slot)
+	await _film("teeth_burst", 7, 0.13)
+
+
 # --- Everybody else, whom the same changes have touched ------------------------------------------------------------------------------
 
 func _others() -> void:

@@ -13,6 +13,7 @@ var tip: Node3D
 var car: CarVisual
 var beam: BeamCone                     ## Saucers have a light that lifts.
 var loop: AudioStreamPlayer3D
+var hums := ""                       ## What that is, for those who neither drive nor fly.
 var over := false                      ## Shot down. It only falls now.
 var _spin := 0.0
 var _lean := Vector3.ZERO
@@ -37,7 +38,7 @@ static func make(id_: String) -> MachineModel:
 	var p := path(id_)
 	if p == "":
 		return null
-	var m: MachineModel = StriderModel.new() if id_ == "strider" else (BaitModel.new() if id_ == "bait" else MachineModel.new())
+	var m: MachineModel = StriderModel.new() if id_ == "strider" else (BaitModel.new() if id_ == "bait" else (TeethModel.new() if id_ == "teeth" else MachineModel.new()))
 	m.id = id_
 	if id_ == "bait":
 		m.body = BodyModel.make("res://assets/characters/machines/", id_)
@@ -81,7 +82,7 @@ func fit() -> void:
 
 
 func _ready() -> void:
-	loop = Sfx.loop3d("enemy_car_loop" if car else ("saucer_loop" if beam else "drone_loop"), self)
+	loop = Sfx.loop3d(hums if hums != "" else ("enemy_car_loop" if car else ("saucer_loop" if beam else "drone_loop")), self)
 	if beam:
 		_hold = Sfx.loop3d("tractor_beam_loop", self)
 

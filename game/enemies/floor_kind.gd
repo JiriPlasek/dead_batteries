@@ -8,6 +8,7 @@ const S := Foe.S
 var horde: Horde
 var folk: FloorFolk
 var mine: Array[Foe] = []              ## All of this kind there are. Fresh in every tick.
+var seats: Array[Array] = []           ## Where these hold on to a car, if it is not where others do: see Riders.
 var own_way := false                   ## Comes into the world in a way of its own, not up through the ground.
 
 
