@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.2.0: Big Earl (2026-12-31)
+
+Act one is whole: four waves, a shop after each, and at the end the statue from the gas station gets down from its plinth.
+
+**From the playtest of 0.1.5**
+- **Reviving** works inside a circle of 10 metres round the dead car (it was 5.5 metres, and you had to stop). The circle is painted on the ground and fills up while you help. You may keep driving as long as you stay in it, and two helpers are faster than one. Coming back throws everything off you that stood round the wreck.
+- **Back to the lobby** after a lost or a won evening, with everybody still at the table, so you can all pick other cars. The host can do it from the pause menu too. Guests can tell the host that they want another car.
+- **Tooltips** in the shop for everything you own: items, guns and the numbers of your car, including what several copies add up to.
+- **Medkits and batteries** no longer hang on to a car that is full. They stay where they lie, for later or for a friend. (They were pulled along because the pull came before the question whether the car could use them. Using them up anyway would have wasted them: health does not come back by itself.)
+
+**New**
+- **Big Earl.** Seventeen metres of fibreglass. He stomps, punches, kicks, throws his hat, uses a lasso and flicks his cigarette at you. His shell comes off in plates, and what is underneath is softer. At the end he is on his knees and still not done.
+- Three things that only Earl leaves behind.
+- The special weapons of the six cars are on the cars and move when you use them.
+- Barrels, cones, tyres, hay bales and barriers stand about and fly when somebody hits them.
+- More on the map: telegraph wires, a car transporter that is also a ramp over the train, wrecks, a start gate, road works.
+- **T** (hold) puts a wedged car back on the road.
+- The results say what killed you.
+
+**Better**
+- Everybody at the table gets one spare battery per act for the moment when all cars are dead, not only people who play alone.
+- Medkits turn up more often when somebody is badly hurt.
+- Playing alone: fewer enemies at once.
+- The nastier enemies come in slowly over the first waves instead of all at once.
+- Bots find their way round cliffs, walls and the storm drain.
+
+**Fixed**
+- The red marks for "something lands here" were solid pink squares.
+- Several raider buggies that arrived together could kill a car in less than a second.
+- Places beside the storm drain where a car could get wedged for good. Earth now covers the pipe right up to its entrances, and you can drive off the top of them.
+- Ramps now and then threw a fast car upwards.
+
+**Good to know**
+- The room, placing your car, voting for the loot and the fist fight come next, in 0.3. Until then a coin decides when two people want the same thing.
+- Going on after a win deals the same map again, harder, until acts two and three exist.
+- Everybody at a table needs 0.2.0.
+
 ## 0.1.5: Now with somebody to give your money to (2026-12-30)
 
 Everything from the first playtest, plus the shop and playing over the internet. An in-between build: Big Earl still only stands there.

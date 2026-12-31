@@ -75,7 +75,7 @@ WHO = {
         macro=dict(gender=1, age=0.86, muscle=0.32, weight=0.74, height=0.43, proportions=0.30),
         targets={"head/head-round": 0.65, "head/head-fat-incr": 0.45, "neck/neck-double-incr": 0.75, "stomach/stomach-pregnant-incr": 0.5, "nose/nose-volume-incr": 0.45, "nose/nose-scale-depth-incr": 0.2,
                  "nose/nose-width3-incr": 0.3, "eyes/*-eye-bag-incr": 0.65, "eyes/*-eye-scale-decr": 0.2, "eyes/*-eye-eyefold-down": 0.35, "ears/*-ear-scale-incr": 0.5, "ears/*-ear-lobe-incr": 0.4,
-                 "forehead/forehead-scale-vert-incr": 0.5, "mouth/mouth-angles-down": 0.2, "mouth/mouth-lowerlip-volume-incr": 0.2, "chin/chin-prominent-decr": 0.3, "torso/torso-vshape-decr": 0.5,
+                 "forehead/forehead-scale-vert-incr": 0.1, "head/head-scale-vert-decr": 0.35, "head/head-scale-horiz-incr": 0.30, "mouth/mouth-angles-down": 0.2, "mouth/mouth-lowerlip-volume-incr": 0.2, "chin/chin-prominent-decr": 0.3, "torso/torso-vshape-decr": 0.5,
                  "neck/neck-trans-forward": 0.3},
         rest={"eyebrows-left-inner-up": 0.2, "eyebrows-left-down": 0.3, "eyebrows-right-down": 0.35, "mouth-depression": 0.12, "eye-left-slit": 0.2, "eye-right-slit": 0.2}, asym=(67, 0.28), teeth="teeth_shape04",
         skin=("old_caucasian_male", None, 0.0)),

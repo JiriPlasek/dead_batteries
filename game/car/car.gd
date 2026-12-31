@@ -61,6 +61,7 @@ var airbags := 0
 var lives_used := 0                 ## Calls from the payphone in this act.
 var down_t := 0.0                   ## Seconds since the battery died.
 var revive := 0.0                   ## How far the jump start has got, 0..1.
+var helped := 0                     ## How many friends are inside the circle of this dead car.
 var arsenal: Arsenal
 var gadgets: Gadgets
 var steer_now := 0.0
@@ -95,6 +96,7 @@ var _thud := 0.0
 const INERTIA := Vector3(1.6, 1.8, 0.75) * T.SIZE * T.SIZE
 var _iinv := Vector3.ONE / INERTIA
 var _last_ground := Vector3.ZERO
+var _free_ground := Vector3.INF
 var _last_ground_t := 0.0
 var _net: Array[Dictionary] = []
 
@@ -284,11 +286,19 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		flipping = 0.0
 		if ground_normal.y > 0.75 and speed_total() > 1.0:
 			_last_ground = xf.origin
+			if speed_total() > 9.0 and Engine.get_physics_frames() % 30 == slot and Game.horde and Game.horde.flow.on_land(xf.origin.x, xf.origin.z) \
+					and absf(xf.origin.y - Game.ground(xf.origin)) < 1.5:
+				_free_ground = xf.origin
 	else:
 		air_time += dt
 		_coyote -= dt
 		top_height = maxf(top_height, xf.origin.y)
 
+	# No sweep test on the ground: where the bend of a ramp presses a fast car down, the sweep can catch an edge with the
+	# belly of the car and throw it up.
+	var sweep := air_time > 0.15
+	if continuous_cd != sweep:
+		set_deferred("continuous_cd", sweep)
 	speed = v.dot(fwd)
 	sideways = v.dot(xf.basis.x)
 	boosting = false
@@ -617,6 +627,11 @@ func _contacts(s: PhysicsDirectBodyState3D, v: Vector3) -> void:
 		_slam_done(s.transform.origin.y)
 	if dv.length() > 5.0:
 		bumped.emit(dv.length(), s.get_contact_local_position(0), s.get_contact_local_normal(0))
+
+
+## Where it last drove freely, on ground from which there is a way to everywhere else.
+func free_spot() -> Vector3:
+	return _free_ground
 
 
 ## Somewhere safe to come back to after leaving the table.

@@ -363,6 +363,7 @@ class EnemyDef:
 	var models: Array[String] = []
 	var scale := 1.0
 	var shot_speed := 60.0
+	var shot_dmg := 0.0                ## Per bullet, for those who also hit with something else. 0: `dmg`.
 	var index := 0
 
 ## Everybody on the map is this much bigger than their model. Bosses have their own size.
@@ -402,9 +403,9 @@ static func _build_enemies() -> void:
 	_enemy("dynamite_dan", "Dynamite Dan", 0, "lob", ["dynamite_dan"],
 		{"hp": 48.0, "speed": 5.5, "dmg": 26.0, "reach": 34.0, "cost": 3.0, "cash": 13, "from_wave": 1, "weight": 14.0, "limit": 10, "windup": 0.7, "cooldown": 4.2})
 	_enemy("buzzard", "Buzzard", 0, "drone", ["buzzard"],
-		{"hp": 38.0, "speed": 14.0, "dmg": 6.0, "radius": 0.9, "height": 0.8, "reach": 30.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 14.0, "limit": 12, "flies": true, "stuff": "metal", "cooldown": 2.0, "windup": 0.35, "shot_speed": 60.0})
+		{"hp": 38.0, "speed": 14.0, "dmg": 4.0, "radius": 0.9, "height": 0.8, "reach": 30.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 14.0, "limit": 12, "flies": true, "stuff": "metal", "cooldown": 2.4, "windup": 0.35, "shot_speed": 60.0})
 	_enemy("rustler", "Rustler", 0, "drive", ["rustler"],
-		{"hp": 170.0, "speed": 24.0, "dmg": 20.0, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
+		{"hp": 170.0, "speed": 24.0, "dmg": 18.0, "shot_dmg": 4.0, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
 	_enemy("sheriff", "The Sheriff", 0, "shield", ["sheriff"],
 		{"hp": 620.0, "speed": 4.6, "dmg": 16.0, "radius": 1.1, "height": 2.6, "reach": 26.0, "cost": 22.0, "cash": 110, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 1.6, "elite": true, "windup": 0.8, "cooldown": 2.6, "scale": 1.12})
 	# Act 2: Area 51 1/2
@@ -439,6 +440,15 @@ static func _build_enemies() -> void:
 		{"hp": 1300.0, "speed": 15.0, "dmg": 32.0, "radius": 2.4, "height": 3.4, "reach": 7.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6})
 
 
+## Not everything that kills people has a name of its own.
+const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "gas": "gas",
+	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat"}
+
+
+static func culprit(cause: String) -> String:
+	return enemies[cause].name if enemies.has(cause) else str(CULPRITS.get(cause, "bad luck"))
+
+
 # --- Acts -----------------------------------------------------------------------------------------------------------
 
 const ACTS: Array[Dictionary] = [
@@ -447,7 +457,7 @@ const ACTS: Array[Dictionary] = [
 	{"id": "floor", "name": "The Floor", "sub": "Last swept in 2009.", "boss": "dustin", "boss_name": "Dustin", "boss_sub": "Somebody taped knives to him. Nobody is saying who"},
 ]
 ## Acts that have a map, a crowd and a boss of their own. After the last one it starts again, only worse.
-const BOSSES_FIGHT := false             ## Until the fight itself has been tried out they stay statues and the act ends after its last wave.
+const BOSSES_FIGHT := true              ## Switched off they stay statues, and the act ends after its last wave.
 const ACTS_BUILT := 1
 const WAVE_SECS: Array[float] = [75.0, 90.0, 105.0, 120.0]
 const SHOP_SECS: Array[float] = [45.0, 45.0, 45.0, 50.0]

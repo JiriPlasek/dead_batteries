@@ -117,11 +117,29 @@ func warm_up(act: int) -> void:
 	arena.vfx.flame(at + Vector3.UP, 1.0)
 	arena.vfx.flash(at + Vector3.UP, Vector3.UP, 1.0, Color.WHITE)
 	arena.vfx.shock(at, 5.0, Color.WHITE)
+	# One of everything that flies or lies about, so that the first of each in a fight costs nothing.
+	i = 0
+	for kind: String in Shots.MESHES:
+		arena.shots.launch(kind, at + Vector3(i % 7 * 2.0 - 6.0, 4.0 + i / 7 * 1.5, 2.0), Vector3.UP * 0.4, 0, false, null, 1, 0.0, {"life": 9.0})
+		i += 1
+	for kind in Loot.Kind.size():
+		arena.loot.show_one(kind as Loot.Kind, at + Vector3(kind * 2.0 - 4.0, 1.0, 5.0))
+	arena.trails.leave(at + Vector3(-4, 2, 3), at + Vector3(4, 2, 3), 0.3, 0.3, Color(1.0, 0.6, 0.3, 0.2), 0.5)
+	arena.trails.leave(at + Vector3(-4, 3, 3), at + Vector3(4, 3, 3), 0.3, 0.3, Color(0.6, 0.6, 0.6, 0.9), 0.5)
+	arena.trails.tongue(at + Vector3(0, 2, 4), Vector3.UP, 2.0, Color(1.0, 0.6, 0.2), 0.4)
+	var wave := GroundWave.new()
+	wave.setup(at, Net.now(), 10.0, 7.0)
+	arena.add_child(wave)
 	for f in 14:
 		await load_.step("Testing the explosives", 0.8 + f * 0.014)
 	for n in show:
 		n.queue_free()
+	if is_instance_valid(wave):
+		wave.queue_free()
 	arena.horde.clear()
+	arena.shots.clear()
+	arena.trails.clear()
+	arena.loot.clear()
 	await load_.step("Hiding the evidence", 1.0)
 	load_.done()
 
@@ -150,6 +168,15 @@ func go_home(reason: String) -> void:
 	menu.open(Menu.V.MAIN)
 	if reason != "":
 		menu.say(reason)
+	Sfx.music("menu")
+
+
+## The run is over or was called off, the table stays: same people, time to pick cars.
+func go_lobby() -> void:
+	_unpause()
+	run.stop()
+	hud.visible = false
+	menu.open(Menu.V.LOBBY)
 	Sfx.music("menu")
 
 

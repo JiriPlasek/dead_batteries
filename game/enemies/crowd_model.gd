@@ -93,6 +93,7 @@ func _load() -> void:
 		mi.custom_aabb = AABB(Vector3(-300, -60, -300), Vector3(600, 260, 600))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		mi.layers = 2                         # Marks on the ground do not paint them.
 
 
 func begin() -> void:

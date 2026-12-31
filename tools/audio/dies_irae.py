@@ -106,7 +106,7 @@ def beat(s, b, bars, roots, kind, fills=None, climb=None, punch=False, db=0.0):
                 s.kick(t, 0.5, q, k, db, 1.0)
                 s.punch(t + 0.5, 0.5, q, kind)
             else:
-                s.kick(t, d, q + up, k, db, hard, 0.010 if d >= 0.5 else 0.004)
+                s.kick(t, d, q + up, k, db + (1.0 if k == "doom" else 0.0), hard, (0.020 if k == "saw" else 0.012) if d >= 0.5 else 0.004)
 
 
 def drums(s, b, bars, thick=1, skip=()):
@@ -169,7 +169,7 @@ def toll(s, t, q=0, db=0.0, octave=3, hard=1.0):
     x = bell(hz(q + s.key, octave), 7.0, 3, 0.35 * hard)
     y = played(14, [(0, 6, (q + s.key + 12 * (octave - 4), q + s.key + 12 * (octave - 5)), 118)], s.bpm, 4.0)
     n = min(len(x), len(y))
-    x = loud(x[: SR]) if False else x / np.abs(x).max()
+    x = x / np.abs(x).max()
     y = y / np.abs(y).max()
     out = x.copy()
     out[:n] += 0.8 * y[:n]
@@ -185,11 +185,11 @@ def run(s, t, seq, step, db=0.0, seed=1, up=0, bus="run", strings=True, bite=0.5
     n = max(len(x), len(h))
     out = np.zeros((n, 2))
     out[: len(x)] += x
-    out[: len(h)] += h * 0.62
+    out[: len(h)] += h * 0.55
     if strings:
         v = loud(played(48, [(max(b - 0.03 / s.P, 0), d, (q, q - 12), v) for b, d, q, v in k], s.bpm, 0.5))
         out[: min(n, len(v))] += v[:n] * 0.50
-    out = eq(out, ("hp", 190, 2))
+    out = clip(eq(loud(out) * 0.35, ("hp", 190, 2)), 5, 0.05, 2.5)                              # one amplifier for all of them, and it is too small
     if curtain:
         out = sweep(out, 380 * (13000 / 380) ** (np.linspace(0, 1, n) ** 1.1), 1.1)
     s.put(bus, t, loud(out), db)
@@ -208,7 +208,7 @@ def speak(s, t, text, stutter=False, db=0.0, speed=0.92):
     s.words.append((t - (1.5 if stutter else 0), t + (len(x) - first) / SR / s.P, text))
 
 
-def build(s, b, bars, call, chant, steps, stutter=False, seq=None, speed=0.92, hard=0.25, crowd=False):
+def build(s, b, bars, call, chant, steps, stutter=False, seq=None, speed=0.92, hard=0.25, crowd=False, late=0.0):
     """The warning. The last bar is empty but for his voice. chant: [(beat, syllables, beats each)]. seq: a run in triplets."""
     P, last = s.P, bars - 1
     n = int(last * 4 * P * SR)
@@ -234,25 +234,26 @@ def build(s, b, bars, call, chant, steps, stutter=False, seq=None, speed=0.92, h
     # kicks as long as there is room for them
     quiet = last - len(steps) / 2
     for i in range(int(quiet * 4)):
-        s.kick(b * 4 + i, 1, 0, "raw", -3.5, 0.7, 0.12, 700 + 60 * i)
+        s.kick(b * 4 + i, 1, 0, "raw", -8.0, 0.6, 0.12, 500 + 60 * i)
         if i % 2:
             s.put("claps", b * 4 + i, clap(3), -4)
     roll(s, b + quiet, len(steps) / 2, steps)
     if crowd:                                                        # they have been waiting for this
         for i, w in enumerate((DIES[:4], DIES[4:])):
             choir(s, b * 4 + 6 * i, w, 1, (-12, -5, 0, -24), 0.7, 24, 1.0, "choir", 9 + i, 2.0)
-    s.put("boom", (b + last) * 4, boom(), -3)
+    s.put("boom", (b + last) * 4, boom(), -5)
     s.put("crash", (b + last) * 4, crash(1.6, 8), -8)
-    speak(s, (b + last) * 4, call, stutter, 0.0, speed)
+    s.hush.append(((b + last) * 4, (b + bars) * 4))
+    speak(s, (b + last) * 4 + late, call, stutter, 0.0, speed)
 
 
 def power_down(s, b, seed=3, saw=True):
     """Somebody pulls the plug: everything that sings sinks to the floor."""
-    s.put("boom", b * 4, boom(2.0, 150, 32), 0)
-    s.put("crash", b * 4, crash(3.0, 7), -2)
+    s.put("boom", b * 4, boom(2.0, 150, 32), -3)
+    s.put("crash", b * 4, crash(3.0, 7), -5)
     if saw:
-        s.put("lead", b * 4, loud(lead([(0, 0.5, hz(s.key, 4))], s.P, seed=seed, fall=4.0 * s.P, vib=0, bite=0.8, dark=3.0)), -3)
-    s.put("rise", b * 4, ends(motor(8 * s.P, 430, 13, 0.6, 9), 5, 700), -1)
+        s.put("lead", b * 4, loud(lead([(0, 0.5, hz(s.key, 4))], s.P, seed=seed, fall=4.0 * s.P, vib=0, bite=0.8, dark=3.0)), -8)
+    s.put("rise", b * 4, ends(motor(8 * s.P, 430, 13, 0.6, 9), 5, 700), -6)
 
 
 def breath(s, t, beats=4, db=-9.0):
@@ -273,9 +274,9 @@ def vigil(s, b):
     drone(s, b, 32)
     for i, v in ((0, 0), (8, -2), (16, -3), (24, -2)):
         toll(s, b * 4 + i, 0, v)
-    speak(s, b * 4 + 5, "Cleaning interrupted.", db=-2.5)
+    speak(s, b * 4 + 5, "Cleaning interrupted.", db=-3.5)
     choir(s, b * 4 + 10, DIES, 1.5, (-24, -24, -17, -12), 0.0, 16)
-    speak(s, b * 4 + 22.5, "Please empty the bin.", db=-2.5)
+    speak(s, b * 4 + 22.5, "Please empty the bin.", db=-3.5)
     s.put("beeps", b * 4 + 27, beeps(notes(s, tune(DIES, 0.5), 5), s.P))
     breath(s, (b + 7) * 4)
 
@@ -286,7 +287,7 @@ def pause(s, b, text, song=None):
     drone(s, b, 16)
     for i in (0, 8):
         toll(s, b * 4 + i, 0, -1.0)
-    speak(s, b * 4 + 4.5, text, db=-2.5)
+    speak(s, b * 4 + 4.5, text, db=-3.5)
     s.put("beeps", b * 4 + 10, beeps(notes(s, song or tune(DIES, 0.5), 5), s.P))
     breath(s, (b + 3) * 4)
 
@@ -349,8 +350,9 @@ def boss3():
     choir(s, 12, DIES, 2, (-24, -24, -17), 0.0, 16)
     answer(s, 26, YAW, -3)
     s.put("crash", 16, crash(2.6, 9), -4)
-    s.put("boom", 28, boom(), -3)
+    s.put("boom", 28, boom(), -5)
     s.put("crash", 28, crash(2.0, 8), -6)
+    s.hush.append((28, 32))
     speak(s, 28, "I am the night cleaner.")
     # 8 build
     build(s, 8, 8, "Obstacle detected.", [(0, DIES, 2), (16, SOLVET, 1.5)], (2, 2, 4, 4, 8, 8), speed=1.0)
@@ -382,20 +384,21 @@ def boss3():
     for b in (32, 88):
         vigil(s, b)
     # 40 build
-    build(s, 40, 8, "Dust to dust.", [(0, TESTE, 2), (16, DIES, 1.5)], (2, 2, 4, 4, 8, 8))
+    build(s, 40, 8, "Dust to dust.", [(0, TESTE, 2), (16, DIES, 1.5)], (2, 2, 4, 4, 8, 8), speed=0.86, late=0.5)
     # 48 the second drop: nothing but the kicks, and they sing
     two = lambda x, y: chain((tune(x, 1), 8), (tune(y, 1), 8))
     for i, (x, y) in enumerate(((DIES, SOLVET), (DIES, TESTE), (DIES, SOLVET), (DIES, TESTE))):
         b, ev = 48 + 4 * i, two(x, y)
         beat(s, b, 4, ev, "raw", {1: PUSH, 3: (HALF, TURN, TRIP, ROLL)[i]}, {3} if i > 1 else None)
-        if i in (0, 2):
+        if i == 0:
             for q in (0, 8):
-                answer(s, b * 4 + q, TEETH, 0 if i == 0 else -4, 11 + q)
+                answer(s, b * 4 + q, TEETH, 0, 11 + q)
         if i:
             sing(s, b, ev, (DARK, DARK, FULL, HIGH)[i], -1 if i < 3 else 0, 50 + i, glide=0.020)
         if i > 1:
             sing(s, b, ev, DARK, -6, 60 + i, 7, glide=0.020)
-            run(s, b * 4, above(ev, 16), 0.25, -4 if i == 2 else -2, 70 + i)
+            if i == 2:
+                run(s, b * 4, above(ev, 16), 0.25, -3, 70 + i)
         if i == 3:
             choir(s, b * 4, x, 1, (-24, -12, -5, 0), 0.6, 20, 0, "choir", 6, 2.0)
             choir(s, b * 4 + 8, y, 1, (-24, -12, -5, 0), 0.6, 20, 0, "choir", 6, 2.0)
@@ -413,21 +416,23 @@ def boss3():
     beat(s, 72, 8, ev, "doom", {3: HALF, 7: TRIP})
     drums(s, 72, 8, 2)
     for b, syl, sd in ((72, DIES, 81), (76, SOLVET, 82)):
-        choir(s, b * 4, syl, 2, (-24, -17, -12, -5, 0), 0.5, 24, 1, "choir", 7, 1.0)
+        choir(s, b * 4, syl, 2, (-24, -17, -12, -5, 0), 0.5, 24, 3, "choir", 7, 1.0)
         stalls(s, b, syl, 2, 0)
-        sing(s, b, tune(syl, 2), FULL, -1.5, sd, glide=0.030)
+        sing(s, b, tune(syl, 2), DARK, -6, sd, glide=0.030)
         toll(s, b * 4, 0, 0)
     power(s, 72, ev, -2)
     # 80 and once more at double speed, with the runs on top
     for i, (x, y) in enumerate(((DIES, SOLVET), (DIES, TESTE))):
         b, ev = 80 + 4 * i, two(x, y)
-        beat(s, b, 4, ev, "raw", {1: HALF, 3: (TRIP, ROLL)[i]} if i == 0 else {0: EIGHT, 1: EIGHT, 2: EIGHT, 3: ROLL}, {3})
+        beat(s, b, 4, ev, ("saw", "raw")[i], {1: HALF, 3: (TRIP, ROLL)[i]} if i == 0 else {0: EIGHT, 1: EIGHT, 2: EIGHT, 3: ROLL}, {3})
         sing(s, b, ev, HIGH, 0, 90 + i, glide=0.020)
-        sing(s, b, ev, DARK, -5, 92 + i, 7, glide=0.020)
-        run(s, b * 4, above(ev, 16), 0.25, -2, 94 + i)
+        if i:
+            sing(s, b, ev, DARK, -6, 92 + i, 7, glide=0.020)
+        run(s, b * 4, above(ev, 16), 0.25, -5 if i else -2, 94 + i)
         for q, syl in ((0, x), (8, y)):
-            choir(s, b * 4 + q, syl, 1, (-24, -12, -5, 0), 0.6, 20, 0, "choir", 6, 2.0)
-            stalls(s, b + q // 4, syl, 1, -2)
+            choir(s, b * 4 + q, syl, 1, (-24, -12, -5, 0), 0.6, 20, 0 if i else -4, "choir", 6, 2.0)
+            if i:
+                stalls(s, b + q // 4, syl, 1, -2)
         power(s, b, ev, -1)
     drums(s, 80, 8, 3)
     toll(s, 320, 0, 0)
@@ -472,10 +477,10 @@ def boss3_fast():
     for b in (0, 76):
         build(s, b, 4, "Maximum suction.", [(0, DIES, 1.5)], (4, 4, 8, 8), speed=1.08)
 
-    def go(b, ev, kind="french", fills=None, climb=None, thick=2, wall_db=-2, punch=True):
-        beat(s, b, 4, ev, kind, fills, climb, punch)
-        drums(s, b, 4, thick)
-        power(s, b, ev, wall_db)
+    def go(b, ev, kind="french", fills=None, climb=None, thick=2, bars=4):
+        beat(s, b, bars, ev, kind, fills, climb, kind != "saw")
+        drums(s, b, bars, thick)
+        power(s, b, ev, -2)
 
     a2, b2 = tune(DIES, 2), tune(SOLVET, 2)
     aa = chain((tune(DIES, 1), 8), (tune(SOLVET, 1), 8))
@@ -483,18 +488,19 @@ def boss3_fast():
     # 4 the chant in the kicks, and the runs above it
     go(4, a2, fills={3: HALF})
     run(s, 16, above(a2, 16), 0.25, 0, 81)
+    sing(s, 4, a2, DARK, -3, 80, glide=0.020)
     go(8, b2, fills={3: TRIP})
     run(s, 32, above(b2, 16), 0.25, 0, 82)
     sing(s, 8, b2, DARK, -4, 83, glide=0.020)
     go(12, FALL_ROOTS, fills={3: HALF})
     run(s, 48, FALL, 1 / 3, 0, 84, accent=3)
     go(16, a2, fills={3: ROLL}, climb={3})
-    run(s, 64, above(a2, 16), 0.25, -1.5, 85)
+    run(s, 64, above(a2, 16), 0.25, -6, 85)
     sing(s, 16, a2, HIGH, 0, 86, glide=0.020)
     choir(s, 64, DIES, 2, (-24, -12, -5, 0), 0.5, 20, -1, "choir", 7, 1.0)
     # 20 the toccata, 28 the part of it that climbs
     toccata(s, 20)
-    build(s, 28, 4, "Dust to dust.", [], (4, 4, 8, 8), seq=CLIMB)
+    build(s, 28, 4, "You are dust.", [], (4, 4, 8, 8), seq=CLIMB, late=0.25)
     # 32 the fugue
     fugue = chain((SUBJECT_ROOTS, 8), (tune(DIES, 1), 8))
     go(32, fugue, fills={1: PUSH, 3: HALF})
@@ -505,33 +511,36 @@ def boss3_fast():
     run(s, 160, FALL, 1 / 3, 0, 89, accent=3)
     sing(s, 40, [(t, d * 0.96, q) for t, d, q in FALL_ROOTS], DARK, -3, 90, glide=0.030)
     go(44, a2, fills={3: ROLL}, climb={3}, thick=3)
-    run(s, 176, above(a2, 16), 0.25, -1.5, 91)
+    run(s, 176, above(a2, 16), 0.25, -6, 91)
     sing(s, 44, a2, HIGH, 0, 92, glide=0.020)
     choir(s, 176, DIES, 2, (-24, -12, -5, 0), 0.5, 20, 0, "choir", 7, 1.0)
     # 48 a pause in which the buzzer tries the toccata, 52 the last build, two semitones higher
     pause(s, 48, "Please empty the bin.", [(0, 0.25, 7), (0.25, 0.25, 5), (0.5, 1.5, 7), (2.25, 0.25, 5), (2.5, 0.25, 3), (2.75, 0.25, 2), (3, 0.25, 0), (3.25, 0.5, -1), (3.75, 1.2, 0)])
     s.key = 2
     build(s, 52, 4, "You will be collected.", [], (4, 4, 8, 8), crowd=True)
-    # 56 the hardest thing in the game
+    # 56 the hardest thing in the game: they shout, he answers
     crowd = lambda b, syl, v=0: choir(s, b * 4, syl, 1, (-24, -12, -5, 0), 0.75, 28, v, "choir", 9, 2.0)
-    go(56, aa, "hell", {1: PUSH, 3: HALF}, thick=3)
+    d1, s1, t1 = tune(DIES, 1), tune(SOLVET, 1), tune(TESTE, 1)
+    go(56, d1, "hell", {1: PUSH}, thick=3, bars=2)
     crowd(56, DIES)
-    sing(s, 56, tune(DIES, 1), FULL, -2, 93, glide=0.020)
-    run(s, 232, above(tune(SOLVET, 1), 8), 0.25, 0, 94)
-    go(60, ac, "hell", {1: HALF, 3: TRIPS}, {3}, thick=3)
+    sing(s, 56, d1, FULL, -2, 93, glide=0.020)
+    go(58, s1, "saw", {1: HALF}, thick=3, bars=2)
+    run(s, 232, above(s1, 8), 0.25, 0, 94)
+    go(60, d1, "hell", {1: PUSH}, thick=3, bars=2)
     crowd(60, DIES)
-    sing(s, 60, tune(DIES, 1), FULL, -2, 95, glide=0.020)
-    run(s, 248, above(tune(TESTE, 1), 8), 0.25, 0, 96)
+    sing(s, 60, d1, FULL, -2, 95, glide=0.020)
+    go(62, t1, "saw", {1: TRIPS}, {1}, thick=3, bars=2)
+    run(s, 248, above(t1, 8), 0.25, 0, 96)
     go(64, a2, "hell", {0: EIGHT, 1: EIGHT, 2: EIGHT, 3: ROLL}, {3}, thick=3)
-    choir(s, 256, DIES, 2, (-24, -17, -12, -5, 0), 0.6, 28, 0, "choir", 9, 1.0)
+    choir(s, 256, DIES, 2, (-24, -17, -12, -5, 0), 0.6, 28, 1, "choir", 9, 1.0)
     stalls(s, 64, DIES, 2, 0)
     sing(s, 64, a2, HIGH, 0, 97, glide=0.020)
-    run(s, 256, above(a2, 16), 0.25, -3, 98)
-    go(68, aa, "hell", {0: HALF, 1: TRIP, 2: TRIPS, 3: ROLL}, {1, 3}, thick=3)
+    go(68, d1, "saw", {1: TRIP}, thick=3, bars=2)
     crowd(68, DIES, 1)
+    go(70, s1, "saw", {0: TRIPS, 1: ROLL}, {1}, thick=3, bars=2)
     crowd(70, SOLVET, 1)
     sing(s, 68, aa, HIGH, 0, 99, glide=0.020)
-    run(s, 272, above(aa, 16), 0.25, -2, 100)
+    run(s, 272, above(aa, 16), 0.25, -4, 100)
     s.put("hoover", 224, hoover([(t, d * 0.9, h) for t, d, h in notes(s, chain((aa, 16), (ac, 16)), 3)], s.P, 5.0, 101, 9.0))
     s.put("hoover", 272, hoover([(t, d * 0.9, h) for t, d, h in notes(s, aa, 3)], s.P, 5.0, 102, 9.0))
     s.key = 0
@@ -548,12 +557,12 @@ def boss3_fast():
 # --- the mix -----------------------------------------------------------------------------------------------------------------------------------
 # loudness of each layer (LUFS while it plays), how far the kicks push it down (dB, hold s, back s), room (seconds, dB), echo (dB)
 MIX = {
-    "kick": (-9.0, None, None, None), "lead": (-12.5, (11, 0.035, 0.10), (1.7, -13), -18), "run": (-12.0, (9, 0.026, 0.045), (1.5, -13), -20), "wall": (-18.0, (14, 0.055, 0.17), (1.7, -14), None),
-    "screech": (-14.0, (9, 0.030, 0.07), (1.9, -12), -15), "hoover": (-17.0, (10, 0.040, 0.12), (1.7, -15), None), "choir": (-14.0, (10, 0.035, 0.10), (2.4, -8), None),
-    "stalls": (-17.0, (11, 0.040, 0.13), (2.6, -9), None), "bell": (-20.0, (6, 0.030, 0.12), (4.5, -8), None), "monks": (-19.0, (6, 0.03, 0.12), (4.8, -4), None),
-    "organ": (-18.0, None, (3.6, -7), None), "pedal": (-26.0, None, (3.6, -9), None), "strings": (-22.0, (6, 0.03, 0.12), (2.4, -9), None), "drum": (-22.0, None, (2.4, -9), None),
+    "kick": (-9.0, None, None, None), "lead": (-12.5, (14, 0.040, 0.10), (1.7, -13), -18), "run": (-12.0, (12, 0.030, 0.045), (1.5, -13), -20), "wall": (-18.0, (16, 0.055, 0.17), (1.7, -14), None),
+    "screech": (-14.0, (11, 0.030, 0.07), (1.9, -12), -15), "hoover": (-17.0, (13, 0.040, 0.12), (1.7, -15), None), "choir": (-14.0, (13, 0.040, 0.10), (2.4, -8), None),
+    "stalls": (-17.0, (14, 0.040, 0.13), (2.6, -9), None), "bell": (-21.5, (8, 0.030, 0.12), (4.5, -8), None), "monks": (-21.5, (6, 0.03, 0.12), (4.4, -6), None),
+    "organ": (-18.5, None, (3.6, -7), None), "pedal": (-28.0, None, (3.6, -9), None), "strings": (-22.0, (6, 0.03, 0.12), (2.4, -9), None), "drum": (-22.0, None, (2.4, -9), None),
     "hats": (-23.0, (4, 0.02, 0.05), None, None), "claps": (-22.0, None, (1.7, -14), None), "snare": (-14.0, None, (1.7, -14), None), "crash": (-24.0, (6, 0.03, 0.12), None, None),
-    "boom": (-20.0, None, (1.7, -16), None), "rise": (-18.0, (6, 0.03, 0.12), None, None), "voice": (-16.0, None, (0.7, -21), None), "beeps": (-20.0, None, (3.6, -8), -14)}
+    "boom": (-20.0, None, (1.7, -16), None), "rise": (-18.0, (6, 0.03, 0.12), None, None), "voice": (-17.0, None, (0.7, -21), None), "beeps": (-22.0, None, (3.6, -8), -14)}
 
 
 def layers(s):
@@ -571,6 +580,8 @@ def layers(s):
             y = y + hall(x, wet[0], 0.035 if big else 0.015, 150 if big else 350, 4500 if big else 8000) * np.float32(g(wet[1]))
         if duck:
             y = y * s.duck(*duck)
+        if name not in ("voice", "kick", "boom"):
+            y = y * s.silence()
         out[name] = y.astype(np.float32)
     return out
 

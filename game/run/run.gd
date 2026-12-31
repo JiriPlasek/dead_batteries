@@ -32,7 +32,7 @@ var crates: Dictionary[int, int] = {}  ## Not opened yet.
 var shops: Dictionary[int, Shop] = {}  ## For the cars this machine looks after.
 var spoils := Spoils.new()
 var scores: Dictionary[int, Score] = {}
-var spares := 0                        ## Spare batteries, for people without friends.
+var spares := 0                        ## Spare batteries. One set per act, for when nobody is left to help.
 var began := 0.0
 var lasted := 0.0
 var director := Director.new()
@@ -165,7 +165,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Game.cars.clear()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
-	spares = 1 if order.size() == 1 else 0
+	spares = 1
 	for i in order.size():
 		_seat(order[i], i, order.size())
 	began = Net.now()
@@ -218,7 +218,7 @@ func catch_up(peer: int, slot: int) -> void:
 			rich = maxi(rich, int(earned[s]))
 	earned[slot] = int(rich * 0.85)
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends], earned, spent, packs)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares], earned, spent, packs)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -248,6 +248,7 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	earned = earned_
 	spent = spent_
 	stage = int(where[1])
+	spares = int(where[5])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]))
 
 
@@ -255,7 +256,6 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 func _seat_late(slot: int) -> void:
 	if not Game.cars.all.has(slot):
 		_seat(slot, slot, Net.MAX_PLAYERS)
-		spares = 0
 
 
 # --- Phases ----------------------------------------------------------------------------------------------------------------------------
@@ -275,6 +275,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 	ready_slots.clear()
 	starts = t0
 	ends = t1
+	if phase != P.SPOILS:
+		spoils.state = Spoils.S.NONE
 	var host := multiplayer.is_server()
 	match phase:
 		P.WAVE:
@@ -297,6 +299,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 			_everybody_up(host)
 			if host:
 				Game.loot.gather()
+			if Game.arena.map:
+				Game.arena.map.litter.tidy()
 			_open_shops()
 		P.RISE:
 			Sfx.music("", 1.2)
@@ -381,8 +385,8 @@ func _physics_process(dt: float) -> void:
 	if fighting() and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
 		_dead_t += dt
 		if spares > 0 and _dead_t > 2.6:
-			spares -= 1
 			_dead_t = 0.0
+			_use_spares.rpc()
 			for s: int in Game.cars.all:
 				Game.cars.revive(s, 0.6)
 			dale("car_down_solo")
@@ -391,6 +395,13 @@ func _physics_process(dt: float) -> void:
 			_go(P.OVER, wave, 0.0)
 	else:
 		_dead_t = 0.0
+
+
+@rpc("authority", "call_local", "reliable")
+func _use_spares() -> void:
+	spares -= 1
+	if Game.hud:
+		Game.hud.note("That was the spare battery." if Game.cars.all.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
 
 
 ## Host: what comes after what.
@@ -431,6 +442,31 @@ func _won() -> void:
 	won = true
 
 
+## Host: everybody back to the lobby, to pick other cars. Works from the results and in the middle of a run.
+func to_lobby() -> void:
+	if multiplayer.is_server() and phase != P.IDLE:
+		for s: int in Net.players:
+			Net.players[s].ready = Net.players[s].bot
+		_to_lobby.rpc()
+		Net.tell_lobby()
+
+
+@rpc("authority", "call_local", "reliable")
+func _to_lobby() -> void:
+	Game.main.go_lobby()
+
+
+## A guest would like that too. Only the host can do it, so the host is told.
+func ask_for_lobby() -> void:
+	_asked_for_lobby.rpc_id(1, Net.my_slot)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _asked_for_lobby(slot: int) -> void:
+	if Net.players.has(slot) and Net.players[slot].peer == multiplayer.get_remote_sender_id():
+		Game.main.menu.wants_lobby(slot)
+
+
 ## Host: nobody wants to go home. The next act, or the same table again with worse manners.
 func go_on() -> void:
 	if phase == P.OVER and won and multiplayer.is_server():
@@ -442,7 +478,7 @@ func _on_we_go(act_: int, stage_: int) -> void:
 	act = act_
 	stage = stage_
 	won = false
-	spares = 1 if Net.players.size() == 1 else 0
+	spares = 1
 	for c: Car in Game.cars.all.values():
 		c.lives_used = 0
 	Game.arena.open(act)
@@ -576,7 +612,10 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
 		if randf() < 0.045 or f.elite:
 			Game.loot.drop(Loot.Kind.AA, f.pos + Vector3.UP)
-		if randf() < 0.02 or (f.elite and randf() < 0.6):
+		# The worse off somebody is, the likelier what they shoot has a wrench on it.
+		var who := Game.cars.get_car(slot)
+		var need := 1.0 - clampf(who.hp / who.max_hp(), 0.0, 1.0) if who and who.alive else 0.0
+		if randf() < 0.02 + 0.055 * need or (f.elite and randf() < 0.6):
 			Game.loot.drop(Loot.Kind.HEAL, f.pos + Vector3.UP)
 
 
@@ -597,7 +636,7 @@ func _on_back(slot: int) -> void:
 	var c := Game.cars.get_car(slot)
 	if c and phase == P.WAVE:
 		for o: Car in Game.cars.alive_cars():
-			if o != c and o.global_position.distance_to(c.global_position) < Cars.REVIVE_REACH + 1.5:
+			if o != c and Cars.in_circle(o, c):
 				score(o.slot).revives += 1
 	if phase == P.WAVE and Game.cars.all.size() > 1:
 		Sfx.dale("revive", 1, 12.0)

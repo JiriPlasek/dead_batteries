@@ -743,3 +743,107 @@ sign_wind|2016|Wind,Ext,Urban,Metal,Signpost
 radio_static3|2016|Radio Communication,Static,No Speech,03
 alien_scape2|2017|Spaces - Alien Soundscape_02
 owls|2018|Owls 2016 Owl Chirp
+# --- the last boss: raw material for his music (terror.py)
+t_chain_heavy|2020|Heavy_Chain-Foley_On_Wood
+t_chain_hits|2020|Dog_Chain-Hits
+t_chain_bs|2017|Metal_Chain_Hit_10
+t_chain_axe|2017|Metal Bang_Collins Axe + Chains_MK4_Fienup_002
+t_chain_move|2017|Chain Movement_On Metal_Variety_Fienup_001
+t_pipe_drag|2017|Heavy_MetalPipe_Scraping_on_Concrete_01_03
+t_steel_drag|2017|steel frame dragged long 03
+t_metal_smash|2020|EFX INT Metal Drag Slide Fast In Smash 02 A
+t_lungs|2016|SW002_Stethoscope_Chest_Lungs_Breathing_Slow_Low
+t_heart|2016|SW002_Stethoscope_Chest_Heart_Heartbeat_Blood_Flow_A
+t_breath_evil|2018|Breaths,Male,Exhale,Ghost,Evil,Hostile,Snarl,1
+t_breath_scared|2017|scared breath 12
+t_siren_hand|2018|Sherman_M4A1_t11_foley_siren_long_CMC6
+t_robot_scream|2015|Bloody Nightmare - Horror Impacts - Robotic Scream
+t_approach|2017|Terror Approach 03
+t_ind103|2019|PM_INT_HnT_103
+t_ind130|2019|PM_INT_HnT_130
+t_ind18|2019|PM_INT_HnT_18
+t_ind64|2019|PM_INT_HnT_64
+t_int02|2019|PMSFX - Industrial Terror/PM_INT_02
+t_exc18|2019|PM_INT_EXC_18
+t_ring10|2019|Metal_Ringout_DPA4060_10
+t_ring14|2019|Metal_Ringout_MKH8060_14
+t_hammer|2016|HORROR - Hammer Impact, huge
+t_mouth_growl|2017|Mouthy,growl,sustained,low,steady
+t_screech_beast|2015|TheLibrarybyMTC_ScreechMonster_Roar_34
+t_pig|2015|EFX SD Pig 07 Squeal 08
+t_bass_screech|2019|INSTRU STRING Double Bass, Screech, Scrape, Harsh, Short 08
+t_lathe|2020|Grinding-Lathe_01_ST_8
+t_piercing|2020|Piercing Riser, Harsh, Metallic, Layer, Creepy, Horror 7
+t_shelf_harsh|2017|MR - Metal Shelf D, Bright Tonal Creak, Harsh, Friction
+t_air_drum|2017|MR - Large Metal Air Drum C, Dark Resonance
+t_smith_plate|2017|Metal_Plate_Hit_02_06
+t_shelf_hit2|2015|Metal Shelf Hit 02.wav
+t_shelf_hit10|2015|Metal Shelf Hit 10.wav
+t_plate_bang|2015|EFX SD Metal plate bang 01 B
+t_sledge|2019|Metal_Sheets_Sledgehammer_Hit_02
+t_pipe_hit|2020|metal_pipe_hit_2
+t_hall_metal|2020|31 Industrial hall_metal hit_close_mid field
+t_haunted18|2024|Sub_JF_Haunted Metal Vol 1_18
+t_haunted60|2024|Sub_JF_Haunted Metal Vol 1_60
+t_haunted_deep|2024|Deep Metallic Hits, Epic, Sub, Bass_JF_Haunted Metal Vol 3_12
+t_haunted_groan|2024|Tense Metallic Creaky Hits, Groan_JF_Haunted Metal Vol 3_14
+t_gong|2023|DSGNBoom_Gong, Drone, Low End 25_344 Audio_Cymbals From Hell
+t_low_boom|2020|344 Audio - Conspiracy Theory/Low Boom 3
+t_anvil|2020|Bluezone_BC0258_cinematic_metal_anvil_impact_005
+
+# --- release 0.3: the back room and the fist fight ---
+f_step_c3|2016|FS Wood Civilian Crouch N03
+f_step_c5|2016|FS Wood Civilian Crouch N05
+f_step_loop|2023|wooden floor 1 loop
+f_stairs|2018|1879 - Footsteps - Wooden Stairs - Down
+f_socks_wood|2016|SOCKS WOOD DECK FOOTSTEP SUDDEN FAST MOVEMENT FIGHT STRUGGLE
+f_socks_lino|2016|SOCKS LINOLEUM FOOT SCRAPE STOMP STRUGGLE FIGHTING
+f_party_steps|2019|EFX INT FS House Party Movement Fast 06 C
+f_jacket_off|2016|person_removing_jacket_001
+f_shake_cloth|2016|shake_clothing_001
+f_cloth29|2018|Cloths & Sponges Foley/Cloth 29
+f_cloth61|2018|Cloths & Sponges Foley/Cloth 61
+f_softshell|2020|Jacket Synthetic Soft Shell Whoosh Flutter
+f_leather_slow|2020|Jacket Leather Rough Movement Slow Rustle
+f_blood_drips|2016|INFECTED ZONE/BloodDrips
+f_drip_melon|2020|Drip Watermelon Sloppy MKH8040
+f_drip_cave3|2024|WATRDrip_SingleDrip03
+f_drip_plop|2023|PLOP Mouth Drip Dry
+f_blood_wood|2026|WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03
+f_guts_wood|2016|HORROR - Guts flowed on wood surface, light
+f_dice_wood2|2017|DICE on Hard Wood, Throw and Roll , Standard, 2 Two Dice, v1
+f_dice_board|2023|Plastic_Dice_on_wooden_board_2_Dice_16
+f_dice9|2016|SFX for Board Games/Dice 9
+f_marble5|2019|247405 - Small Marble Throw-In 05
+f_pad1|2020|006 Game_Controller_Buttons_1
+f_pad3|2020|017_Game_Controller_Buttons_Various_3
+f_phone_drop|2018|6159 - Drop Smartphone On Concrete 02
+f_plasticbox|2020|CST_PlasticBox_Tiny_Close_Multiple
+f_little_plastic|2016|Toys/Little Plastic Container_TS 01
+f_pawns4|2023|plastic_pawns_on_cardboard_more_steps_4
+f_woodpieces7|2023|medium_wooden_pieces_on_cardboard_7
+f_mug_wood|2017|MUG_Dull_Wood_Surface_Drop_Series
+f_grab4|2018|foley_object_grab_pickup_04
+f_ding|2015|StartSelect,UI,set17,schick,mechanical,percussive,ding
+f_pan_echo|2019|echo hit pan
+f_tray|2017|MUG_Metal_TV_Tray_Drops_Series002
+f_lid_finger|2017|contact small metal box lid subtle hits with finger resonate mono
+f_laugh14|2015|WALLA - Crowd laugh and shout - Interior - Louder - 14
+f_laugh9|2015|WALLA - Crowd laugh and shout - Interior - Louder - 9
+f_laugh22|2015|WALLA - Crowd laugh and shout - Interior - Medium - 22
+f_laugh30|2015|WALLA - Crowd laugh and shout - Interior - Medium - 30
+f_laugh7|2015|WALLA - Crowd laugh and shout - Interior - Softer - 7
+f_men_shout|2016|War Unit - Small Crowd Men, Orcs, Shout Intimidation, Short, Rythm
+f_mixed_aaah|2016|War Unit - Small Crowd Mixed, Shout Charge Attack, Long, Aaah
+f_men_cheer|2016|Audience Reactions - Small Crowd Men, Cheer Applause
+f_lost_opp3|2015|Lost Opportunities 3
+f_amused24|2020|cartoon voices male amused surprised 24
+f_whistle2|2019|Whistle_Finger_Moderate_02
+f_fist_door|2019|DOOR KNOCK Bathroom A, Wood, Heavy, Fist, Medium 01, From INSIDE
+f_box_manip|2018|KITCHEN cardboard box manipulating
+f_box_open4|2018|Opening a large cardboard package 04
+f_box_slide4|2024|OBJPack_Big Cardboard Box Slide_ 04
+f_box_hit2|2024|OBJPack_Big Cardboard Box Impact_ 02
+f_boxes3|2018|drop_multiple_boxes_003
+f_rain_window|2023|Rain, Interior, Window, fat raindrops
+f_rain_glass|2019|Heavy rain drops on a car window, steady, recorded indoors, loop

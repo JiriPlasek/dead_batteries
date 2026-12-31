@@ -157,7 +157,9 @@ func rising() -> bool:
 ## Everywhere: the entrance is over.
 func fight() -> void:
 	awake = true
-	max_hp = toughness() * (0.35 + 0.65 * Net.players.size())
+	# The second time round the table everybody has twice the guns.
+	# A team does far more damage per car than one car alone, who has to dodge everything himself.
+	max_hp = toughness() * (1.5 * Net.players.size() - 0.5) * (1.0 + 0.9 * Game.run.stage)
 	hp = max_hp
 	for p in parts:
 		p.max_hp = max_hp * plate_share(p)

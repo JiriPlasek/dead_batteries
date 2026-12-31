@@ -258,6 +258,14 @@ for _s in ("Left", "Right"):
     LIMB[_s + "Leg"] = (_s + "UpperLeg", _s + "LowerLeg", _s + "Foot")
 
 
+def _hinge(limb):
+    """Normal of the bend plane of a limb in the axes of its upper bone: what is left to go by when the limb is straight."""
+    a, b, c = (I[x] for x in LIMB[limb])
+    n = CR[a].T @ np.cross(CJ[b] - CJ[a], CJ[c] - CJ[b])
+    k = 0 if limb.endswith("Leg") else 2
+    return np.eye(3)[k] * np.sign(n[k])
+
+
 def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.998):
     """Two-bone IK. target (f,3) for wrist or ankle, pole: direction (world) in which elbow or knee points
     (default: keep the current one). end_rot: world rotation of the hand or foot (default: keep)."""
@@ -274,8 +282,12 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     L = np.linalg.norm(d, axis=-1)
     Lc = np.clip(L, abs(l1 - l2) * 1.02 + 1e-4, (l1 + l2) * stretch)
     u = norm(d)
+    # a limb that is almost straight has no bend plane of its own: there the hinge of the bone counts
+    hinge = q_rot(Q[:, a], np.broadcast_to(_hinge(limb), (f, 3)))
+    bend = np.degrees(np.arccos(np.clip(np.sum(norm(B - A) * norm(C - B), -1), -1, 1)))
+    kb = smoothstep(4.0, 14.0, bend)[:, None]
     if pole is None:
-        v = B - A
+        v = norm(B - A - np.sum((B - A) * u, -1, keepdims=True) * u) * kb + norm(np.cross(u, hinge)) * (1 - kb)
     else:
         v = np.broadcast_to(np.asarray(pole, float), (f, 3))
         v0 = B - A
@@ -289,8 +301,8 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     # turn each bone by the smallest rotation, then line the hinge up with the new bend plane
     r1 = q_between(B - A, B2 - A)
     QA = q_mul(r1, Q[:, a])
-    n_old = np.cross(B - A, C - B)
-    n_new = np.cross(B2 - A, C2 - B2)
+    n_old = norm(np.cross(B - A, C - B)) * kb + hinge * (1 - kb)
+    n_new = np.cross(v, u)
     n_rot = q_rot(r1, n_old)
     ax = norm(B2 - A)
     n0 = n_rot - np.sum(n_rot * ax, -1, keepdims=True) * ax

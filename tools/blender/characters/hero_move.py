@@ -111,6 +111,8 @@ class HP(Pose):
             pos = self.at(side + "UpperArm") + pos
         elif rel == "chest":
             pos = self.at("UpperChest") + self.chest_dir(pos)
+        elif rel == "head":  # beside the face wherever it goes; the axes stay those of the room, he keeps looking at the other one
+            pos = self.at("Head") + pos
         if np.ndim(fing) == 0:
             c = reach(self.c, side, pos, pole)
             _, P = c.world(SK)
@@ -153,7 +155,8 @@ def held(grip_at, thumb, fing):
 
 
 def pose(hips=(0, 0, .905), rot=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), jaw=0, L=None, R=None, FL=None, FR=None, lh="relaxed", rh="relaxed", shrug=(0, 0)):
-    """rot, spine: bend forward, turn left, lean right. head: nod, turn, tilt. L, R: (wrist, elbow direction, fingers, palm[, rel])."""
+    """rot, spine: bend forward, turn left, lean right. head: nod, turn, tilt. L, R: (wrist, elbow direction, fingers, palm[, rel])
+    with rel = shoulder, chest or head: the wrist is given from there."""
     p = HP()
     p.hips(*hips, pitch=rot[0], yaw=rot[1], roll=rot[2]).spine(*spine).head(*head).jaw(jaw).shrug(*shrug)
     p.stand(FL, FR)
@@ -168,7 +171,7 @@ def pose(hips=(0, 0, .905), rot=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), jaw=
 # ---------------------------------------------------------------- the guard: left foot in front, right hand behind
 G_HIPS, G_ROT, G_SPINE, G_HEAD = V(0, -.025, .850), V(8, -34, 0), V(17, 13, 0), V(-13, 21, 0)
 G_L = ((-.115, .425, 1.365), (-.16, -.10, -1), 6, (.85, .1, -.25))
-G_R = ((.120, .295, 1.340), (.26, -.25, -1), 6, (-.90, .1, -.10))
+G_R = ((.126, .345, 1.325), (.26, -.25, -1), 6, (-.90, .1, -.10))
 F_L, F_R = V(-.105, .205, 0, 0, -16), V(.135, -.205, 0, 17, -50)
 
 

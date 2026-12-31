@@ -28,6 +28,7 @@ class Drop:
 	var pull := 0.0
 	var fixed := -1                  ## Which of the map's battery spots this lies on.
 	var claimed := 0.0
+	var home := Vector3.ZERO         ## Where it lay before a car started to pull it in.
 
 var drops: Dictionary[int, Drop] = {}
 var spots: PackedVector3Array = []
@@ -40,6 +41,7 @@ var _column: MultiMesh
 var _suck := false
 var _chain := 0
 var _chain_t := 0.0
+var _said_full := 0.0                  ## Seconds until it may say again that there is no room.
 var _rng := RandomNumberGenerator.new()
 
 
@@ -287,6 +289,16 @@ func _put(spot: int, id: int) -> void:
 	drops[id] = d
 
 
+## Something to look at, not to pick up.
+func show_one(kind: Kind, at: Vector3) -> void:
+	var d := Drop.new()
+	d.id = -1 - kind
+	d.kind = kind
+	d.pos = at
+	d.still = true
+	drops[d.id] = d
+
+
 ## Host: what is lying about, for somebody who just sat down.
 func catch_up(peer: int) -> void:
 	var o := StreamPeerBuffer.new()
@@ -406,6 +418,7 @@ func _physics_process(dt: float) -> void:
 		return
 	dt *= 4.0
 	_chain_t -= dt
+	_said_full -= dt
 	var data := Game.arena.map.data
 	if multiplayer.is_server() and Game.run and Game.run.playing():
 		for i in spots.size():
@@ -445,26 +458,39 @@ func _physics_process(dt: float) -> void:
 				continue
 		if d.t < 0.35 or all.is_empty():
 			continue
+		# A thing only comes to a car that has a use for it. For a full one it stays where it is: for later, or for a friend.
 		var best: Car = null
 		var bd := 1e9
 		for c in all if _suck else mine:
 			var q := c.global_position.distance_squared_to(d.pos)
-			if q < bd:
-				bd = q
-				best = c
-		if best == null:
-			continue
-		var reach := (6.5 if d.kind == Kind.COIN else (5.0 if d.kind == Kind.CRATE else 3.4)) * (best.build.magnet if d.kind == Kind.COIN else 1.0)
-		if d.fixed < 0 and (bd < reach * reach or (_suck and d.kind in [Kind.COIN, Kind.CRATE])):
+			if q >= bd:
+				continue
+			if d.kind != Kind.COIN and _full(c, d.kind):
+				if q < 9.0 and c.slot == Net.my_slot:
+					_say_full(d)
+				continue
+			bd = q
+			best = c
+		var pulled := false
+		if best and d.fixed < 0:
+			var reach := (6.5 if d.kind == Kind.COIN else (5.0 if d.kind == Kind.CRATE else 3.4)) * (best.build.magnet if d.kind == Kind.COIN else 1.0)
+			pulled = bd < reach * reach or (_suck and d.kind in [Kind.COIN, Kind.CRATE])
+		if pulled:
+			if d.pull <= 0.0:
+				d.home = d.pos
 			d.pull = minf(d.pull + dt * 3.0, 1.0)
 			var to := best.middle() - d.pos
 			var sp := (10.0 + best.speed_total() + 34.0 * d.pull) * dt
 			d.pos += to.limit_length(sp)
 			d.still = true
 			d.vel = Vector3.ZERO
-		if best.mine and Horde.car_gap(best, d.pos) < (1.0 if d.fixed < 0 else 1.7):
-			if d.kind != Kind.COIN and _full(best, d.kind):
-				continue
+		elif d.pull > 0.0 and d.kind != Kind.COIN:
+			# Let go of halfway: back to where everybody else sees it lying.
+			d.pos = d.pos.move_toward(d.home, 16.0 * dt)
+			if d.pos.distance_squared_to(d.home) < 0.01:
+				d.pull = 0.0
+				d.still = false
+		if best and best.mine and Horde.car_gap(best, d.pos) < (1.0 if d.fixed < 0 else 1.7):
 			d.claimed = 1.0
 			_show_taken(d, best.slot)
 			_claim.rpc_id(1, id, best.slot)
@@ -476,6 +502,14 @@ func _full(c: Car, k: Kind) -> bool:
 	if k == Kind.HEAL:
 		return c.hp >= c.max_hp() - 0.5
 	return c.battery >= c.build.battery - 2.0
+
+
+## Why it is not coming along, said where the driver is looking and not too often.
+func _say_full(d: Drop) -> void:
+	if _said_full > 0.0 or Game.hud == null:
+		return
+	_said_full = 5.0 if d.kind == Kind.HEAL else 15.0
+	Game.hud.word(d.pos + Vector3.UP * 1.8, "HEALTH IS FULL" if d.kind == Kind.HEAL else "BATTERY IS FULL", Look.PAPER)
 
 
 func _process(_dt: float) -> void:

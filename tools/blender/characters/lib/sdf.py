@@ -197,33 +197,87 @@ class Grid(Shape):
         return self
 
 
-def from_mesh(part, h=0.003, pad=0.02, band=0.012, lo=None, hi=None):
-    """Signed distance samples of a closed mesh."""
+def _winding(co, tri, lo, h, n):
+    """How often a closed mesh goes round every sample of a grid: counted along lines in x, exact, no nearest-face guessing."""
+    import numba as nb
+
+    @nb.njit(cache=False)
+    def run(co, tri, lo, h, nx, ny, nz):
+        W = np.zeros((nx, ny, nz), np.int16)
+        oy, oz = lo[1] + 1.37e-7, lo[2] + 2.11e-7  # never exactly through a corner
+        for t in range(len(tri)):
+            a, b, c = co[tri[t, 0]], co[tri[t, 1]], co[tri[t, 2]]
+            d = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2])
+            if d == 0:
+                continue
+            j0 = max(int(np.ceil((min(a[1], b[1], c[1]) - oy) / h)), 0)
+            j1 = min(int(np.floor((max(a[1], b[1], c[1]) - oy) / h)), ny - 1)
+            k0 = max(int(np.ceil((min(a[2], b[2], c[2]) - oz) / h)), 0)
+            k1 = min(int(np.floor((max(a[2], b[2], c[2]) - oz) / h)), nz - 1)
+            for j in range(j0, j1 + 1):
+                y = oy + j * h
+                for k in range(k0, k1 + 1):
+                    z = oz + k * h
+                    u = ((y - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (z - a[2])) / d
+                    v = ((b[1] - a[1]) * (z - a[2]) - (y - a[1]) * (b[2] - a[2])) / d
+                    if u < 0 or v < 0 or u + v > 1:
+                        continue
+                    i = int(np.ceil((a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]) - lo[0]) / h))  # first sample behind the face
+                    if i < nx:
+                        W[max(i, 0), j, k] += -1 if d > 0 else 1
+        for i in range(1, nx):
+            W[i] += W[i - 1]
+        return W
+    return run(np.ascontiguousarray(co), np.ascontiguousarray(tri.astype(np.int64)), np.asarray(lo, float), h, *[int(x) for x in n])
+
+
+def _split(part, edge):
+    """The same flat faces in small pieces: the search for the nearest one goes by their centres."""
+    from .part import Part
+    A = part.co[part.lv[part.tris()]]
+    out = []
+    while len(A):
+        L = np.linalg.norm(A - A[:, [1, 2, 0]], axis=2).max(1)
+        out.append(A[L <= edge])
+        A = A[L > edge]
+        m = 0.5 * (A + A[:, [1, 2, 0]])
+        A = np.concatenate([np.stack(t, 1) for t in ((A[:, 0], m[:, 0], m[:, 2]), (m[:, 0], A[:, 1], m[:, 1]), (m[:, 2], m[:, 1], A[:, 2]), (m[:, 0], m[:, 1], m[:, 2]))]) if len(A) else A
+    A = np.concatenate(out)
+    n = len(A)
+    return Part(part.name, A.reshape(-1, 3), np.full(n, 3), np.arange(3 * n), None, np.zeros((3 * n, 1)))
+
+
+def from_mesh(part, h=0.003, pad=0.02, band=0.012, lo=None, hi=None, closed=False):
+    """Signed distance samples of a mesh. closed: the mesh is watertight, so inside and outside can be counted exactly."""
     from scipy.ndimage import distance_transform_edt
-    from scipy.spatial import cKDTree
     from .atlas import HighPart
     lo = part.co.min(0) - pad if lo is None else np.asarray(lo, float)
     hi = part.co.max(0) + pad if hi is None else np.asarray(hi, float)
     n = np.ceil((hi - lo) / h).astype(int) + 1
     ax = [lo[k] + h * np.arange(n[k]) for k in range(3)]
     G = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
-    H = HighPart(part)
+    H = HighPart(_split(part, 4 * h) if closed else part)
     d0, _ = H.tree.query(G, k=1, workers=-1, distance_upper_bound=band * 2.2)
     near = np.isfinite(d0)
     i, b, d = H.lookup(G[near], np.zeros((near.sum(), 3)), 18, 0.0)
     c = np.einsum("nkc,nk->nc", np.stack([H.A[i], H.B[i], H.C[i]], 1), b)
-    nr = H.normal(i, b)
-    # face normal decides where the smooth one is unsure
-    s = np.sum((G[near] - c) * nr, 1)
-    s2 = np.sum((G[near] - c) * H.TN[i], 1)
-    sg = np.where(np.abs(s) > 0.3 * d, np.sign(s), np.sign(s2))
     v = np.full(len(G), np.nan)
-    v[near] = np.where(sg == 0, 1, sg) * d
+    if closed:
+        v[near] = np.linalg.norm(G[near] - c, axis=1)
+    else:
+        nr = H.normal(i, b)
+        # face normal decides where the smooth one is unsure
+        s = np.sum((G[near] - c) * nr, 1)
+        s2 = np.sum((G[near] - c) * H.TN[i], 1)
+        sg = np.where(np.abs(s) > 0.3 * d, np.sign(s), np.sign(s2))
+        v[near] = np.where(sg == 0, 1, sg) * d
     v = v.reshape(n)
     ok = np.isfinite(v)
     e, idx = distance_transform_edt(~ok, return_indices=True)
     w = v[idx[0], idx[1], idx[2]]
     v = np.where(ok, v, w + np.sign(w) * e * h)
+    if closed:
+        v = np.where(_winding(part.co, part.lv[part.tris()], lo, h, n) != 0, -np.abs(v), np.abs(v))
     return Grid(v, lo, h)
 
 

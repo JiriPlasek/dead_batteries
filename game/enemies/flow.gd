@@ -18,6 +18,7 @@ var _goals := PackedInt32Array()
 var _new_dist := PackedFloat32Array()
 var _new_dirs := PackedVector2Array()
 var _fresh := false
+var _net := AStar2D.new()            ## The same ground for somebody who wants to get somewhere else than to a car.
 
 
 func setup(m: MapData) -> void:
@@ -56,6 +57,15 @@ func setup(m: MapData) -> void:
 				if rise < 3.9 and rise > -9.0:
 					bits |= 1 << k
 		_enter[i] = bits
+	_net.clear()
+	_net.reserve_space(G * G)
+	for i in G * G:
+		if walk[i] == 1:
+			_net.add_point(i, centre(i))
+	for i in G * G:
+		for k in 8:
+			if (_enter[i] >> k) & 1:
+				_net.connect_points(i, i + STEP[k].y * G + STEP[k].x, false)
 	var st: Array = m.layout.get("start", [0.0, 0.0])
 	_find_land(index(float(st[0]), float(st[1])))
 	dist.resize(G * G)
@@ -125,6 +135,17 @@ func dir(x: float, z: float) -> Vector2:
 	var i := iz * G + ix
 	var d := dirs[i] * ((1.0 - fx) * (1.0 - fz)) + dirs[i + 1] * (fx * (1.0 - fz)) + dirs[i + G] * ((1.0 - fx) * fz) + dirs[i + G + 1] * (fx * fz)
 	return d.normalized() if d.length_squared() > 0.0001 else dirs[index(x, z)]
+
+
+## The way from one place to another on wheels, corner by corner. As far as it goes when there is none.
+func way(from: Vector3, to: Vector3) -> PackedVector2Array:
+	var a := index(from.x, from.z)
+	var b := index(to.x, to.z)
+	if walk[a] == 0:
+		a = _nearest_open(a, walk)
+	if walk[b] == 0:
+		b = _nearest_open(b, walk)
+	return _net.get_point_path(a, b, true) if a >= 0 and b >= 0 else PackedVector2Array()
 
 
 func busy() -> bool:

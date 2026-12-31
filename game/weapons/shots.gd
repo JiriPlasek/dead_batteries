@@ -35,6 +35,7 @@ class Shot:
 	var big := 1.0                   ## Drawn this much larger than life.
 	var path := PackedVector3Array() ## Where it has just been, oldest first.
 	var tint := Color.WHITE
+	var by := ""                     ## Which of them sent it.
 
 ## How a kind of thing looks on its way.
 class Flair:
@@ -290,8 +291,9 @@ func zone(kind: String, p: Vector3, radius: float, life: float, dps: float, slot
 
 # --- From the other side --------------------------------------------------------------------------------------------------------
 
-func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, late: float) -> void:
+func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, late: float, by := "") -> void:
 	var s := Shot.new()
+	s.by = by
 	s.kind = "plasma" if kind == Horde.KIND_PLASMA else "bullet"
 	s.vel = dir * speed
 	s.pos = from + s.vel * clampf(late, 0.0, 0.12)
@@ -301,8 +303,9 @@ func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, 
 	shots.append(s)
 
 
-func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float, big := 1.0) -> void:
+func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float, big := 1.0, by := "") -> void:
 	var s := Shot.new()
+	s.by = by
 	s.kind = {Horde.KIND_DYNAMITE: "dynamite", Horde.KIND_ROCK: "rock", Horde.KIND_ACID: "acid", Horde.KIND_ROCKET: "rocket"}.get(kind, "rock")
 	var left := maxf(secs - late, 0.15)
 	s.grav = 22.0
@@ -323,7 +326,7 @@ func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, rad
 
 
 ## A blast that hurts everybody. Each machine looks after its own cars; the host also after the enemies in it.
-func foe_blast(p: Vector3, radius: float, dmg: float, kind: int) -> void:
+func foe_blast(p: Vector3, radius: float, dmg: float, kind: int, by := "") -> void:
 	if kind == 0:
 		Game.vfx.explosion(p, radius * 0.62, false)
 		Game.vfx.blood(p, Vector3.UP * 7.0, 40, "slime")
@@ -332,14 +335,14 @@ func foe_blast(p: Vector3, radius: float, dmg: float, kind: int) -> void:
 		Sfx.at("bloater_burst", p)
 	else:
 		Game.vfx.explosion(p, radius)
-	_hurt_cars(p, radius, dmg, "blast")
+	_hurt_cars(p, radius, dmg, "blast", by if by != "" else ("bloater" if kind == 0 else ""))
 	if multiplayer.is_server():
 		for f in Game.horde.near(p, radius):
 			var to := f.centre() - p
 			Game.horde._take(f, dmg * 1.6, Foe.BLAST, (to.normalized() + Vector3.UP * 0.5).normalized(), 16.0, -1)
 
 
-func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String) -> void:
+func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String, by := "") -> void:
 	for c: Car in Game.cars.all.values():
 		if not c.mine or not c.alive:
 			continue
@@ -347,6 +350,7 @@ func _hurt_cars(p: Vector3, radius: float, dmg: float, cause: String) -> void:
 		if gap < radius:
 			var k := 0.35 + 0.65 * (1.0 - gap / radius)
 			var dir := (c.middle() - p).normalized()
+			Game.cars.who = by
 			Game.cars.hurt(c.slot, dmg * k, p, cause, (dir + Vector3.UP * 0.7).normalized() * (6.0 + dmg * 0.22) * k)
 
 
@@ -429,6 +433,7 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 		var q := Geometry3D.get_closest_point_to_segment(mid, s.pos, next)
 		if Horde.car_gap(c, q) < s.size:
 			if c.mine:
+				Game.cars.who = s.by
 				Game.cars.hurt(c.slot, s.dmg, s.pos - s.vel.normalized() * 6.0, "bullet", s.vel.normalized() * 0.4)
 			Game.vfx.sparks(q, -s.vel.normalized(), 4, Color(0.4, 1.0, 0.5) if s.kind == "plasma" else Color(1.0, 0.62, 0.25))
 			Sfx.at("bullet_impact_metal", q)
@@ -451,14 +456,14 @@ func _burst(s: Shot) -> void:
 			else:
 				Game.vfx.impact(s.pos, Vector3.UP)
 			Game.vfx.chunks("rock", s.pos, Vector3.UP * (2.0 + s.big), 3 + int(s.big))
-			_hurt_cars(s.pos, s.aoe, s.dmg, "rock")
+			_hurt_cars(s.pos, s.aoe, s.dmg, "rock", s.by)
 		"acid":
 			Game.vfx.blood(s.pos, Vector3.UP * 5.0, 14, "slime")
 			Sfx.at("gib_splat", s.pos)
-			_hurt_cars(s.pos, s.aoe, s.dmg, "acid")
+			_hurt_cars(s.pos, s.aoe, s.dmg, "acid", s.by)
 			zone("acid", s.pos, s.aoe, 5.0, s.dmg * 0.5, -1, true)
 		_:
-			foe_blast(s.pos, s.aoe, s.dmg, 1)
+			foe_blast(s.pos, s.aoe, s.dmg, 1, s.by)
 
 
 func _my_step(s: Shot, next: Vector3, dt: float) -> bool:

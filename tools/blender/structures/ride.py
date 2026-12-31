@@ -116,12 +116,15 @@ def dive(fr, up=0.02, down=0.07, n=3):
 
 def deck(v, c, fr, ws, t=0.07, mat="planks_dark", kind="boards", mats=None, edge=None, under="planks_dark", side=None, ragged=0.0, wear=0.12, per=2, end0=None,
          end1=None, smooth=True, grid_under=1, cth=None, skip=None, uvs=1.0,
-         top=True, panel=None):
+         top=True, panel=None, nose=0.25):
     """Lay a deck over frames. ws = offsets across, kind = "boards" (planks across the track, `per` boards of the picture in every
     strip) or "sheet" (picture runs along the track). mats(i, j) picks a material per strip and column. end0/end1(w) shift the first
     and last row along the travel direction. ragged = how much the board ends differ in length. cth = thickness of the collision.
     panel = (strips, columns): sheets of that many cells, each with its own shade. top=False leaves the surface to somebody else.
-    wear is a number or a function of (offset across, distance)."""
+    wear is a number or a function of (offset across, distance).
+    nose = radius in which the collision rounds off beyond the last edge. That is the way the middle of a wheel really takes over an
+    edge (wheels are rays in the game). A square edge is a trap: a car that is pressed down hard drags its belly over the lip, the
+    sweep test of the physics catches the edge, and the car is thrown up."""
     m, k = len(fr), len(ws)
 
     def P(i, j, h=0.0, w=None):
@@ -134,6 +137,14 @@ def deck(v, c, fr, ws, t=0.07, mat="planks_dark", kind="boards", mats=None, edge
         return q
     if c is not None:
         T = cth or max(t, 0.12)
+        arc = [(nose * math.sin(math.radians(q)), nose * math.cos(math.radians(q)) - nose) for q in range(0, 91, 15)] if nose else [(0.0, 0.0)]
+
+        def E(i, j):
+            """The edge across the deck at this corner, from the riding surface down: one point, or the round end."""
+            return [P(i, j, h) + fr[i].t * s for s, h in arc] if i == m - 1 else [P(i, j)]
+
+        def B(i, j):
+            return E(i, j)[-1] if nose and i == m - 1 else P(i, j, -T)
         with c.part():
             for i in range(m - 1):
                 for j in range(k - 1):
@@ -143,13 +154,20 @@ def deck(v, c, fr, ws, t=0.07, mat="planks_dark", kind="boards", mats=None, edge
                     # same diagonal as the visible deck
                     c.face([P(*a), P(*b), P(*d)], smooth=True)
                     c.face([P(*a), P(*d), P(*e)], smooth=True)
-                    c.face([P(*a, -T), P(*d, -T), P(*b, -T)])
-                    c.face([P(*a, -T), P(*e, -T), P(*d, -T)])
+                    c.face([B(*a), B(*d), B(*b)])
+                    c.face([B(*a), B(*e), B(*d)])
                     for (di, dj), (p, q) in (((0, -1), (e, a)), ((0, 1), (b, d)), ((-1, 0), (a, b)), ((1, 0), (d, e))):
                         ni, nj = i + di, j + dj
                         if 0 <= ni < m - 1 and 0 <= nj < k - 1 and not (skip and skip(ni, nj)):
                             continue
-                        c.face([P(*p), P(*p, -T), P(*q, -T), P(*q)])
+                        ep, eq = E(*p), E(*q)
+                        if di == 1 and i == m - 2:
+                            for p0, p1, q0, q1 in zip(ep, ep[1:], eq, eq[1:]):
+                                c.face([p0, p1, q1, q0], smooth=True)
+                            if not nose:
+                                c.face([ep[0], B(*p), B(*q), eq[0]])
+                        else:
+                            c.face(ep + [x for x in (B(*p), B(*q)) if x not in (ep[-1], eq[-1])] + eq[::-1])
     if v is None:
         return P
     sm = kit.SEAMS.get(mat)

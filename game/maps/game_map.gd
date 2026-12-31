@@ -14,6 +14,7 @@ var visual := Node3D.new()
 var solid := Node3D.new()
 var ground := Node3D.new()
 var fans: Array[Node3D] = []
+var litter: Litter
 var ground_mat: ShaderMaterial
 var fx: Dictionary[String, PackedStringArray] = {}
 var missing: Array[String] = []
@@ -269,7 +270,7 @@ func _build_tunnel() -> void:
 	body.add_child(_tri_shape(a.faces()))
 	body.add_child(_tri_shape(b.faces()))
 	for c: Dictionary in data.layout.get("collars", []):
-		_collar(Transform3D(Basis(Vector3.UP, deg_to_rad(float(c["yaw"]))), Vector3(c["x"], fl + r, c["z"])), r + 0.45, float(c["top"]) - fl - r)
+		_collar(Transform3D(Basis(Vector3.UP, deg_to_rad(float(c["yaw"]))), Vector3(c["x"], fl + r, c["z"])), r + 0.45, float(c["top"]) - fl - r, float(c["front"]))
 	var gy := data.height(win.x + 6.0, win.z)
 	var circle := PackedVector2Array()
 	for i in 40:
@@ -300,18 +301,18 @@ func _build_tunnel() -> void:
 		k += 26.0
 
 
-## A concrete headwall around the pipe where it enters the ground, and a slab behind it over the cut in the terrain.
-## Local z is the way through.
-func _collar(at: Transform3D, r: float, top: float) -> void:
+## A block of concrete around the pipe, from the back of its headwall (front, in metres) to where the earth begins, and a slab
+## behind it over the cut in the terrain. Local z is the way through.
+func _collar(at: Transform3D, r: float, top: float, front: float) -> void:
 	var o := MeshKit.Out.new()
-	var hx := 8.6
+	var hx := 9.25
 	var lo := -r - 1.4
 	var n := 56
-	# The hill is on the side where the ground is higher. The wall is thicker on the other side, where the bank ends.
+	# The hill is on the side where the ground is higher.
 	var a4 := at * Vector3(0, 0, 4.0)
 	var b4 := at * Vector3(0, 0, -4.0)
 	var hill := 1.0 if data.height(a4.x, a4.z) > data.height(b4.x, b4.z) else -1.0
-	var face := {hill: 0.7, -hill: 1.7}
+	var face := {hill: 0.7, -hill: front}
 	# Spokes from the hole to the edge, four of them exactly into the corners.
 	var spokes: Array[float] = []
 	for i in n:
@@ -450,7 +451,66 @@ func _build_structures() -> void:
 		_place({"id": "pipe_mouth", "x": m["x"], "y": m["y"], "z": m["z"], "yaw": m["yaw"]}, shapes)
 	for s: Dictionary in data.layout.get("structures", []):
 		_place(s, shapes)
+	_build_wires()
+	litter = Litter.make(self)
+	visual.add_child(litter)
 	print("structures %d ms" % (Time.get_ticks_msec() - t0))
+
+
+## What hangs between the telegraph poles: poles with the same number are joined in the order they stand in the list.
+func _build_wires() -> void:
+	var path := "res://assets/structures/telegraph_pole.json"
+	if not FileAccess.file_exists(path):
+		return
+	var tied: Array = (JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary)["insulators"]
+	var lines: Dictionary[int, Array] = {}
+	for s: Dictionary in data.layout.get("structures", []):
+		if s["id"] == "telegraph_pole" and s.get("wire") != null:
+			var x := float(s["x"])
+			var z := float(s["z"])
+			(lines.get_or_add(int(s["wire"]), []) as Array).append(Transform3D(Basis(Vector3.UP, deg_to_rad(float(s["yaw"]))), Vector3(x, float(s["y"]) if s.get("y") != null else data.height(x, z), z)))
+	var o := MeshKit.Out.new()
+	for l: int in lines:
+		var poles: Array = lines[l]
+		for i in poles.size() - 1:
+			for k in tied.size():
+				var q := Vector3(tied[k][0], tied[k][1], tied[k][2])
+				_wire(o, (poles[i] as Transform3D) * q, (poles[i + 1] as Transform3D) * q)
+	if o.v.is_empty():
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.045, 0.04)
+	mat.roughness = 0.7
+	var mi := MeshInstance3D.new()
+	mi.name = "Wires"
+	mi.mesh = o.mesh(null, mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(mi)
+
+
+## One wire, three-sided, hanging through a little.
+func _wire(o: MeshKit.Out, a: Vector3, b: Vector3) -> void:
+	const N := 10
+	const R := 0.028
+	var sag := a.distance_to(b) * 0.018
+	var side := (b - a).cross(Vector3.UP).normalized()
+	var up := side.cross(b - a).normalized()
+	for i in N + 1:
+		var t := i / float(N)
+		var p := a.lerp(b, t) - Vector3.UP * 4.0 * sag * t * (1.0 - t)
+		for k in 3:
+			var n := side * cos(TAU * k / 3.0) + up * sin(TAU * k / 3.0)
+			o.v.append(p + n * R)
+			o.n.append(n)
+			o.uv.append(Vector2(k / 3.0, t))
+			o.c.append(Color.WHITE)
+	var base := o.v.size() - (N + 1) * 3
+	for i in N:
+		for k in 3:
+			var a0 := base + i * 3 + k
+			var b0 := base + i * 3 + (k + 1) % 3
+			o.tri(a0, b0, a0 + 3)
+			o.tri(b0, b0 + 3, a0 + 3)
 
 
 func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
@@ -676,6 +736,8 @@ func set_table_mode(on: bool) -> void:
 		g.visibility_range_end = 0.0 if on else r.y
 	ground_mat.set_shader_parameter("metres", 64.0 if on else 1.0)
 	solid.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if litter:
+		litter.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 func _process(dt: float) -> void:

@@ -11,7 +11,7 @@ from lib import atlas, fabric, face, hair as hr, hero, noise as nz, paint as pt,
 from lib.crowd import bw, cw
 from lib.fabric import bands, denim, knit, ribs, stain, tartan
 from lib.face import both, near
-from lib.look import SIDES, Clothes, Head, Skin, dirty_cloth, eyes, front_point, pocket, sleeve_uv, teeth
+from lib.look import SIDES, Clothes, Head, Skin, dirty_cloth, eyes, front_point, pocket, redye, sleeve_uv, teeth
 from lib.paint import decal, leather, lum, recolour, scratches, text_mask, worn
 from people import skin_files
 
@@ -489,11 +489,6 @@ def father_mike(want):
         c.over(up * 0.14 * nz.fbm01(c.P, 70, 4, 0.6, 43), np.array([0.25, 0.24, 0.22]))  # dandruff and dust on the shoulders
         dirty_cloth(c, f.f + t.f, 0.22, col=(0.6, 0.58, 0.55))
         worn(c, (f.f + t.f) * smoothstep(0.0, 0.5, nz.fbm(c.P, 20, 3, 0.6, 9)), 0.30, 21, 2.2)
-        for x0, z in ((0.10, J["Spine"][2] + 0.02), (0.112, J["Spine"][2] - 0.01)):
-            p = front_point(c, f.m, x0, z)
-            d = np.linalg.norm((c.P - p) / [1, 1, 1.6], axis=1)
-            c.over(smoothstep(0.0065, 0.005, d) * f.f, np.array([0.42, 0.38, 0.28]), rough=0.35)
-            c.relief_map(0.0010 * smoothstep(0.0065, 0.003, d) * f.f)
         out["cloth"] = k.finish()
     if "hair" in want:
         h = Head(cid, 6)
@@ -540,10 +535,10 @@ def kev(want):
             p = s.on_face((x if abs(x) > 0.008 else 0.02, z))
             r0 = rng.uniform(0.0016, 0.0030)
             d = np.linalg.norm(P - p, axis=1)
-            s.mul(np.exp(-(d / (r0 * 1.7)) ** 2) * 0.75, (1.0, 0.52, 0.48))
-            s.c.over(smoothstep(r0 * 0.45, r0 * 0.2, d) * 0.5 * (rng.random() < 0.4), np.array([0.55, 0.42, 0.28]))
+            s.mul(np.exp(-(d / (r0 * 1.7)) ** 2) * 0.75 * (1 - s.lips), (1.0, 0.52, 0.48))
+            s.c.over(smoothstep(r0 * 0.45, r0 * 0.2, d) * 0.5 * (rng.random() < 0.4) * (1 - s.lips), np.array([0.55, 0.42, 0.28]))
             s.c.relief_map(0.0005 * np.exp(-(d / r0) ** 2))
-        bd = face.beard(P, M, -0.006, 0.004) * s.head
+        bd = face.beard(P, M, -0.006, 0.004) * s.head * smoothstep(0.35, 0.05, s.lips)
         patch = smoothstep(-0.25, 0.35, nz.fbm(P, 45, 3, 0.6, 12))
         s.shadow(bd * (0.35 + 0.65 * patch), 0.22, (0.075, 0.045, 0.028), 0.85, density=0.38)
         s.under_hair(smoothstep(0.50, 0.90, s.soft_scalp()), (0.055, 0.035, 0.021), 0.85).brows(BROW[cid], (0.060, 0.038, 0.023), 0.62)
@@ -551,16 +546,18 @@ def kev(want):
         ax = np.abs(P[:, 0])
         full = face.beard(P, M) * s.head * (1 - s.lips)
         goat = full * smoothstep(0.026, 0.012, ax) * (P[:, 2] < M["lip_low"] - 0.001) * (P[:, 1] > M["chin"][1] - 0.045)
-        tuft = full * (P[:, 2] > M["mouth"][2] + 0.003) * smoothstep(M["half"] + 0.006, M["half"] - 0.004, ax) * (P[:, 1] > M["mouth"][1] - 0.03) * (0.35 + 0.65 * smoothstep(0.003, 0.010, ax))
-        s.fur(goat, (0, 0.15, -1.0), (0.070, 0.044, 0.026), 900, 0.0090, 151, spread=0.30)
-        s.fur(tuft, lambda R, n: np.stack([np.sign(R[:, 0]) * 0.55, 0.1 + 0 * R[:, 0], -np.ones(len(R))], -1), (0.070, 0.044, 0.026), 420, 0.0062, 152, spread=0.25)
+        tuft = s.head * smoothstep(0.30, 0.02, s.lips) * smoothstep(M["mouth"][2] + 0.002, M["mouth"][2] + 0.005, P[:, 2]) * smoothstep(M["sub"][2] - 0.001, M["sub"][2] - 0.005, P[:, 2] + 0.10 * ax)
+        tuft = tuft * smoothstep(M["half"] + 0.005, M["half"] - 0.006, ax) * (P[:, 1] > M["mouth"][1] - 0.03) * (0.45 + 0.55 * smoothstep(0.003, 0.010, ax))
+        s.fur(goat, (0, 0.15, -1.0), (0.070, 0.044, 0.026), 1300, 0.0095, 151, spread=0.30)
+        s.fur(tuft, lambda R, n: np.stack([np.sign(R[:, 0]) * 0.55, 0.1 + 0 * R[:, 0], -np.ones(len(R))], -1), (0.070, 0.044, 0.026), 380, 0.0062, 152, spread=0.25)
         s.fur(bd * patch, (0, 0.1, -1.0), (0.070, 0.044, 0.026), 1400, 0.0028, 153, spread=0.45)
         s.mul(s.lips * 0.6, (0.82, 0.74, 0.74))
+        s.tee((0.055, 0.054, 0.056))
         out["skin"] = s.finish()
     if "eyes" in want:
         out["eyes"] = eyes(cid, iris=(0.115, 0.095, 0.055), inner=(0.16, 0.09, 0.03), sclera=(0.60, 0.50, 0.46), veins=1.2, pupil=0.50, seed=9)
     if "teeth" in want:
-        out["teeth"] = teeth(cid, (0.55, 0.46, 0.30), stain=0.35)
+        out["teeth"] = teeth(cid, (0.62, 0.54, 0.38), stain=0.25)
     if "cloth" in want:
         k = Clothes(cid)
         c, J = k.c, k.J
@@ -628,8 +625,6 @@ def kev(want):
         fr = h.sc * low * (P[:, 1] > M["ear_front"] + 0.025)
         if (fr * h.outer > 0.5).sum() > 4:
             h.comb(fr, 18, down, 0.040, 0.011, (2, 3, 4), 4, 3, gap=0.0035, lift=0.3, gravity=0.7, stick=0.35, curl=0.16, slack=0.008, k=0.2)
-        goat = face.beard(P, M, tache=True) * (np.abs(P[:, 0]) < 0.016) * (P[:, 2] < M["lip_low"] - 0.010) * (P[:, 1] > M["chin"][1] - 0.030)
-        h.comb(goat, 12, (0, 0.2, -1.0), 0.016, 0.0075, (3,), 2, 5, tile="short", gap=0.0016, lift=0.22, gravity=0.3, stick=0.5, curl=0.15, slack=0.003, bones="root", flat=0.0)
         out["hair"] = h.save("straight", 7, 0.8, col=(0.085, 0.054, 0.032), column_grey=(0.0,) * 9, root=0.62, tips=(1.25, 1.2, 1.1), rough=0.46, greasy=0.8, brow_col=(0.060, 0.038, 0.023), relief=0.8)
         HAIR[cid] = h.merge()
     return out
@@ -721,6 +716,7 @@ def svetlana(want):
             for o in (-0.011, 0.011):
                 c.over(t.full(on * smoothstep(0.0058, 0.0046, np.abs(an * r_ - o))), np.array([0.58, 0.57, 0.54]), rough=0.6)
         fabric.creases(t, 0.0010, 40, 19)
+        redye(c, c.mask("shoes"), (0.46, 0.45, 0.42))
         c.over(c.mask("shoes").astype(float) * 0.25, np.array([0.70, 0.66, 0.60]), mul=True)
         dirty_cloth(c, f.f + g.f * 0.5 + t.f, 0.22, col=(0.55, 0.50, 0.47))
         out["cloth"] = k.finish()
@@ -875,6 +871,7 @@ def marcus(want):
             s.mul(smoothstep(0.0, -0.7, s._dorsal(q)) * cw(s.c, q + "Hand", q + "Thumb*", q + "Index*", q + "Middle*", q + "Ring*", q + "Little*") * 0.75, (1.75, 1.60, 1.50))
         bd = face.beard(P, M, -0.004, -0.004) * s.head
         s.under_hair(bd, (0.012, 0.009, 0.0075), 0.72)
+        s.fur(bd * smoothstep(0.35, 0.05, s.lips), (0, 0.2, -1.0), (0.0085, 0.0068, 0.0060), 9000, 0.0038, 161, spread=0.75, radius=0.00013, grey=0.10, greycol=(0.12, 0.115, 0.11), relief=0.00012)
         s.under_hair(marcus_scalp(P, M, s.scalp), (0.0095, 0.0078, 0.0070), 0.93, seed=94).brows(BROW[cid], (0.010, 0.008, 0.007), 0.85)
         s.lines(forehead=0.55, crows=0.45, folds=0.55, mouth=0.35, frown=0.5)
         s.c.relief(lambda p: 0.0011 * nz.fbm(p, 330, 2, 0.6, 21), marcus_scalp(P, M, s.scalp))
@@ -890,6 +887,7 @@ def marcus(want):
         c = k.c
         t = k.fab("trousers")
         denim(t, (0.014, 0.0165, 0.023), (0.075, 0.082, 0.095), 0.5)
+        redye(c, c.mask("shoes"), (0.026, 0.026, 0.028))
         c.over(c.mask("shoes").astype(float) * 0.30, np.array([0.75, 0.72, 0.68]), mul=True)
         dirty_cloth(c, t.f, 0.3)
         out["cloth"] = k.finish()
@@ -903,10 +901,6 @@ def marcus(want):
         n += h.shell(sc * up, (0.0032, 0.0050), 0.026, 6)
         bd = face.beard(P, M, -0.004, -0.006) * (h.b.extra["g_ears"] < 0.3) * h.outer * (1 - h.b.extra["g_lips"])
         n += h.shell(bd, (0.0016, 0.0032), 0.026, 7)
-        # beard: tight tufts for the outline of chin and moustache
-        chin = bd * (P[:, 2] < M["lip_low"] - 0.002) * (P[:, 1] > M["ear_front"] + 0.030)
-        h.comb(chin, 64, (0, 0.35, -1.0), 0.013, 0.0100, (0, 1, 2, 3), 2, 5, tile="short", gap=0.0024, lift=0.45, gravity=0.2, stick=0.5, curl=0.12, slack=0.004, bones="root", flat=0.0)
-        tash(h, 0.0030, 0.012, 36, 0.0080, cols=(1, 2, 3), wide=0.006)
         print("  shells", n)
         out["hair"] = h.save("curly", 10, 0.9, col=(0.0125, 0.0098, 0.0085), column_grey=(0.05,) * 5 + (0.16, 0.12, 0.20, 0.15), greycol=(0.21, 0.20, 0.19), root=0.9, tips=(1.15, 1.1, 1.05), rough=0.68, brow_col=(0.012, 0.009, 0.008), brow_grey=0.03, relief=1.0)
         HAIR[cid] = h.merge()
@@ -953,8 +947,8 @@ def marcus_jacket(k):
             sdv = np.cross(ax, o)
             an = np.where(on, np.arctan2(np.sum(qv * sdv, -1), np.sum(qv * o, -1)) * np.linalg.norm(qv, axis=-1), an)
         col = np.where(((arm > 0.5) & (np.abs(an - a0) < w))[:, None], q, col)
-    collar = P[:, 2] > J["Neck"][2] + 0.012
-    col = np.where((collar & (np.hypot(P[:, 0], P[:, 1] - J["Neck"][1]) < 0.105))[:, None], team, col)
+    collar = (f.raw[:, 0] > 0.130) & (f.raw[:, 0] < 0.345) & (f.raw[:, 1] > 0.934)  # its own strip in the garment's picture
+    col = np.where(collar[:, None], team, col)
     f.set(col, 0.52)
     d, al, hem = f.seams()
     f.stitched(np.minimum(hole, 9), al, 0.005, 0.0009, col=(0.2, 0.2, 0.2))
@@ -980,10 +974,10 @@ def marcus_jacket(k):
         c.relief_map(0.0004 * q)
     word(-0.088, zc + 0.012, 0.082, "MARCUS", amber, stroke=0.06)
     word(0.088, zc + 0.012, 0.086, "VOLTEX RC", ink)
-    word(0.0, zc - 0.125, 0.200, "KESTREL", black, 90, 0.08)
-    word(0.0, zc - 0.163, 0.150, "MODEL TYRES", team, 60, 0.04)
-    word(-0.095, zc - 0.225, 0.078, "TORQ-O", ink, back=(0.030, 0.060, 0.170))
-    word(0.095, zc - 0.225, 0.078, "PIT LANE CELLS", (0.05, 0.05, 0.05), back=(0.50, 0.36, 0.03))
+    word(0.0, zc - 0.122, 0.128, "KESTREL", black, 90, 0.08)
+    word(0.0, zc - 0.150, 0.104, "MODEL TYRES", team, 60, 0.04)
+    word(-0.108, zc - 0.215, 0.056, "TORQ-O", ink, back=(0.030, 0.060, 0.170))
+    word(0.108, zc - 0.215, 0.060, "PIT LANE CELLS", (0.05, 0.05, 0.05), back=(0.50, 0.36, 0.03))
     B = c.P[f.m]
     by = lambda x, zz: (lambda q: q[np.argmin(q[:, 1])])(B[np.hypot(B[:, 0] - x, B[:, 2] - zz) < 0.012])
     bk = dict(normal=(0, -1, 0), right=(1, 0, 0))
@@ -991,8 +985,8 @@ def marcus_jacket(k):
     word(0, 0, 0.240, "WORLD CHAMPION", black, 80, 0.07, at=by(0, zc - 0.105) - [0, 0.04, 0], **bk)
     word(0, 0, 0.130, "1998", team, 110, 0.09, at=by(0, zc - 0.165) - [0, 0.04, 0], **bk)
     word(0, 0, 0.170, "1:10 ELECTRIC OFF-ROAD", black, 50, 0.03, at=by(0, zc - 0.215) - [0, 0.04, 0], **bk)
-    fabric.creases(f, 0.0012, 26, 19)
-    fabric.creases(f, 0.0004, 85, 20)
+    fabric.creases(f, 0.0008, 22, 19)
+    fabric.creases(f, 0.0002, 85, 20)
     b = k.fab("band")
     b.set(black * 1.3, 0.9)
     x = np.arctan2(b.P[:, 0], b.P[:, 1] - J["Hips"][1]) * 0.165
@@ -1219,6 +1213,19 @@ HAIR = {}
 ALL = ("ron", "denise", "father_mike", "kev", "svetlana", "terry", "marcus", "pat", "dale")
 PARTS = ("skin", "eyes", "teeth", "cloth", "hair")
 
+NOTES = {
+    "ron": "Lorry driver, 50s. Untucked shirt, jeans, boots.",
+    "denise": "Night-shift nurse, 40s. Lanyard, badge and fob watch are part of the clothes mesh.",
+    "father_mike": "Priest, 60s. Cross on a chain, part of the clothes mesh.",
+    "kev": "Crypto casualty, 30s. Beanie on, hood down, a black T-shirt painted on the skin under the open zip.",
+    "svetlana": "Ex-boxer, chartered accountant, 40s. Blazer over tracksuit bottoms.",
+    "terry": "Knows a man, 50s. Leather jacket, thin gold chain.",
+    "marcus": "World champion 1998, 40s. Team jacket.",
+    "pat": "Granny, 70s. Cardigan, pearls, glasses without lenses (no glass material needed).",
+    "dale": "Owner of the hobby shop, 60s. Apron over shirt and tie, glasses without lenses.",
+}
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     want = set(PARTS)
@@ -1232,5 +1239,5 @@ if __name__ == "__main__":
         mats = json.load(open(js))["materials"] if js.exists() else {}
         new = globals()[cid](want)
         mats.update(new)
-        hero.export(cid, HAIR[cid], {k: mats[k] for k in PARTS}, NOTES.get(cid, "") if "NOTES" in globals() else "")
+        hero.export(cid, HAIR[cid], {k: mats[k] for k in PARTS}, NOTES.get(cid, ""))
         print(cid, "painted in %.0fs" % (time.time() - t0), flush=True)

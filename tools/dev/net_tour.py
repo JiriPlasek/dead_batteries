@@ -1,0 +1,58 @@
+"""Compares what the copies in net_tour.sh saw at the same moments.  net_tour.py logs..."""
+import collections, os, re, sys
+
+seen = collections.defaultdict(dict)
+for path in sys.argv[1:]:
+    name = os.path.basename(path)[:-4]
+    text = open(path, encoding="utf-8", errors="replace").read()
+    errors = [l for l in text.splitlines() if re.search(r"ERROR|WARNING|Invalid|Failed", l)]
+    print("%-6s %d errors | %s" % (name, len(errors), " ".join("%s" % m for m in re.findall(r"phase (\d+) wave", text))))
+    for e in sorted(set(errors), key=errors.index)[:6]:
+        print("      ", errors.count(e), e[:220])
+    for l in text.splitlines():
+        if re.search(r"OVER won|JOIN FAILED|SESSION|joined as| done$|LOBBY view|after a while|was asked|is ready", l):
+            print("      ", l[:300])
+        m = re.match(r"\S+ TOUR (\d+)\|(.*)", l)
+        if m:
+            seen[int(m[1])][name] = dict(kv.split("=", 1) for kv in m[2].split("|"))
+bad = collections.Counter()
+off, soff, share = [], [], []
+for t in sorted(seen):
+    at = seen[t]
+    if "host" not in at:
+        continue
+    h = at["host"]
+    for name in sorted(at):
+        if name == "host":
+            continue
+        o = at[name]
+        for k in ("phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit"):
+            if o[k] != h[k]:
+                bad[k, name] += 1
+                if bad[k, name] <= 3:
+                    print("t %d %s: %s is %s, host has %s" % (t, name, k, o[k][:150], h[k][:150]))
+        if o["spoils"].split(":")[:2] != h["spoils"].split(":")[:2]:
+            bad["spoils", name] += 1
+            print("t %d %s: spoils %s, host %s" % (t, name, o["spoils"], h["spoils"]))
+        if o["boss"] != "-" and h["boss"] != "-":
+            a, b = o["boss"].split(","), h["boss"].split(",")
+            soff.append(((float(a[2]) - float(b[2])) ** 2 + (float(a[3]) - float(b[3])) ** 2) ** 0.5)
+            share.append(abs(float(a[0]) - float(b[0])))
+            if a[1] != b[1] or a[5] != b[5]:
+                bad["boss pieces", name] += 1
+                print("t %d %s: boss %s, host %s" % (t, name, o["boss"], h["boss"]))
+        elif (o["boss"] == "-") != (h["boss"] == "-"):
+            bad["boss there", name] += 1
+        ca = {c.split(":")[0]: c.split(":")[1:] for c in o["cars"].split()}
+        cb = {c.split(":")[0]: c.split(":")[1:] for c in h["cars"].split()}
+        for k in ca:
+            if k in cb:
+                off.append(((float(ca[k][0]) - float(cb[k][0])) ** 2 + (float(ca[k][1]) - float(cb[k][1])) ** 2) ** 0.5)
+for what, v in (("cars", off), ("boss", soff)):
+    v.sort()
+    if v:
+        print("%s apart: median %.2f m, 95%% %.2f m, worst %.2f m (%d)" % (what, v[len(v) // 2], v[int(len(v) * 0.95)], v[-1], len(v)))
+if share:
+    print("boss health apart: worst %.3f" % max(share))
+print("different at the same moment:", dict(bad) or "nothing")
+print("host saw phases:", " ".join("%d:%s" % (t, seen[t]["host"]["phase"]) for t in sorted(seen) if "host" in seen[t]))

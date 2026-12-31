@@ -1391,6 +1391,336 @@
   "file": "PMSFX - Foundation Series SCI-FI vol 2/PM_FSSF2_EXOSKELETON_11_SERVO_MOVEMENT_ROTATION.wav",
   "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
  },
+ "f_amused24": {
+  "bundle": "GDC 2020",
+  "library": "Soundholder - Cartoon Voices",
+  "file": "Soundholder - Cartoon Voices/cartoon voices male amused surprised 24.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_blood_drips": {
+  "bundle": "GDC 2016",
+  "library": "MatiasMacSD - INFECTED ZONE",
+  "file": "MatiasMacSD - INFECTED ZONE/BloodDrips.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_blood_wood": {
+  "bundle": "GDC 2026",
+  "library": "Epic Stock Media - Tower Defense Game",
+  "file": "Epic Stock Media - Tower Defense Game/WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03_ESM_TDG.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "f_box_hit2": {
+  "bundle": "GDC 2024",
+  "library": "Mechanical Wave - Cardboard and Paper",
+  "file": "Mechanical Wave - Cardboard and Paper/OBJPack_Big Cardboard Box Impact_ 02_MWSFX_CDAP.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "f_box_manip": {
+  "bundle": "GDC 2018",
+  "library": "Articulated Sounds - Essential Kitchen",
+  "file": "Articulated Sounds - Essential Kitchen/KITCHEN cardboard box manipulating.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_box_open4": {
+  "bundle": "GDC 2018",
+  "library": "Sound Ex Machina - PAPER & CARDBOARD",
+  "file": "Sound Ex Machina - PAPER & CARDBOARD/Opening a large cardboard package 04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_box_slide4": {
+  "bundle": "GDC 2024",
+  "library": "Mechanical Wave - Cardboard and Paper",
+  "file": "Mechanical Wave - Cardboard and Paper/OBJPack_Big Cardboard Box Slide_ 04_MWSFX_CDAP.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "f_boxes3": {
+  "bundle": "GDC 2018",
+  "library": "3maze - Box Abuse",
+  "file": "3maze - Box Abuse/drop_multiple_boxes_003.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_cloth29": {
+  "bundle": "GDC 2018",
+  "library": "TheWorkRoom Audio Post - Cloths & Sponges Foley",
+  "file": "TheWorkRoom Audio Post - Cloths & Sponges Foley/Cloth 29.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_cloth61": {
+  "bundle": "GDC 2018",
+  "library": "TheWorkRoom Audio Post - Cloths & Sponges Foley",
+  "file": "TheWorkRoom Audio Post - Cloths & Sponges Foley/Cloth 61.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_dice9": {
+  "bundle": "GDC 2016",
+  "library": "George Karagioules - SFX for Board Games",
+  "file": "George Karagioules - SFX for Board Games/Dice 9.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_dice_board": {
+  "bundle": "GDC 2023",
+  "library": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01",
+  "file": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01/Plastic_Dice_on_wooden_board_2_Dice_16.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "f_dice_wood2": {
+  "bundle": "GDC 2017",
+  "library": "Articulated Sounds - Dice",
+  "file": "Articulated Sounds - Dice/DICE on Hard Wood, Throw and Roll , Standard, 2 Two Dice, v1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "f_ding": {
+  "bundle": "GDC 2015",
+  "library": "Eiravaein Works - Start Select",
+  "file": "Eiravaein Works - Start Select/StartSelect,UI,set17,schick,mechanical,percussive,ding,shudder,holdrelease.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_drip_cave3": {
+  "bundle": "GDC 2024",
+  "library": "InMotionAudio - Cave Design",
+  "file": "InMotionAudio - Cave Design/WATRDrip_SingleDrip03_InMotionAudio_CaveDesign.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "f_drip_melon": {
+  "bundle": "GDC 2020",
+  "library": "Pole Position - The Gut-Wrenching Gore Library",
+  "file": "Pole Position - The Gut-Wrenching Gore Library/Drip Watermelon Sloppy MKH8040.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_drip_plop": {
+  "bundle": "GDC 2023",
+  "library": "SmartSoundFX - Cartoon & Infotainment",
+  "file": "SmartSoundFX - Cartoon & Infotainment/PLOP Mouth Drip Dry.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "f_fist_door": {
+  "bundle": "GDC 2019",
+  "library": "Articulated Sounds - Ghosts Return",
+  "file": "Articulated Sounds - Ghosts Return/DOOR KNOCK Bathroom A, Wood, Heavy, Fist, Medium 01, From INSIDE.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_grab4": {
+  "bundle": "GDC 2018",
+  "library": "Gamemaster Audio - Punch and Combat Sounds",
+  "file": "Gamemaster Audio - Punch and Combat Sounds/foley_object_grab_pickup_04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_guts_wood": {
+  "bundle": "GDC 2016",
+  "library": "Game Audio Factory - GAFSFX01 - Dark Materials",
+  "file": "Game Audio Factory - GAFSFX01 - Dark Materials/GAF SFX01 - HORROR - Guts flowed on wood surface, light.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_jacket_off": {
+  "bundle": "GDC 2016",
+  "library": "3maze -  The Closet",
+  "file": "3maze -  The Closet/person_removing_jacket_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_laugh14": {
+  "bundle": "GDC 2015",
+  "library": "Timothy McHugh - Crowd Laughter",
+  "file": "Timothy McHugh - Crowd Laughter/WALLA - Crowd laugh and shout - Interior - Louder - 14.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_laugh22": {
+  "bundle": "GDC 2015",
+  "library": "Timothy McHugh - Crowd Laughter",
+  "file": "Timothy McHugh - Crowd Laughter/WALLA - Crowd laugh and shout - Interior - Medium - 22.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_laugh30": {
+  "bundle": "GDC 2015",
+  "library": "Timothy McHugh - Crowd Laughter",
+  "file": "Timothy McHugh - Crowd Laughter/WALLA - Crowd laugh and shout - Interior - Medium - 30.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_laugh7": {
+  "bundle": "GDC 2015",
+  "library": "Timothy McHugh - Crowd Laughter",
+  "file": "Timothy McHugh - Crowd Laughter/WALLA - Crowd laugh and shout - Interior - Softer - 7.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_laugh9": {
+  "bundle": "GDC 2015",
+  "library": "Timothy McHugh - Crowd Laughter",
+  "file": "Timothy McHugh - Crowd Laughter/WALLA - Crowd laugh and shout - Interior - Louder - 9.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_leather_slow": {
+  "bundle": "GDC 2020",
+  "library": "Systematic-Sound - Sound Themes - Modern Cloth Foley 01",
+  "file": "Systematic-Sound - Sound Themes - Modern Cloth Foley 01/SFX CLOTH Foley Jacket Leather Rough Movement Slow Rustle.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_lid_finger": {
+  "bundle": "GDC 2017",
+  "library": "SoundHolder -  Metal Contact",
+  "file": "SoundHolder -  Metal Contact/contact small metal box lid subtle hits with finger resonate mono.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "f_little_plastic": {
+  "bundle": "GDC 2016",
+  "library": "Mechanical Wave - Toys",
+  "file": "Mechanical Wave - Toys/Little Plastic Container_TS 01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_lost_opp3": {
+  "bundle": "GDC 2015",
+  "library": "Sound Ex Machina - Basketball Game Pro",
+  "file": "Sound Ex Machina - Basketball Game Pro/Lost Opportunities 3 - Lost Opportunity, Dribbles, Clap, Tense.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "f_marble5": {
+  "bundle": "GDC 2019",
+  "library": "The Sound Pack Tree - Marbles",
+  "file": "The Sound Pack Tree - Marbles/247405 - Small Marble Throw-In 05.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_men_cheer": {
+  "bundle": "GDC 2016",
+  "library": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors",
+  "file": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors/GAF SFX03 - Audience Reactions - Small Crowd Men, Cheer Applause, Long, Decrescendo, Crescendo, EN - ORTF.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_men_shout": {
+  "bundle": "GDC 2016",
+  "library": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors",
+  "file": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors/GAF SFX03 - War Unit - Small Crowd Men, Orcs, Shout Intimidation, Short, Rythm, Repetition, Acceleration, Finish Long Bulk, Wou - ORTF.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_mixed_aaah": {
+  "bundle": "GDC 2016",
+  "library": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors",
+  "file": "Game Audio Factory - GAFSFX03 - Small Crowds Outdoors/GAF SFX03 - War Unit - Small Crowd Mixed, Shout Charge Attack, Long, Aaah - ORTF.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_mug_wood": {
+  "bundle": "GDC 2017",
+  "library": "Griffin Sound Design - Mugs",
+  "file": "Griffin Sound Design - Mugs/MUG_Dull_Wood_Surface_Drop_Series.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "f_pad1": {
+  "bundle": "GDC 2020",
+  "library": "Wav Junction Sound Effects - Controller Buttons",
+  "file": "Wav Junction Sound Effects - Controller Buttons/006 Game_Controller_Buttons_1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_pad3": {
+  "bundle": "GDC 2020",
+  "library": "Wav Junction Sound Effects - Controller Buttons",
+  "file": "Wav Junction Sound Effects - Controller Buttons/017_Game_Controller_Buttons_Various_3.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_pan_echo": {
+  "bundle": "GDC 2019",
+  "library": "2496SoundEffects - Sound Design FX Super Pack 1",
+  "file": "2496SoundEffects - Sound Design FX Super Pack 1/echo hit pan  subsonic pro sound effect.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_party_steps": {
+  "bundle": "GDC 2019",
+  "library": "Coll Anderson - The Battle Crowd Collection Add on",
+  "file": "Coll Anderson - The Battle Crowd Collection Add on/EFX INT FS House Party Movement Fast 06 C.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_pawns4": {
+  "bundle": "GDC 2023",
+  "library": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01",
+  "file": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01/plastic_pawns_on_cardboard_more_steps_4.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "f_phone_drop": {
+  "bundle": "GDC 2018",
+  "library": "The Sound Pack Tree - Dropping Things",
+  "file": "The Sound Pack Tree - Dropping Things/6159 - Drop Smartphone On Concrete 02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_plasticbox": {
+  "bundle": "GDC 2020",
+  "library": "SoundFxwizard - Closets Small Doors",
+  "file": "SoundFxwizard - Closets Small Doors/CST_PlasticBox_Tiny_Close_Multiple_SFXWiz.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_rain_glass": {
+  "bundle": "GDC 2019",
+  "library": "Sound Ex Machina - RAIN CITY",
+  "file": "Sound Ex Machina - RAIN CITY/Heavy rain drops on a car window, steady, recorded indoors, loop.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_rain_window": {
+  "bundle": "GDC 2023",
+  "library": "toneglowlibraries - Wind and Rain Interior",
+  "file": "toneglowlibraries - Wind and Rain Interior/Rain, Interior, Window, fat raindrops.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "f_shake_cloth": {
+  "bundle": "GDC 2016",
+  "library": "3maze -  The Closet",
+  "file": "3maze -  The Closet/shake_clothing_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_socks_lino": {
+  "bundle": "GDC 2016",
+  "library": "Filmnoise - Unusual Footsteps and Movements Vol.1",
+  "file": "Filmnoise - Unusual Footsteps and Movements Vol.1/SOCKS LINOLEUM FOOT SCRAPE STOMP STRUGGLE FIGHTING BEING PUT IN A REVERSED CHOKE HOLD GROUND WORK.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_socks_wood": {
+  "bundle": "GDC 2016",
+  "library": "Filmnoise - Unusual Footsteps and Movements Vol.1",
+  "file": "Filmnoise - Unusual Footsteps and Movements Vol.1/SOCKS WOOD DECK FOOTSTEP SUDDEN FAST MOVEMENT FIGHT STRUGGLE PSYCH OUT.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_softshell": {
+  "bundle": "GDC 2020",
+  "library": "Systematic-Sound - Sound Themes - Modern Cloth Foley 01",
+  "file": "Systematic-Sound - Sound Themes - Modern Cloth Foley 01/SFX CLOTH Foley Jacket Synthetic Soft Shell Whoosh Flutter.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "f_stairs": {
+  "bundle": "GDC 2018",
+  "library": "The Sound Pack Tree - Footstep Loops",
+  "file": "The Sound Pack Tree - Footstep Loops/1879 - Footsteps - Wooden Stairs - Down - 80 fpm - Loop.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "f_step_c3": {
+  "bundle": "GDC 2016",
+  "library": "Levan Nadashvili - Civilian Footsteps",
+  "file": "Levan Nadashvili - Civilian Footsteps/FS Wood Civilian Crouch N03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_step_c5": {
+  "bundle": "GDC 2016",
+  "library": "Levan Nadashvili - Civilian Footsteps",
+  "file": "Levan Nadashvili - Civilian Footsteps/FS Wood Civilian Crouch N05.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "f_step_loop": {
+  "bundle": "GDC 2023",
+  "library": "RYK-Sounds - Footstep",
+  "file": "RYK-Sounds - Footstep/wooden floor 1 loop.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "f_tray": {
+  "bundle": "GDC 2017",
+  "library": "Griffin Sound Design - Mugs",
+  "file": "Griffin Sound Design - Mugs/MUG_Metal_TV_Tray_Drops_Series002.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "f_whistle2": {
+  "bundle": "GDC 2019",
+  "library": "InspectorJ - 44.1 General Library",
+  "file": "InspectorJ - 44.1 General Library/Whistle_Finger_Moderate_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "f_woodpieces7": {
+  "bundle": "GDC 2023",
+  "library": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01",
+  "file": "CB Sound Design - Board Games – Gamedesigners Audio Toolkit 01/medium_wooden_pieces_on_cardboard_7.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
  "face_slap4": {
   "bundle": "GDC 2018",
   "library": "The Chris Alan - Hand-to-Hand Combat - Body Hits & Vocal Excursions",
@@ -3958,6 +4288,282 @@
   "library": "344 Audio - Medieval Battle",
   "file": "344 Audio - Medieval Battle/Sword Scrapes Multiple, Battle, Metal, Slash, Draw.wav",
   "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_air_drum": {
+  "bundle": "GDC 2017",
+  "library": "Double Trouble Audio - Metal Resonances",
+  "file": "Double Trouble Audio - Metal Resonances/MR - Large Metal Air Drum C, Dark Resonance, Creaking, Metal [192 kHz].wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_anvil": {
+  "bundle": "GDC 2020",
+  "library": "Bluezone - Cinematic Metal Impacts",
+  "file": "Bluezone - Cinematic Metal Impacts/Bluezone_BC0258_cinematic_metal_anvil_impact_005.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_approach": {
+  "bundle": "GDC 2017",
+  "library": "Glitchedtones - Atmosfear",
+  "file": "Glitchedtones - Atmosfear/Terror Approach 03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_bass_screech": {
+  "bundle": "GDC 2019",
+  "library": "Articulated Sounds - Special Double Bass Fx",
+  "file": "Articulated Sounds - Special Double Bass Fx/INSTRU STRING Double Bass, Screech, Scrape, Harsh, Short 08.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_breath_evil": {
+  "bundle": "GDC 2018",
+  "library": "Airborne Sound - Variety 1 Sound Effects",
+  "file": "Airborne Sound - Variety 1 Sound Effects/Breaths,Male,Exhale,Ghost,Evil,Hostile,Snarl,1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "t_breath_scared": {
+  "bundle": "GDC 2017",
+  "library": "JC Audio - Breathing In Hell",
+  "file": "JC Audio - Breathing In Hell/scared breath 12.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_chain_axe": {
+  "bundle": "GDC 2017",
+  "library": "Soundopolis - Heavy Metal!",
+  "file": "Soundopolis - Heavy Metal!/Metal Bang_Collins Axe + Chains_MK4_Fienup_002.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_chain_bs": {
+  "bundle": "GDC 2017",
+  "library": "SoundBits - The Blacksmith",
+  "file": "SoundBits - The Blacksmith/Metal_Chain_Hit_10.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_chain_heavy": {
+  "bundle": "GDC 2020",
+  "library": "Conor Bradley - Metal Chains",
+  "file": "Conor Bradley - Metal Chains/Heavy_Chain-Foley_On_Wood.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_chain_hits": {
+  "bundle": "GDC 2020",
+  "library": "Conor Bradley - Metal Chains",
+  "file": "Conor Bradley - Metal Chains/Dog_Chain-Hits.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_chain_move": {
+  "bundle": "GDC 2017",
+  "library": "Soundopolis - Heavy Metal!",
+  "file": "Soundopolis - Heavy Metal!/Chain Movement_On Metal_Variety_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_exc18": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror",
+  "file": "PMSFX - Industrial Terror/PM_INT_EXC_18.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_gong": {
+  "bundle": "GDC 2023",
+  "library": "344 Audio - Cymbals From Hell Vol. 2",
+  "file": "344 Audio - Cymbals From Hell Vol. 2/DSGNBoom_Gong, Drone, Low End 25_344 Audio_Cymbals From Hell Vol 2.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "t_hall_metal": {
+  "bundle": "GDC 2020",
+  "library": "Ivo Vicic - Industrial hall",
+  "file": "Ivo Vicic - Industrial hall/31 Industrial hall_metal hit_close_mid field.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_hammer": {
+  "bundle": "GDC 2016",
+  "library": "Game Audio Factory - GAFSFX01 - Dark Materials",
+  "file": "Game Audio Factory - GAFSFX01 - Dark Materials/GAF SFX01 - HORROR - Hammer Impact, huge.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "t_haunted18": {
+  "bundle": "GDC 2024",
+  "library": "Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts",
+  "file": "Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts/DSGNBoom_Cinematic Metallic Hit, Boom, Trailer, Sub_JF_Haunted Metal Vol 1_18.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "t_haunted60": {
+  "bundle": "GDC 2024",
+  "library": "Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts",
+  "file": "Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts/DSGNBoom_Cinematic Metallic Hit, Boom, Trailer, Sub_JF_Haunted Metal Vol 1_60.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "t_haunted_deep": {
+  "bundle": "GDC 2024",
+  "library": "Jake Fielding - Haunted Metal Vol.3 - Cinematic Tones & Textures",
+  "file": "Jake Fielding - Haunted Metal Vol.3 - Cinematic Tones & Textures/DSGNTonl_Deep Metallic Hits, Epic, Sub, Bass_JF_Haunted Metal Vol 3_12.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "t_haunted_groan": {
+  "bundle": "GDC 2024",
+  "library": "Jake Fielding - Haunted Metal Vol.3 - Cinematic Tones & Textures",
+  "file": "Jake Fielding - Haunted Metal Vol.3 - Cinematic Tones & Textures/DSGNRise_Tense Metallic Creaky Hits, Groan_JF_Haunted Metal Vol 3_14.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "t_heart": {
+  "bundle": "GDC 2016",
+  "library": "ShapingWaves -  STETHOSCOPE",
+  "file": "ShapingWaves -  STETHOSCOPE/SW002_Stethoscope_Chest_Heart_Heartbeat_Blood_Flow_A.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "t_ind103": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror - Hits & Transitions",
+  "file": "PMSFX - Industrial Terror - Hits & Transitions/PM_INT_HnT_103.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_ind130": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror - Hits & Transitions",
+  "file": "PMSFX - Industrial Terror - Hits & Transitions/PM_INT_HnT_130.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_ind18": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror - Hits & Transitions",
+  "file": "PMSFX - Industrial Terror - Hits & Transitions/PM_INT_HnT_18.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_ind64": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror - Hits & Transitions",
+  "file": "PMSFX - Industrial Terror - Hits & Transitions/PM_INT_HnT_64.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_int02": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror",
+  "file": "PMSFX - Industrial Terror/PM_INT_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_lathe": {
+  "bundle": "GDC 2020",
+  "library": "SoundBits - Electro-mechanics Toolkit 2",
+  "file": "SoundBits - Electro-mechanics Toolkit 2/Grinding-Lathe_01_ST_8.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_low_boom": {
+  "bundle": "GDC 2020",
+  "library": "344 Audio - Conspiracy Theory",
+  "file": "344 Audio - Conspiracy Theory/Low Boom 3.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_lungs": {
+  "bundle": "GDC 2016",
+  "library": "ShapingWaves -  STETHOSCOPE",
+  "file": "ShapingWaves -  STETHOSCOPE/SW002_Stethoscope_Chest_Lungs_Breathing_Slow_Low.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "t_metal_smash": {
+  "bundle": "GDC 2020",
+  "library": "Coll Anderson - Metal Movement",
+  "file": "Coll Anderson - Metal Movement/EFX INT Metal Drag Slide Fast In Smash 02 A.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_mouth_growl": {
+  "bundle": "GDC 2017",
+  "library": "Eiravaein Sound - Mouthy",
+  "file": "Eiravaein Sound - Mouthy/Mouthy,growl,sustained,low,steady.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_piercing": {
+  "bundle": "GDC 2020",
+  "library": "344 Audio - Supernatural Ghosts",
+  "file": "344 Audio - Supernatural Ghosts/Piercing Riser, Harsh, Metallic, Layer, Creepy, Horror 7.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_pig": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Pig",
+  "file": "Coll Anderson - Pig/EFX SD Pig 07 Squeal 08.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_pipe_drag": {
+  "bundle": "GDC 2017",
+  "library": "SoundBits - Drag & Slide",
+  "file": "SoundBits - Drag & Slide/Heavy_MetalPipe_Scraping_on_Concrete_01_03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_pipe_hit": {
+  "bundle": "GDC 2020",
+  "library": "Sounds Great - Metal Elements",
+  "file": "Sounds Great - Metal Elements/metal_pipe_hit_2.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "t_plate_bang": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Metal Plate",
+  "file": "Coll Anderson - Metal Plate/EFX SD Metal plate bang 01 B.M.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_ring10": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror",
+  "file": "PMSFX - Industrial Terror/Metal_Ringout_DPA4060_10.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_ring14": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - Industrial Terror",
+  "file": "PMSFX - Industrial Terror/Metal_Ringout_MKH8060_14.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_robot_scream": {
+  "bundle": "GDC 2015",
+  "library": "SoundMorph - Bloody Nightmare",
+  "file": "SoundMorph - Bloody Nightmare/Bloody Nightmare - Horror Impacts - Robotic Scream.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_screech_beast": {
+  "bundle": "GDC 2015",
+  "library": "TheLibrarybyEmptySea - SeaMonsters 2",
+  "file": "TheLibrarybyEmptySea - SeaMonsters 2/TheLibrarybyMTC_ScreechMonster_Roar_34_96k.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_shelf_harsh": {
+  "bundle": "GDC 2017",
+  "library": "Double Trouble Audio - Metal Resonances",
+  "file": "Double Trouble Audio - Metal Resonances/MR - Metal Shelf D, Bright Tonal Creak, Harsh, Friction, Crackling [96 kHz].wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_shelf_hit10": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX008 - The Metal Shelf",
+  "file": "RDGSFX008 - The Metal Shelf/Metal Shelf Hit 10.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_shelf_hit2": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX008 - The Metal Shelf",
+  "file": "RDGSFX008 - The Metal Shelf/Metal Shelf Hit 02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "t_siren_hand": {
+  "bundle": "GDC 2018",
+  "library": "Pole Position - Sherman M4A1 Medium Tank",
+  "file": "Pole Position - Sherman M4A1 Medium Tank/Sherman_M4A1_t11_foley_siren_long_CMC6.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "t_sledge": {
+  "bundle": "GDC 2019",
+  "library": "Sound Spark LLC – Metal Hits, Scrapes and Squeaks",
+  "file": "Sound Spark LLC – Metal Hits, Scrapes and Squeaks/Metal_Sheets_Sledgehammer_Hit_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "t_smith_plate": {
+  "bundle": "GDC 2017",
+  "library": "SoundBits - The Blacksmith",
+  "file": "SoundBits - The Blacksmith/Metal_Plate_Hit_02_06.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "t_steel_drag": {
+  "bundle": "GDC 2017",
+  "library": "Alexander Kopeikin - Black Metal",
+  "file": "Alexander Kopeikin - Black Metal/steel frame dragged long 03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
  },
  "tackle_box": {
   "bundle": "GDC 2020",

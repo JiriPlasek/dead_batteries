@@ -84,6 +84,36 @@ func _ready() -> void:
 		_press(ui._mounts[2])
 		await _secs(0.4)
 		await App.shot(OUT + "swap_3.jpg")
+	if "tips" in what:
+		# With a real mouse: what one sees when pointing at the things one owns.
+		if not ui.is_open():
+			run._go(Run.P.SHOP, 0, Run.NO_CLOCK)
+			while not ui.is_open():
+				await get_tree().process_frame
+		for id: String in ["tape", "tape", "tape", "wellies", "wellies", "prybar", "prybar", "prybar", "cooking_wine", "accounting", "duck", "duck", "missile_board", "spare_key", "earls_hat", "gnome", "smokes", "receipt"]:
+			shop.give("item", id)
+		for id: String in ["staple_gun", "saw_launcher", "boomstick"]:
+			shop.give("gun", id)
+		ui._fill(false)
+		await _secs(0.8)
+		var n := 0
+		for p: Vector2 in [Vector2(140, 740), Vector2(560, 740), Vector2(190, 830), Vector2(70, 876), Vector2(116, 876), Vector2(210, 876), Vector2(300, 876), Vector2(530, 876), Vector2(1400, 60)]:
+			_mouse(p)
+			await _secs(0.35)
+			await App.shot(OUT + "tip_%d.jpg" % n)
+			print("tip %d at %s: %s" % [n, p, ui._tip._head if ui._tip.visible else "none"])
+			n += 1
+		# And without one.
+		ui._owned.grab_focus()
+		await _secs(0.2)
+		print("focus: ", ui._tip._head if ui._tip.visible else "none")
+		for i in 3:
+			var e := InputEventAction.new()
+			e.action = &"ui_right"
+			e.pressed = true
+			get_viewport().push_input(e)
+			await _secs(0.15)
+			print("right: ", ui._tip._head if ui._tip.visible else "none")
 	if "spoils" in what:
 		run._go(Run.P.SPOILS, 0, Run.NO_CLOCK)
 		run.spoils.until = Net.now() + 0.5
@@ -98,6 +128,13 @@ func _ready() -> void:
 			await App.shot(OUT + "spoils_%d.jpg" % (3 + i))
 	print("money %d, guns %s, items %s" % [run.money_of(me), str(shop.build().pack()["g"]), str(shop.build().items)])
 	get_tree().quit()
+
+
+func _mouse(p: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = p
+	e.global_position = p
+	get_viewport().push_input(e, true)
 
 
 func _press(b: Button) -> void:

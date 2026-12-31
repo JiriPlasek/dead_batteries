@@ -6,19 +6,22 @@ extends Boss
 const DIR := "res://assets/characters/"
 const ID := "big_earl"
 const SCALE := 9.4
+const TALL := 17.0
 const PLINTH := 1.2
 const LEAD := 0.07                     ## Seconds between deciding and starting, so that the message gets there first.
-const FALLS_AT := 0.36                 ## Below this he does the rest on his hands and knees.
+const FALLS_AT := 0.36                 ## Below this his shins give up, if nobody has shot them away before.
+const SCUTTLE := 1.55                  ## How much faster than recorded he crawls.
 const ROPE := 21.0
 const SHOTS := 6
 const SHOT_EVERY := 0.86
+const SLUG := 0.16                     ## Seconds his bullet takes. It is the size of a dustbin.
 const HAT_SECS := 2.9
 
 ## Seconds before he may do the same thing again.
 const REST: Dictionary[String, float] = {"stomp": 4.5, "punch": 8.0, "kick": 6.0, "gun": 17.0, "lasso": 20.0, "flick": 13.0, "hat": 12.0, "laugh": 34.0, "slam_l": 0.0, "slam_r": 0.0, "crawl": 0.0}
 ## Clip each move needs, so that he never tries something he has no picture for.
 const NEEDS: Dictionary[String, String] = {"stomp": "stomp", "punch": "ground_punch", "kick": "sweep_kick", "gun": "gun_shoot", "lasso": "lasso_low", "flick": "flick", "hat": "throw", "laugh": "laugh",
-	"slam_l": "crawl_slam_l", "slam_r": "crawl_slam_r", "crawl": "crawl", "kneel": "kneel_fall", "fall": "kneel_fall", "stagger": "stagger"}
+	"slam_l": "crawl_slam_l", "slam_r": "crawl_slam_r", "crawl": "crawl", "fall": "kneel_fall", "stagger": "stagger"}
 const PLATES: Array[String] = ["hat", "face", "shoulder_l", "shoulder_r", "chest", "back", "belly", "forearm_l", "forearm_r", "thigh_l", "thigh_r", "shin_l", "shin_r"]
 ## What stays on for good. Hitting it helps, but not much.
 const REST_OF_HIM: Array[String] = ["foot_l", "foot_r", "hand_l", "hand_r", "upper_arm_l", "upper_arm_r", "hips"]
@@ -28,9 +31,12 @@ class Aim:
 	var at := Vector3.ZERO
 	var slot := -1
 	var warned := false
+	var tip := Vector3.ZERO            ## Where the barrel was when it went off.
+	var last := Vector3.ZERO
 
 var body: BodyModel
 var down := false                      ## On his hands and knees, for good.
+var _clock := 0.0
 var _start := Vector3.ZERO             ## In front of the plinth.
 var _home := Vector3.ZERO
 var _home_yaw := 0.0
@@ -42,7 +48,6 @@ var _ready_at: Dictionary[String, float] = {}
 var _last := ""
 var _walks := 0
 var _combo := 0
-var _knelt := false
 var _aims: Array[Aim] = []
 var _next_shot := 0.0
 var _fired := 0
@@ -69,6 +74,8 @@ var _rope_rest: Dictionary[int, float] = {}
 var _puff := 0.0
 var _shed := 0.0
 var _speed := 6.5
+var _crawls := 4.0
+var _tip := Vector3.ZERO               ## The end of the barrel, as seen from the bone of the gun.
 var _creep := 0.0                      ## While nobody is watching.
 var _creep_wave := 0
 
@@ -97,6 +104,8 @@ func _ready() -> void:
 	_make_grid(data)
 	var stride := float(body.clip_info("walk").get("metres_per_cycle", 1.2)) * SCALE
 	_speed = clampf(stride / maxf(body.secs("walk"), 0.1), 4.0, 9.0)
+	_crawls = float(body.clip_info("crawl").get("metres_per_cycle", 0.5)) * SCALE / maxf(body.secs("crawl"), 0.1) * SCUTTLE
+	_tip = body.mark("muzzle")
 	body.pose("statue")
 	body.advance(0.0)
 	_place()
@@ -137,7 +146,7 @@ func middle() -> Vector3:
 
 
 func toughness() -> float:
-	return 11000.0
+	return 18000.0
 
 
 func plate_share(p: Part) -> float:
@@ -182,6 +191,18 @@ func _make_grid(data: MapData) -> void:
 					hi = maxf(hi, f.hts[j])
 			if bad > 2 or f.walk[i] == 0 or hi - lo > 6.0 or not data.inside(c.x, c.y, 26.0):
 				_grid.set_point_solid(Vector2i(x, z), true)
+	# He is too tall for the motorway.
+	for d: Dictionary in data.layout.get("decks", []):
+		for p: Array in d["pts"]:
+			if float(p[1]) - Decks.DEEP - data.height(p[0], p[2]) > TALL + 0.5:
+				continue
+			var r := ceili((Decks.HALF + 3.0) / Flow.CELL)
+			var at := Vector2i(int((float(p[0]) + 224.0) / Flow.CELL), int((float(p[2]) + 224.0) / Flow.CELL))
+			for oz in range(-r, r + 1):
+				for ox in range(-r, r + 1):
+					var q := at + Vector2i(ox, oz)
+					if _grid.is_in_boundsv(q) and Flow.centre(q.y * Flow.G + q.x).distance_to(Vector2(p[0], p[2])) < Decks.HALF + 3.0:
+						_grid.set_point_solid(q, true)
 
 
 func _cell(p: Vector3) -> Vector2i:
@@ -423,6 +444,9 @@ func _offer(bag: Dictionary, kind: String, weight: float, now: float) -> void:
 
 
 func think(now: float) -> void:
+	if not down and body.has("kneel_fall") and (share() < FALLS_AT or _part("shin_l").broken and _part("shin_r").broken):
+		_do("fall", body.secs("kneel_fall") + 0.7, yaw, 0.2, PackedVector3Array(), 0.0, 1.0)
+		return
 	var cars := Game.cars.alive_cars()
 	if cars.is_empty():
 		if _last != "laugh" and body.has("laugh"):
@@ -430,9 +454,6 @@ func think(now: float) -> void:
 		else:
 			_free = now + 0.5
 			_last = ""
-		return
-	if not down and share() < FALLS_AT and body.has("kneel_fall"):
-		_do("fall", body.secs("kneel_fall") + 0.7, yaw, 0.2, PackedVector3Array(), 0.0, 1.0)
 		return
 	var near_ := 0
 	var close: Car = cars[0]
@@ -483,16 +504,15 @@ func think(now: float) -> void:
 			bag["walk"] = 3.6
 	var kind := _draw(bag)
 	if kind == "" or kind == "walk" or kind == "crawl":
-		var slow := kind == "crawl"
-		var v := _speed * _tempo() * (1.25 if slow else 1.0)
-		var way := _way(mark.global_position, 7.5, v * (2.6 if slow else 3.3))
+		var pace := _crawls if down else _speed
+		var way := _way(mark.global_position, 7.5, pace * _tempo() * 3.2)
 		if way.size() >= 2:
 			var len_ := 0.0
 			for i in way.size() - 1:
 				len_ += way[i].distance_to(way[i + 1])
 			_walks += 1
 			_combo = 0
-			_do("crawl" if down else "walk", len_ / (_speed * (1.25 if down else 1.0)), want, 0.05, way)
+			_do("crawl" if down else "walk", len_ / pace, want, 0.05, way)
 			if not down:
 				_last = ""
 		elif off > 0.5 and not down:
@@ -510,6 +530,15 @@ func think(now: float) -> void:
 			_free = now + 0.4
 		return
 	_walks = 0
+	go(kind, mark)
+
+
+## Host: one of the things he does, at somebody.
+func go(kind: String, mark: Car) -> void:
+	var cars := Game.cars.alive_cars()
+	var to := mark.global_position - pos
+	to.y = 0.0
+	var want := atan2(-to.x, -to.z)
 	match kind:
 		"stomp":
 			_do("stomp", body.secs("stomp"), want, 0.45)
@@ -535,7 +564,7 @@ func think(now: float) -> void:
 			var p := _ahead(mark, 1.6)
 			_do("flick", body.secs("flick"), want, 0.5, PackedVector3Array([p]))
 		"hat":
-			_do("hat", body.secs("throw"), want, 0.6, PackedVector3Array(), clampf(d * 1.15, 24.0, 50.0))
+			_do("hat", body.secs("throw"), want, 0.6, PackedVector3Array(), clampf(to.length() * 1.15, 24.0, 50.0))
 		"laugh":
 			_do("laugh", body.secs("laugh"), want, 0.4)
 			Game.run.director.purse += 7.0 + 3.0 * Net.players.size()
@@ -590,11 +619,8 @@ func broke(p: Part) -> void:
 		Game.loot.drop(Loot.Kind.HEAL, p.foe.show)
 	if dead or not awake:
 		return
-	var l := _part("shin_l")
-	var r := _part("shin_r")
-	if not down and not _knelt and l and r and l.broken and r.broken and body.has("kneel_fall") and share() > FALLS_AT + 0.05:
-		_knelt = true
-		_do("kneel", body.secs("kneel_fall") * 2.0 + 3.2, yaw, 0.1, PackedVector3Array(), 0.0, 1.0)
+	if p.id.begins_with("shin_") and _part("shin_l").broken and _part("shin_r").broken and not down:
+		_free = 0.0                       # He finds out at once.
 	elif not down and move.kind in ["idle", "walk", "turn", "laugh"] and body.has("stagger") and float(_ready_at.get("stagger", 0.0)) < Net.now():
 		_do("stagger", body.secs("stagger"), yaw, 0.1, PackedVector3Array(), 0.0, 1.0)
 		_ready_at["stagger"] = Net.now() + 7.0
@@ -643,6 +669,9 @@ func _process(dt: float) -> void:
 	if Game.arena.map == null or body == null:
 		return
 	var now := Net.now()
+	# A slow computer hands out less time than has passed. What he hits goes by the clock, so his body does too.
+	dt = clampf(now - _clock, 0.0, 0.3)
+	_clock = now
 	var run := Game.run
 	if run.phase == Run.P.RISE and not awake:
 		_was = _t
@@ -712,7 +741,7 @@ func _hits_at(clip: String, or_else: float) -> float:
 
 
 func _hits_where(clip: String, or_else: Vector3) -> Vector3:
-	var p: Variant = body.clip_info(clip).get("point")
+	var p: Variant = body.clip_info(clip).get("impact_point")
 	var v := or_else
 	if p is Array and (p as Array).size() == 3:
 		v = Vector3(float(p[0]), float(p[1]), float(p[2]))
@@ -728,7 +757,7 @@ func _play(dt: float) -> void:
 		_play_dead()
 		return
 	_where()
-	_stare = move_toward(_stare, 0.0 if m.kind in ["stomp", "punch", "kick", "lasso", "kneel", "fall", "stagger"] and not _resting else 0.85, dt * 2.5)
+	_stare = move_toward(_stare, 0.0 if m.kind in ["stomp", "punch", "kick", "lasso", "fall", "stagger"] and not _resting else 0.85, dt * 2.5)
 	_arm = move_toward(_arm, 0.0, dt * 3.0)
 	match m.kind:
 		"walk":
@@ -739,7 +768,7 @@ func _play(dt: float) -> void:
 				body.play("walk", 0.3, m.tempo * 0.9)
 		"crawl":
 			if beat(0.0):
-				body.play("crawl", 0.25, m.tempo * 1.15)
+				body.play("crawl", 0.25, m.tempo * SCUTTLE)
 		"stomp":
 			_clip("stomp", 0.18)
 			var hit := _hits_at("stomp", 1.0)
@@ -770,7 +799,7 @@ func _play(dt: float) -> void:
 				_land(at, 6.5, 32.0, -1.0, 0.0)
 				for i in m.pts.size():
 					var secs := 0.95 + 0.09 * i
-					Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, m.pts[i], secs, 13.0 * Game.horde.dmg_scale, 3.2, Net.now() - (m.t0 + hit / m.tempo), randf_range(3.5, 5.5))
+					Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, m.pts[i], secs, 13.0 * Game.horde.dmg_scale, 3.2, Net.now() - (m.t0 + hit / m.tempo), randf_range(3.5, 5.5), "earl")
 					Game.vfx.warn(m.pts[i], 3.2, secs)
 		"gun":
 			_gun(dt)
@@ -798,28 +827,20 @@ func _play(dt: float) -> void:
 			_clip("stagger", 0.1)
 			if beat(0.05):
 				Sfx.at("giant_groan", body.spot("chest"), 4.0, 1.25)
-		"kneel":
-			var fall := body.secs("kneel_fall")
-			_clip("kneel_fall", 0.15)
-			if beat(0.05):
-				Sfx.at("giant_groan", body.spot("chest"), 5.0, 0.9)
-			if beat(_hits_at("kneel_fall", 1.1)):
-				_knees()
-			if beat(m.secs - fall):
-				body.play("kneel_fall", 0.0, -1.0, fall)
-				Sfx.at("giant_groan", body.spot("chest"), 2.0, 1.1)
 		"fall":
 			if beat(0.0):
-				down = true
 				body.play("kneel_fall", 0.15, m.tempo)
 				Sfx.at("giant_groan", body.spot("chest"), 6.0, 0.75)
-			if beat(_hits_at("kneel_fall", 1.1)):
+			if beat(0.12):
+				_lose_legs()
+			if beat(body.when("kneel_fall", 0, 0.67)):
 				_knees()
-				for n: String in ["shin_l", "shin_r"]:
-					var p := _part(n)
-					if p and not p.broken and multiplayer.is_server():
-						tell("plate", [parts.find(p), Vector3.UP])
-						broke(p)
+			if beat(_hits_at("kneel_fall", 1.2)):
+				var at := _hits_where("kneel_fall", Vector3(0, 0, -0.58))
+				squash(at, 6.0, 20.0, 16.0, 10.0, "earl")
+				Game.vfx.explosion(at, 6.0, false, true)
+				Sfx.at("giant_step", at, 6.0, 0.8)
+				Game.cam.shake(0.7, at)
 		"slam_l", "slam_r":
 			var c := "crawl_" + m.kind
 			_clip(c, 0.12)
@@ -858,6 +879,23 @@ func _land(at: Vector3, radius: float, dmg: float, wave_t0: float, reach: float)
 	Game.cam.shake(1.0, at)
 	if wave_t0 > 0.0:
 		ripple(at, wave_t0, 24.0, reach, 14.0)
+
+
+## Plastic only bends so often.
+func _lose_legs() -> void:
+	down = true
+	for n: String in ["shin_l", "shin_r"]:
+		var at := body.spot(n)
+		Game.vfx.chunks("shell", at, Vector3.UP * 5.0, 30)
+		Game.vfx.chunks("bone", at, Vector3.UP * 5.0, 6)
+		Game.vfx.blood(at, Vector3.UP * 5.0, 34, "flesh")
+		Sfx.at("bone_break", at, 6.0, 0.4)
+		Sfx.at("crash_heavy", at, 4.0, 0.6)
+		var p := _part(n)
+		if multiplayer.is_server() and not p.broken:
+			tell("plate", [parts.find(p), Vector3.UP])
+			broke(p)
+	Game.cam.shake(0.8, pos)
 
 
 func _knees() -> void:
@@ -900,21 +938,7 @@ func _kick() -> void:
 # --- Six-shooter --------------------------------------------------------------------------------------------------------------
 
 func _muzzle() -> Vector3:
-	var g := body.meshes.get("revolver") as MeshInstance3D
-	var b := body.bone("gun")
-	if b < 0:
-		return body.spot("hand_r")
-	var xf := body.at(b)
-	if g and g.skin and not has_meta(&"muzzle"):
-		# The far end of the barrel, measured once.
-		var hand := body.at(body.bone("hand_r")).origin
-		var ends := body.fit(g, b)
-		if not ends.is_empty():
-			var a: Vector3 = ends[0]
-			var c: Vector3 = ends[1]
-			var tip := a if (xf * a).distance_to(hand) > (xf * c).distance_to(hand) else c
-			set_meta(&"muzzle", tip + (tip - (a + c) * 0.5).normalized() * float(ends[2]))
-	return xf * (get_meta(&"muzzle") as Vector3) if has_meta(&"muzzle") else xf.origin
+	return body.at(body.bone("gun")) * _tip
 
 
 func _gun(dt: float) -> void:
@@ -942,20 +966,32 @@ func _gun(dt: float) -> void:
 	if not a.warned:
 		a.warned = true
 		Game.vfx.warn(a.at, 3.8, a.fire - now)
-	var tip := _muzzle()
-	Game.vfx.beam(tip, a.at, 0.10, Color(1.0, 0.16, 0.08), 0.03)
+	if now < a.fire - SLUG:
+		Game.vfx.beam(_muzzle(), a.at, 0.10, Color(1.0, 0.16, 0.08), 0.03)
+		return
+	if a.tip == Vector3.ZERO:
+		a.tip = _muzzle()
+		a.last = a.tip
+		body.play("gun_shoot", 0.0, m.tempo)
+		var dir := (a.at - a.tip).normalized()
+		Game.vfx.flash(a.tip, dir, 5.0, Color(1.0, 0.62, 0.25))
+		Game.trails.tongue(a.tip, dir, 9.0, Color(1.0, 0.55, 0.2), 0.12)
+		Game.vfx.light(a.tip, Color(1.0, 0.7, 0.35), 9.0, 34.0, 0.18)
+		for i in 7:
+			Game.vfx.smoke(a.tip + dir * i * 0.7, 2.0, 0.6, Color(0.6, 0.57, 0.52), dir * 6.0)
+		Sfx.at("sheriff_shot", a.tip, 8.0, 0.55)
+		Sfx.at("mortar_shot", a.tip, 6.0, 0.8)
+	var k := clampf(1.0 - (a.fire - now) / SLUG, 0.0, 1.0)
+	var head := a.tip.lerp(a.at, k)
+	var way := (a.at - a.tip).normalized()
+	var back := head - way * minf(head.distance_to(a.tip), 11.0)
+	Game.trails.strip(back, head, way, way, 0.15, 0.9, 0.0, 1.0, Color(1.0, 0.42, 0.10, 0.0))
+	Game.trails.dot(head, 2.2, Color(1.0, 0.6, 0.25))
+	Game.trails.leave(a.last, head, 0.5, 0.5, Color(0.52, 0.47, 0.42, 1.0), 0.7, 2.6, 0.0, 0.55)
+	a.last = head
 	if now < a.fire:
 		return
 	_aims.pop_front()
-	body.play("gun_shoot", 0.0, m.tempo)
-	var dir := (a.at - tip).normalized()
-	Game.vfx.flash(tip, dir, 7.0, Color(1.0, 0.75, 0.4))
-	Game.vfx.light(tip, Color(1.0, 0.7, 0.35), 9.0, 34.0, 0.18)
-	Game.vfx.beam(tip, a.at, 0.9, Color(1.0, 0.72, 0.4), 0.16)
-	for i in 6:
-		Game.vfx.smoke(tip + dir * i * 0.7, 1.6, 0.6, Color(0.6, 0.57, 0.52), dir * 6.0)
-	Sfx.at("sheriff_shot", tip, 8.0, 0.55)
-	Sfx.at("mortar_shot", tip, 6.0, 0.8)
 	Game.vfx.explosion(a.at, 4.2, false)
 	Game.arena.scorch(a.at, 2.0)
 	squash(a.at, 4.0, 20.0, 14.0, 8.0, "earl")
@@ -1036,6 +1072,19 @@ func _draw_rope(hand: Vector3, ang: float, r: float) -> void:
 		p.y += sin(k * 22.0 - _t * 17.0) * 0.12 * k
 		pts.append(p)
 	_tube(pts, 0.17)
+
+
+func should_jump(c: Car) -> bool:
+	if super(c):
+		return true
+	if move.kind != "lasso" or _t < 1.6 or _t > 1.4 + move.num:
+		return false
+	var d := c.global_position - pos
+	var k := Vector2(d.x, d.z).length() / ROPE
+	if k < 0.34 or k > 1.05:
+		return false
+	var left := fposmod(atan2(-d.x, -d.z) - (_rope_angle(_t) - k * 1.15), TAU) / TAU / move.tempo
+	return left > 0.06 and left < 0.24
 
 
 ## Overhead, for show and for warning.
@@ -1212,6 +1261,9 @@ func _fly_hat(now: float, _dt: float) -> void:
 # --- After the animation ------------------------------------------------------------------------------------------------------
 
 func _after_pose(now: float, dt: float) -> void:
+	if down:
+		for n: String in ["shin_l", "shin_r"]:
+			body.skel.set_bone_pose_scale(body.bone(n), Vector3.ONE * 0.001)
 	if awake and not dead and _aims.is_empty():
 		var c := Game.cars.nearest_alive(pos + Vector3(-sin(yaw), 0, -cos(yaw)) * 12.0)
 		if c:
@@ -1227,7 +1279,10 @@ func _after_pose(now: float, dt: float) -> void:
 		var is_ := (hand - from).normalized()
 		var want := (_aims[0].at - from).normalized()
 		if is_.dot(want) > -0.6:
+			# The gun hangs on his belt as far as the skeleton is concerned: it has to be told to come along.
+			var held := body.pose_of("hand_r").affine_inverse() * body.pose_of("gun")
 			body.bend(b, Quaternion.IDENTITY.slerp(Quaternion(is_, want), _arm))
+			body.put("gun", body.pose_of("hand_r") * held)
 
 
 ## The head turns before the rest of him does.
@@ -1248,10 +1303,10 @@ func _turn_head(at: Vector3, how_much: float) -> void:
 
 ## Every step can be felt.
 func _feet() -> void:
-	var names: Array[String] = ["hand_l", "hand_r"] if down else ["foot_l", "foot_r"]
+	var names := ["hand_l", "hand_r"] if down else ["foot_l", "foot_r"]
 	var high := 1.9 if down else 1.75
 	for i in 2:
-		var p := body.spot(names[i])
+		var p := body.spot(str(names[i]))
 		var lift := p.y - Game.ground(p) - (PLINTH if not awake and pos.distance_to(_home) < 2.0 else 0.0)
 		if lift > high:
 			_up[i] = true
@@ -1323,10 +1378,14 @@ func _play_dead() -> void:
 		Game.vfx.chunks("shell", p.foe.show, Vector3.UP * 3.0, 14)
 		Game.vfx.blood(p.foe.show, Vector3.UP * 3.0, 14, "flesh")
 		Sfx.at("block_hit", p.foe.show, 4.0, 0.6)
+	for i in 2:
+		if not down and beat(body.when(c, i, 99.0)):
+			_step(body.spot("foot_l" if i == 0 else "foot_r"))
+	if not down and beat(body.when(c, 2, 99.0)):
+		_knees()
 	if beat(hit):
 		var f := Vector3(-sin(yaw), 0, -cos(yaw))
-		var at := pos + f * (6.0 if not down else 4.0)
-		at.y = Game.ground(at)
+		var at := _hits_where(c, Vector3(0, 0, -1.2 if not down else -0.3))
 		Sfx.at("giant_fall", at, 8.0)
 		Game.cam.shake(1.0, at)
 		squash(at, 9.0, 14.0, 18.0, 12.0, "earl")

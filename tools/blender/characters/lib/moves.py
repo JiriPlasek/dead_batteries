@@ -268,8 +268,9 @@ def above_floor(clip, sk=CANON, eps=0.0):
 
 
 # ---------------------------------------------------------------- shared moves
-def death_front(base, seed=0, speed=1.0, side=1, twist=0.0):
-    """Shot in the back: arches, knees give way, topples onto the face. side: +1 head ends up turned left."""
+def death_front(base, seed=0, speed=1.0, side=1, twist=0.0, loose=False):
+    """Shot in the back: arches, knees give way, topples onto the face. side: +1 head ends up turned left. loose: the hands dangle from
+    the forearms (otherwise they keep the direction they have in the base, which is right for arms that hang from the start)."""
     r = np.random.default_rng(seed)
     j = lambda a: r.uniform(-a, a)
     b0 = Pose(base)
@@ -290,6 +291,11 @@ def death_front(base, seed=0, speed=1.0, side=1, twist=0.0):
     for s, x, dy in (("Left", lx, 0.0), ("Right", rx, -0.03)):
         k4.ankle(s, (x, y0 - 0.20 + dy, 0.095), (0, 0.6, -1), q_mul(rv([-76, 0, 0]), CQ[I[s + "Foot"]]))
     k4.hand("Left", (-0.26, 0.16, -0.36), (-0.8, -0.2, 0.3)).hand("Right", (0.30, 0.08, -0.38), (0.8, -0.2, 0.3))
+
+    if loose:
+        for k, d in ((k1, -14), (k2, 10), (k3, 22), (k4, 6)):
+            for s in ("Left", "Right"):
+                k.c.q[0, I[s + "Hand"]] = q_mul(REST_Q[I[s + "Hand"]], rv([d, 0, 0]))
 
     def prone(z, pitch, hd, arms, bend=0.0):
         p = Pose(base).hips(y=y0 + 0.52, z=z, pitch=pitch, yaw=twist, roll=3 * side).spine(bend, 0, 0).head(hd, 56 * side, 0)

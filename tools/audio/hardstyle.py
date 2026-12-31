@@ -104,13 +104,15 @@ def _grit(n, seed, lo, hi, fs):
 KICKS = {"doom": dict(a=250, ta=.017, b=80, tb=.042, drive=12, k0=26, k1=11, m0=.66, m1=.62, top=1500, hiss=.22),
          "raw": dict(a=260, ta=.017, b=75, tb=.045, drive=13, k0=30, k1=13, m0=.70, m1=.64, top=7000, hiss=.24),
          "french": dict(a=300, ta=.020, b=90, tb=.050, drive=16, k0=34, k1=17, m0=.82, m1=.76, top=9000, hiss=.28),
-         "hell": dict(a=330, ta=.022, b=120, tb=.060, drive=20, k0=42, k1=24, m0=1.0, m1=.95, top=11000, hiss=.36)}
+         "hell": dict(a=330, ta=.022, b=120, tb=.060, drive=20, k0=42, k1=24, m0=1.0, m1=.95, top=11000, hiss=.36),
+         "saw": dict(a=300, ta=.018, b=90, tb=.045, drive=18, k0=38, k1=15, m0=.95, m1=.45, top=8000, hiss=.30)}
 
 
 def kick(root, sec, kind="raw", top=None):
     """Three things one after the other: five clean milliseconds of click, a blow that falls onto its note, a torn tail that
     holds it. doom: the tail rolls on in sixteenths. raw: hardstyle, one long tail. french: shorter and louder, for 200 beats
-    a minute. hell: the same with everything turned up. top: Hz, for a kick behind a wall."""
+    a minute. hell: the same with everything turned up. saw: the tail screams, two octaves above the note. top: Hz, for a kick
+    behind a wall."""
     key = (round(root, 3), int(sec * SR), kind, top)
     if key in _memo:
         return _memo[key]
@@ -119,8 +121,11 @@ def kick(root, sec, kind="raw", top=None):
     n = int(sec * SR) * OS
     t = np.arange(n) / fs
     e = lambda tau: np.exp(-t / tau)
-    s = np.sin(2 * np.pi * np.cumsum(root + P["a"] * e(P["ta"]) + P["b"] * e(P["tb"]) + 2600 * e(0.0024)) / fs)
-    under = clip(eq(clip(s, P["drive"], 0.10, 2.5), ("lp", 210, 2), fs=fs), 4, 0.0, 4.0)      # round and solid
+    z = min(1.0, (sec / 0.21) ** 0.8)                                                             # a short kick has to reach its note as well
+    s = np.sin(2 * np.pi * np.cumsum(root + P["a"] * e(P["ta"] * z) + P["b"] * e(P["tb"] * z) + 2600 * e(0.0024)) / fs)
+    # round and solid, and on its note sooner than the rest, or the blow would have no weight
+    u = np.sin(2 * np.pi * np.cumsum(root + 0.72 * P["a"] * e(0.60 * z * P["ta"]) + 0.8 * P["b"] * e(0.70 * z * P["tb"]) + 900 * e(0.0020)) / fs)
+    under = clip(eq(clip(u, P["drive"], 0.10, 2.5), ("lp", 210, 2), fs=fs), 4, 0.0, 4.0)
     # how loud and how open it is at every moment
     if kind == "doom":
         q = sec / 4
@@ -129,7 +134,7 @@ def kick(root, sec, kind="raw", top=None):
         for i, a in ((1, 0.68), (2, 0.74), (3, 0.82)):
             u = t - i * q
             on = (u >= 0) & (u < q)
-            v = np.minimum(u / 0.007, 1) * (0.35 + 0.65 * np.exp(-u / 0.045)) * np.clip((q - u) / 0.012, 0, 1)
+            v = np.minimum(u / 0.007, 1) * (0.14 + 0.86 * np.exp(-u / 0.042)) * np.clip((q - u) / 0.012, 0, 1)
             lv = np.where(on, np.maximum(lv, a * v), lv)
             op = np.where(on, np.maximum(op, 0.50 * np.exp(-u / 0.035)), op)
     else:
@@ -142,10 +147,19 @@ def kick(root, sec, kind="raw", top=None):
     w = np.clip(op, 0, 1) ** 0.7
     mid = eq(mid, ("hp", 150, 2), ("lp", 9500, 2), fs=fs) * w + eq(mid, ("hp", 150, 2), ("lp", P["top"], 2), fs=fs) * (1 - w)
     head = clip(clip(s, 16, 0.1, 2.5) + 0.5 * hiss, 5, 0.0, 5.0) * e(0.032)                      # the first moment stays whole
-    x = under * lv * (1 - 0.55 * e(0.016)) + mid * lv * (P["m1"] + (P["m0"] - P["m1"]) * e(0.07)) * (1 - 0.5 * e(0.012)) + 1.25 * head
+    x = under * lv * (1 - 0.25 * e(0.010)) + mid * lv * (P["m1"] + (P["m0"] - P["m1"]) * e(0.07)) * (1 - 0.5 * e(0.012)) + 1.25 * head
+    if kind == "saw":
+        z = np.zeros((n, 2))
+        f = 4 * root * 2 ** ((7 * e(0.020) + 0.35 * np.sin(2 * np.pi * 27 * t)) / 12) / fs
+        for i, c in enumerate((-9, 0, 8)):
+            _saw(f, 2.0 ** (c / 1200), 0.3 * i, 0.5, 0.0, z)
+        z = z[:, 0]
+        c = 850 + 2400 * np.exp(-((t - 0.075) / 0.055) ** 2)
+        z = clip(sweep(z, c, 2.2, "band", fs) + 0.7 * sweep(z, 2.3 * c, 3.0, "band", fs) + 0.25 * z, 17, 0.1, 2.5)
+        x = 0.85 * x + 0.78 * eq(z, ("hp", 260, 2), ("lp", 9000, 2), fs=fs) * np.clip((t - 0.022) / 0.030, 0, 1) ** 2 * (0.80 + 0.20 * e(0.12))
     # the knock on its own: a short tone in the key, which small speakers can play as well
     k = np.sin(2 * np.pi * np.cumsum(root * 8 * (1 + 1.6 * e(0.006))) / fs) * np.minimum(t / 0.0004, 1) * e(0.020)
-    x = clip(x + 0.5 * clip(k, 12, 0.1, 3.0) * e(0.030), 7 if kind == "hell" else 4, 0.0, 6.0)
+    x = clip(x + 0.5 * clip(k, 12, 0.1, 3.0) * e(0.030), 7 if kind in ("hell", "saw") else 4, 0.0, 6.0)
     y = down(eq(x, ("hp", 30, 2), ("bell", 190, -2.5, 1.0), ("lp", 15000, 4), fs=fs))
     # and in front of it something that no distortion has touched
     t = np.arange(len(y)) / SR
@@ -260,6 +274,7 @@ class Song:
         self.bus = {}
         self.kicks = []                                       # (beat, how hard it pushes the others away 0..1)
         self.words = []                                       # (first beat, last beat, what the robot says)
+        self.hush = []                                        # (first beat, last beat) in which even the echoes stop
 
     def at(self, beat):
         return int(round(beat * self.P * SR))
@@ -281,13 +296,24 @@ class Song:
         self.kicks.append((beat, push))
 
     def punch(self, beat, beats, root, kind, db=-2.0, push=0.45):
-        self.put("kick", beat, punch(low(root + self.key), beats * self.P - 0.006, kind), db)
+        self.put("kick", beat, punch(low(root + self.key), beats * self.P - 0.016, kind), db)      # a breath before the next kick
         self.kicks.append((beat, push))
+
+    def silence(self, floor=-30.0):
+        """Gain curve that shuts the church doors."""
+        c = np.ones(self.size, dtype=np.float32)
+        lo, r, o = g(floor), int(0.11 * SR), int(0.004 * SR)
+        for a, b in self.hush:
+            i, j = self.at(a), self.at(b)
+            c[i: i + r] = lo ** np.linspace(0, 1, r)
+            c[i + r: j - o] = lo
+            c[j - o: j] = lo + (1 - lo) * ease(o)
+        return c[:, None]
 
     def duck(self, depth, hold=0.045, back=0.13):
         """Gain curve that makes room for the kicks."""
         c = np.ones(self.size, dtype=np.float32)
-        pre = int(0.008 * SR)
+        pre = int(0.012 * SR)
         h, r = int(hold * SR), int(back * SR)
         for b, push in self.kicks:
             lo = g(-depth * push)
@@ -515,23 +541,27 @@ def bell(f, sec=7.0, seed=1, hard=1.0):
     return ends(x / np.abs(x).max(), 0, 600)
 
 
+def kept(key, make):
+    """Slow things are made once and kept in the work folder."""
+    import hashlib
+    path = os.path.join(dsp.WORK, "take_%s.npy" % hashlib.md5(repr(key).encode()).hexdigest())
+    if not os.path.exists(path):
+        dsp._save(path, np.asarray(make(), dtype=np.float32))
+    return np.load(path).astype(np.float64)
+
+
 def played(program, notes, bpm, tail=1.6, volume=110):
     """The soundfont. notes: (beat, beats, semitones above A4 or a tuple of them, loudness 1 to 127)."""
     import band
-    ev = [(b, [69 + q for q in (k if isinstance(k, (tuple, list)) else (k,))], d, v) for b, d, k, v in notes]
-    return np.asarray(band.play([(program, volume, ev)], tail, bpm), dtype=np.float64)
+    ev = [(float(b), [int(69 + q) for q in (k if isinstance(k, (tuple, list)) else (k,))], float(d), int(v)) for b, d, k, v in notes]
+    return kept((program, volume, ev, tail, bpm), lambda: band.play([(program, volume, ev)], tail, bpm))
 
 
 def monks(score, P, parts, n=14, seed=0, hard=0.0, spread=0.030, tail=0.5):
-    """singers.choir, but nobody has to sing the same thing twice: finished takes are kept on disk. The first beat is 0.3 s in."""
-    import hashlib
+    """The singers of singers.choir. The first beat is 0.3 s in."""
     import singers
-    key = repr((singers.VERSION, score, round(P, 7), parts, n, seed, hard, spread, tail))
-    path = os.path.join(dsp.WORK, "choir_%s.npy" % hashlib.md5(key.encode()).hexdigest())
-    if not os.path.exists(path):
-        x = singers.choir(score, P, parts, n, seed, tail, hard, 10.0, spread, 0.3, 22.0, 0.55, 11.0)
-        dsp._save(path, np.asarray(x, dtype=np.float32))
-    return np.load(path).astype(np.float64)
+    return kept((singers.VERSION, score, round(P, 7), parts, n, seed, hard, spread, tail),
+                lambda: singers.choir(score, P, parts, n, seed, tail, hard, 10.0, spread, 0.3, 22.0, 0.55, 11.0))
 
 
 # --- drums and noises ---------------------------------------------------------------------------------------------------------
@@ -651,11 +681,11 @@ def say(text, speed=0.92, pitch=-3.0):
 
 
 def stress(x):
-    """Seconds until the loudest syllable starts."""
+    """Seconds until the first strong syllable starts."""
     e = np.abs(eq(x, ("hp", 250, 2), ("lp", 1100, 2)))
     e = np.convolve(e, np.hanning(int(0.03 * SR)), "same")
-    i = int(np.argmax(e))
-    while i > 0 and e[i] > 0.35 * e.max():
+    i = int(np.argmax(e > 0.5 * e.max()))
+    while i > 0 and e[i] > 0.18 * e.max():
         i -= 1
     return i / SR
 

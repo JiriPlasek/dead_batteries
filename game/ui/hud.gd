@@ -33,6 +33,7 @@ var _title := ""
 var _sub := ""
 var _title_t := 99.0
 var _title_col := Look.PAPER
+var _killer := ""
 var _said := ""
 var _said_t := 0.0
 var _money := 0.0
@@ -75,6 +76,9 @@ func _ready() -> void:
 	add_child(Coach.new())
 	Game.horde.struck.connect(_on_struck)
 	Game.cars.hurt_by.connect(_on_hurt)
+	Game.cars.went_down.connect(func(slot: int, cause: String) -> void:
+		if slot == Net.my_slot:
+			_killer = Content.culprit(cause))
 	Game.run.phase_changed.connect(_on_phase)
 	Game.loot.collected.connect(func(kind: int, slot: int, value: int) -> void:
 		if kind == Loot.Kind.COIN:
@@ -426,6 +430,8 @@ func _draw_world(me: Car) -> void:
 		_str(Look.bold, q, pl.name, 21, col, 1)
 		if not o.alive:
 			_str(Look.big, q - Vector2(0, 26.0 * s), "DEAD BATTERY", 26, Look.RED if fmod(_ring, 0.6) < 0.4 else Look.PAPER, 1)
+			if me.alive and not Cars.in_circle(me, o):
+				_str(Look.bold, q + Vector2(0, 82.0 * s), "%dm   drive into the circle" % roundi(maxf(o.global_position.distance_to(me.global_position) - Cars.REVIVE_REACH, 1.0)), 22, Look.PAPER, 1)
 			draw_arc(q + Vector2(0, 36.0 * s), 20.0 * s, 0, TAU, 32, Color(0, 0, 0, 0.6), 9.0 * s)
 			draw_arc(q + Vector2(0, 36.0 * s), 20.0 * s, -PI * 0.5, -PI * 0.5 + TAU * o.revive, 32, Look.GREEN, 6.0 * s)
 
@@ -506,13 +512,25 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		draw_arc(o, 150.0 * s, a - PI * 0.5 - 0.24, a - PI * 0.5 + 0.24, 14, Color(0.95, 0.12, 0.05, k * 0.9), (8.0 + minf(h.amount * 0.4, 10.0)) * s)
 	if not c.alive:
 		_str(Look.big, o + Vector2(0, -90.0 * s), "DEAD BATTERY", 84, Look.RED, 1)
-		var solo := Game.cars.all.size() == 1
-		if solo:
+		if _killer != "":
+			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
+		if Game.cars.all.size() == 1:
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Fitting the spare. There is only one." if Game.run.spares > 0 else "That was the spare.", 30, Look.PAPER, 1)
+		elif Game.cars.alive_cars().is_empty():
+			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), "Somebody has to park next to you for three seconds.", 30, Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), "Help is here. They have to stay inside your circle." if c.helped > 0 else "Somebody has to drive into your circle and stay there for %d seconds." % roundi(Cars.REVIVE_SECS), 30, Look.GREEN if c.helped > 0 else Look.PAPER, 1)
 			draw_arc(o, 34.0 * s, -PI * 0.5, -PI * 0.5 + TAU * c.revive, 40, Look.GREEN, 9.0 * s)
 		return
+	# Bringing somebody back: how far it is, where the driver is looking anyway.
+	for slot: int in Game.cars.all:
+		var f := Game.cars.all[slot]
+		if f == c or f.alive or f.down_t <= 0.0 or not Cars.in_circle(c, f) or not Net.players.has(slot):
+			continue
+		_str(Look.big, o + Vector2(0, -176.0 * s), "JUMP-STARTING %s" % Net.players[slot].name.to_upper(), 36, Look.GREEN, 1)
+		_bar(Rect2(o.x - 170.0 * s, o.y - 160.0 * s, 340.0 * s, 14.0 * s), f.revive, Look.GREEN)
+		_str(Look.semi, o + Vector2(0, -118.0 * s), "stay inside the circle", 23, Look.PAPER, 1)
+		break
 	var on := Game.cam.aim_foe != null
 	var col := Color(1.0, 0.35, 0.22) if on else Color(1, 1, 1, 0.92)
 	var gap := (7.0 + 7.0 * _spread) * s

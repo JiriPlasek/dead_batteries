@@ -81,12 +81,14 @@ def rim(p, t=0.010, name=None):
     return Part(name or p.name, co, lt, lv, np.concatenate([p.uv, uv]), np.concatenate([p.W, p.W[v]]), p.mat, extra={q: np.concatenate([w, w[v]]) for q, w in p.extra.items()})
 
 
-def outside(p, others, gap=0.005, tries=3, where=None):
-    """Pushes a garment out until it clears what lies underneath. where(co): weight."""
+def outside(p, others, gap=0.005, tries=3, where=None, folded=False):
+    """Pushes a garment out until it clears what lies underneath. where(co): weight. folded: hems are turned in, there the
+    way out is that of the body and not that of the cloth."""
     from .atlas import HighPart
     H = [HighPart(q) for q in others]
     for _ in range(tries):
         n = p.vnormals()
+        out = n.copy()
         move = np.zeros(len(p.co))
         for h in H:
             i, b, d = h.lookup(p.co, n, 10, 0.0)
@@ -95,11 +97,14 @@ def outside(p, others, gap=0.005, tries=3, where=None):
             s = np.sum((p.co - c) * m, -1)
             near = np.linalg.norm(p.co - c, axis=1) < 0.05
             move = np.maximum(move, np.where(near, gap - s, 0))
+            if folded:
+                k = near & (np.sum(n * m, -1) < 0.45)
+                out[k] = m[k]
         if where is not None:
             move = move * np.asarray(where(p.co), float)
         if move.max() < 1e-4:
             break
-        p.co = p.co + n * np.clip(move, 0, 0.03)[:, None]
+        p.co = p.co + out * np.clip(move, 0, 0.03)[:, None]
     return p
 
 
@@ -176,7 +181,101 @@ def finish(cid, J, T, body, groups, cover=(), extra=None, ao_dist=0.30):
 
 # ---------------------------------------------------------------- painting (venv)
 def load(cid):
-    return pickle.load(open(WORK / ("hero_%s.pkl" % cid), "rb"))
+    d = pickle.load(open(WORK / ("hero_%s.pkl" % cid), "rb"))
+    tuck_lining(d)
+    return d
+
+
+def _sub(p, m):
+    """Faces whose corners all satisfy m."""
+    return p.keep_faces(np.logical_and.reduceat(m[p.lv], p.ls))
+
+
+def tuck_lining(d, depth=0.006):
+    """The inside of the mouth is only a few triangles: keeps them well behind the skin of the lips and cheeks."""
+    from . import face
+    from .atlas import HighPart
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    S = d["groups"]["skin"]["atlas"]
+    M = face.marks(d["body"], d["J"])
+    f = S.lv[S.tris()]
+    n = np.cross(S.co[f[:, 1]] - S.co[f[:, 0]], S.co[f[:, 2]] - S.co[f[:, 0]])
+    m = S.co[f].mean(1)
+    C = M["mouth"] - [0, 0.040, 0.0]
+    near = (np.abs(m[:, 0]) < 0.046) & (m[:, 2] > M["mouth"][2] - 0.045) & (m[:, 2] < M["sub"][2] + 0.016) & (m[:, 1] > M["mouth"][1] - 0.080)
+    nose = (np.abs(m[:, 0]) < 0.015) & (m[:, 2] > M["sub"][2] - 0.001) & (m[:, 1] > M["sub"][1] - 0.004)
+    lin = near & ~nose & (np.sum(norm(n) * norm(m - C), 1) < 0.0)  # looks into the mouth
+    # folds of the lining that look elsewhere: faces near the mouth that are cut off from the rest of the face
+    from scipy.sparse.csgraph import connected_components
+    k = np.nonzero(~lin)[0]
+    ed = np.sort(np.concatenate([f[k][:, [0, 1]], f[k][:, [1, 2]], f[k][:, [2, 0]]]), 1)
+    fi = np.tile(k, 3)
+    o = np.lexsort(ed.T)
+    same = (ed[o][1:] == ed[o][:-1]).all(1)
+    a_, b_ = fi[o][:-1][same], fi[o][1:][same]
+    comp = connected_components(coo_matrix((np.ones(len(a_)), (a_, b_)), (len(f),) * 2), False)[1]
+    big = np.bincount(comp[k]).argmax()
+    lin |= near & ~nose & (comp != big)
+    if "inner" in S.extra:
+        lin |= S.extra["inner"][f].min(1) > 0.5
+    for _ in range(4):  # a corner most of whose faces belong to the lining belongs to it with all of them
+        every, some = np.bincount(f.ravel(), minlength=len(S.co)), np.bincount(f[lin].ravel(), minlength=len(S.co))
+        most = some > 0.70 * every
+        more = near & ~nose & ~lin & most[f].any(1)
+        if not more.any():
+            break
+        lin |= more
+    outer = np.zeros(len(S.co), bool)
+    outer[f[~lin]] = True
+    inn = np.zeros(len(S.co), bool)
+    inn[f[lin]] = True
+    edge = np.nonzero(inn & outer & (np.abs(S.co[:, 2] - M["mouth"][2]) < 0.015))[0]
+    inn &= ~outer
+    if not inn.any() or not len(edge):
+        return
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    L = np.linalg.norm(S.co[e[:, 0]] - S.co[e[:, 1]], axis=1) + 1e-6
+    away = dijkstra(coo_matrix((L, (e[:, 0], e[:, 1])), (len(S.co),) * 2).tocsr(), False, edge, min_only=True)  # along the skin, from the edge of the lips
+    away = np.where(np.isfinite(away), away, 1.0)
+    d["old_lining"] = S.keep_faces(lin)
+    d["lip_edge"] = S.co[edge].copy()
+    out = S.keep_faces(~lin & near)
+    H = HighPart(out)
+    v = np.nonzero(inn)[0]
+    need = depth * smoothstep(0.0, 0.012, away[v])
+    was = S.co[v].copy()
+    for _ in range(6):
+        P = S.co[v]
+        i, w, dist = H.lookup(P, np.zeros_like(P), 24, 0.0)
+        c = np.einsum("nkc,nk->nc", np.stack([H.A[i], H.B[i], H.C[i]], 1), w)
+        q = np.sum((P - c) * H.TN[i], 1)
+        side = np.linalg.norm(P - c - q[:, None] * H.TN[i], axis=1) < 0.6 * np.abs(q) + 0.002  # really behind or in front of it
+        S.co[v] = P - H.TN[i] * np.where(side & (q > -need) & (q < 0.008), q + need, 0)[:, None]
+    d["lining"] = lin
+    d["tucked"] = float(np.linalg.norm(S.co[v] - was, axis=1).max())
+
+
+def heal_ao(c, d):
+    """Where the lining used to touch the skin from behind, the baked shadow has a black speck."""
+    from .atlas import HighPart
+    old = d.get("old_lining")
+    if old is None or not len(old.lt):
+        return
+    from . import face
+    M = face.marks(d["body"], d["J"])
+    outer = (np.linalg.norm(c.P - old.co.mean(0), axis=1) < 0.09) & (np.sum(c.N0 * (c.P - M["mouth"] + [0, 0.040, 0]), 1) > 0)
+    m = np.nonzero(outer & (c.x.get("g_lips", np.zeros(len(c.P))) < 0.05))[0]
+    from scipy.spatial import cKDTree
+    P = c.P[m]
+    _, _, dist = HighPart(old).lookup(P, np.zeros_like(P), 24, 0.0)
+    w = np.zeros(len(c.P))
+    w[m] = smoothstep(0.0046, 0.0026, dist) * smoothstep(0.0045, 0.0080, cKDTree(d["lip_edge"]).query(P)[0])
+    if w.max() <= 0:
+        return
+    w = np.clip(c.L.blur(w, 2.0) * 2.0, 0, 1) * outer
+    fill = c.L.blur(c.ao * (1 - w), 9.0) / np.maximum(c.L.blur(1 - w, 9.0), 1e-3)
+    c.ao = c.ao * (1 - w) + np.maximum(fill, c.ao) * w
 
 
 def canvas(cid, mat, d=None):
@@ -195,6 +294,8 @@ def canvas(cid, mat, d=None):
     c.W = L.interp(A.W[A.lv])
     c.x = {k: L.interp(v[A.lv]) for k, v in A.extra.items() if k[:3] not in ("mx_", "my_", "mz_")}
     c.cid, c.mat, c.d, c.J, c.T = cid, mat, g, d["J"], d["T"]
+    if mat == "skin" and "ao" in g:
+        heal_ao(c, d)
     c.hero = d
     return c
 
@@ -215,6 +316,10 @@ def write_maps(c, kind, double_sided=False, ao_strength=0.9, ao_colour=0.22, out
 
 
 # ---------------------------------------------------------------- export (venv)
+LIBRARY_HIPS = 0.9108  # hips height of the mannequin in anim_library.glb
+COMMON_NOTES = ("Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. "
+                "Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. "
+                "The hair is alpha tested: threshold 0.4.")
 def export(cid, hair, mats, notes="", out=OUT_HUMANS):
     """Writes <id>.glb: mesh <id> (skin, eyes, teeth, hair; with blend shapes) and mesh <id>_clothes, both on the shared skeleton."""
     from . import anim, glb
@@ -246,7 +351,8 @@ def export(cid, hair, mats, notes="", out=OUT_HUMANS):
         w.mesh(cid + "_clothes", cloth, sid)
     w.save(out / (cid + ".glb"))
     H = float(max([g["atlas"].co[:, 2].max() for g in d["groups"].values()] + ([hair["co"][:, 2].max()] if hair is not None else [])))
-    js = {"materials": mats, "height_m": round(H, 3), "notes": notes, "bones": len(names), "triangles": int(sum(tris.values())), "triangles_by_material": {k: int(v) for k, v in tris.items()},
+    hips = float(d["J"]["Hips"][2])
+    js = {"materials": mats, "height_m": round(H, 3), "hips_height_m": round(hips, 4), "motion_scale": round(hips / LIBRARY_HIPS, 4), "notes": (notes + " " + COMMON_NOTES).strip(), "bones": len(names), "triangles": int(sum(tris.values())), "triangles_by_material": {k: int(v) for k, v in tris.items()},
           "blend_shapes": morphs}
     json.dump(js, open(out / (cid + ".json"), "w"), indent=1)
     print(cid, "height %.2f m" % H, "tris", js["triangles"], tris)

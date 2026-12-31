@@ -24,8 +24,11 @@ class Seg:
 	var secs := 0.1
 	var seed_ := 0.0
 
+## "Do not be here." The rim says how far, the inside fills up and says how long.
 class Warn:
-	var node: Decal
+	var rim: Decal
+	var fill: Decal
+	var until := 0.0                   ## By the clock that also decides when it hurts.
 	var left := 0.0
 	var secs := 1.0
 	var radius := 1.0
@@ -77,15 +80,22 @@ func _ready() -> void:
 		_lamps.append(l)
 	for i in RINGS:
 		var w := Warn.new()
-		w.node = Decal.new()
-		w.node.texture_albedo = _warn_picture()
-		w.node.texture_emission = w.node.texture_albedo
-		w.node.emission_energy = 2.5
-		w.node.visible = false
-		w.node.cull_mask = 1
-		w.node.normal_fade = 0.35
-		w.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(w.node)
+		for rim: bool in [true, false]:
+			var d := Decal.new()
+			var pics := _warn_pictures(rim)
+			d.texture_albedo = pics[0]
+			d.texture_emission = pics[1]
+			d.visible = false
+			d.cull_mask = 1
+			d.normal_fade = 0.35
+			d.upper_fade = 0.05
+			d.lower_fade = 0.05
+			d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(d)
+			if rim:
+				w.rim = d
+			else:
+				w.fill = d
 		_warns.append(w)
 	_make_beams()
 
@@ -341,32 +351,66 @@ func warn(p: Vector3, radius: float, secs: float, col := Color(1.0, 0.22, 0.10))
 	for w in _warns:
 		if w.left < best.left:
 			best = w
-	best.left = secs
-	best.secs = secs
+	best.left = maxf(secs, 0.05)
+	best.secs = best.left
+	best.until = Net.now() + best.left
 	best.radius = radius
-	best.node.modulate = col
-	best.node.global_position = p
-	best.node.size = Vector3(radius * 2.0, 7.0, radius * 2.0)
-	best.node.visible = true
+	var high := maxf(7.0, radius * 1.4)
+	for d: Decal in [best.rim, best.fill]:
+		d.modulate = col
+		d.global_position = p
+		d.size = Vector3(radius * 2.0, high, radius * 2.0)
+		d.visible = true
+	best.fill.size = Vector3(0.1, high, 0.1)
 
 
-static var _warn_tex: ImageTexture
-static func _warn_picture() -> Texture2D:
-	if _warn_tex:
-		return _warn_tex
+## Which way out of the marks somebody is standing in, or zero.
+func danger(p: Vector3) -> Vector2:
+	for w in _warns:
+		if w.left <= 0.0 or w.left > 1.6:
+			continue
+		var d := p - w.rim.global_position
+		if absf(d.y) < 5.0 and Vector2(d.x, d.z).length() < w.radius + 1.5:
+			var out := Vector2(d.x, d.z)
+			return out.normalized() if out.length() > 0.5 else Vector2.RIGHT
+	return Vector2.ZERO
+
+
+static var _warn_tex: Dictionary[bool, Array] = {}
+
+## [what is painted, what glows]. A decal glows wherever its second picture is not black, whatever the first one says.
+static func _warn_pictures(rim: bool) -> Array:
+	if _warn_tex.has(rim):
+		return _warn_tex[rim]
 	var n := 256
-	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
+	var paint := Image.create(n, n, true, Image.FORMAT_RGBA8)
+	var glow := Image.create(n, n, true, Image.FORMAT_RGB8)
 	for y in n:
 		for x in n:
 			var v := Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE
 			var r := v.length()
 			var a := 0.0
-			if r < 1.0:
-				a = smoothstep(0.86, 0.92, r) * (1.0 - smoothstep(0.95, 1.0, r)) * (0.35 if fmod(absf(v.angle()) * 12.0 / PI, 1.0) > 0.72 else 1.0) + 0.13 * r * r
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
-	img.generate_mipmaps()
-	_warn_tex = ImageTexture.create_from_image(img)
-	return _warn_tex
+			var g := 0.0
+			if rim:
+				var dash := 0.25 if fmod(absf(v.angle()) * 12.0 / PI, 1.0) > 0.78 else 1.0
+				g = smoothstep(0.875, 0.905, r) * (1.0 - smoothstep(0.955, 0.985, r)) * dash
+				a = maxf(g, 0.16 * (1.0 - smoothstep(0.93, 0.98, r)))
+			else:
+				g = (1.0 - smoothstep(0.90, 0.96, r)) * (0.10 + 0.55 * pow(r, 5.0))
+				a = (1.0 - smoothstep(0.90, 0.96, r)) * (0.30 + 0.45 * pow(r, 4.0))
+			paint.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
+			glow.set_pixel(x, y, Color(g, g, g))
+	paint.generate_mipmaps()
+	glow.generate_mipmaps()
+	_warn_tex[rim] = [ImageTexture.create_from_image(paint), ImageTexture.create_from_image(glow)]
+	return _warn_tex[rim]
+
+
+## Marks on the ground are for the ground. Whoever moves about on it is not painted.
+static func keep_marks_off(n: Node) -> void:
+	for v in n.find_children("*", "VisualInstance3D", true, false):
+		if not v is Light3D and not v is Decal:
+			(v as VisualInstance3D).layers = 2
 
 
 # --- Set pieces ---------------------------------------------------------------------------------------------------------------------
@@ -402,6 +446,8 @@ func _crackle(p: Vector3, col: Color) -> void:
 func explosion(p: Vector3, radius: float, fiery := true, quiet := false) -> void:
 	var g := Game.ground(p)
 	var low := p.y - g < radius * 0.8
+	if Game.arena.map and Game.arena.map.litter:
+		Game.arena.map.litter.blow(p, radius * 1.7)
 	var eye := get_viewport().get_camera_3d()
 	var far := eye.global_position.distance_to(p) if eye else 0.0
 	var k := 1.0 if far < 70.0 else 0.45
@@ -469,13 +515,16 @@ func _process(dt: float) -> void:
 				l.node.visible = false
 	for w in _warns:
 		if w.left > 0.0:
-			w.left -= dt
+			w.left = w.until - Net.now()
 			var k := clampf(1.0 - w.left / w.secs, 0.0, 1.0)
-			w.node.albedo_mix = 0.35 + 0.65 * k
-			w.node.emission_energy = 1.2 + 3.5 * k * (0.6 + 0.4 * sin(w.left * lerpf(12.0, 38.0, k)))
-			w.node.rotation.y += dt * (0.4 + k * 2.5)
+			var on := 1.0 if Settings.on("access/flashes") and k > 0.75 and fmod(w.left * 14.0, 1.0) > 0.5 else 0.0
+			w.rim.emission_energy = 1.3 + 1.2 * k + on * 1.5
+			w.rim.rotation.y += dt * (0.3 + k * 1.5)
+			w.fill.size = Vector3(w.radius * 2.0 * maxf(k, 0.02), w.fill.size.y, w.radius * 2.0 * maxf(k, 0.02))
+			w.fill.emission_energy = 0.7 + 0.5 * k + on
 			if w.left <= 0.0:
-				w.node.visible = false
+				w.rim.visible = false
+				w.fill.visible = false
 	var n := 0
 	for i in range(_segs.size() - 1, -1, -1):
 		var s := _segs[i]

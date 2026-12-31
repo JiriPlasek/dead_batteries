@@ -64,6 +64,7 @@ var port := PORT
 ## The host closes the door to brand new players only when the table is full; joining mid-run is allowed.
 var found_games: Dictionary[String, Dictionary] = {}
 
+var by_steps := false
 var _clock_offset := 0.0
 var _held := -1.0
 var _best_rtt := 999.0
@@ -120,7 +121,12 @@ func humans() -> int:
 
 ## Seconds on the host's clock. Everything timed over the network uses this.
 func now() -> float:
-	return _held if _held >= 0.0 else Time.get_ticks_usec() * 0.000001 + _clock_offset
+	return _held if _held >= 0.0 else _ticks() + _clock_offset
+
+
+## Test runs that play faster than real time go by the steps of the game, not by the clock on the wall.
+func _ticks() -> float:
+	return Engine.get_physics_frames() / float(Engine.physics_ticks_per_second) if by_steps else Time.get_ticks_usec() * 0.000001
 
 
 ## Stops the clock while a solo game is paused.
@@ -128,7 +134,7 @@ func hold(on: bool) -> void:
 	if on and _held < 0.0:
 		_held = now()
 	elif not on and _held >= 0.0:
-		_clock_offset = _held - Time.get_ticks_usec() * 0.000001
+		_clock_offset = _held - _ticks()
 		_held = -1.0
 
 
@@ -336,6 +342,11 @@ func _push_lobby() -> void:
 	if online:
 		_lobby.rpc(all)
 	lobby_changed.emit()
+
+
+## Host: something about the players changed that nobody asked for.
+func tell_lobby() -> void:
+	_push_lobby()
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -8,8 +8,14 @@ const VIEW: Dictionary[String, Vector4] = {
 	"tape": Vector4(30, 38, 0, 1.0), "smokes": Vector4(200, 20, 8, 1.0), "tetanus": Vector4(90, 30, 35, 1.0), "sofa_change": Vector4(35, 40, 0, 1.0),
 	"marked_cards": Vector4(35, 38, 0, 1.0), "bull_bar": Vector4(70, 60, 40, 1.0), "fridge_magnet": Vector4(35, 10, -25, 1.0), "tape_measure": Vector4(30, 30, 0, 1.0),
 	"bat": Vector4(20, 20, 50, 1.0), "prybar": Vector4(20, 70, 40, 1.0), "plunger": Vector4(20, 10, 30, 1.0), "steel_toes": Vector4(70, 20, 40, 1.0),
-	"katana": Vector4(90, 20, 25, 1.0), "knife_drawer": Vector4(80, 60, 40, 1.0), "earls_boot": Vector4(30, 10, 30, 1.0), "saucer_tap": Vector4(120, 20, 20, 1.0),
+	"katana": Vector4(90, 20, 25, 1.0), "knife_drawer": Vector4(80, 60, 40, 1.0), "saucer_tap": Vector4(120, 20, 20, 1.0),
+	"earls_boot": Vector4(118, 14, 0, 1.0), "earls_hat": Vector4(148, 16, -8, 1.0), "earls_smoke": Vector4(60, 24, 28, 1.0),
 }
+
+## Trophies are cut off the man himself: whole pieces, and what hangs on these bones of the rest of him. His cigarette is
+## too small in the game for a close look: tools/blender/earls_smoke.py makes that picture.
+const OFF_EARL: Dictionary[String, Array] = {
+	"earls_hat": [["plate_hat"], []], "earls_boot": [["plate_shin_r"], ["foot_r"]]}
 
 var vp := SubViewport.new()
 var stage := Node3D.new()
@@ -70,7 +76,7 @@ func _ready() -> void:
 	for id: String in Content.items:
 		if not only.is_empty() and id not in only:
 			continue
-		var node := _scan(Content.items[id].model)
+		var node := _off_earl(id) if OFF_EARL.has(id) else _scan(Content.items[id].model)
 		if node == null:
 			print("NO MODEL ", id)
 			continue
@@ -91,6 +97,69 @@ func _scan(model: String) -> Node3D:
 	if doc.append_from_file(p, st) != OK:
 		return null
 	return doc.generate_scene(st) as Node3D
+
+
+func _off_earl(id: String) -> Node3D:
+	var body := BodyModel.make("res://assets/characters/", "big_earl")
+	var root := Node3D.new()
+	for n: String in OFF_EARL[id][0]:
+		var mi: MeshInstance3D = body.meshes[n]
+		_stand_alone(root, mi, mi.mesh)
+	for n: String in OFF_EARL[id][1]:
+		var mi: MeshInstance3D = body.meshes["shell_body"]
+		var b := body.bone(n)
+		if b < 0:
+			print("no bone ", n)
+			continue
+		var cut := ArrayMesh.new()
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			var bi: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var bw: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var per := bi.size() / vs.size()
+			var on := PackedByteArray()
+			on.resize(vs.size())
+			for i in vs.size():
+				var most := 0.0
+				var who := -1
+				for k in per:
+					if bw[i * per + k] > most:
+						most = bw[i * per + k]
+						who = bi[i * per + k]
+				on[i] = 1 if who >= 0 and body.bind_bone(mi.skin, who) == b else 0
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if on[idx[t]] + on[idx[t + 1]] + on[idx[t + 2]] > 0:
+					keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			if keep.is_empty():
+				continue
+			# Only the corners that are used: the camera frames all of them.
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in keep:
+				st.set_normal((arr[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i])
+				st.set_uv((arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[i])
+				st.add_vertex(vs[i])
+			st.index()
+			st.generate_tangents()
+			st.commit(cut)
+			cut.surface_set_material(cut.get_surface_count() - 1, mi.get_surface_override_material(s))
+		if cut.get_surface_count() > 0:
+			var out_ := MeshInstance3D.new()
+			out_.mesh = cut
+			root.add_child(out_)
+	body.queue_free()
+	return root
+
+
+func _stand_alone(root: Node3D, mi: MeshInstance3D, mesh: Mesh) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	for s in mesh.get_surface_count():
+		m.set_surface_override_material(s, mi.get_surface_override_material(s))
+	root.add_child(m)
 
 
 func _studio() -> Image:

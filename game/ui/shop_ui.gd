@@ -18,6 +18,7 @@ var _mounts: Array[MountSlot] = []
 var _info := InfoPanel.new()
 var _head := Header.new()
 var _owned := OwnedPanel.new()
+var _tip := Tip.new()
 var _reroll: Button
 var _repair: Button
 var _ready_b: Button
@@ -63,12 +64,19 @@ func _init() -> void:
 		s.index = i
 		_put(s, Rect2(46 + i * 211, 690, 203, 104))
 		s.pressed.connect(_mount_pressed.bind(i))
-		s.focus_entered.connect(func() -> void:
+		var tell := func() -> void:
 			var b := shop.build() if shop else null
 			if b and i < b.guns.size():
-				_info.show_gun(b.guns[i].id, b.guns[i].mk, "You aim this one." if i == 0 else "Aims by itself, at half the damage."))
+				_tip.show_gun(b, i, Rect2(s.position, s.size))
+		s.focus_entered.connect(tell)
+		s.mouse_entered.connect(tell)
+		s.focus_exited.connect(_tip.hide_it)
+		s.mouse_exited.connect(_tip.hide_it)
 		_mounts.append(s)
 	_put(_owned, Rect2(46, 806, 838, 90))
+	_owned.pointed.connect(func(what: String, r: Rect2) -> void:
+		_tip.show_owned(_owned, what, Rect2(_owned.position + r.position, r.size)))
+	_owned.left.connect(_tip.hide_it)
 	_put(_info, Rect2(46, 904, 838, 130))
 	_reroll = _button("", _do_reroll, Rect2(926, 936, 300, 62))
 	_repair = _button("", _do_repair, Rect2(1240, 936, 300, 62))
@@ -77,6 +85,7 @@ func _init() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choice.visible = false
 	_page.add_child(_choice)
+	_page.add_child(_tip)
 	_show.ui = self
 	add_child(_show)
 	resized.connect(_fit)
@@ -159,6 +168,7 @@ func shut() -> void:
 	_open = false
 	visible = false
 	_close_choice()
+	_tip.hide_it()
 	Sfx.ui("ui_close")
 	Game.main.menu_changed()
 
@@ -255,6 +265,7 @@ func _refresh() -> void:
 		_mounts[i].show_gun(shop.build(), i)
 	_owned.build = shop.build()
 	_owned.queue_redraw()
+	_tip.hide_it()
 	_head.cash_to = cash
 
 
@@ -653,11 +664,6 @@ class InfoPanel extends Control:
 		words_t = 0.0
 		queue_redraw()
 
-	func show_gun(id: String, mk: int, how: String) -> void:
-		var g := Content.guns[id]
-		var next := "Fully upgraded." if mk >= 5 else ("Mk III: " + g.mk3 if mk < 3 else "Mk V: " + g.mk5)
-		show_words("%s %s" % [g.name, ["", "", "II", "III", "IV", "V"][mk]], "%s %s" % [how, next], g.blurb, g.rarity)
-
 	func _process(dt: float) -> void:
 		words_t += dt
 
@@ -669,14 +675,186 @@ class InfoPanel extends Control:
 		draw_string(Look.hand, Vector2(24, size.y - 11), joke, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0, 19, Look.TAPE)
 
 
-## Everything else you own, and the numbers it adds up to.
-class OwnedPanel extends Control:
-	var build: Build
-	var _old: Dictionary[String, String] = {}
-	var _new_t: Dictionary[String, float] = {}
+## What something you already have does. Floats above it for as long as the mouse, or the stick, is on it.
+class Tip extends Control:
+	const WIDE := 540.0
+	const STATS: Dictionary[String, String] = {
+		"HEALTH": "What you can take before the battery dies. It does not come back by itself: medkits, repairs and friends.",
+		"DAMAGE": "Everything you shoot, blow up or set on fire. 100% is an ordinary car.",
+		"FIRE RATE": "How fast all your guns shoot. 100% is an ordinary car.",
+		"CRITS": "How often a hit counts double. Above 100%, it counts more than double.",
+		"SPEED": "Top speed without nitro. 100% is an ordinary car.",
+		"ARMOUR": "How much of every hit does not reach you. It stops at 65%.",
+		"BATTERY": "How much nitro you can carry. Batteries on the ground and drifting fill it up.",
+		"CASH": "What a coin is worth to you. 100% is an ordinary car."}
+
+	var _pic: Texture2D
+	var _head := ""
+	var _sub := ""
+	var _col := Look.PAPER
+	var _mark := -1                    ## Rarity, or -1 for things without one.
+	var _lines: Array[Array] = []      ## [words, font, size, colour, height]
+	var _over := Rect2()
+	var _t := 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		z_index = 5
+
+	func hide_it() -> void:
+		visible = false
+
+	func show_owned(p: OwnedPanel, what: String, over: Rect2) -> void:
+		if STATS.has(what):
+			_pic = null
+			_head = what
+			_sub = ""
+			for n in p.numbers(p.build):
+				if n[0] == what:
+					_sub = str(n[1])
+			_col = Look.PAPER
+			_mark = -1
+			_lines = [[STATS[what], Look.semi, 23, Look.PAPER]]
+			_lay(over)
+			return
+		var it := Content.items[what]
+		var n := p.build.count(what)
+		_pic = ItemCard.icon_for(what)
+		_head = it.name
+		_mark = it.rarity
+		_col = Content.RARITY_COLOURS[it.rarity]
+		_sub = Content.RARITY_NAMES[it.rarity] + ("   you have %d" % n if n > 1 else "")
+		_lines = [[it.text, Look.semi, 24, Look.PAPER]]
+		if n > 1:
+			var sum := Build.together(what, n)
+			if sum != "":
+				_lines.append(["%s together: %s." % ["Both" if n == 2 else "All %d" % n, sum], Look.bold, 23, Look.GREEN])
+			if it.cap > 0 and n >= it.cap:
+				_lines.append(["More than %d of these do nothing." % it.cap, Look.semi, 20, Look.DIM])
+		_lines.append([it.joke, Look.hand, 19, Look.TAPE])
+		_lay(over)
+
+	func show_gun(b: Build, i: int, over: Rect2) -> void:
+		var m := b.guns[i]
+		var g := m.def()
+		_pic = ItemCard.icon_for(m.id)
+		_head = g.name
+		_mark = g.rarity
+		_col = Content.RARITY_COLOURS[g.rarity]
+		_sub = "%s   Mk %s" % [Content.RARITY_NAMES[g.rarity], ItemCard.ROMAN[m.mk]]
+		_lines = [["%s %s" % [ItemCard.WHAT.get(g.kind, "Shoots things."), "You aim this one." if i == 0 else "It aims by itself, at half the damage."], Look.semi, 24, Look.PAPER]]
+		if g.kind != "hole":
+			_lines.append(["%d damage a second, reaches %d m." % [b.per_second(i), roundi(g.range_m)], Look.bold, 23, Look.GREEN])
+		_lines.append(["Mk III: " + g.mk3, Look.semi, 21, Look.PAPER if m.mk >= 3 else Look.DIM])
+		_lines.append(["Mk V: " + g.mk5, Look.semi, 21, Look.PAPER if m.mk >= 5 else Look.DIM])
+		if m.mk < Build.MAX_MK:
+			_lines.append(["Buy another one to make it Mk %s." % ItemCard.ROMAN[m.mk + 1], Look.semi, 20, Look.AMBER])
+		_lines.append([g.blurb, Look.hand, 19, Look.TAPE])
+		_lay(over)
+
+	func _lay(over: Rect2) -> void:
+		_over = over
+		var h := 84.0 if _sub != "" else 56.0
+		if _pic:
+			h = maxf(h, 100.0)
+		for l in _lines:
+			var tall := (l[1] as Font).get_multiline_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, WIDE - 40.0, l[2]).y
+			l.append(tall)
+			h += tall + 7.0
+		size = Vector2(WIDE, h + 10.0)
+		position.x = clampf(over.get_center().x - WIDE * 0.5, 20.0, BASE.x - WIDE - 20.0)
+		position.y = over.position.y - size.y - 14.0
+		if position.y < 8.0:
+			position.y = over.end.y + 14.0
+		_t = 0.0
+		visible = true
+		queue_redraw()
+
+	func _process(dt: float) -> void:
+		if visible and _t < 1.0:
+			_t = minf(1.0, _t + dt * 9.0)
+			modulate.a = _t
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(Rect2(r.position + Vector2(7, 9), r.size), Color(0, 0, 0, 0.45))
+		draw_rect(r, Color(0.055, 0.05, 0.043, 0.985))
+		draw_rect(r, Color(_col, 0.75), false, 2.0)
+		draw_rect(Rect2(0, 0, 6, size.y), _col)
+		# The finger that points at what it is about.
+		var x := clampf(_over.get_center().x - position.x, 22.0, WIDE - 22.0)
+		var below := position.y > _over.position.y
+		var y := 0.0 if below else size.y
+		var to := -12.0 if below else 12.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 11, y), Vector2(x + 11, y), Vector2(x, y + to)]), _col)
+		var left := 24.0
+		if _pic:
+			draw_texture_rect(_pic, Rect2(16, 10, 84, 84), false)
+			left = 112.0
+		var fs := 30
+		while fs > 18 and Look.big.get_string_size(_head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > WIDE - left - 16.0:
+			fs -= 1
+		draw_string(Look.big, Vector2(left, 45), _head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Look.PAPER)
+		if _sub != "":
+			var sx := left
+			if _mark >= 0:
+				Look.draw_mark(self, _mark, Vector2(left + 8, 68), 15.0, _col)
+				sx += 24.0
+			draw_string(Look.bold, Vector2(sx, 75), _sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, _col)
+		var at := 100.0 if _pic else (84.0 if _sub != "" else 56.0)
+		for l in _lines:
+			var f: Font = l[1]
+			draw_multiline_string(f, Vector2(24, at + f.get_ascent(l[2])), l[0], HORIZONTAL_ALIGNMENT_LEFT, WIDE - 40.0, l[2], -1, l[3])
+			at += float(l[4]) + 7.0
+
+
+## Everything else you own, and the numbers it adds up to. Point at any of it to read what it does.
+class OwnedPanel extends Control:
+	signal pointed(what: String, r: Rect2)
+	signal left
+
+	const STATS_N := 8
+
+	var build: Build
+	var _old: Dictionary[String, String] = {}
+	var _new_t: Dictionary[String, float] = {}
+	var _spots: Array[Array] = []          ## [rect, id or name of a number]
+	var _at := -1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL
+		mouse_exited.connect(func() -> void: _point(-1))
+		focus_entered.connect(func() -> void:
+			if _at < 0:
+				_point(mini(STATS_N, _spots.size() - 1)))
+		focus_exited.connect(func() -> void: _point(-1))
+
+	func _point(i: int) -> void:
+		if i == _at:
+			return
+		_at = i
+		queue_redraw()
+		if i < 0 or i >= _spots.size():
+			left.emit()
+			return
+		Sfx.ui("ui_hover")
+		pointed.emit(_spots[i][1], _spots[i][0])
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseMotion:
+			var hit := -1
+			for i in _spots.size():
+				# Later ones lie on top when there are so many that they overlap.
+				if (_spots[i][0] as Rect2).has_point((e as InputEventMouseMotion).position):
+					hit = i
+			_point(hit)
+		elif has_focus() and (e.is_action_pressed(&"ui_left", true) or e.is_action_pressed(&"ui_right", true)):
+			var to := _at + (1 if e.is_action_pressed(&"ui_right", true) else -1)
+			if to >= 0 and to < _spots.size():
+				accept_event()
+				_point(to)
 
 	func numbers(b: Build) -> Array[Array]:
 		return [["HEALTH", "%d" % roundi(b.max_hp)], ["DAMAGE", "%d%%" % roundi(b.dmg * 100.0)], ["FIRE RATE", "%d%%" % roundi(b.rate * 100.0)], ["CRITS", "%d%%" % roundi(b.crit * 100.0)],
@@ -701,7 +879,11 @@ class OwnedPanel extends Control:
 			return
 		var list := numbers(build)
 		var w := size.x / list.size()
+		_spots.clear()
 		for i in list.size():
+			_spots.append([Rect2(i * w - 4, 0, w - 4, 46), str(list[i][0])])
+			if i == _at:
+				draw_rect(_spots[i][0], Color(1, 1, 1, 0.10))
 			if not _old.has(list[i][0]):
 				_old[list[i][0]] = list[i][1]
 			var hot := clampf(_new_t.get(list[i][0], 0.0), 0.0, 1.0)
@@ -714,8 +896,13 @@ class OwnedPanel extends Control:
 		var step := minf(46.0, (size.x - 44.0) / maxf(ids.size() - 1, 1.0))
 		for id: String in ids:
 			var pic := ItemCard.icon_for(id)
+			_spots.append([Rect2(x, 47, maxf(step, 42.0), 46), id])
+			var on := _at == _spots.size() - 1
+			if on:
+				draw_rect(Rect2(x - 2, 47, 46, 46), Color(1, 1, 1, 0.14))
+				draw_rect(Rect2(x - 2, 47, 46, 46), Content.RARITY_COLOURS[Content.items[id].rarity], false, 2.0)
 			if pic:
-				draw_texture_rect(pic, Rect2(x, 49, 42, 42), false)
+				draw_texture_rect(pic, Rect2(x - 3, 46, 48, 48) if on else Rect2(x, 49, 42, 42), false)
 			var n: int = build.items[id]
 			if n > 1:
 				draw_string_outline(Look.bold, Vector2(x + 24, 91), "x%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color.BLACK)

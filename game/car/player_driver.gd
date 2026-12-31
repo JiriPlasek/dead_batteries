@@ -10,6 +10,8 @@ var _slide_on := false
 var _w_held := false
 var _s_held := false
 var _ping_rest := 0.0
+var _help_t := 0.0
+var _wedged := 0.0
 
 
 func _init() -> void:
@@ -69,6 +71,31 @@ func _physics_process(dt: float) -> void:
 	_ping_rest -= dt
 	if Input.is_action_just_pressed(&"ready"):
 		Game.run.say_ready()
+	_unstick(dt)
 	if cam:
 		c.aim = cam.aim_point
 		cam.look_back = Input.is_action_pressed(&"look_back")
+
+
+## Nobody should have to end an evening between a pipe and a rock.
+func _unstick(dt: float) -> void:
+	var slow := car.alive and car.speed_total() < 5.0
+	if _help_t < 0.0:
+		_help_t = minf(0.0, _help_t + dt)
+	elif slow and Input.is_action_pressed(&"rescue"):
+		_help_t += dt
+		if _help_t > 0.7:
+			_help_t = -3.0
+			_wedged = 0.0
+			Game.cars.put_back(car)
+	else:
+		_help_t = 0.0
+	if slow and car.speed_total() < 1.2 and (absf(car.control.throttle) > 0.5 or car.control.boost) and car.stunned <= 0.0:
+		_wedged += dt
+		if _wedged > 2.2 and Game.hud:
+			_wedged = -8.0
+			Game.hud.note("STUCK?  HOLD  %s" % Inputs.label(&"rescue"), Look.PAPER)
+	elif _wedged > 0.0:
+		_wedged = 0.0
+	elif _wedged < 0.0:
+		_wedged = minf(0.0, _wedged + dt)

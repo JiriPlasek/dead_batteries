@@ -46,7 +46,8 @@ class Skin:
         ll = np.log(np.maximum(lum(a), 0.004))
         f = c.L.blur(ll, 1.0) - c.L.blur(ll, 5.0)
         g = c.L.blur(ll, 3.0) - c.L.blur(ll, 13.0)
-        w = wrinkles * (0.30 + 0.70 * self.head * (1 - smooth_scalp * smoothstep(0.0, 0.5, self.scalp)) * (1 - smoothstep(0.8, 1.0, smooth_scalp) * smoothstep(0.0, 0.5, self.scalp))) * (1 - self.lips)
+        sm = smoothstep(0.0, 0.5, self.scalp)
+        w = wrinkles * (0.30 + 0.70 * self.head * (1 - smooth_scalp * sm)) * (1 - self.lips) * (1 - smoothstep(0.8, 1.0, smooth_scalp) * sm)
         c.relief_map((-0.00055 * smoothstep(0.05, 0.22, -f) - 0.0010 * smoothstep(0.06, 0.30, -g) + 0.00025 * smoothstep(0.05, 0.25, g)) * w)
         # pores and fine grain
         fp, _, _ = nz.worley(P, 900, 5)
@@ -344,7 +345,7 @@ class Skin:
         for sg in (-1, 1):
             j = lambda q: rng.normal(0, q)
             if folds:
-                C.append(([(0.0165, M["nose"][2] + 0.005), (0.0215, M["nose"][2] - 0.004), (hw + 0.0075, mz + 0.013), (hw + 0.0115 + j(0.0007), mz - 0.001), (hw + 0.010, mz - 0.010)], 0.0025, 1.05 * folds, sg))
+                C.append(([(0.0225, M["nose"][2] + 0.0015), (0.0245, M["nose"][2] - 0.004), (hw + 0.0075, mz + 0.013), (hw + 0.0115 + j(0.0007), mz - 0.001), (hw + 0.010, mz - 0.010)], 0.0025, 1.05 * folds, sg))
             if mouth:
                 C.append(([(hw + 0.0022, mz - 0.003), (hw + 0.0050 + j(0.0006), mz - 0.012), (hw + 0.0055, mz - 0.024)], 0.0016, 0.75 * mouth, sg))
             if crows:
@@ -380,6 +381,23 @@ class Skin:
             D = np.maximum(D, g)
         self.c.relief_map(-0.00075 * H * self.head)
         self.mul(np.clip(D * 0.42, 0, 1) * self.head, (0.62, 0.47, 0.43))
+        return self
+
+    def tee(self, col, front=-0.048, back=0.012, band=0.017, rough=0.94, seed=171):
+        """A T-shirt that only shows in the neck of a jacket: painted, two millimetres of relief."""
+        c, P = self.c, self.P
+        q = P - self.J["Neck"]
+        t = smoothstep(-0.060, 0.070, q[:, 1])
+        line = q[:, 2] - (back + (front - back) * t)
+        on = smoothstep(0.0007, -0.0007, line) * (self.head < 0.5) * (self.hand < 0.5)
+        a = np.arctan2(q[:, 0], q[:, 1])
+        rib = 0.5 + 0.5 * np.cos(a * 0.075 / 0.0021 * 2 * np.pi)
+        bd = on * smoothstep(-band - 0.0006, -band + 0.0006, line)
+        shade = (0.80 + 0.40 * nz.fbm01(P, 60, 4, 0.6, seed)) * (0.90 + 0.20 * nz.fbm01(P, 900, 2, 0.6, seed + 1))
+        shade = shade * (1 - 0.30 * bd * (1 - rib)) * (1 - 0.55 * np.exp(-((line + band) / 0.0012) ** 2)) * (1 - 0.45 * np.exp(-((line + 0.0010) / 0.0010) ** 2))
+        c.over(on, np.asarray(col, float) * shade[:, None], rough=rough)
+        self.mul(np.exp(-np.maximum(line, 0) / 0.004) * (line > 0) * 0.45 * (self.head < 0.5), (0.45, 0.33, 0.30))  # its shadow on the neck
+        c.relief_map(on * 0.0016 + bd * (0.0006 + 0.0004 * rib) + on * 0.00025 * nz.fbm(P, 420, 3, 0.65, seed + 2) + on * 0.0012 * nz.fbm(P, 26, 3, 0.55, seed + 3))
         return self
 
     def lipstick(self, col, amount=0.6, rough=0.34):
@@ -536,6 +554,16 @@ def sleeve_uv(f, J, at=0.012):
         near_ = P[:, 0] * sg > 0
         hole = np.where(near_, np.minimum(hole, np.abs(d)), hole)
     return u, v, arm, hole
+
+
+def redye(c, m, col, lo=0.30, hi=0.55, power=0.85):
+    """Gives the strongly coloured parts of a photographed thing (red trainers) another colour; light and shade stay."""
+    a = c.alb[m]
+    sat = (a.max(1) - a.min(1)) / np.maximum(a.max(1), 1e-4)
+    w = smoothstep(lo, hi, sat)
+    l = lum(a)
+    ref = np.percentile(l[w > 0.5], 70)
+    c.alb[m] = a * (1 - w[:, None]) + np.clip(np.asarray(col, float) * ((l / ref) ** power)[:, None], 0.004, 0.85) * w[:, None]
 
 
 def dirty_cloth(c, m, amount=0.35, seed=11, col=(0.42, 0.36, 0.30), folds=0.5):

@@ -43,6 +43,7 @@ static func make(dir: String, id_: String) -> BodyModel:
 				mi.set_surface_override_material(i, mat)
 	for n in root.find_children("*", "Node3D", true, false):
 		(n as Node3D).physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	Vfx.keep_marks_off(root)
 	if m.anim:
 		m.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		for c in m.anim.get_animation_list():
@@ -127,6 +128,18 @@ func bend(b: int, q: Quaternion) -> void:
 	skel.set_bone_pose_rotation(b, (parent.inverse() * turned).get_rotation_quaternion())
 
 
+## Where a bone is, as the skeleton sees it.
+func pose_of(n: String) -> Transform3D:
+	return skel.get_bone_global_pose(bone(n))
+
+
+## Puts a bone somewhere, whatever it hangs on.
+func put(n: String, where: Transform3D) -> void:
+	var b := bone(n)
+	var up := skel.get_bone_parent(b)
+	skel.set_bone_pose(b, skel.get_bone_global_pose(up).affine_inverse() * where if up >= 0 else where)
+
+
 # --- Clips --------------------------------------------------------------------------------------------------------------------
 
 func has(c: String) -> bool:
@@ -136,6 +149,31 @@ func has(c: String) -> bool:
 func clip_info(c: String) -> Dictionary:
 	var all: Dictionary = info.get("clips", {})
 	return all.get(c, {})
+
+
+## When the nth thing happens in a clip.
+func when(c: String, n: int, or_else: float) -> float:
+	var all: Array = clip_info(c).get("events", [])
+	return float((all[n] as Dictionary).get("time", or_else)) if n < all.size() else or_else
+
+
+## A place with a name, as seen from the bone it sits on.
+func mark(n: String) -> Vector3:
+	var all: Dictionary = info.get("points", {})
+	if not all.has(n):
+		return Vector3.ZERO
+	var d: Dictionary = all[n]
+	var p: Array = d["at_rest"]
+	var b := bone(str(d["bone"]))
+	var here := (get_child(0) as Node3D).transform
+	var up := skel.get_parent()
+	var to := skel.transform
+	while up is Node3D and up != get_child(0) and up != self:
+		to = (up as Node3D).transform * to
+		up = up.get_parent()
+	if skel != get_child(0):
+		to = here * to
+	return (to * skel.get_bone_global_rest(b)).affine_inverse() * Vector3(float(p[0]), float(p[1]), float(p[2]))
 
 
 func secs(c: String) -> float:

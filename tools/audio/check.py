@@ -241,6 +241,26 @@ def on_beat(k, e, m):
     return text
 
 
+def contrast(k, e, x):
+    """The last boss is as loud as a club, but only in the drops: these at -9.5 LUFS, the pauses at least 8 dB below,
+    nothing above -1 dB between the samples."""
+    import music_lab as lab
+    B = 60 / e["bpm"] * e["beats_per_bar"] * 44100
+    ends = [b for b, _ in e["sections"][1:]] + [int(round(len(x) / B)) + 1]
+    lv = {}
+    for name in ("drop", "break"):
+        y = [x[int((a - 1) * B): int((b - 1) * B)] for (a, n), b in zip(e["sections"], ends) if n == name]
+        lv[name] = lab.lufs(np.concatenate(y))[0]
+    tp = dsp.true_peak_db(x)
+    if abs(lv["drop"] + 9.5) > 0.5:
+        fault(k, "drops at %.1f LUFS" % lv["drop"])
+    if lv["drop"] - lv["break"] < 8:
+        fault(k, "breaks only %.1f dB below the drops" % (lv["drop"] - lv["break"]))
+    if tp > -0.95:
+        fault(k, "true peak %.2f dB" % tp)
+    return "drops %.1f LUFS, breaks %.1f LUFS, true peak %.2f dB" % (lv["drop"], lv["break"], tp)
+
+
 MUSIC = "menu act1 boss1 act2 boss2 act3 boss3 shop brawl victory defeat".split()
 
 
@@ -267,7 +287,9 @@ def music():
             fault(k, "json lacks " + ", ".join(miss))
         i, lra = lab.lufs(x)
         pk = dsp.peak_db(x)
-        if abs(i + e["db"] - (-14 if k.startswith("boss3") else -16)) > 0.5:
+        if "sections" in e:
+            boss = contrast(k, e, x)
+        elif abs(i + e["db"] + 16) > 0.5:
             fault(k, "%.1f LUFS with its db" % (i + e["db"]))
         if pk + max(e["db"], 0) > -0.3:
             fault(k, "peak %.1f" % pk)
@@ -323,6 +345,7 @@ def music():
             text += "  (silent at %.1f s)" % (low[0] * 0.1)
         print("  %-9s %6.1f s  %.1f LUFS  range %4.1f  peak %5.1f  %s" % (k, len(x) / sr, i, lra, pk, text), flush=True)
         if "sections" in e:
+            print("            " + boss, flush=True)
             print("            " + on_beat(k, e, m), flush=True)
         elif k.startswith("boss3"):
             fault(k, "the game needs its beat, there is none in the json")

@@ -154,7 +154,7 @@ def BUILD(_):
         f.p.z += 0.006 - 0.055 * (1 - kit.smooth(0, 0.8, f.s))
     ws = linspace(-1.83, 1.83, 4)
     old = {(1, 2), (3, 0)}
-    P = ride.deck(v, c, F, ws, 0.05, "plaster_white", "sheet", lambda i, j: "metal_white_rust" if (i // 9, j) in old else "plaster_white", under="metal_dark_rust", side="metal_grey", cth=0.1, panel=(9, 1))
+    P = ride.deck(v, c, F, ws, 0.05, "plaster_white", "sheet", lambda i, j: "metal_white_rust" if (i // 9, j) in old else "plaster_white", under="metal_dark_rust", side="metal_grey", cth=0.1, panel=(9, 1), nose=0)
     print("RIDE projector_booth", ride.facets(P, len(F), 4), "length", round(line[-1][1], 2), "from", round(F[0].p.y, 2), "deg", round(math.degrees(max(q[3] for q in line)), 1))
     ride.seams(v, F, ws, [min(range(len(F)), key=lambda i: abs(F[i].s - q)) for q in (1.3, 2.6, 3.9)], ws[1:-1], 0.014)
     for w in (-1.79, 1.79):                # its black border

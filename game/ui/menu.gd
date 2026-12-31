@@ -28,6 +28,9 @@ var _listening: StringName = &""
 var _listening_pad := false
 var _ready_on := false
 var _cam_t := 0.0
+var _askers: Dictionary[int, bool] = {}   ## Guests who would like to go back to the lobby.
+var _asked: Label
+var _ask: Button
 
 
 func _init() -> void:
@@ -135,6 +138,10 @@ func open(v: V) -> void:
 	_how = null
 	_games = null
 	_car_box = null
+	_asked = null
+	_ask = null
+	if v == V.NONE or v == V.LOBBY or v == V.MAIN:
+		_askers.clear()
 	visible = v != V.NONE
 	var in_game: bool = Game.run.phase != Run.P.IDLE
 	_shade.visible = in_game
@@ -260,6 +267,19 @@ func _main() -> void:
 	_car_panel(true)
 	if Profile.recovered:
 		say("Your save was damaged, so the copy from before was used.")
+
+
+## A choice that cannot be taken back: the first press only asks whether that was meant.
+func _choice_sure(s: String, words: String, action: Callable) -> void:
+	var b := _choice(s, func() -> void: pass, "", 28)
+	b.pressed.connect(func() -> void:
+		if b.text == words:
+			action.call()
+			return
+		b.text = words
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			if is_instance_valid(b):
+				b.text = s))
 
 
 ## The name, with what is left of the battery.
@@ -403,9 +423,11 @@ func _fill_car() -> void:
 func _lobby() -> void:
 	_ready_on = false
 	var host := Net.is_host()
-	_heading("THE TABLE" if Net.online else "YOU AND THE BOTS",
+	var alone := not Net.online and Net.players.size() < 2
+	_heading("THE TABLE" if Net.online else ("JUST YOU" if alone else "YOU AND THE BOTS"),
 		"Send the code to your friends. Empty chairs can be filled with bots." if Net.online and host else
-		("Waiting for the host to start. Say when you are ready." if Net.online else "They are not very good, but they turn up."))
+		("Pick your car on the right, then say when you are ready. The host starts." if Net.online else
+		("Pick your car on the right. Bots are free, if you want company." if alone else "They are not very good, but they turn up. Pick your car on the right.")))
 	if Net.online and host:
 		var row := HBoxContainer.new()
 		_code = Look.label("", 60, Look.GREEN, Look.big)
@@ -615,7 +637,12 @@ func _pause() -> void:
 			_copy_code()
 			if Net.code() != "":
 				say("Copied. People can sit down in the middle of a run."))
-	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+	if Net.is_host():
+		var many := Net.humans() > 1
+		_choice_sure("BACK TO THE LOBBY", "END THIS RUN FOR EVERYBODY?" if many else "END THIS RUN?", func() -> void: Game.run.to_lobby())
+		_choice_sure("LEAVE THE TABLE", "SEND EVERYBODY HOME?" if many else "END THIS RUN?", func() -> void: Game.main.go_home(""))
+	else:
+		_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
 	_right.add_child(Look.label("KEYS", 26, Look.AMBER, Look.bold))
 	_right.add_child(Coach.List.new())
 	var st := Sticky.notice()
@@ -652,10 +679,37 @@ func _over() -> void:
 		if r.won:
 			_choice("KEEP GOING", func() -> void: Game.run.go_on(), "", 40)
 			_left.add_child(Look.label("Same table, same cars, worse company." if (r.stage + 1) % Content.ACTS_BUILT == 0 else "Next up: %s." % Content.ACTS[r.act + 1]["name"], 24, Look.DIM))
-		_choice("AGAIN FROM THE START" if r.won else "AGAIN", func() -> void: Game.run.start(0), "", 28 if r.won else 40)
+		_choice("AGAIN FROM THE START" if r.won else "AGAIN, SAME CARS", func() -> void: Game.run.start(0), "", 28 if r.won else 40)
+		_choice("BACK TO THE LOBBY", func() -> void: Game.run.to_lobby(), "", 34)
+		_asked = Look.label("", 24, Look.AMBER)
+		_left.add_child(_asked)
+		_fill_asked()
 	else:
-		_left.add_child(Look.label("The host decides whether there is another round.", 26, Look.AMBER))
+		_left.add_child(Look.label("The host decides: another round, or back to the lobby for other cars.", 26, Look.AMBER))
+		_ask = _choice("I WANT ANOTHER CAR", func() -> void:
+			_ask.disabled = true
+			_ask.text = "THE HOST KNOWS"
+			Game.run.ask_for_lobby(), "", 34)
 	_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+
+
+## Host: somebody would like another car.
+func wants_lobby(slot: int) -> void:
+	if not _askers.has(slot):
+		_askers[slot] = true
+		Sfx.ui("ping")
+	_fill_asked()
+
+
+func _fill_asked() -> void:
+	if _asked == null:
+		return
+	var names: Array[String] = []
+	for s: int in _askers:
+		if Net.players.has(s):
+			names.append(Net.players[s].name)
+	_asked.visible = not names.is_empty()
+	_asked.text = "%s would like another car." % " and ".join(names)
 
 
 static func _short(v: float) -> String:

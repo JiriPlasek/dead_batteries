@@ -44,6 +44,7 @@ var _flow_t := 0.0
 var _crowd: Dictionary[int, int] = {}
 var _ram_rest: Dictionary[int, float] = {}
 var _ray := PhysicsRayQueryParameters3D.new()
+var _bumped: Dictionary[int, float] = {}  ## Until when a car of mine is not rammed again.
 var _strikes: Array[Array] = []        ## [time, foe id, slot] waiting to land on my cars
 
 
@@ -490,8 +491,8 @@ func _play(d: PackedByteArray) -> void:
 				var speed := i.get_half()
 				var dmg := i.get_half()
 				var t := i.get_float()
-				Game.shots.foe_shot(kind, from, dir, speed, dmg, Net.now() - t)
 				var f: Foe = foes.get(id)
+				Game.shots.foe_shot(kind, from, dir, speed, dmg, Net.now() - t, f.def.id if f else "")
 				if f:
 					view.fired(f, from, dir, kind)
 			Ev.LOB:
@@ -503,8 +504,8 @@ func _play(d: PackedByteArray) -> void:
 				var dmg := i.get_half()
 				var radius := i.get_half()
 				var t := i.get_float()
-				Game.shots.foe_lob(kind, from, to, secs, dmg, radius, Net.now() - t)
 				var f: Foe = foes.get(id)
+				Game.shots.foe_lob(kind, from, to, secs, dmg, radius, Net.now() - t, 1.0, f.def.id if f else "")
 				if f:
 					view.threw(f)
 			Ev.BOOM:
@@ -1136,7 +1137,7 @@ func _shoot(f: Foe, kind: int, from: Vector3, aim: Vector3, spread: float, now: 
 	_ev.put_16(roundi(dir.y * 32767.0))
 	_ev.put_16(roundi(dir.z * 32767.0))
 	_ev.put_half(f.def.shot_speed)
-	_ev.put_half(f.def.dmg * dmg_scale * (0.45 if kind == KIND_PELLETS else 1.0))
+	_ev.put_half((f.def.shot_dmg if f.def.shot_dmg > 0.0 else f.def.dmg) * dmg_scale * (0.45 if kind == KIND_PELLETS else 1.0))
 	_ev.put_float(now)
 
 
@@ -1175,6 +1176,11 @@ func _land_strikes() -> void:
 		var c := Game.cars.get_car(s[2])
 		if f == null or c == null or not f.alive or f.doomed > 0.0 or not c.alive or f.stun > 0.0 or f.frost > 0.0 or f.state == S.THROWN:
 			continue
+		if f.def.brain == "drive":
+			# They hunt in packs and arrive together. One bump at a time is plenty.
+			if now < _bumped.get(c.slot, -9.0):
+				continue
+			_bumped[c.slot] = now + 0.9
 		if car_gap(c, f.show + Vector3(0, minf(f.top() * 0.5, 1.0), 0)) < f.def.reach + 0.7:
 			var dir := (c.global_position - f.show)
 			dir.y = 0.0
@@ -1296,9 +1302,9 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	f.pos.z = clampf(f.pos.z, -212, 212)
 	f.yaw = rotate_toward(f.yaw, atan2(-to.x, -to.z), 5.0 * dt)
 	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.middle()):
-		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.1, 0.8), 0.045, now)
+		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.1, 0.8), 0.06, now)
 		f.strikes += 1
-		f.ready_at = now + (0.11 if f.strikes % 6 != 0 else f.def.cooldown * randf_range(0.9, 1.4))
+		f.ready_at = now + (0.12 if f.strikes % 5 != 0 else f.def.cooldown * randf_range(0.9, 1.4))
 
 
 func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float, ready: bool) -> void:

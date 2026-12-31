@@ -73,7 +73,7 @@ def skin_scale(p):
     return np.where(inner, 0.3, np.where(head, 1.75, np.where(hand, 1.15, 0.8)))
 
 
-def skin_on(b, J, covers, dist=0.08, erode=1, keep=None, tris=12200, feet=True, hands=0.75):
+def skin_on(b, J, covers, dist=0.08, erode=1, keep=None, tris=12200, feet=True, hands=0.75, scalp=0.12):
     """Low skin mesh: only what shows, detail kept where people look."""
     M = face.marks(b, J)
     lowpoly.hide_under(b, covers, dist=dist, erode=erode, keep=keep)
@@ -90,7 +90,7 @@ def skin_on(b, J, covers, dist=0.08, erode=1, keep=None, tris=12200, feet=True, 
     im[head] = 0.55
     im[q.extra["g_ears"] > 0.5] = 0.65
     im[front] = 1.0
-    im[(q.extra["g_scalp"] > 0.5) & ~front] = 0.12
+    im[(q.extra["g_scalp"] > 0.5) & ~front] = scalp  # more where no hair hides the outline
     im[q.extra["inner"] > 0.5] = 0.0
     return lowpoly.decimate(q, tris, B, im)
 
@@ -196,6 +196,206 @@ def iron(p, weight, rounds=60):
         np.add.at(a, e1, co[e0])
         co = co * (1 - 0.6 * w) + 0.6 * w * a / n[:, None]
     q.co = co[one]
+    return q
+
+
+def neck_hole(b, J, gap=0.004, r=0.095, lo=-0.11, hi=0.14):
+    """Field for cut(): the opening a neck needs in a garment whose cloth runs straight through it."""
+    from scipy.spatial import cKDTree
+    nk = J["Neck"]
+    q = b.co - nk
+    m = (np.hypot(q[:, 0], q[:, 1]) < r + 0.05) & (q[:, 2] > lo - 0.05) & (q[:, 2] < hi + 0.05)
+    V, N = b.co[m], b.vnormals()[m]
+    tree = cKDTree(V)
+
+    def f(Q):
+        d, i = tree.query(Q, 10)
+        w = 1 / (d ** 2 + 4e-6)
+        w /= w.sum(1, keepdims=True)
+        s = np.sum(w * np.sum((Q[:, None] - V[i]) * N[i], -1), 1)
+        e = Q - nk
+        low = lo * (1 - 0.45 * smoothstep(0.015, 0.050, e[:, 1]))  # in front the cloth lies along the chest: stop higher up
+        return np.min([gap - s, r - np.hypot(e[:, 0], e[:, 1]), e[:, 2] - low, hi - e[:, 2]], 0)
+    return f
+
+
+def without_lining(p, b, depth=0.003, reach=0.05, where=None):
+    """Takes out cloth that runs inside the body below another layer of the same garment: pushed out it would come up in the wrong place."""
+    from lib.atlas import HighPart
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    H = HighPart(b)
+    i, w, _ = H.lookup(p.co, p.vnormals(), 10, 0.0)
+    m = H.normal(i, w)
+    c = np.einsum("nkc,nk->nc", np.stack([H.A[i], H.B[i], H.C[i]], 1), w)
+    s = np.sum((p.co - c) * m, -1)
+    k = (s < -depth) & (np.linalg.norm(p.co - c, axis=1) < 0.06)
+    if where is not None:
+        k &= where(p.co)
+    tree = BVHTree.FromPolygons(p.co.tolist(), p.lv[p.tris()].tolist())
+    bad = np.zeros(len(p.co), bool)
+    for v in np.nonzero(k)[0]:
+        h = tree.ray_cast(Vector(p.co[v] + m[v] * 0.0015), Vector(m[v]), reach)
+        bad[v] = h[0] is not None
+    n = np.add.reduceat(bad[p.lv].astype(int), p.ls)
+    q = p.keep_faces(n < 2)
+    print("  lining: %d of %d triangles of %s left out" % (p.ntris() - q.ntris(), p.ntris(), p.name))
+    return q
+
+
+def open_edges(p):
+    """Welded points, and the pairs of them that make up the open edges."""
+    _, one = np.unique(np.round(p.co, 5), axis=0, return_inverse=True)
+    one = one.ravel()
+    m = one.max() + 1
+    nxt = np.arange(len(p.lv)) + 1
+    nxt[p.ls + p.lt - 1] = p.ls
+    a, b = one[p.lv], one[p.lv[nxt]]
+    _, inv, c = np.unique(np.minimum(a, b) * m + np.maximum(a, b), return_inverse=True, return_counts=True)
+    e = np.nonzero(c[inv.ravel()] == 1)[0]
+    co = np.zeros((m, 3))
+    co[one] = p.co
+    return co, a[e], b[e], one
+
+
+def above_hem(tr, cover, J, up=0.030, reach=0.10):
+    """Leaves out what trousers have above the lower edge of the garment that hangs over them: nothing left to poke through."""
+    q = tr.copy()
+    y0 = J["Hips"][1]
+    ang = lambda Q: np.arctan2(Q[:, 0], Q[:, 1] - y0)
+    H = []
+    for g in cover if isinstance(cover, (list, tuple)) else [cover]:
+        co, a, b, _ = open_edges(g)
+        s = np.linspace(0, 1, 5)[:, None, None]
+        P = (co[a] * (1 - s) + co[b] * s).reshape(-1, 3)
+        H.append(P[(np.abs(P[:, 2] - J["Hips"][2]) < 0.22) & (np.abs(P[:, 0]) < 0.32)])
+    H = np.concatenate(H)
+    n = 72
+    k = ((ang(H) / (2 * np.pi) + 0.5) * n).astype(int) % n
+    low = np.array([H[k == i][:, 2].min() if (k == i).any() else np.nan for i in range(n)])
+    ok = np.isfinite(low)
+    low = np.interp(np.arange(n), np.nonzero(ok)[0], low[ok], period=n)
+    low = np.max([np.roll(low, i) for i in (-1, 0, 1)], 0)
+    hem = np.interp((ang(q.co) / (2 * np.pi) + 0.5) * n - 0.5, np.arange(n), low, period=n)
+    before = q.ntris()
+    q.hide = q.hide | (q.co[:, 2] > hem + up)
+    fh = np.logical_and.reduceat(q.hide[q.lv], q.ls)
+    q = q.keep_faces(~fh)
+    q.hide[:] = False
+    print("  above the hem: %d of %d triangles of %s left out" % (before - q.ntris(), before, tr.name))
+    return q
+
+
+def hang(p, under, J, top, gap=0.007, slope=0.22, lowest=None, iron_=8):
+    """Lets the lower part of a loose garment fall outside of everything below it: from the widest point it hangs down
+    instead of following the body in again. top: height where it starts to work, fades in over 6 cm."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    q = p.copy()
+    c = np.array([0.0, J["Hips"][1]])
+    trees = []
+    for u in under:
+        t = u.lv[u.tris()]
+        m = u.co[t]
+        k = (np.abs(m[:, :, 0]).max(1) < 0.30) & (bw(u, *HAND)[t].max(1) + bw(u, "LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm")[t].max(1) < 0.2)
+        trees.append(BVHTree.FromPolygons(u.co.tolist(), t[k].tolist()))
+    na = 120
+    z0 = q.co[:, 2].min() - 0.01 if lowest is None else lowest
+    zs = np.arange(top + 0.05, z0, -0.006)
+    an = (np.arange(na) + 0.5) / na * 2 * np.pi - np.pi
+    R = np.zeros((len(zs), na))
+    for i, z in enumerate(zs):
+        for j, a in enumerate(an):
+            d = np.array([np.sin(a), np.cos(a), 0.0])
+            o = np.array([c[0], c[1], z]) + d * 0.6
+            for t in trees:
+                h = t.ray_cast(Vector(o), Vector(-d), 0.6)
+                if h[0] is not None:
+                    R[i, j] = max(R[i, j], 0.6 - h[3])
+    for i in range(1, len(zs)):  # what sticks out further up carries the cloth
+        R[i] = np.maximum(R[i], R[i - 1] - slope * 0.006)
+    for _ in range(3):  # cloth spans hollows from one side to the other
+        R = np.maximum(R, 0.25 * np.roll(R, 1, 1) + 0.5 * R + 0.25 * np.roll(R, -1, 1))
+    from scipy.ndimage import map_coordinates
+    e = q.co[:, :2] - c
+    r = np.hypot(e[:, 0], e[:, 1])
+    a = np.arctan2(e[:, 0], e[:, 1])
+    y = np.clip((zs[0] - q.co[:, 2]) / 0.006, 0, len(zs) - 1)
+    x = (a + np.pi) / (2 * np.pi) * na - 0.5
+    want = map_coordinates(R, [y, x], order=1, mode="grid-wrap") + gap
+    w = smoothstep(top + 0.03, top - 0.03, q.co[:, 2]) * (np.abs(q.co[:, 0]) < 0.32)
+    new = r + w * np.maximum(want - r, 0)
+    print("  hang: %d of %d points moved out, up to %.0f mm" % ((new - r > 0.001).sum(), len(r), (new - r).max() * 1000))
+    moved = smoothstep(0.004, 0.015, new - r)
+    q.co[:, :2] = c + e * (new / np.maximum(r, 1e-6))[:, None]
+    if iron_:
+        s = iron(q, lambda _: 0.8 * moved, iron_)
+        e = s.co[:, :2] - c
+        r2 = np.hypot(e[:, 0], e[:, 1])
+        s.co[:, :2] = c + e * (np.maximum(r2, np.where(moved > 0.01, new - 0.002, 0)) / np.maximum(r2, 1e-6))[:, None]
+        q = s
+    return q
+
+
+def armpits(J, r=0.050, amount=0.9, drop=0.085, inward=0.012):
+    """Weight for iron(): the cloth bunched up under the arms."""
+    def f(Q):
+        w = np.zeros(len(Q))
+        for s, sg in (("Left", 1), ("Right", -1)):
+            c = J[s + "UpperArm"] + np.array([sg * inward, 0, -drop])
+            w = np.maximum(w, np.exp(-np.sum((Q - c) ** 2 * [1, 0.35, 1], 1) / r ** 2))
+        return w * amount
+    return f
+
+
+def relax_rim(p, rounds=12, reach=0.014, where=None):
+    """Takes the zigzag out of a garment's open edges; the cloth beside them follows."""
+    from scipy.spatial import cKDTree
+    q = p.copy()
+    _, one = np.unique(np.round(q.co, 5), axis=0, return_inverse=True)
+    one = one.ravel()
+    m = one.max() + 1
+    nxt = np.arange(len(q.lv)) + 1
+    nxt[q.ls + q.lt - 1] = q.ls
+    a, b = one[q.lv], one[q.lv[nxt]]
+    k = np.minimum(a, b) * m + np.maximum(a, b)
+    _, inv, c = np.unique(k, return_inverse=True, return_counts=True)
+    e = np.nonzero(c[inv.ravel()] == 1)[0]
+    a, b = a[e], b[e]
+    co = np.zeros((m, 3))
+    co[one] = q.co
+    n = np.bincount(a, minlength=m) + np.bincount(b, minlength=m)
+    on = np.nonzero(n == 2)[0]
+    if where is not None:
+        on = on[where(co[on])]
+    r = co.copy()
+    for i in range(rounds):  # Taubin: smooth, then swell back, so that the opening keeps its size
+        for l in (0.55, -0.58):
+            s = np.zeros_like(r)
+            np.add.at(s, a, r[b])
+            np.add.at(s, b, r[a])
+            r[on] += l * (s[on] / 2 - r[on])
+    d, i = cKDTree(co[on]).query(co, 3)
+    w = 1 / (d + 1e-5)
+    move = np.sum((r - co)[on][i] * (w / w.sum(1, keepdims=True))[..., None], 1) * np.exp(-(d[:, 0] / reach) ** 2)[:, None]
+    move[on] = (r - co)[on]
+    q.co = (co + move)[one]
+    return q
+
+
+def no_ears(p, where, rounds=4):
+    """Takes off triangles that hang on by one edge only: the shards decimation leaves along an opening."""
+    q = p
+    for _ in range(rounds):
+        _, one = np.unique(np.round(q.co, 5), axis=0, return_inverse=True)
+        t = one.ravel()[q.lv.reshape(-1, 3)]
+        m = t.max() + 1
+        a, b = t, t[:, [1, 2, 0]]
+        _, inv, c = np.unique((np.minimum(a, b) * m + np.maximum(a, b)).ravel(), return_inverse=True, return_counts=True)
+        ear = ((c[inv.ravel()].reshape(-1, 3) == 1).sum(1) >= 2) & where(q.fcenters())
+        if not ear.any():
+            break
+        q = q.keep_faces(~ear)
     return q
 
 
@@ -348,16 +548,23 @@ def geo_denise(cid="denise"):
     q = b.co - nk
     k = (np.abs(np.abs(q[:, 0]) - wide) < 0.012) & (np.abs(q[:, 1]) < 0.02) & (q[:, 2] > -0.10) & (q[:, 2] < 0.08)
     side = q[k][:, 2].max() + 0.004
-    k = (np.abs(q[:, 0]) < 0.015) & (q[:, 1] < -0.02) & (np.abs(q[:, 2]) < 0.10)
-    rear = float(np.interp(0.074, np.sort(-q[k][:, 1]), q[k][:, 2][np.argsort(-q[k][:, 1])]))
+    rear = -0.024
     print("  neckline: shoulder %.3f back %.3f from the neck joint" % (side, rear))
-    tn = hero.outside(P["tunic"].copy(), [db], 0.006)
+    tn = pieces(P["tunic"])[0]  # without the collar of the polo shirt, its buttons and the hem band (a loose strip: it falls off)
+    z = tn.co[:, 2]
+    tn.co = np.stack([tn.co[:, 0], tn.co[:, 1], np.where(z < nk[2] - 0.42, nk[2] - 0.42 - (nk[2] - 0.42 - z) * 1.28, z)], -1)
+    tn.mat, tn.name = P["tunic"].mat, "tunic"
+    tn = hero.outside(tn, [db], 0.006)
     pin = lambda p: smoothstep(nk[2] - 0.050, nk[2] - 0.020, p.co[:, 2]) * (np.abs(p.co[:, 0]) < 0.115)
     tn_lo, tn = top_on(dict(P, body=db), J, tn, pin, grow=0.040, bend=0.22, stiff=11, tris=6400)
     tn_lo, tn = drop_small(cut(tn_lo, neck), 60), drop_small(cut(tn, neck), 400)
+    at_neck = lambda Q: (np.hypot(Q[:, 0], Q[:, 1] - nk[1]) < 0.15) & (Q[:, 2] > nk[2] - 0.16)
+    behind = lambda Q: at_neck(Q) & (Q[:, 1] < nk[1] + 0.02)
+    tn_lo, tn = relax_rim(tn_lo, 24, 0.020, behind), relax_rim(tn, 60, 0.020, behind)
     for q in (tn_lo, tn):
         hero.outside(q, [b], 0.0045)
-        hero.outside(q, [pieces(tr)[0]], 0.0050, 5, where=lambda Q: smoothstep(J["Hips"][2] + 0.035, J["Hips"][2] + 0.005, Q[:, 2]))
+        hero.outside(q, [db], 0.0040)
+    tn_lo, tn = [hang(q, [db, tr], J, J["Hips"][2] + 0.10) for q in (tn_lo, tn)]
     tn_lo = hero.rim(tn_lo, 0.0035)
     mid, d = gear.necklace([tn, b], J, 0.285, neck=0.070, low=0.010, offset=0.0035, n=48)
     lan = gear.ribbon("lanyard", mid, d, 0.013)
@@ -379,7 +586,7 @@ def geo_denise(cid="denise"):
     props.copy_weights(fob, [tn], k=8, rigid=True)
     around = lambda Q: (np.hypot(Q[:, 0], Q[:, 1] - nk[1]) < 0.125) & (np.abs(Q[:, 2] - nk[2]) < 0.10)
     skin = skin_on(b, J, [tn_lo, tr_lo, sh_lo], keep=lambda Q: neck_front(J, 0.15, 0.11)(Q) | around(Q))
-    finish(cid, J, T, P, skin, [("tunic", tn_lo, [tn], 1.0), ("trousers", cloth_hidden(tr_lo, [tn_lo]), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9), ("lanyard", lan, None, 1.0), ("badge", props.merge("badge", badge, clip), None, 1.6), ("fob", fob, None, 1.4)],
+    finish(cid, J, T, P, skin, [("tunic", tn_lo, [tn], 1.0), ("trousers", above_hem(cloth_hidden(tr_lo, [tn_lo]), tn, J), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9), ("lanyard", lan, None, 1.0), ("badge", props.merge("badge", badge, clip), None, 1.6), ("fob", fob, None, 1.4)],
            cover=[tn])
 
 
@@ -425,12 +632,22 @@ def geo_kev(cid="kev"):
     hem = P["trousers"].co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
     tr_lo, tr = trousers_on(P, J, shoes=sh, tris=3800, grow=0.09, levels=1, bend=0.4)
-    pin = lambda p: smoothstep(J["Neck"][2] - 0.045, J["Neck"][2] + 0.0, p.co[:, 2])
-    ho_lo, ho = top_on(P, J, P["hoodie"], pin, over=[tr], grow=0.07, levels=0, bend=0.9, stiff=12, tris=8200)
-    be = P["beanie"]
-    be_lo, be = as_is(be, 900, 2)
-    skin = skin_on(b, J, [ho_lo, tr_lo, sh_lo, be_lo], keep=neck_front(J, 0.10, 0.10))
-    finish(cid, J, T, P, skin, [("hoodie", ho_lo, [ho], 1.0), ("trousers", cloth_hidden(tr_lo, [ho_lo]), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9), ("beanie", be_lo, [be], 1.2)], cover=[ho])
+    db = dressed(b, tr, J)
+    nk = J["Neck"]
+    ho = without_lining(no_buttons(P["hoodie"]), b, where=lambda Q: (np.abs(Q[:, 0]) < 0.13) & (Q[:, 1] > nk[1]) & (Q[:, 2] > nk[2] - 0.24))
+    ho = drop_small(cut(ho, neck_hole(b, J, 0.0120, 0.104, -0.110)), 200)  # its folds are modelled
+    ho = hero.outside(iron(ho, armpits(J), 14), [db], 0.0050, 4, folded=True)
+    at_neck = lambda Q: (np.hypot(Q[:, 0], Q[:, 1] - nk[1]) < 0.13) & (Q[:, 2] > nk[2] - 0.17)
+    ho = hero.outside(relax_rim(iron(ho, armpits(J), 6), 24, 0.012, at_neck), [db], 0.0045, 2, folded=True)
+    ho_lo = hero.outside(relax_rim(no_ears(lowpoly.decimate(ho, 8000, B), at_neck), 14, 0.012, at_neck), [db], 0.0040, 2, folded=True)
+    ho_lo = hero.rim(ho_lo, 0.0040)
+    be = relax_rim(P["beanie"], 14, 0.020)
+    be_lo, be = as_is(be, 1100, 2, fine=True)
+    for q in (be_lo, be):
+        hero.outside(q, [b], 0.0040, 5, where=lambda Q: Q[:, 2] > be.co[:, 2].min() + 0.004)
+    around = lambda Q: (np.hypot(Q[:, 0], Q[:, 1] - nk[1]) < 0.125) & (np.abs(Q[:, 2] - nk[2]) < 0.10)
+    skin = skin_on(b, J, [ho_lo, tr_lo, sh_lo, be_lo], keep=lambda Q: neck_front(J, 0.24, 0.055)(Q) | around(Q))
+    finish(cid, J, T, P, skin, [("hoodie", ho_lo, [ho], 1.0), ("trousers", above_hem(cloth_hidden(tr_lo, [ho_lo]), ho, J), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9), ("beanie", be_lo, [be], 1.2)], cover=[ho])
 
 
 # ================================================================ Svetlana
@@ -492,11 +709,17 @@ def geo_marcus(cid="marcus"):
     top = cut(pieces(P["suit"])[0], below(z0))
     top.name = "jacket"
     top = hero.outside(top, [tr], 0.006)
+
+    def pads(Q):  # the suit has boxy shoulders
+        x, z = np.abs(Q[:, 0]), Q[:, 2]
+        return smoothstep(0.085, 0.13, x) * smoothstep(J["LeftUpperArm"][2] - 0.10, J["LeftUpperArm"][2] - 0.03, z) * (1 - smoothstep(0.02, 0.08, np.minimum((Q - J["LeftUpperArm"]) @ norm(J["LeftLowerArm"] - J["LeftUpperArm"]), 9) * (Q[:, 0] < 0) + np.minimum((Q - J["RightUpperArm"]) @ norm(J["RightLowerArm"] - J["RightUpperArm"]), 9) * (Q[:, 0] > 0)))
+    top = hero.outside(iron(top, pads, 70), [b], 0.0085, 5)
+    top = iron(top, lambda Q: 0.6 * pads(Q), 6)
     ja_lo, ja = as_is(top, 6800, 0)
     c = np.array([0, J["Hips"][1] + 0.01, z0 + 0.004])
     band = hero.ring_profile("band", [ja, tr], c, (0, 0, 1), [(0.012, 0.001), (0.006, 0.009), (-0.016, 0.0115), (-0.040, 0.009), (-0.050, 0.004), (-0.050, -0.004)], n=40)
-    skin = skin_on(b, J, [ja_lo, tr_lo, sh_lo], keep=neck_front(J, 0.06, 0.10))
-    finish(cid, J, T, P, skin, [("jacket", ja_lo, [ja], 1.05), ("band", band, None, 1.0), ("trousers", cloth_hidden(tr_lo, [ja_lo, band]), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9)], cover=[ja])
+    skin = skin_on(b, J, [ja_lo, tr_lo, sh_lo], keep=neck_front(J, 0.06, 0.10), tris=12500, scalp=0.40)
+    finish(cid, J, T, P, skin, [("jacket", ja_lo, [ja], 1.05), ("band", band, None, 1.0), ("trousers", above_hem(cloth_hidden(tr_lo, [ja_lo, band]), ja, J, 0.010), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9)], cover=[ja])
 
 
 # ================================================================ Pat
@@ -513,11 +736,13 @@ def geo_pat(cid="pat"):
         return np.min([0.030 + 0.135 * smoothstep(-0.17, -0.07, z) - np.abs(Q[:, 0]), nk[2] + 0.018 - 0.35 * (Q[:, 1] - nk[1]) - Q[:, 2], Q[:, 2] - J["Hips"][2] + 0.03], axis=0)
     blouse = body_shell(b, front, 0.005, 7, "blouse")
     ca_lo, ca = as_is(P["cardigan"], 5600, 1, fine=True)
+    db = dressed(b, tr, J)
+    top_ = tr.co[:, 2].max()
+    bust = lambda Q: 0.75 * smoothstep(J["Spine"][2], J["Chest"][2], Q[:, 2]) * smoothstep(nk[2] - 0.06, nk[2] - 0.12, Q[:, 2]) * (Q[:, 1] > J["Chest"][1]) * smoothstep(0.045, 0.075, np.abs(Q[:, 0])) * (np.abs(Q[:, 0]) < 0.17)
     for q in (ca_lo, ca):
-        hero.outside(q, [blouse, b], 0.0045)
-        hero.outside(q, [pieces(tr)[0]], 0.0045, where=lambda Q: smoothstep(J["Hips"][2] + 0.035, J["Hips"][2] + 0.005, Q[:, 2]))
-        q.co = iron(q, lambda Q: 0.8 * smoothstep(J["Hips"][2] + 0.14, J["Hips"][2] + 0.09, Q[:, 2]) * (np.abs(Q[:, 0]) < 0.25), 12).co
-        hero.outside(q, [blouse, b], 0.0035)
+        q.co = iron(hero.outside(q, [db], 0.0050), bust, 14 if q is ca_lo else 26).co
+        hero.outside(q, [db, blouse], 0.0040)
+        hero.outside(q, [tr], 0.0045, 6, where=lambda Q: smoothstep(top_ - 0.045, top_ - 0.075, Q[:, 2]))
     hero.inside(blouse, [ca], 0.003, where=lambda Q: smoothstep(nk[2] - 0.05, nk[2] - 0.10, Q[:, 2]))
     bl_lo = cloth_hidden(lowpoly.decimate(blouse, 1500, B), [ca_lo])
     col = gear.turn_collar([b], J, stand=0.014, fall=0.034, spread=0.026, over=[blouse, ca], name="blousecollar")
@@ -532,7 +757,7 @@ def geo_pat(cid="pat"):
 
 # ================================================================ Dale
 def geo_dale(cid="dale"):
-    P, J, T = person(cid, ("shirt", "shirts02:elvs_male_shirt_tie_tucked1"), ("trousers", "pants02:elvs_male_trouser"), ("shoes", "makehuman_system_assets:shoes02"))
+    P, J, T = person(cid, ("shirt", "shirts02:elvs_male_shirt_tie_tucked1"), ("trousers", "pants02:elvs_male_trouser"), ("shoes", "shoes02:mindfront_shoes_oxford_male"))
     b = P["body"]
     hem = P["trousers"].co[:, 2].min()
     sh_lo, sh = shoes_on(P, "shoes", hem, 1500)
@@ -551,10 +776,12 @@ def geo_dale(cid="dale"):
     r = hero.outside(ap_hi.copy(), [st], 0.004, 5)
     ap_hi.co = np.where(top_(ap_hi.co)[:, None], r.co, ap_hi.co)
     ap_hi = iron(ap_hi, lambda Q: 0.5 * top_(Q), 3)
+    side_ = lambda Q: smoothstep(0.80, 0.92, np.abs(np.interp(np.arange(len(Q)), np.arange(len(u)), u)))  # the edges lie on the shirt
+    hero.outside(ap_hi, [st], 0.0045, 4, where=side_)
     ap_lo = lowpoly.decimate(ap_hi, 2400, B)
     def under(Q):  # well inside of the apron's outline, in front
         z = Q[:, 2]
-        wide = np.interp(z, [hz - 0.20, hz + 0.075, hz + 0.115, J["UpperChest"][2] + 0.035], [0.20, 0.165, 0.150, 0.088]) - 0.018
+        wide = np.interp(z, [hz - 0.20, hz + 0.075, hz + 0.115, J["UpperChest"][2] + 0.035], [0.20, 0.175, 0.160, 0.100]) - 0.010
         return (np.abs(Q[:, 0]) < wide) & (z < J["UpperChest"][2] + 0.008) & (Q[:, 1] > J["Hips"][1] + 0.05)
     st_lo, tr_lo = select(st_lo, vmask=~under(st_lo.co)), select(tr_lo, vmask=~(under(tr_lo.co) & (tr_lo.co[:, 2] > hz - 0.05)))
     # neck strap and waist tie
@@ -584,16 +811,17 @@ def geo_dale(cid="dale"):
         path = np.where(near[:, None], sp + nn * 0.004, path)
         for _ in range(3):
             path[1:-1] = 0.25 * path[:-2] + 0.5 * path[1:-1] + 0.25 * path[2:]
-        r = hero.outside(gear.ribbon("straps", path, nn, 0.024, closed=False), [st], 0.003)
+        r = hero.outside(gear.ribbon("straps", path, nn, 0.024, closed=False), [st], 0.0065)
         rib.append(r)
     waist = hero.ring_profile("straps", [st, tr], [0, J["Hips"][1] + 0.01, hz + 0.070], (0, 0, 1), [(0.012, 0.002), (0.012, 0.0036), (-0.012, 0.0036), (-0.012, 0.002)], n=34)
     waist.extra = {}
+    waist = select(waist, vmask=~((waist.co[:, 1] > J["Hips"][1] + 0.02) & (np.abs(waist.co[:, 0]) < 0.165)))  # in front it is under the apron
     for r in rib:
         r.extra = {}
     straps = props.copy_weights(props.merge("straps", *rib, waist), [st, tr], k=5)
     M = face.marks(b, J)
     gl = gear.spectacles(b, M, J, "square", 0.0250, 0.0175, 0.0024, 0.0032, out=0.018, down=0.005, slide=0.005, n=16)
-    skin = skin_on(b, J, [st_lo, tr_lo, sh_lo], keep=neck_front(J, 0.05, 0.10))
+    skin = skin_on(b, J, [st_lo, tr_lo, sh_lo], keep=neck_front(J, 0.05, 0.10), tris=12800, scalp=0.75)
     finish(cid, J, T, P, skin, [("shirt", cloth_hidden(st_lo, [ap_lo]), [st], 1.0), ("trousers", cloth_hidden(tr_lo, [ap_lo, st_lo]), [tr], 0.8), ("apron", ap_lo, [ap_hi], 1.0), ("straps", straps, None, 0.8), ("shoes", sh_lo, [sh], 0.8), ("glasses", gl, None, 1.6)], cover=[st])
 
 

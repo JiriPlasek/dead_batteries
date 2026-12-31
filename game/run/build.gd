@@ -150,6 +150,44 @@ func recompute() -> void:
 	boost_cost = clampf(1.0 + sum.get("boost_cost%", 0.0) / 100.0, 0.25, 1.0)
 
 
+## What copies of one item come to, in words: how it reads, what its number is multiplied with, and where it stops.
+const SUMS: Dictionary[String, Array] = {
+	"hp": ["%+d health", 1.0, 1e9], "hp%": ["%+d%% health", 1.0, 1e9], "battery%": ["%+d%% battery size", 1.0, 1e9], "speed%": ["%+d%% speed", 1.0, 70.0],
+	"accel%": ["%+d%% acceleration", 1.0, 1e9], "rate%": ["%+d%% fire rate", 1.0, 300.0], "dmg%": ["%+d%% damage", 1.0, 1e9], "cash%": ["%+d%% cash", 1.0, 1e9],
+	"crit": ["%+d%% critical hit chance", 100.0, 1e9], "ram%": ["%+d%% ram damage", 1.0, 1e9], "jump%": ["%+d%% jump height", 1.0, 120.0], "slam_cost%": ["slams cost %d%% less", -1.0, 80.0],
+	"magnet%": ["%+d%% pickup range", 1.0, 400.0], "armour": ["take %d%% less damage", 100.0, 65.0], "special%": ["specials recharge %d%% faster", 1.0, 1e9], "aoe%": ["%+d%% blast size", 1.0, 160.0],
+	"wave_heal": ["heal %d%% at the start of a wave", 100.0, 100.0], "bleed": ["%d%% chance to cause bleeding", 100.0, 100.0], "ignite": ["%d%% chance to set them on fire", 100.0, 100.0],
+	"kill_boom": ["%d%% chance to explode", 100.0, 100.0], "arc": ["arcs to %d enemies", 1.0, 1e9], "ram_heal": ["ram kills heal %d", 1.0, 1e9], "crate%": ["crates cost %d%% less", -1.0, 65.0],
+	"dodge": ["%d%% chance to ignore a hit", 100.0, 40.0], "last_stand": ["%d%% less damage when it gets tight", 100.0, 60.0], "flip%": ["flips hit %d%% harder", 1.0, 1e9],
+	"flip_batt": ["%d battery per hit", 1.0, 1e9], "special_haste": ["%+d%% fire rate after a special", 100.0, 1e9], "full_power": ["%+d%% damage on a full battery", 100.0, 1e9],
+	"spree": ["%+d%% fire rate for each kill", 100.0, 1e9], "interest": ["%d%% interest", 100.0, 1e9], "marked": ["%+d%% damage to those near you", 100.0, 1e9], "knock%": ["%+d%% knockback", 1.0, 1e9],
+	"auto_missiles": ["%d rockets at a time", 1.0, 1e9], "stun_wave": ["%d%% chance to stun", 100.0, 100.0], "special_charges": ["%d more charges", 1.0, 1e9], "air_dmg": ["%+d%% damage in the air", 100.0, 1e9],
+	"lives": ["%d times per act", 1.0, 1e9], "airbag": ["%d times per wave", 1.0, 1e9], "headlight": ["%+d%% damage in your headlights", 100.0, 1e9], "price%": ["everything costs %d%% less", -1.0, 60.0],
+	"free_rerolls": ["%d free rerolls per shop", 1.0, 1e9], "hoard": ["%+d%% damage for every $100", 100.0, 1e9], "echo": ["the second shot does %d%%", 100.0, 1e9], "rent": ["$%d extra for each kill", 1.0, 1e9],
+	"orbit": ["%d blades", 1.0, 1e9], "boost_cost%": ["nitro costs %d%% less", -1.0, 75.0]}
+
+
+static func together(id: String, n: int) -> String:
+	var it := Content.items[id]
+	var copies := n if it.cap == 0 else mini(n, it.cap)
+	var parts: Array[String] = []
+	for k: String in it.mods:
+		if not SUMS.has(k):
+			continue
+		var sum := float(it.mods[k]) * copies * float(SUMS[k][1])
+		if k == "armour":
+			sum = (1.0 - pow(1.0 - float(it.mods[k]), copies)) * 100.0
+		parts.append(str(SUMS[k][0]) % roundi(clampf(sum, -float(SUMS[k][2]), float(SUMS[k][2]))))
+	return ", ".join(parts)
+
+
+## What a gun does to one target in a second on this car, luck aside.
+func per_second(slot: int) -> int:
+	var m := guns[slot]
+	var g := m.def()
+	return roundi(g.dmg * g.count * g.rate * MK_DMG[m.mk - 1] * MK_RATE[m.mk - 1] * dmg * rate * (1.0 if slot == 0 else 0.5))
+
+
 func pack() -> Dictionary:
 	var g: Array = []
 	for m in guns:

@@ -62,7 +62,7 @@ def BUILD(_):
         if j in (0, 5):
             return "planks_white"
         return "planks_raw" if i in new else "planks_dark"
-    P = ride.deck(v, c, fr, ws, 0.07, "planks_dark", "boards", mats, under="planks_dark", ragged=0.07, grid_under=3, cth=0.14)
+    P = ride.deck(v, c, fr, ws, 0.07, "planks_dark", "boards", mats, under="planks_dark", ragged=0.07, grid_under=3, cth=0.14, nose=0)
     print("RIDE loop: facet deg, piece m", ride.facets(P, len(fr), len(ws)), "top", round(max(f.p.z for f in fr), 2),
           "bank", round(max(math.degrees(math.asin(abs(f.b.z))) for f in fr), 1))
     kit.write_json("loop", {"about": "Centre line of the drivable surface, every other board strip: point, surface normal, travel direction. Godot axes.",

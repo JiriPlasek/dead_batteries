@@ -7,8 +7,8 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Part | State |
 |---|---|
 | Driving: jumps, flips, nitro, flying, drifting, slams, walls | done, tuning goes on |
-| Map 1, Nowhere, Arizona | playable, with ten named jumps; some props still to come |
-| Six cars with their own specials | done; the specials have no model on the car yet |
+| Map 1, Nowhere, Arizona | done: ten named jumps, loose things to knock about |
+| Six cars with their own specials | done |
 | Guns | all 16 |
 | Items | all 60 |
 | Enemies of act 1 | all 8 |
@@ -17,9 +17,9 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Online for up to 8, LAN, joining late, bots | done |
 | Online over the internet with only a code | done, never tried between two real homes |
 | Menus, settings, key binding, credits | done |
-| Music | menu, act 1, shop, victory and defeat are in; the other tracks are ready for their acts |
+| Music | menu, act 1, Big Earl, shop, victory and defeat are in; the other tracks are ready for their acts, the last boss gets a new one |
 | Dale | speaks; synthetic voice |
-| Big Earl, the first boss | written, not tried out yet; 0.2 |
+| Big Earl, the first boss | done |
 | The room, placing the car, loot vote, fist fight | 0.3 |
 | Act 2 Area 51½, act 3 The Floor, how the table changes | 0.4 |
 | The last boss plays hardstyle and fights on the beat | 0.4 |
@@ -28,7 +28,6 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 ## What stands in for something else
 
-- **The act ends after the fourth wave.** Big Earl stays a statue until his fight has been tested. The loot table already shows his things.
 - **Two people want the same loot:** a coin decides. From 0.3 on they fight for it, as designed.
 - **KEEP GOING** after a win deals the same map again, harder, because acts two and three do not exist yet.
 - **A run starts with the cars already on the table.** From 0.3 you put yours down yourself.
@@ -37,7 +36,6 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 ## Known problems
 
 - Enemies cannot reach a car deep inside the storm drain. It is a safe place, and it should not be.
-- Bots now and then drive against a wall for too long and die there.
 - Some bushes look nearly black against the light.
 - The shock ring of a slam stays level on slopes and cuts into them.
 - Loading takes ten to twenty seconds.
@@ -45,7 +43,6 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 ## Not checked
 
 - **A real connection between two homes.** Playing by code was tested with several copies on one computer, through the real public servers. Whether two real routers let each other in, only two real homes can tell.
-- **Shop and loot in a real online game.** They were tested alone and with bots; the network test covers the waves.
 - **Sound.** Music, effects and Dale were chosen by description and checked by measurement. Nobody has listened to them yet.
 - **Other computers.** Everything ran on one laptop with an RTX 3080. Speed on weaker cards is unknown.
 - **A gamepad.** The bindings exist, no pad was plugged in.
@@ -57,6 +54,10 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | `tools/dev/flow.gd --full` | title, run, pause, shop, buying, last wave, loot, winning, going on, dying, spare battery, results, again, bots; with real key presses |
 | `tools/dev/jumps.gd` | every named jump with the real car at every speed; which speeds land it |
 | `tools/dev/doorway.sh` | the way in over the internet, through the real public servers |
+| `tools/dev/net_tour.sh` | several copies of the game play the whole evening: wave, shop, boss, prizes, next round, lobby, another evening with other cars; one joins during the boss fight; compares what everybody saw |
+| `tools/dev/act.gd` | bots play whole acts, for the balance: how long, who dies of what, where cars get stuck |
+| `tools/dev/ways.gd` | bots drive to places all over the map; lists those that never arrive |
+| `tools/dev/revive.gd` | the circle round a dead car, and pickups next to a full one |
 | `tools/dev/net_party.sh` | eight copies of the game at one table, one joins late, one leaves, the host goes home; compares what everybody saw |
 | `tools/dev/leaks.gd` | gaps a car could fall through |
 | `tools/dev/ram_walls.gd` | cars thrown at walls at full speed |

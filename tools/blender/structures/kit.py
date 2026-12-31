@@ -33,8 +33,8 @@ if os.name == "nt":         # somebody works on this PC: builds and previews wai
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-OUT = os.path.join(ROOT, "game", "assets", "structures")
-SIGNS = os.path.join(OUT, "signs")
+SIGNS = os.path.join(ROOT, "game", "assets", "structures", "signs")
+OUT = os.environ.get("KIT_OUT") or os.path.dirname(SIGNS)          # KIT_OUT: build somewhere else, to try things out
 SHOTS = os.path.join(ROOT, "shots", "structures")
 MATERIALS = json.load(open(os.path.join(ROOT, "game", "maps", "env_materials.json"), encoding="utf-8"))
 TAU = math.tau

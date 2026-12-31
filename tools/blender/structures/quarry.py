@@ -56,6 +56,9 @@ def conveyor():
     m, k = len(fr), len(W)
     acc = [f.s for f in fr]
     bite = {(23, 7), (24, 7), (39, 0), (40, 0), (41, 0)}
+    arc = [(0.25 * math.sin(rad(q)), 0.25 * math.cos(rad(q)) - 0.25) for q in range(0, 91, 15)]      # the collision rounds off at the head, see ride.deck
+    E = lambda j: [P(m - 1, j, h) + fr[-1].t * q for q, h in arc]
+    B = lambda i, j: E(j)[-1] if i == m - 1 else P(i, j, -0.1)
     print("RIDE quarry_conveyor", ride.facets(lambda i, j: P(i, j), m, k), "top", round(fr[-1].p.z, 2), "deg", round(math.degrees(line[-1][3]), 1))
     with v.part(b=0.5), c.part():
         for i in range(m - 1):
@@ -63,7 +66,7 @@ def conveyor():
                 q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
                 for t in ((0, 1, 2), (0, 2, 3)):
                     c.face([P(*q[a]) for a in t], smooth=True)
-                    c.face([P(*q[a], -0.1) for a in reversed(t)])
+                    c.face([B(*q[a]) for a in reversed(t)])
                     if (i, j) in bite:
                         continue
                     v.face([P(*q[a]) for a in t], "roof_bitumen", [(W[q[a][1]][0], acc[q[a][0]]) for a in t], smooth=True, wear=0.05)
@@ -71,10 +74,11 @@ def conveyor():
         for j, sg in ((0, -1), (k - 1, 1)):
             for i in range(m - 1):
                 v.face([P(i, j), P(i + 1, j), P(i + 1, j, -0.03), P(i, j, -0.03)], "fabric", out=fr[i].b * sg, wear=0.6)
-                c.face([P(i, j), P(i + 1, j), P(i + 1, j, -0.1), P(i, j, -0.1)], out=fr[i].b * sg)
-        for i, sg in ((0, -1), (m - 1, 1)):
-            for j in range(k - 1):
-                c.face([P(i, j), P(i, j + 1), P(i, j + 1, -0.1), P(i, j, -0.1)], out=fr[i].t * sg)
+                c.face([P(i, j)] + (E(j) if i == m - 2 else [P(i + 1, j), P(i + 1, j, -0.1)]) + [P(i, j, -0.1)], out=fr[i].b * sg)
+        for j in range(k - 1):
+            c.face([P(0, j), P(0, j + 1), P(0, j + 1, -0.1), P(0, j, -0.1)], out=fr[0].t * -1)
+            for a, b, a1, b1 in zip(E(j), E(j + 1), E(j)[1:], E(j + 1)[1:]):
+                c.face([a, b, b1, a1], out=fr[-1].t + fr[-1].n * 0.5, smooth=True)
     for i in (11, 27, 28, 44):                       # splices
         f = fr[i]
         with v.part(b=0.5):
@@ -91,7 +95,7 @@ def conveyor():
             q = [cc + (e.n * math.cos(a) + e.t * math.sin(a)) * (R + 0.015) + e.b * w for a, w in ((a0, -1.62), (a0, 1.62), (a1, 1.62), (a1, -1.62))]
             v.face(q, "roof_bitumen", [(-1.62, a0 * R), (1.62, a0 * R), (1.62, a1 * R), (-1.62, a1 * R)], smooth=True, out=(q[0] + q[2]) / 2 - cc)
     v.cyl(R, 3.5, tuple(cc - Vector((1.75, 0, 0))), 20, "metal_rust", axis=(1, 0, 0))
-    c.cyl(R, 3.5, tuple(cc - Vector((1.75, 0, 0))), 10, axis=(1, 0, 0))
+    c.cyl(R, 3.5, tuple(cc - Vector((1.75, 0, 0))), 20, axis=(1, 0, 0))
     p0 = cc - e.n * (R + 0.015) - e.t * 0.1              # torn return belt
     tear = [1.55, 1.32, 1.48, 1.05, 1.2, 0.62, 0.95, 1.38, 1.3, 1.62, 1.18, 1.44, 0.9]
     us = linspace(-1.55, 1.55, len(tear))
@@ -385,7 +389,7 @@ def crusher():
     line, F = chute_line()
     ws = linspace(-1.72, 1.72, 7)
     rub = lambda w, q: clamp(1.25 * math.exp(-(w / 1.0) ** 2) * kit.smooth(0.25, 0.6, kit.fbm((w * 1.1, q * 0.45, 2.0), 1.0, 3, 5)), 0, 0.95)
-    P = ride.deck(v, c, F, ws, 0.03, "metal_rust", "sheet", under="metal_dark_rust", side="metal_rust", panel=(8, 9), cth=0.12, wear=rub)
+    P = ride.deck(v, c, F, ws, 0.03, "metal_rust", "sheet", under="metal_dark_rust", side="metal_rust", panel=(8, 9), cth=0.12, wear=rub, nose=0)
     print("RIDE quarry_crusher chute", ride.facets(P, len(F), len(ws)), "from y", round(next(f for f in F if f.s >= 0).p.y, 2), "deg", round(math.degrees(max(q[3] for q in line)), 1))
     ride.seams(v, F, ws, range(8, len(F) - 1, 8), (), 0.02)
     i0 = next(i for i, f in enumerate(F) if f.p.z > 0.25)

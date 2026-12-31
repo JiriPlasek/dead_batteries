@@ -3,7 +3,6 @@
 assets/characters/crowd/*.glb                        never: the game uses the baked ones
 assets/characters/humans/*                           0.3: the people around the table
 assets/audio/music/brawl*                            0.3: the fist fight
-assets/audio/music/boss1*                            0.2: Big Earl
 assets/audio/music/act2*                             0.4
 assets/audio/music/act3*                             0.4
 assets/audio/music/boss2*                            0.4

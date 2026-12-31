@@ -368,7 +368,7 @@ def pier(pts, x):
     p, q = np.array(pts[max(k - 1, 0)]), np.array(pts[min(k + 1, len(pts) - 1)])
     d = q - p
     PIERS.append((pts[k][0], pts[k][2], float(np.degrees(np.arctan2(-d[0], -d[2])))))
-    S.append({"id": "flyover_pier", "x": pts[k][0], "z": pts[k][2], "yaw": round(PIERS[-1][2], 2), "y": round(pts[k][1] - 1.5, 3), "snap": False})
+    S.append({"id": "flyover_pier" if len(PIERS) % 2 else "flyover_pier_b", "x": pts[k][0], "z": pts[k][2], "yaw": round(PIERS[-1][2], 2), "y": round(pts[k][1] - 1.5, 3), "snap": False})
 
 
 west = deck(-42, -20, dive=0.5)
@@ -421,6 +421,76 @@ for x, z, y in [(-70, 10, 0), (-20, 12, 0), (28, -7, 180), (72, -1, 0), (-134, -
 for x, z in [(-140, -30), (-60, 96), (30, 120), (190, 20), (-196, -90), (72, -140)]:
     put("cattle_skull_post", x, z, float(rng.uniform(0, 360)))
 
+# A telegraph line beside the road. The game strings wires from each pole to the next one of the same line.
+def along_road(x, off):
+    s = float(road.s[np.argmin(np.abs(road.xz[:, 0] - x))])
+    (px, pz), d = road.at(s), road.dir(s)
+    return px - d[1] * off, pz + d[0] * off, round(float(np.degrees(np.arctan2(-d[0], -d[1]))), 1)
+
+
+for line, xs in enumerate([(-226, -196, -166, -135, -101, -75, -46, -14, 16, 47, 80), (184, 214)]):
+    for x in xs:
+        put("telegraph_pole", *along_road(x, 12.0), wire=line)
+# Where the road leaves the table.
+for x in (-217, 217):
+    for off in (-3.15, 0.0, 3.15):
+        q = along_road(x, off)
+        put("barrier_concrete", q[0], q[1], q[2] + float(rng.uniform(-7, 7)))
+g = fly.at(FLY_BANK + 2.5)
+gd = fly.dir(FLY_BANK + 2.5)
+put("gantry_sign", g[0], g[1], round(float(np.degrees(np.arctan2(-gd[0], -gd[1]))), 2), y=FLY_Y)
+put("start_gate", -146, -40, 0, ad="start_gate")
+put("track_lights", -138.5, -56, 90)
+put("track_lights", -190.5, -76, -90)
+put("track_lights", -28.5, -92, 40)
+put("car_transporter", -88, 14, 90, 3, 10, 4)     # the other way over the train
+put("wreck_car_a", -11, 90.5, 35)                 # they tried
+put("wreck_car_b", 68, 101.5, -60)
+put("wreck_car_b", -207, -48, 112)
+put("wreck_car_a", 176, 84, 200)
+
+# Things that exist to be driven through. They stand in nobody's way: the game lets them fly, and the car notices nothing.
+LITTER = []
+
+
+def litter(kind, x, z, yaw=None, y=None):
+    LITTER.append([kind, round(float(x), 2), round(float(z), 2), round(float(rng.uniform(0, 360) if yaw is None else yaw))] + ([] if y is None else [round(float(y), 2)]))
+
+
+for x in (-211, 211):                             # before the end of the road
+    for off in (-4.4, -2.2, 0.0, 2.2, 4.4):
+        litter("traffic_cone", *along_road(x, off)[:2])
+for x, side in ((97, 1), (181, -1)):              # BRIDGE OUT, more or less
+    for off in (-3.0, 0.0, 3.0):
+        litter("barrier_plastic", *along_road(x, off))
+    for off in (-4.8, -1.5, 1.5, 4.8):
+        litter("traffic_cone", *along_road(x - 4 * side, off)[:2])
+q, qd = fly.at(7.0), fly.dir(7.0)                 # the way up to Interstate 0 is closed. Always was
+for off in (-2.6, 0.0, 2.6):
+    litter("barrier_plastic", q[0] - qd[1] * off, q[1] + qd[0] * off, np.degrees(np.arctan2(-qd[0], -qd[1])))
+for ang in np.linspace(0, 2 * np.pi, 9)[:-1]:     # roadworks round the wreck under the gap
+    litter("traffic_cone", -11 + 5.2 * np.cos(ang), 90.5 + 4.4 * np.sin(ang))
+for x, z in [(-44.5, -14), (-46, -15.2), (-44.8, -16.4), (-45.5, -31), (-47, -30), (-8.5, -39), (-7.2, -38), (22, 34), (23.4, 34.8), (-13, 27), (111, 63), (112.4, 64), (110.6, 65.2),
+             (-45, -164), (-44, -165.6), (-171, 118), (-170, 119.6), (-172.6, 119.8), (-150, 168), (-148.4, 168.8), (-86, 172), (64, 150), (66.5, 152), (52, 150), (47, 156), (70, 166)]:
+    litter("drum_barrel", x, z)
+for x, z in [(-121, 31), (-123.6, 32), (-122, 34.4), (-2, 42), (0.6, 43), (-71, 44), (-69, 46)]:
+    litter("hay_bale", x, z)
+for k in range(12):                               # round the bull's eye, open where people come from
+    ang = np.radians(30 * k)
+    if np.cos(ang) < 0.8:
+        litter("hay_bale", -128 + 13.5 * np.cos(ang), 128 + 13.5 * np.sin(ang), -np.degrees(ang) + 90)
+for s in list(np.linspace(62, 118, 11)) + list(np.linspace(178, 200, 4)):      # the outside of the bends of the dirt track
+    (px, pz), d = moto.at(s), moto.dir(s)
+    litter("tyre_stack", px + d[1] * 7.0, pz - d[0] * 7.0)
+for x, z, yaw, wide in [(-18, -92, 0, 4.6), (-20, -146, 180, 4.6), (-56.5, 129.8, 88.5, 4.6), (65, 19, 6.2, 4.6), (118.6, 46.4, -76, 3.4)]:
+    ang = np.radians(yaw)
+    for e in (-1, 1):
+        litter("tyre_stack", x + np.cos(ang) * wide * e + np.sin(ang) * 6.0, z - np.sin(ang) * wide * e + np.cos(ang) * 6.0)
+for x, z in [(-104.5, -78), (-105, -74.5), (-176, 138), (-173.5, 140), (-165, 164), (-40, -36.5), (70, 154), (48, 162), (108, 104), (-86, 40)]:
+    litter("pallet_stack", x, z)
+for x, z in [(-179, 113), (-182, 111.5), (-104, -70), (-140, 170), (-137.6, 171.4), (56, 170), (-20, 27)]:
+    litter("cable_spool", x, z)
+
 # What it takes to be paid: leave the ground in one of the places `a`, touch it again in one of `b` (x, y, z, radius). `both`: the
 # other way round counts as well. `through`: fly through this. run, v and how are for the test driver (tools/dev/jumps.gd):
 # start here, reach this speed, and what the finger does at the edge. sign: where the board stands and which way it faces.
@@ -452,7 +522,7 @@ p20, p36, p59, p4 = (fly.at(fly_s(x)) for x in (-20, 36, 59, 4))
 jump("refunds", "NO REFUNDS", 2, [(p20[0], FLY_Y, p20[1], 7), (p36[0], FLY_Y, p36[1], 7)], [(p4[0], FLY_Y, p4[1], 10)],
      [fly.at(s) for s in np.linspace(6, fly_s(-20.5), 12)], 31, "tap", sign=beside(-63, 70, -58, 4, 9) + ("jump_refunds",))
 jump("vacancy", "NO VACANCY", 3, [(p59[0], 9.1, p59[1], 9), (30, 6, 98, 9)], [(92, 4.5, 99, 12), (98, 4.5, 88, 12)],
-     [(-20, 89), fly.at(fly_s(4)), fly.at(fly_s(20)), fly.at(fly_s(40)), fly.at(fly_s(58.7))], 32, "roll")
+     [(-32, 101), (-2, 93.3), (10, 95.5), fly.at(fly_s(20)), fly.at(fly_s(40)), fly.at(fly_s(58.7))], 32, "roll")
 jump("train", "THE 3:10 TO NOWHERE", 2, [(-112, ROOF, 9.5, 6), (-112, ROOF, -46, 6)], [(-112, ROOF, -25, 8.5)], (-112, 74), 31, "tap",
      sign=beside(-112, 62, 0, 1, 8) + ("jump_train",), lane=(-112, 80, -112, 60))
 jump("widow", "WIDOW ROCK", 4, [ahead(*WIDOW, 135, W_IN - 5)[:1] + (2.6,) + ahead(*WIDOW, 135, W_IN - 5)[1:] + (9,), ahead(*WIDOW, -45, W_IN - 5)[:1] + (2.6,) + ahead(*WIDOW, -45, W_IN - 5)[1:] + (9,)],
@@ -509,29 +579,49 @@ h = lerp(h, ndimage.gaussian_filter(h, 0.85), 0.85 - 0.55 * shovelled)
 # The foot of the rim is exactly 0 all the way round.
 h = lerp(0.0, h, smooth(-1.0, 13.0, inset))
 
-# Tunnel: mouths sit on flat ground. Where the ground is lower than the pipe, the pipe lies open in a trench; where it
-# goes under, a concrete collar hides the join.
+# Storm drain. Its mouths sit on flat ground, and earth lies against the back of each headwall, over the pipe and down both
+# sides, the way a culvert is built. What is left open between that earth and the headwall is filled by a block of concrete
+# (game_map.gd, _collar).
 holes = np.zeros((N, N), bool)
 MOUTHS = []
 COLLARS = []
 FLOOR = -12.0
+COVER = -0.35                                    # the pipe reaches up to -1.5, the headwall to 0.24
+WALL = 9.3                                       # half the width of the headwall
+BEHIND = 3.4                                     # where the cover begins, seen from the mouth
+for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
+    px, pz = tunnel.at(s0)
+    tx, tz = tunnel.dir(s0) * sgn
+    u = (X - px) * tx + (Z - pz) * tz
+    v = np.abs(-(X - px) * tz + (Z - pz) * tx)
+    # Along the pipe itself, because it bends. Beside the headwall the earth runs on to its back face and round its ends.
+    beside = COVER - 1.1 * np.hypot(np.maximum(v - WALL, 0.0), np.maximum(u - 0.3, 0.0)) - 2.2 * np.maximum(9.9 - v, 0.0) * (u > 0.3)
+    over = COVER - 1.1 * np.maximum(td - WALL, 0.0)
+    way = ts if s0 == 0.0 else tunnel.len - ts
+    mound = np.where((way > BEHIND) & (way < 45.0) & (u < -BEHIND * 0.7), over, -99.0)
+    mound = np.maximum(mound, np.where((v > 8.0) & (u > -14.0) & (u < 14.0), beside, -99.0))
+    h = np.maximum(h, mound)
+
+# Level ground around the window in the middle of the drain: the paving there is flat.
+wx, wz = 8.0, 56.0
+wd = np.hypot(X - wx, Z - wz)
+h = lerp(-0.2, h, smooth(8.6, 19.0, wd))
+
 line_h = ndimage.map_coordinates(h, [tunnel.xz[:, 1] + HALF, tunnel.xz[:, 0] + HALF], order=1, mode="nearest")
 under = np.where(line_h > -0.9)[0]
 s_a, s_b = tunnel.s[under[0]], tunnel.s[under[-1]]
 along = (ts > 1.4) & (ts < tunnel.len - 1.4)
 open_cut = (td < 5.7) & ((ts < s_a) | (ts > s_b)) & along
-near = ((ts < s_a) | (ts > s_b)) & (td < 8.0) & along
-bank = lerp(FLOOR - 0.7, h, np.clip((td - 5.7) / 1.6, 0, 1))
-h = np.where(near, np.minimum(h, np.where(open_cut, FLOOR - 0.7, bank)), h)
+h = np.where(open_cut, np.minimum(h, FLOOR - 0.7), h)
 for sc, sgn in [(s_a, 1), (s_b, -1)]:
     # Only the step itself is cut away, never more: every cell that touches a hole loses its collision. The collar and the
-    # slab behind it (game_map.gd, _collar) cover what is missing.
+    # slab behind it cover what is missing.
     into = (ts - sc) * sgn
     holes |= (into >= 0.0) & (into < 1.45) & (td < 5.9)
     px, pz = tunnel.at(sc + sgn * 0.4)
     tx, tz = tunnel.dir(sc)
     COLLARS.append({"x": round(float(px), 3), "z": round(float(pz), 3), "yaw": round(float(np.degrees(np.arctan2(-tx, -tz))), 3),
-                    "top": round(float(max(line_h[under[0]], line_h[under[-1]])) + 1.2, 2)})
+                    "top": round(COVER + 0.22, 2), "front": round(float(min(sc, tunnel.len - sc)) + 0.4 + 1.4, 2)})
 for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
     px, pz = tunnel.at(s0)
     tx, tz = tunnel.dir(s0) * sgn
@@ -543,12 +633,17 @@ for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
     h = lerp(h, np.minimum(h, FLOOR), smooth(0.25, 0.7, k))
     fill = smooth(20.0, 9.0, u) * smooth(-2.0, 0.0, u) * smooth(19.0, 10.0, np.abs(v))      # what lies too low is filled up
     h = np.maximum(h, lerp(h, FLOOR, fill))
+    # Earth against the outside of the wings, as high as they are and sloping away from them. Without it there is a slot
+    # between wing and bank that a car gets into and not out of.
+    wing = np.interp(u, [1.0, 2.2, 3.75, 5.75, 6.75, 8.3], [9.3, 6.2, 6.9, 8.05, 8.5, 8.8])
+    crest = np.interp(u, [1.0, 2.75, 3.75, 4.75, 5.75, 6.75, 7.75, 9.5, 11.0], [5.4, 4.6, 4.0, 3.35, 2.65, 2.0, 1.2, 0.4, -0.2])
+    berm = FLOOR + crest - np.maximum(np.abs(v) - wing - 1.8, 0.0) * 0.55
+    side = (u > 0.4) & (u < 11.0) & (np.abs(v) > wing + 0.25) & (np.abs(v) < 20.0)
+    h = np.where(side, np.maximum(h, berm), h)
     MOUTHS.append({"x": round(float(px), 3), "z": round(float(pz), 3), "y": FLOOR,
                    "yaw": round(float(np.degrees(np.arctan2(-tx, -tz))), 3)})
 
-# Window over the middle of the tunnel.
-wx, wz = 8.0, 56.0
-hole_c = np.hypot(X - wx, Z - wz) < 4.4
+hole_c = wd < 4.4
 holes |= hole_c
 
 # Swimming pool: every cell that touches a hole goes, and the paving reaches 1.8 m out, so mark what lies inside the rim.
@@ -602,19 +697,29 @@ road_tex.tofile(OUT + "/road.f32")
 # --- Navigation: 4 m cells. 0 blocked, 1..255 walking ease ------------------------------------------------------------
 
 blocked = np.zeros((N, N), bool)
-FOOT = {"gas_station": [(-0, 0, 8.5, 5.5)], "earl_plinth": [(0, 0, 4.4, 4.4)], "diner": [(0, 0, 9.4, 3.2)], "water_tower": [(0, 0, 4.5, 4.5)],
+FOOT = {"gas_station": [(-4.75, 4.85, 2.3, 4.6), (4.75, 4.85, 2.3, 4.6), (-4, -4.8, 0.7, 3.9), (4, -4.8, 0.7, 3.9)], "earl_plinth": [(0, 0, 4.4, 4.4)], "diner": [(0, 0, 9.4, 3.2)], "water_tower": [(0, 0, 4.5, 4.5)],
         "chapel": [(0, 0, 4, 6.5)], "trailer_home_a": [(0, 0, 6.5, 2.2)], "trailer_home_b": [(0, 0, 6.5, 2.2)], "shack": [(0, 0, 3.4, 3)],
-        "motel": [(0, 0, 21, 5.5)], "drive_in": [(0, 0, 17.5, 16)], "projector_booth": [(0, 0, 3.5, 3.5)], "loop": [(0, 0, 9, 9)],
+        "motel": [(-16.7, 0, 3.6, 11.1), (-5.4, 7.5, 7.7, 3.7), (12.3, 7.5, 6.0, 3.7)], "drive_in": [(0, 0, 17.5, 16)], "projector_booth": [(0, 0, 3.5, 3.5)], "loop": [(0, 0, 9, 9)],
         "plane_body": [(0, 0, 3.8, 7)], "plane_nose": [(0, 0, 3.5, 5)], "plane_tail": [(0, 0, 4, 6)], "quarry_crusher": [(0, 0, 7.5, 7.5)],
         "quarry_conveyor": [(0, 0, 2.4, 14)], "dump_truck": [(0, 0, 4, 6.5)], "boxcar": [(0, 0, 1.7, 6.6)], "tank_car": [(0, 0, 1.6, 6)],
         "flat_car": [(0, 0, 1.7, 6.6)], "billboard_ramp": [(0, 0, 6.5, 6)], "stunt_ramp_big": [(0, 0, 4, 7)], "stunt_ramp": [(0, 0, 3, 4)],
         "grandstand": [(0, 0, 6, 3)], "pool": [(0, 0, 13, 7.5)], "windpump": [(0, 0, 2, 2)]}
-FOOT.update({"flyover_pier": [(-4.4, 0, 0.9, 0.9), (4.4, 0, 0.9, 0.9)], "car_transporter": [(0, 0, 2.2, 8.5)], "wreck_car_a": [(0, 0, 1.0, 2.3)],
-             "wreck_car_b": [(0, 0, 1.0, 2.3)], "ring_of_fire_tall": [(0, 0, 6.5, 4.5)]})
+FOOT.update({"flyover_pier": [(-4.4, 0, 0.9, 0.9), (4.4, 0, 0.9, 0.9)], "flyover_pier_b": [(-4.4, 0, 0.9, 0.9), (4.4, 0, 0.9, 0.9)], "car_transporter": [(0, 0, 2.2, 8.5)], "wreck_car_a": [(0, 0, 1.0, 2.3)],
+             "wreck_car_b": [(0, 0, 1.0, 2.3)], "outhouse": [(0, 0, 0.9, 1.0)], "barrier_concrete": [(0, 0, 1.6, 0.4)],
+             "start_gate": [(-5.4, 0, 0.8, 0.7), (5.4, 0, 0.8, 0.7)], "grave": [(0, 0, 1.5, 0.6)],
+             "billboard": [(x, z, 0.5, 0.5) for x in (-5.4, -2.7, 0, 2.7, 5.4) for z in (0.2, 2.2)], "ring_of_fire_tall": [(0, 0, 6.5, 4.5)]})
 for s in S:
     t = np.radians(s["yaw"])
     for fx, fz, hx, hz in FOOT.get(s["id"], []):
         blocked |= box_dist(s["x"] + fx * np.cos(t) + fz * np.sin(t), s["z"] - fx * np.sin(t) + fz * np.cos(t), hx, hz, s["yaw"]) < 0.1
+# The skirt of the storm drain's mouths is a wall from outside.
+for s0, sgn in [(0.0, -1), (tunnel.len, 1)]:
+    px, pz = tunnel.at(s0)
+    tx, tz = tunnel.dir(s0) * sgn
+    u = (X - px) * tx + (Z - pz) * tz
+    v = np.abs(-(X - px) * tz + (Z - pz) * tx)
+    blocked |= (u > 0.6) & (u < 2.8) & (v > 5.0) & (v < 9.6)
+    blocked |= (u >= 2.8) & (u < 8.4) & (v > 4.6 + 0.5 * (u - 2.8)) & (v < np.interp(u, [2.2, 3.75, 5.75, 8.3], [6.6, 7.3, 8.5, 9.2]))
 # Under the fallen span there is no room to stand.
 blocked |= box_dist(lerp(lo[0], hi[0], 0.2), lerp(lo[1], hi[1], 0.2), 5.6, 5.0, float(np.degrees(np.arctan2(-(hi[0] - lo[0]), -(hi[1] - lo[1]))))) < 0.1
 
@@ -641,13 +746,15 @@ for s in S:
     pads = {"motel": 26, "gas_station": 20, "drive_in": 26, "loop": 34, "diner": 13, "pool": 18, "plane_body": 11, "boxcar": 7.5, "tank_car": 7.5,
             "flat_car": 7.5, "rail_track": 5.0, "quarry_crusher": 12, "quarry_conveyor": 15, "bridge_a": 15, "bridge_b": 15, "chapel": 10}.get(s["id"], 7.0)
     free *= (np.hypot(X - s["x"], Z - s["z"]) > pads)
+for k in LITTER:
+    free *= (np.hypot(X - k[1], Z - k[2]) > 1.6)
 free *= ~ndimage.binary_dilation(holes, iterations=6)
 for m in MOUTHS:                                 # nothing grows in the mouths of the storm drain
     free *= np.hypot(X - m["x"], Z - m["z"]) > 13
 # Landing and approach lanes stay clear.
 free *= (fd > 10) & (moto.field()[0] > 8) & (rocky > 8)
 free *= ~((np.abs(X + 112) < 8) & (np.abs(Z + 14) < 78))
-LANES = [(-18, -60, -20, -170, 9), (31, -174, 120, -174, 14), (-60, 160, 60, 160, 10), (60, 158, 100, 156, 8), (138, -60, 138, 20, 12)]
+LANES = [(-60, 14, -142, 14, 5), (-18, -60, -20, -170, 9), (31, -174, 120, -174, 14), (-60, 160, 60, 160, 10), (60, 158, 100, 156, 8), (138, -60, 138, 20, 12)]
 for j in JUMPS:
     if j.get("lane"):
         LANES.append(tuple(j["lane"]) + (8,))
@@ -734,7 +841,7 @@ data = {
     "road": [[round(float(x), 2), round(float(y), 3), round(float(z), 2)] for (x, z), y in zip(road.xz[::8], road_y[::8])],
     "canyon": [[round(float(x), 1), round(float(z), 1)] for x, z in canyon.xz[::10]],
     "bridge": bridge_pts, "decks": DECKS, "piers": [[round(x, 2), round(z, 2)] for x, z, _ in PIERS], "prizes": PRIZES, "jumps": JUMPS,
-    "start": [-6.0, 5.0], "boss": [13.0, -27.0],
+    "litter": LITTER, "start": [-6.0, 5.0], "boss": [13.0, -27.0],
 }
 save_json(OUT + "/layout.json", data)
 

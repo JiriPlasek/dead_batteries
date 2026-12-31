@@ -13,6 +13,14 @@ var _side := 1.0
 var _jump_t := 0.0
 var _hold := 0.0
 var _seed := randf() * 100.0
+var _awake := true                    ## Is it paying attention at the moment? Nobody always is.
+var _way := PackedVector2Array()      ## Round whatever is between here and there.
+var _way_to := Vector3.INF
+var _way_t := 0.0
+var _tries := 0
+var _mark := Vector3.INF
+var _out := 0.0                       ## Which way it gets out of a corner, and for how long it keeps going that way.
+var _out_t := 0.0
 
 
 func _init() -> void:
@@ -30,6 +38,7 @@ func _physics_process(dt: float) -> void:
 	mood -= dt
 	if mood <= 0.0:
 		mood = randf_range(0.25, 0.5)
+		_awake = randf() < 0.85
 		_think()
 	_shoot(dt)
 	_drive(dt)
@@ -39,22 +48,38 @@ func _think() -> void:
 	var p := car.global_position
 	# Friends first
 	for o: Car in Game.cars.all.values():
-		if not o.alive and o.down_t > 0.5 and o.global_position.distance_to(p) < 160.0:
+		if not o.alive and o.down_t > 0.5 and o.global_position.distance_to(p) < 160.0 and _my_turn(o):
 			goal = o.global_position
 			_hold = 4.0
 			return
 	_hold = 0.0
 	foe = Game.horde.nearest(p, 90.0)
-	if car.battery < 25.0 or car.hp < car.max_hp() * 0.4:
-		var best := 60.0
-		for d: Loot.Drop in Game.loot.drops.values():
-			if d.kind != Loot.Kind.COIN and d.claimed <= 0.0 and d.pos.y - Game.ground(d.pos) < 3.5:
-				var q := d.pos.distance_to(p)
-				if q < best:
-					best = q
-					goal = d.pos
-		if best < 60.0:
-			return
+	# What it is short of, the further away the worse it needs it.
+	var hurt := 1.0 - car.hp / car.max_hp()
+	var flat := 1.0 - car.battery / car.build.battery
+	var best := 0.0
+	for d: Loot.Drop in Game.loot.drops.values():
+		# Not up on a roof, and not down the drain either, unless it happens to be there.
+		var up := d.pos.y - Game.ground(d.pos)
+		if d.claimed > 0.0 or up > 3.5 or up < -3.0 and not car.in_pipe:
+			continue
+		var reach := 0.0
+		match d.kind:
+			Loot.Kind.HEAL:
+				reach = 110.0 * smoothstep(0.2, 0.7, hurt)
+			Loot.Kind.AA, Loot.Kind.D:
+				reach = 70.0 * smoothstep(0.55, 0.9, flat)
+			Loot.Kind.CRATE:
+				reach = 60.0
+		var v := 1.0 - d.pos.distance_to(p) / maxf(reach, 0.01)
+		if v > best:
+			best = v
+			goal = d.pos
+	if best > 0.0:
+		return
+	if Game.boss and Game.boss.awake and not Game.boss.dead and (foe == null or foe.boss or foe.show.distance_to(p) > 9.0 or randf() < 0.6):
+		_circle(Game.boss)
+		return
 	if foe:
 		var to := foe.show - p
 		to.y = 0.0
@@ -65,6 +90,7 @@ func _think() -> void:
 		else:
 			var side := to.normalized().cross(Vector3.UP) * _side
 			goal = foe.show + side * 22.0 - to.normalized() * (12.0 if d < 25.0 else 0.0)
+		goal.y = Game.ground(goal)
 		if randf() < 0.08:
 			_side = -_side
 		return
@@ -76,6 +102,38 @@ func _think() -> void:
 			goal = q
 
 
+## Two go and fetch a dead friend, the others keep the crowd busy.
+func _my_turn(o: Car) -> bool:
+	var mine := car.global_position.distance_squared_to(o.global_position)
+	var nearer := 0
+	for x: Car in Game.cars.all.values():
+		if x != car and x.alive and x.global_position.distance_squared_to(o.global_position) < mine:
+			nearer += 1
+	return nearer < 2
+
+
+## Round and round the big one, shooting at whatever has come open.
+func _circle(boss: Boss) -> void:
+	var p := car.global_position
+	var best := 0.0
+	for q in boss.parts:
+		if not q.foe.alive:
+			continue
+		var v := (2.4 if q.broken else (1.0 if q.plate else 0.4)) / (1.0 + q.foe.show.distance_to(p) / 40.0) * (1.5 if q.foe == foe else 1.0)
+		if q.id.begins_with("shin"):
+			v *= 1.4
+		if v > best:
+			best = v
+			foe = q.foe
+	var out := p - boss.pos
+	out.y = 0.0
+	if randf() < 0.05:
+		_side = -_side
+	var far := clampf(car.build.guns[0].def().range_m * 0.55, 13.0, 27.0)
+	var at := boss.pos + out.normalized().rotated(Vector3.UP, 0.75 * _side) * far
+	goal = Vector3(at.x, Game.ground(at), at.z)
+
+
 func _shoot(dt: float) -> void:
 	var c := car.control
 	if foe and foe.alive and foe.doomed <= 0.0:
@@ -85,7 +143,7 @@ func _shoot(dt: float) -> void:
 		c.aim = _aim
 		var reach := car.build.guns[0].def().range_m
 		c.fire = from.distance_to(foe.show) < reach * 0.85 and Game.horde.clear_line(from, foe.centre())
-		if car.arsenal.special_stock > 0 and randf() < dt * 0.6 and Game.horde.near(car.global_position, 16.0).size() >= 4:
+		if car.arsenal.special_stock > 0 and randf() < dt * 0.6 and (foe.boss and c.fire or Game.horde.near(car.global_position, 16.0).size() >= 4):
 			c.special_pressed = true
 	else:
 		c.fire = false
@@ -103,21 +161,34 @@ func _drive(dt: float) -> void:
 	c.pitch = 0.0
 	c.yaw = 0.0
 	c.roll = 0.0
-	if _hold > 0.0 and d < 4.5:
-		c.throttle = clampf(-car.speed * 0.4, -1.0, 1.0)
-		c.steer = 0.0
+	if _hold > 0.0 and d < Cars.REVIVE_REACH * 0.62:
+		# Small circles around the friend: close enough for the cables, and nobody gets a good swing.
+		c.throttle = 0.6 if car.speed < 7.0 else (-0.6 if car.speed > 10.0 else 0.0)
+		c.steer = _side
 		return
 	var dir := to / maxf(d, 0.1)
 	var data := Game.horde.data
-	# Long way round when the direct line is a cliff or a wall.
-	if d > 26.0 and data.tunnel_at(p + Vector3.UP) < 0.0:
-		for k in 4:
-			var q := p + Vector3(dir.x, 0, dir.y) * (6.0 + k * 6.0)
-			if not data.inside(q.x, q.z, 20.0) or data.is_blocked(q.x, q.z) or absf(data.height(q.x, q.z) - data.height(p.x, p.z)) > 3.0 + k * 3.0:
-				var f := Game.horde.flow.dir(p.x, p.z)
-				if f != Vector2.ZERO:
-					dir = f
-				break
+	if _awake:
+		# Red rings are for everybody.
+		var away := Game.vfx.danger(p)
+		if away != Vector2.ZERO:
+			dir = away
+			d = 30.0
+		if Game.boss and car.grounded and Game.boss.should_jump(car):
+			c.jump = true
+			c.jump_pressed = true
+	# Down the drain there are only two ways. Anywhere else: the long way round when the direct one is a cliff or a wall.
+	_way_t -= dt
+	var under := data.tunnel_at(p + Vector3.UP)
+	var deep := data.tunnel_at(goal + Vector3.UP) if goal.y < data.height(goal.x, goal.z) - 2.0 else -1.0
+	if under >= 0.0 and data.height(p.x, p.z) > p.y + 2.0:
+		dir = _through(data, under, p)
+		d = 30.0
+	elif deep >= 0.0:
+		dir = _into(data, deep, p)
+		d = 30.0
+	elif d > 7.0 and not _clear(data, p, dir, minf(d, 46.0)):
+		dir = _round(p, dir)
 	var fwd := -car.global_basis.z
 	var yaw := atan2(-fwd.x, -fwd.z)
 	var want := atan2(-dir.x, -dir.y)
@@ -128,27 +199,52 @@ func _drive(dt: float) -> void:
 		var q := p + Vector3(-sin(a), 0, -cos(a)) * clampf(speed * 0.55, 5.0, 16.0)
 		if data.is_blocked(q.x, q.z) or not data.inside(q.x, q.z, 16.0):
 			want += (0.9 if s <= 0.0 else -0.9) * (1.0 if s != 0.0 else _side)
+	# Nobody who is being shot at drives in a straight line.
+	if foe and foe.def.reach > 20.0 and _hold <= 0.0 and foe.show.distance_to(p) < foe.def.reach + 10.0:
+		want += sin(Net.now() * 2.4 + _seed) * 0.42
 	var err := angle_difference(yaw, want)
 	c.steer = clampf(-err * 2.0, -1.0, 1.0)
 	c.throttle = 1.0 if absf(err) < 1.9 else 0.55
 	c.slide = absf(err) > 1.0 and car.speed > 13.0
 	c.boost = absf(err) < 0.22 and d > 28.0 and car.battery > 45.0 and car.grounded
 	if _back > 0.0:
+		# Backing up turns the nose the way it wants to go next, like anybody getting out of a parking space.
 		_back -= dt
 		c.throttle = -1.0
-		c.steer = _side
+		c.steer = clampf(angle_difference(yaw, _out if _out_t > 0.0 else want) * 2.0, -1.0, 1.0)
+		if absf(c.steer) < 0.2:
+			c.steer = _side
 		return
-	if car.grounded and car.speed_total() < 2.0:
-		_stuck += dt
-		if _stuck > 1.0:
-			_stuck = 0.0
-			_back = 0.8
-			_side = -_side
-			if randf() < 0.4:
-				c.jump = true
-				c.jump_pressed = true
+	if _out_t > 0.0:
+		_out_t -= dt
+		err = angle_difference(yaw, _out)
+		c.steer = clampf(-err * 2.0, -1.0, 1.0)
+		c.throttle = 1.0
+		c.slide = false
+		c.boost = false
+	# Has it got anywhere lately? Rolling to and fro in a corner does not count.
+	if p.distance_to(_mark) > 5.0:
+		_mark = p
+		_stuck = 0.0
+		_tries = 0
 	else:
-		_stuck = maxf(0.0, _stuck - dt)
+		_stuck += dt
+		if _stuck > 1.1 and _out_t <= 0.0:
+			_stuck = 0.0
+			_tries += 1
+			_side = -_side
+			_way_t = 0.0
+			match _tries:
+				1:
+					_back = 0.8
+				2:
+					c.jump = true
+					c.jump_pressed = true
+					_out = _open_side(p)
+					_out_t = 1.6
+				_:
+					_tries = 0
+					Game.cars.put_back(car)
 	# Now and then it shows off.
 	_jump_t -= dt
 	if _jump_t <= 0.0 and foe and car.grounded and car.speed > 16.0 and foe.show.distance_to(p) < 11.0 and foe.def.height > 1.0:
@@ -158,3 +254,84 @@ func _drive(dt: float) -> void:
 	elif not car.grounded and car.air_time > 0.12 and car.air_time < 0.2 and foe and foe.show.distance_to(p) < 9.0:
 		c.jump_pressed = true
 		c.pitch = -1.0
+
+
+## The way out of a corner: wherever there is most room.
+func _open_side(p: Vector3) -> float:
+	var space := car.get_world_3d().direct_space_state
+	var from := p + Vector3.UP * 0.9
+	var best := -1.0
+	var out := 0.0
+	var turn := randf() * TAU
+	for i in 12:
+		var a := turn + TAU * i / 12.0
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(-sin(a), 0.12, -cos(a)) * 16.0, 1)
+		var hit := space.intersect_ray(q)
+		var far := from.distance_to(hit["position"]) if hit else 16.0
+		far *= randf_range(0.8, 1.0)
+		if far > best:
+			best = far
+			out = a
+	return out
+
+
+## Could one simply drive there? No walls, no cliffs, no holes, and not over the edge of the table.
+func _clear(data: MapData, p: Vector3, dir: Vector2, far: float) -> bool:
+	var last := data.height(p.x, p.z)
+	for k in range(1, int(far / 4.0) + 1):
+		var x := p.x + dir.x * k * 4.0
+		var z := p.z + dir.y * k * 4.0
+		if not data.inside(x, z, 18.0) or data.is_blocked(x, z) or data.is_hole(x, z):
+			return false
+		var h := data.height(x, z)
+		if h - last > 2.6 or h - last < -4.5:
+			return false
+		last = h
+	return true
+
+
+func _round(p: Vector3, straight: Vector2) -> Vector2:
+	if _way_t <= 0.0 or _way_to.distance_squared_to(goal) > 150.0:
+		_way_t = randf_range(1.0, 1.6)
+		_way_to = goal
+		_way = Game.horde.flow.way(p, goal)
+	var here := Vector2(p.x, p.z)
+	while _way.size() > 1 and here.distance_to(_way[0]) < 7.5:
+		_way.remove_at(0)
+	if _way.is_empty():
+		return straight
+	var to := _way[0] - here
+	return to.normalized() if to.length() > 0.5 else straight
+
+
+## What it wants lies in the storm drain: round to the mouth that is nearer, and in from the front.
+func _into(data: MapData, deep: float, p: Vector3) -> Vector2:
+	var here := Vector2(p.x, p.z)
+	var n := data.tunnel_s[data.tunnel_s.size() - 1]
+	var first := data.tunnel[0]
+	var last := data.tunnel[data.tunnel.size() - 1]
+	var low := here.distance_to(first) + deep < here.distance_to(last) + n - deep
+	var mouth := first if low else last
+	var q := data.tunnel_pos(3.0 if low else n - 3.0)
+	var out := (mouth - Vector2(q.x, q.z)).normalized()
+	var front := mouth + out * 13.0
+	var ahead := (here - mouth).dot(out)
+	if ahead > 0.0 and absf((here - mouth).cross(out)) < 3.0 + ahead * 0.25 and ahead < 24.0:
+		return (Vector2(q.x, q.z) - here).normalized()
+	var was := goal
+	goal = Vector3(front.x, data.height(front.x, front.y), front.y)
+	var to := (front - here).normalized()
+	var dir := to if _clear(data, p, to, minf(here.distance_to(front), 46.0)) else _round(p, to)
+	goal = was
+	return dir
+
+
+func _through(data: MapData, at: float, p: Vector3) -> Vector2:
+	var n := data.tunnel_s[data.tunnel_s.size() - 1]
+	var there := Vector2(goal.x, goal.z)
+	var on := n - at + there.distance_to(data.tunnel[data.tunnel.size() - 1])
+	var back := at + there.distance_to(data.tunnel[0])
+	var inside := data.tunnel_at(goal + Vector3.UP)
+	var up := inside > at if inside >= 0.0 else on < back
+	var q := data.tunnel_pos(clampf(at + (9.0 if up else -9.0), 0.0, n))
+	return Vector2(q.x - p.x, q.z - p.z).normalized()

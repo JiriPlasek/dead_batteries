@@ -211,7 +211,7 @@ class List extends Control:
 			[k.call([&"boost"] as Array[StringName]), "Nitro, on the ground and in the air"],
 			[k.call([&"slide"] as Array[StringName]), "Hold: drift. In the air: roll"],
 			[["LS"] if pad else k.call([&"pitch_down", &"pitch_up"] as Array[StringName]), "In the air: tip the nose"],
-			[k.call([&"use"] as Array[StringName]), "In the air: slam. By a dead friend: jump start"],
+			[k.call([&"use"] as Array[StringName]), "In the air: slam down"],
 			[k.call([&"ping", &"look_back"] as Array[StringName]), "Horn and ping, look back"],
 			[k.call([&"team", &"ready"] as Array[StringName]), "Who carries what, ready"],
 		]

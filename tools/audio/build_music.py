@@ -18,7 +18,7 @@ from dsp import SR, g  # noqa: E402
 OUT = os.path.join(dsp.ROOT, "game", "assets", "audio", "music")
 JSON = os.path.join(dsp.ROOT, "game", "audio", "music.json")
 LUFS = -16.0
-ORDER = """menu act1 act1_b boss1 boss1_b act2 act2_b boss2 boss2_b act3 act3_b boss3 boss3_b boss3_fast boss3_fast_b
+ORDER = """menu act1 act1_b boss1 boss1_b act2 act2_b boss2 boss2_b act3 act3_b boss3 boss3_fast
 shop shop_b brawl brawl_b defeat victory""".split()
 
 # id: source key, a = first second used, s = loop start, e = loop end (seconds in the source), xf = crossfade ms,

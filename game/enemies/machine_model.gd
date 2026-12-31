@@ -52,6 +52,7 @@ static func make(id_: String) -> MachineModel:
 					mi.set_surface_override_material(i, CarVisual.part_material(k))
 	m.add_child(m.body)
 	Outline.around(m.body, Outline.foe())
+	Vfx.keep_marks_off(m.body)
 	for n in m.body.find_children("*", "Node3D", true, false):
 		var s := str(n.name).to_lower()
 		if s.begins_with("rotor"):

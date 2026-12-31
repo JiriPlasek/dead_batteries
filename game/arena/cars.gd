@@ -6,7 +6,9 @@ const SEND_EVERY := 4                ## Physics ticks between states: 30 a secon
 const RECORD := 41                   ## Bytes in one car's state.
 
 const REVIVE_SECS := 3.0
-const REVIVE_REACH := 5.5
+const REVIVE_REACH := 10.0           ## How wide the circle around a dead car is.
+const REVIVE_SLACK := 1.2            ## A car counts as soon as its nose is in it.
+const UP_PUSH := 11.0                 ## How far a car that comes back throws whatever stands round it.
 const FALL_OFF := 2.4                ## Seconds after which a dead car leaves a place nobody can drive to.
 
 signal spawned(slot: int)
@@ -15,9 +17,13 @@ signal hurt_by(slot: int, amount: float, from: Vector3)
 signal went_down(slot: int, cause: String)
 signal came_back(slot: int)
 
+var why := ""                          ## What the last hurt_by was about.
+var who := ""                          ## Whose doing the next one is, when that is not clear from what it is.
+
 var all: Dictionary[int, Car] = {}
 var visuals: Dictionary[int, CarVisual] = {}
 var builds: Dictionary[int, Build] = {}
+var _rings: Dictionary[int, ReviveRing] = {}
 var _tick := 0
 
 
@@ -80,6 +86,7 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 
 
 func remove(slot: int) -> void:
+	_drop_ring(slot)
 	if all.has(slot):
 		all[slot].queue_free()
 		all.erase(slot)
@@ -103,6 +110,8 @@ func _process(dt: float) -> void:
 ## Something reached a car. Only counts on the machine that owns it, which then tells the rest.
 func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.ZERO) -> void:
 	var c := get_car(slot)
+	var by := who if who != "" else cause
+	who = ""
 	if c == null or not c.mine or not c.alive:
 		return
 	if push != Vector3.ZERO:
@@ -119,6 +128,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 	c.hp -= dmg
 	c.last_hurt = Net.now()
 	visuals[slot].hurt_flash(clampf(dmg / 12.0, 0.35, 1.0))
+	why = by
 	hurt_by.emit(slot, dmg, from)
 	Perks.was_hit(c, dmg)
 	if c.hp <= 0.0:
@@ -134,12 +144,10 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 			# The payphone rings. It is for you.
 			c.lives_used += 1
 			revive(slot, 0.5)
-			tell_shock(slot, 9.0)
-			Game.shots.blast(c.global_position, 9.0, 20.0, 18.0, slot, Foe.LIFT)
 			if slot == Net.my_slot and Game.hud:
 				Game.hud.word(c.global_position + Vector3.UP * 2.4, "CHARGES REVERSED", Color(0.7, 1.0, 0.3))
 			return
-		_down.rpc(slot, cause)
+		_down.rpc(slot, by)
 
 
 func heal(slot: int, amount: float) -> void:
@@ -178,13 +186,18 @@ func _up(slot: int, share: float) -> void:
 	c.alive = true
 	c.down_t = 0.0
 	c.revive = 0.0
+	c.helped = 0
+	_drop_ring(slot)
 	c.hp = c.max_hp() * clampf(share, 0.05, 1.0)
 	c.battery = maxf(c.battery, c.build.battery * 0.5)
 	c.safe = 2.5
 	c.stunned = 0.0
-	Game.vfx.shock(c.global_position, 9.0, Color(0.7, 1.0, 0.2), 0.5)
+	Game.vfx.shock(c.global_position, UP_PUSH, Color(0.7, 1.0, 0.2), 0.5)
 	Game.vfx.sparks(c.global_position + Vector3.UP, Vector3.UP, 24, Color(0.7, 1.0, 0.3))
 	Sfx.at("jumpstart_done", c.global_position)
+	if c.mine:
+		# Whatever stood round the wreck goes flying, or it would be down again before it has turned a wheel.
+		Game.shots.blast(c.global_position, UP_PUSH, 20.0, 22.0, slot, Foe.LIFT)
 	came_back.emit(slot)
 
 
@@ -193,8 +206,20 @@ func _from_owner(slot: int) -> bool:
 	return Net.players.has(slot) and (from == 0 or from == Net.players[slot].peer)
 
 
-## Dead batteries: somebody has to park next to them. Every machine can see who is parked where, so all show the same
-## progress; the owner of the dead car has the last word.
+## Is this car inside the circle of that dead one? As wide as it is drawn, and as high as a good jump.
+static func in_circle(o: Car, dead: Car) -> bool:
+	var d := o.global_position - dead.global_position
+	return absf(d.y) < 6.0 and Vector2(d.x, d.z).length() < REVIVE_REACH + REVIVE_SLACK
+
+
+func _drop_ring(slot: int) -> void:
+	if _rings.has(slot):
+		_rings[slot].queue_free()
+		_rings.erase(slot)
+
+
+## Dead batteries: somebody has to stay inside the circle around them. Every machine can see who is where, so all show the
+## same progress; the owner of the dead car has the last word.
 func _watch_downed(dt: float) -> void:
 	for c: Car in all.values():
 		c.safe = maxf(0.0, c.safe - dt)
@@ -203,12 +228,17 @@ func _watch_downed(dt: float) -> void:
 		c.down_t += dt
 		if c.mine and c.down_t >= FALL_OFF and c.down_t - dt < FALL_OFF:
 			_fall_off(c)
+		# Alone at the table there is nobody to come.
+		if all.size() > 1 and not _rings.has(c.slot):
+			_rings[c.slot] = ReviveRing.make(c)
+			add_child(_rings[c.slot])
 		var help := 0
 		for o: Car in all.values():
-			if o != c and o.alive and o.global_position.distance_squared_to(c.global_position) < REVIVE_REACH * REVIVE_REACH and o.speed_total() < 14.0:
+			if o != c and o.alive and in_circle(o, c):
 				help += 1
 				if randf() < dt * 14.0:
 					Game.vfx.beam(o.global_position + Vector3.UP, c.global_position + Vector3.UP, 0.12, Color(0.6, 0.9, 1.0), 0.1, 0.6)
+		c.helped = help
 		if help > 0:
 			c.revive = minf(1.0, c.revive + dt / REVIVE_SECS * (1.0 + 0.35 * (help - 1)))
 			if c.revive >= 1.0 and c.mine:
@@ -235,6 +265,27 @@ func _slam(c: Car, power: float) -> void:
 	if c.mine:
 		Game.shots.blast(c.global_position, r, (38.0 + power * 46.0) * c.build.slam, 9.0 + power * 6.0, c.slot, Foe.LIFT)
 		tell_shock(c.slot, r)
+
+
+## For whoever is wedged somewhere: back to where it last drove freely. The hand that does this has done it before.
+func put_back(c: Car) -> void:
+	if not c.mine or not c.alive or Game.arena.map == null:
+		return
+	var d := Game.arena.map.data
+	var from := c.global_position
+	var to := c.free_spot()
+	if not to.is_finite() or to.distance_to(from) < 5.0:
+		var q := Game.horde.flow.nearest_land(from.x + randf_range(-14, 14), from.z + randf_range(-14, 14))
+		if q == Vector2.INF:
+			return
+		to = Vector3(q.x, d.height(q.x, q.y), q.y)
+	Game.vfx.smoke(from + Vector3.UP * 0.5, 2.4, 0.6)
+	var way := to - from
+	c.place(Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), to + Vector3.UP * 1.4))
+	c.safe = maxf(c.safe, 0.8)
+	c.stunned = 0.0
+	Game.vfx.smoke(to + Vector3.UP * 0.5, 2.4, 0.6)
+	Sfx.at("car_place_on_table", to)
 
 
 # --- Off the edge ---------------------------------------------------------------------------------------------------------

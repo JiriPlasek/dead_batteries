@@ -51,7 +51,7 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 A run ends when every car's batteries are dead at the same time.
 
 ### Going down
-At zero health your car is a **dead battery**. A teammate parks next to you for three seconds and jump-starts you. Nobody comes within 30 seconds: you are out until the next break. Solo players carry one spare battery per act that does the same job.
+At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for three seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. When every car is dead, the table's one **spare battery** per act brings them all back once, also when you play alone.
 
 ## 3. Driving
 

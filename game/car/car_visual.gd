@@ -242,6 +242,14 @@ func bolt(build: Build) -> void:
 	if special_gun:
 		special_gun.queue_free()
 		special_gun = null
+	# Every car has its own party piece bolted to the back. A fourth gun goes on top of that.
+	var on_top := 0.0
+	if build.special != "" and GunModel.exists(build.special):
+		special_gun = GunModel.make(build.special)
+		mounts["mount_rear"].add_child(special_gun)
+		special_gun.scale = Vector3.ONE * 0.85
+		for m in special_gun.meshes:
+			on_top = maxf(on_top, (m.get_aabb().end.y + (m.position.y if m.get_parent() == special_gun.barrel else 0.0)) * 0.85)
 	var spots: Array[String] = ["mount_roof", "mount_left", "mount_right", "mount_rear"]
 	for i in mini(build.guns.size(), spots.size()):
 		var g := GunModel.make(build.guns[i].id, build.guns[i].mk, i == 0)
@@ -251,7 +259,9 @@ func bolt(build: Build) -> void:
 			g.position.x = -0.12 if i == 1 else 0.12
 		elif i == 3:
 			g.scale = Vector3.ONE * 0.7
+			g.position.y = on_top * 0.9
 		guns.append(g)
+	Vfx.keep_marks_off(self)
 
 
 func special_tip() -> Vector3:
@@ -275,6 +285,8 @@ func _shade(k: StringName, v: float) -> void:
 		m.set_instance_shader_parameter(k, v)
 	for g in guns:
 		g.shade(k, v)
+	if special_gun:
+		special_gun.shade(k, v)
 
 
 func hurt_flash(amount := 1.0) -> void:

@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## The picture of a boss's ground wave. What it does to cars is in enemies/boss.gd.
 
 const SEGMENTS := 128
-const ROWS: Array[float] = [0.0, 0.35, 0.62, 0.8, 0.88, 0.94, 1.0]
+const ROWS: Array[float] = [0.0, 0.3, 0.5, 0.65, 0.76, 0.84, 0.9, 0.95, 1.0]
 
 static var _ring: ArrayMesh
 var _at := Vector3.ZERO
@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("radius", r)
 	_mat.set_shader_parameter("fade", 1.0 - smoothstep(_reach * 0.72, _reach, r))
 	# Loose stuff thrown up along the front, only where somebody is looking.
-	_puff += dt * minf(r * 5.0, 90.0)
+	_puff += dt * minf(r * 16.0, 330.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -76,11 +76,11 @@ func _process(dt: float) -> void:
 	while _puff > 1.0:
 		_puff -= 1.0
 		var a := randf() * TAU
-		var p := _at + Vector3(cos(a), 0.0, sin(a)) * r
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var p := _at + d * (r + randf_range(-1.2, 0.2))
 		if p.distance_squared_to(eye) > 3600.0:
 			continue
-		p.y = Game.ground(p) + 0.4
-		var out := Vector3(cos(a), 0.35, sin(a)) * _speed * 0.35
-		Game.vfx.dust(p, out, randf_range(1.0, 2.0), 0.6, 0.6)
-		if randf() < 0.3:
-			Game.vfx.chunks("rock", p, out * 0.6 + Vector3.UP * 3.0, 1)
+		p.y = Game.ground(p) + randf_range(0.1, 0.8)
+		Game.vfx.dust(p, d * _speed * randf_range(0.55, 0.85) + Vector3.UP * randf_range(1.0, 3.5), randf_range(0.7, 1.7), 0.75, 0.42)
+		if randf() < 0.16:
+			Game.vfx.chunks("rock", p, d * _speed * 0.5 + Vector3.UP * randf_range(3.0, 7.0), 1)

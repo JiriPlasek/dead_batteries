@@ -1,5 +1,6 @@
 /* Runs a program on its own invisible Windows desktop, so test runs of the game never pop up over somebody's work or
-   steal the keyboard. Output and exit code pass through.
+   steal the keyboard. A crash is written to the log with its code instead of putting a box on the screen. Output and
+   exit code pass through.
    build: gcc -O2 -municode -o .cache/bin/hidden_run.exe tools/win/hidden_run.c -luser32
    usage: hidden_run.exe [-t seconds] program args... */
 #include <windows.h>
@@ -22,6 +23,10 @@ int wmain(int argc, wchar_t **argv) {
     }
     if (i >= argc) return 2;
     for (int k = i; k < argc; k++) quote(cmd, 32000, argv[k]);
+
+    /* Programs started from here inherit this. Windows shows its crash boxes on the real desktop, whatever desktop the
+       program itself is on. */
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
 
     HDESK desk = CreateDesktopW(L"dead_batteries_tests", NULL, NULL, 0, GENERIC_ALL, NULL);
     if (!desk) { fwprintf(stderr, L"CreateDesktop failed %lu\n", GetLastError()); return 3; }
@@ -53,6 +58,7 @@ int wmain(int argc, wchar_t **argv) {
         code = 124;
     } else {
         GetExitCodeProcess(pi.hProcess, &code);
+        if (code >= 0x80000000u && code != 0xFFFFFFFFu) fwprintf(stderr, L"ERROR: CRASHED with code 0x%08lx\n", code);
     }
     CloseHandle(job);
     CloseDesktop(desk);
