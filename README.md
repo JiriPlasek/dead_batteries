@@ -25,6 +25,8 @@ game/            the Godot project
   enemies/       the horde: thinking on the host, drawing everywhere
   weapons/       guns, shots, item effects
   run/           waves, money, loot, builds
+  room/          the back room: people, putting the car down, cameras, lights
+  fight/         the fist fight: blows, bones, bots, blood, x-rays
   net/           lobby, join codes, clock
   ui/ audio/ vfx/
 tools/           scripts that make the assets, the maps and the releases

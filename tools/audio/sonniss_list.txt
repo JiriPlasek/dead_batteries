@@ -896,3 +896,7 @@ h_pebbles|2020|Tatak_ROCKS_Pebbles Dust Tumbling Rolling Debris
 h_rockdust|2020|Bluezone_BC0271_debris_falling_rock_dust_002
 h_mug_spin|2017|MUG_KitchenCounter_Spins_Top_Series
 h_chest|2020|CST_Chest_Ancient_Close2
+z_bowed|2026|DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7
+z_cargo|2023|ZIL1604 ZIL Garbage Truck EXTERIOR SPOT B Foley Cargo Single Hits
+z_depths|2020|Metal_Souls_Ambient_Drone_Groaning_Depths
+z_hold|2015|Container Ship Being Loaded In The Hold Impacts With Nice Reverb

@@ -39,6 +39,8 @@ def rows(text):
                 head = [c.lower() for c in cells]
             elif not set("".join(cells)) <= set("-: "):
                 yield dict(zip(head, cells))
+        else:
+            head = None                              # The next table has a head of its own.
 
 
 def plain(s):
@@ -58,13 +60,16 @@ open(os.path.join(ROOT, "CREDITS.md"), "w", encoding="utf-8", newline="\n").writ
 must = []
 for n in names:
     for r in rows(docs[n]):
-        must.append((n, plain(r.get("asset", "?")), plain(r.get("author", "?")), plain(r.get("licence", "?")), r))
+        must.append((n, plain(r.get("asset", "?")), plain(r.get("author", "?")), plain(r.get("licence", "?")).split(";")[0], r))
 out = ["DEAD BATTERIES", "Six grown adults. One enormous table. No insurance.", "",
        "Built with Godot Engine (MIT licence, godotengine.org/license).",
        "Fonts: Anton by Vernon Adams and Barlow Condensed by Jeremy Tribby (SIL Open Font License), Permanent Marker by Font Diner (Apache License 2.0).", ""]
 music = [m for m in must if m[0] == "audio"]
 if music:
-    out += ["MUSIC AND SOUND"] + ['"%s" by %s (%s)' % m[1:4] for m in music] + [""]
+    out += ["MUSIC AND SOUND"] + ['"%s" by %s (%s)' % m[1:4] for m in music]
+    if any("Bogart" in m[2] for m in music):
+        out += ["Bogart VGM: www.facebook.com/BogartVGM"]                  # The author asks for this link.
+    out += [""]
 people = {}
 for m in must:
     if m[0] != "audio":

@@ -17,10 +17,12 @@ This document is the contract for what the game is. Progress and known problems 
 | | The Room | The Table |
 |---|---|---|
 | Scale | Human | RC car. One unit is one metre to the car, 1/64 m in the room |
-| When | Menu, lobby, placing the car, loot vote, fist fights, act changes | Everything you drive |
+| When | Menu, lobby, placing the car, fist fights, results, act changes | Everything you drive, and the loot vote |
 | Look | One hanging lamp, cigarette haze, neon, grime | A realistic world with real sky, sun, weather and distance |
 
 When you drive, the world is real. But look to the horizon and, through the haze, there are colossal people holding controllers. They are the other players, and they react to what happens to their car.
+
+**The room** is a real back room with a floor to fight on, a bar, a counter, a wall of model kits and everything nineteen years leave behind. All of it was built for this game. The regulars fill the chairs when few people play, so it is never empty, and they look at whoever is in trouble.
 
 **Tone.** Deadpan and British. The world looks grim and expensive; the jokes come from people taking something stupid completely seriously. Swearing and gore, yes. Cartoon outlines, candy colours and zany voices, no.
 
@@ -28,8 +30,8 @@ When you drive, the world is real. But look to the horizon and, through the haze
 
 About 35 minutes: three acts of about ten minutes, then you win or, more often, you don't.
 
-1. **Lobby.** You stand at the table with the others. Pick a person, a car and a skin.
-2. **Placement.** Your hand holds your car over the table. You choose where to put it down, flick the switch, and the camera drops into the world.
+1. **Lobby.** You stand at the table with the others. Pick one of eight people, a car and a skin.
+2. **Placement.** Your hand holds your car over the table. You choose where to put it down, one click flicks the switch and lets go, and the camera drops into the world. Everybody does this for their own car. After 14 seconds the hand lets go by itself, so nobody waits for anybody.
 3. **An act.**
 
 | Phase | Length |
@@ -115,7 +117,7 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 
 **You can see it.** Everything that is fired is an object with a size, a speed and a trail, not a flash. What wants to hurt you has a red edge, what you want to have a gold or green one and a glow that shows over a hill. Both can be made stronger, weaker or another colour.
 
-**Sizes.** Cars are 65% and enemies 110% of the size they were first built at (`CarModels.SIZE`, `Content.FOE_SIZE`), which makes the map larger and the crowd more of a crowd.
+**Sizes.** Cars are 57% and enemies 110% of the size they were first built at (`CarModels.SIZE`, `Content.FOE_SIZE`), which makes the map larger and the crowd more of a crowd.
 
 ## 5. Acts
 
@@ -159,14 +161,19 @@ Between and during waves the room interferes: a sneeze, a bumped table, falling 
 
 - A boss drops one item fewer than there are players (never fewer than three, never more than six), at least one of them legendary.
 - Everyone sees everyone's vote live and can change it until the clock runs out. There is time to threaten people.
-- **Contested items are fought over, and any number can fight.** All contested groups fight at the same time in the same room, so nobody waits. You win your item by being the last one standing among those who wanted it. Hitting someone who is not your rival only shoves them.
-- Players who are not fighting can throw bottles and bet on a winner.
-- **Solo:** Dale wants one of the items too. Pick that one and you fight Dale.
+- **Contested items are fought over, and any number can fight.** The camera rises out of the table into the room, the people who want the same thing say so ("MINE." "NO. MINE."), and everybody walks over to the open floor. All contested groups fight at the same time, so nobody waits. You win your item by being the last one standing among those who wanted it. Hitting someone who is not your rival only shoves them.
+- **Nobody just waits.** Whoever does not fight can put 50 dollars on somebody until eight seconds after the bell, throw bottles, and choose which fight to watch.
+- **Solo:** Dale wants one of the items too, and you can see which. Pick that one and you fight Dale. Pick another one and you don't.
 - Losers get a consolation item, so losing stings but does not ruin the run.
+- **House rule:** the host can have a coin settle it instead, for people who do not want to hit their friends.
 
-**The fight.** Punch, power punch (hold), kick, block, dodge, headbutt. Every body part has bones that break: a broken arm stops punching, a broken leg limps, a broken jaw ends the conversation. A break is shown in slow motion through the skin. Blood stays on faces, fists and floor.
+**The fight.** Punch (tapping goes round a ring of four blows), power punch (hold), kick, headbutt, block, dodge. Arms up at the last moment is a parry and leaves the other one open. Headbutts go through raised arms, kicks go under them. Every blow costs breath, and without breath nothing is worth much.
 
-A gore setting can reduce blood and turn the x-rays off.
+Every body part has bones that wear out and break: nose, jaw, ribs, both arms, both legs, and at the very end the skull. A broken arm hits like a pillow, a broken leg limps, broken ribs keep you short of breath. A break is shown in slow motion through the skin. Blood stays on faces, clothes and floor.
+
+A fight takes about 25 seconds for two and 45 for eight. After a minute everything hurts twice as much, after 84 seconds whoever looks better wins. `tools/dev/fight.gd --runs=40` measures this.
+
+A gore setting can reduce blood or leave it out, and the x-rays can be turned off by themselves.
 
 ## 8. Online
 
@@ -176,6 +183,7 @@ A gore setting can reduce blood and turn the x-rays off.
 - **Your car is yours.** Each player simulates their own car, so driving never feels laggy. The host runs enemies, waves, money, loot and results. Your hits count when you see them hit; you are hurt only by what reaches you on your screen.
 - Empty seats can be filled with bots, which drive, shoot, shop, vote and fight.
 - Someone leaving never stops the run. Someone joining late gets a car straight away and most of the money the others have made. If the host leaves, everybody keeps what they earned.
+- **A bad line is not a goodbye.** A computer that freezes or a line that drops keeps its chair for 25 seconds; after four seconds the others are told who they are waiting for. Whoever was cut off finds a button "back to the last table" and gets back their own car, guns, money and score, for as long as that evening lasts.
 
 ## 9. Look and sound
 
@@ -193,7 +201,12 @@ A gore setting can reduce blood and turn the x-rays off.
 |---|---|---|
 | Engine | Godot 4.7.2, typed GDScript | Already installed and used in the owner's other games |
 | More than two want the same item | All of them fight at once; last one standing | No waiting, scales from 2 to 8, funnier |
-| Solo and fist fights | Dale contests one item | Otherwise solo players never see the feature |
+| Solo and fist fights | Dale contests one item, and one can avoid him | Otherwise solo players never see the feature; being forced into it would be friction |
+| Who decides that a blow has landed | Whoever is hit | You are never hit by something that missed you on your own screen |
+| Vote before the camera leaves the table | Yes, the vote happens over the battlefield, the room comes with the first quarrel | The zoom out of the table is the punch line, so it must not be used up earlier |
+| How long placing the car may take | 14 seconds, everybody at once | It is a small pleasure, not a queue |
+| Who fills an empty room | Regulars, up to four people, and Dale | A big table with one person at it looks sad in the wrong way |
+| How to recognise somebody who comes back | A random ticket in their save file, only ever shown to the host | No accounts, no names, nothing that says who they are |
 | Who gets money | Everyone, in full | Co-op should not reward stealing |
 | Authority | Own car local, enemies on the host | Driving must feel instant; it is co-op, so cheating matters less |
 | Skins and boxes | Cosmetic, earned only | Adults hate being fleeced |

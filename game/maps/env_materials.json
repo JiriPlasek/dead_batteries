@@ -125,6 +125,9 @@
  "room_till": {"set": "till", "tile": 1.0, "dust": 0.2},
  "room_mic": {"set": "mic", "tile": 1.0, "dust": 0.2},
  "room_desk": {"set": "desk", "tile": 1.0, "dust": 0.2},
+ "room_posters": {"set": "posters", "tile": 1.0, "dust": 0.2},
+ "room_notices": {"set": "notices", "tile": 1.0, "dust": 0.2},
+ "room_letters": {"set": "letters", "tile": 1.0, "dust": 0.2},
  "screen": {"flat": "26302c", "rough": 0.12},
  "room_glass_valve": {"flat": "c8a878", "rough": 0.04, "glass": true},
  "room_tube_dying": {"flat": "dcefdc", "glow": 5.0},
@@ -135,5 +138,6 @@
  "room_glass_case": {"flat": "cdd6d0", "rough": 0.03, "glass": true},
  "room_glass_edge": {"flat": "c4cec8", "rough": 0.08, "glass": true},
  "room_glass_lens": {"flat": "dce8e6", "rough": 0.02, "glass": true},
- "room_shade_green": {"flat": "1f6236", "rough": 0.12, "glow": 0.5}
+ "room_shade_green": {"flat": "1f6236", "rough": 0.12, "glow": 0.5},
+ "room_throw": {"set": "room_throw", "tile": 0.5, "dust": 0.4}
 }

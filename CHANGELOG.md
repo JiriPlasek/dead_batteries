@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.3.0: Disputes (2026-12-31)
+
+The table now stands somewhere: in the back room of Dale's Hobby Hole. The evening starts there, you put your car down there with your own hand, and when two people want the same piece of loot, that is where it gets settled.
+
+**From your note on 0.2.0**
+- **Cars are a little smaller**, 57% of their first size instead of 65%. On the table that is a car of just under four centimetres.
+
+**The room**
+- Menu, lobby and results are the room itself, with your map on the table, the people around it and Dale behind his counter.
+- **Eight people to choose from**, from a lorry driver divorced three times to a priest who calls this outreach. The regulars fill the room when there are only a few of you.
+- **You put your car down yourself.** Point, click, and the camera dives after it onto the map. Everybody does it at the same time, and after 14 seconds the hand lets go on its own.
+- Look over the rim while you drive: the people up there are the other players. They watch their own cars, hold their heads or thump the table when one is wrecked, and drink when a wave is over.
+
+**The fist fight**
+- When more than one of you picks the same loot, the camera rises out of the table and those who want it go to the open floor. Last one standing takes it home. Two people or eight, and several fights at once if need be.
+- Punch, a big punch if you hold it, kick, headbutt, block, dodge. Arms up at the last moment and they stand there wide open.
+- **Bones break**, and you get to see it: nose, jaw, ribs, arms, legs, skull. A broken arm hits badly, a broken leg limps, broken ribs leave you short of breath. Blood stays where it lands.
+- **Only watching?** Put $50 on somebody, throw bottles, choose which fight to look at.
+- **Playing alone**, Dale has his eye on one of the things too. You can see which. Take another one, or take it up with him.
+- Do not want to hit your friends? The host can let a coin decide (Settings, Driving). Blood and x-ray pictures can be turned down or off (Settings, Comfort).
+
+**Playing together**
+- A computer that freezes for a few seconds no longer loses its place. The others are told who they are waiting for.
+- If you were cut off, the menu has a button back to the last table, and you get your own car, guns, money and score back.
+- Whoever took over the chair of somebody who had left also took over what that person had spent. Not any more.
+
+**Better**
+- Gunmen raise their guns, aim and fire, and Dynamite Dan throws. They used to club the air while bullets came out of them.
+- Bushes and fences have holes where there should be holes. Some used to be black lumps against the light.
+- The keys for the fist fight are in the settings. If two things are on the same key, it says so, and the list no longer jumps to the top after each change. LB and RB turn the pages.
+
+**Good to know**
+- Nobody has played the fist fight with real hands yet. It was tuned with hundreds of fights between bots, so tell me how it feels: too long, too short, too hard to see what is going on?
+- Nobody has listened to the new sounds, the fight music or Dale's new lines either.
+- Going on after a win still deals the same map again, harder. Area 51½ and The Floor come in 0.4, together with the last boss and his music.
+- Everybody at a table needs 0.3.0.
+
 ## 0.2.0: Big Earl (2026-12-31)
 
 Act one is whole: four waves, a shop after each, and at the end the statue from the gas station gets down from its plinth.

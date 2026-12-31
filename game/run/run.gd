@@ -188,9 +188,9 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 		Game.main.to_placing()
 		Game.placing.begin(order, ends)
 	else:
+		_set_phase(P.INTRO, 0, Net.now(), Net.now() + INTRO_SECS)
 		for i in order.size():
 			seat(order[i], _start_line(i, order.size()))
-		_set_phase(P.INTRO, 0, Net.now(), Net.now() + INTRO_SECS)
 		Game.main.to_table()
 	Sfx.music("act%d" % (act + 1))
 	Sfx.dale("act%d_start" % (act + 1), 2, 5.0)

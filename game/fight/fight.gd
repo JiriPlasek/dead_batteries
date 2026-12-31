@@ -692,6 +692,10 @@ func _land(a_: int, v_: int, what: String, power: float, wind: float) -> void:
 	# The shin meets whichever leg is in front.
 	if part == "leg_l" and randf() < 0.35:
 		part = "leg_r"
+	# Caught in the middle of a blow of their own: an arm is in the way.
+	var arm := v.move.limb if v.state == Fighter.S.HIT and v.move else ("arm_r" if v.state == Fighter.S.CHARGE else "")
+	if arm.begins_with("arm") and what in ["cross", "hook", "heavy"] and randf() < 0.5:
+		part = arm
 	var out := Out.HIT
 	var snap := ""
 	var facing := absf(angle_difference(v.yaw, Fighter.yaw_to(-d))) < 1.25
@@ -789,7 +793,7 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 			_blow(v, m, part, at, dir, hard)
 			if out == Out.HIT:
 				var left := part != "ribs" and (m.limb == "arm_l" or randf() < 0.3)
-				var clip := "hit_body" if part == "ribs" or part.begins_with("leg") else ("hit_head_r" if left else "hit_head_l")
+				var clip := "hit_body" if part == "ribs" or part.begins_with("leg") or part.begins_with("arm") else ("hit_head_r" if left else "hit_head_l")
 				if m.stun >= 0.6:
 					clip = "stagger"
 				v.reel(clip, m.stun * hard if clip != "stagger" else maxf(m.stun, 0.7))
@@ -816,7 +820,9 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 ## Skin, blood, noise.
 func _blow(v: Fighter, m: Moves.Move, part: String, at: Vector3, dir: Vector3, hard: float) -> void:
 	var id := m.sound
-	if m.id in ["cross", "jab"] and randf() < 0.6:
+	if part.begins_with("arm"):
+		Sfx.at("block_arms", at, 0.0)
+	elif m.id in ["cross", "jab"] and randf() < 0.6:
 		id = "punch_" + part
 	elif m.id in ["hook", "upper", "heavy"]:
 		Sfx.at("punch_" + part, at, 0.0)
