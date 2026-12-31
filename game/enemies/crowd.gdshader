@@ -52,7 +52,8 @@ void fragment() {
 	vec4 d = texture(t_diff, UV);
 	vec3 arm = texture(t_arm, UV).rgb;
 	vec3 c = d.rgb * mix(0.82, 1.14, tone);
-	float n = texture(noise, lp.xy * 1.3 + tone).r;
+	// It wanders with the length of the body: whoever is long would otherwise have stripes from the nose to the tail.
+	float n = texture(noise, lp.xy * 1.3 + vec2(sin(lp.z * 1.7), cos(lp.z * 2.3)) * 0.5 + tone).r;
 	float r = arm.g;
 	NORMAL_MAP = texture(t_nor, UV).rgb;
 	// The worse they feel, the worse they look

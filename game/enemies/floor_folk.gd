@@ -12,13 +12,14 @@ var spiders := Spiders.new()
 var soldiers := Soldiers.new()
 var teeth := Teeth.new()
 var flies := Flies.new()
+var rats := Rats.new()
 
 
 static func make(horde_: Horde) -> FloorFolk:
 	var n := FloorFolk.new()
 	n.name = "FloorFolk"
 	n.horde = horde_
-	n.kinds = {"roach": n.roaches, "spider": n.spiders, "squad": n.soldiers, "teeth": n.teeth, "fly": n.flies}
+	n.kinds = {"roach": n.roaches, "spider": n.spiders, "squad": n.soldiers, "teeth": n.teeth, "fly": n.flies, "rat": n.rats}
 	for k: FloorKind in n.kinds.values():
 		k.horde = horde_
 		k.folk = n

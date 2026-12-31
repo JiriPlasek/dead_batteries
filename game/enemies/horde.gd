@@ -182,7 +182,7 @@ func _make(id: int, d: Content.EnemyDef, elite: bool) -> Foe:
 	view.dress(f)
 	foes[id] = f
 	list.append(f)
-	if d.brain == "burrow":
+	if f.digs:
 		f.under = true
 		worms.append(f)
 	return f

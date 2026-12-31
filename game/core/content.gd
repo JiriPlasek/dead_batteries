@@ -459,8 +459,9 @@ static func _build_enemies() -> void:
 	_enemy("teeth", "Chatterteeth", 2, "teeth", ["teeth"],
 		{"hp": 120.0, "speed": 15.5, "dmg": 16.0, "radius": 0.85, "height": 1.35, "reach": 6.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
 			"grabs": true, "hold": 8.0, "jaws": Vector3(0.0, 0.62, -0.56), "voice": "teeth"})
-	_enemy("rat", "The Rat", 2, "brute", ["rat"],
-		{"hp": 1300.0, "speed": 15.0, "dmg": 32.0, "radius": 2.4, "height": 3.4, "reach": 7.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6})
+	_enemy("rat", "The Rat", 2, "rat", ["rat"],
+		{"hp": 1300.0, "speed": 11.0, "dmg": 32.0, "radius": 1.45, "height": 3.4, "reach": 9.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6,
+			"voice": "rat"})
 
 
 ## Not everything that kills people has a name of its own.

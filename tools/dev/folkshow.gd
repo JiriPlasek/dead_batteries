@@ -75,6 +75,7 @@ func _empty() -> void:
 	horde.wipe()
 	horde.folk.clear()
 	await _secs(0.3)
+	horde.folk.clear()
 	horde.view.bodies.clear()
 	horde.view.bits.clear()
 	_park(at)
@@ -401,6 +402,121 @@ func _fly_seats() -> void:
 			await _shot("fly_sits")
 		Game.cam.locked = false
 		Game.cam.follow(me)
+
+
+# --- The rat ----------------------------------------------------------------------------------------------------------------------
+
+func _a_rat() -> Foe:
+	horde.calm = true
+	var f := _put("rat", 0.0, 0.0)
+	await _secs(Rats.UP_SECS + Rats.OUT_SECS + 0.3)
+	_stands_there(f)
+	await _secs(0.4)
+	_stands_there(f)
+	return f
+
+
+func _stands_there(f: Foe, yaw := 0.0) -> void:
+	var m: Rats.Mind = horde.folk.rats._minds[f.id]
+	f.pos = at
+	f.yaw = yaw
+	f.vel = Vector3.ZERO
+	f.state = Foe.S.MOVE
+	m.lost = true
+	m.lost_at = Net.now()
+
+
+func _rat() -> void:
+	# Up through the floor.
+	horde.calm = true
+	_park(at + Vector3(4.0, 0, 17.0))
+	_put("rat", 0.0, 0.0)
+	await _secs(0.7)
+	await _film("rat_up", 14, 0.11)
+	await _empty()
+	Game.cam.locked = true
+	_put("rat", 0.0, 0.0)
+	_park(at + Vector3(0, 0, 24.0))
+	Game.cam.film(at + Vector3(11.0, 3.0, 3.0), at + Vector3(0.0, 1.2, 1.0), 60.0, 0.0)
+	await _secs(1.3)
+	await _film("rat_side", 9, 0.12)
+	await _secs(2.0)
+	Game.cam.film(at + Vector3(5.5, 3.6, 5.0), at, 50.0, 0.0)
+	await _shot("rat_hole")
+	# What it looks like, from both sides.
+	await _empty()
+	Game.cam.locked = true
+	_park(at + Vector3(0, 0, 40.0))
+	var f := await _a_rat()
+	for p: Vector3 in [Vector3(-7.0, 2.4, -7.5), Vector3(7.0, 2.4, -7.5), Vector3(-2.6, 2.2, -8.2), Vector3(0.5, 5.0, 16.0)]:
+		_stands_there(f)
+		Game.cam.film(at + p, at + Vector3(0, 1.6, -1.0 if p.z < 0.0 else 3.0), 50.0, 0.0)
+		await _secs(0.15)
+		await _shot("rat_look")
+	# It comes, and it runs.
+	await _empty()
+	_park(at + Vector3(0, 0, -30.0))
+	f = await _a_rat()
+	_park(at + Vector3(0, 0, -44.0), PI)
+	horde.calm = false
+	await _film("rat_come", 22, 0.17)
+
+
+func _rat_bite() -> void:
+	var s := horde.folk.rats
+	_park(at + Vector3(0, 0, -40.0))
+	var f := await _a_rat()
+	_park(at + Vector3(0.6, 0, -7.0), PI * 0.5 + 0.4)
+	Game.cam.locked = true
+	Game.cam.film(at + Vector3(8.5, 2.2, -8.0), at + Vector3(0.0, 1.6, -3.5), 58.0, 0.0)
+	_stands_there(f)
+	f.target = me.slot
+	s._bite(f, s._minds[f.id], Net.now())
+	await _film("rat_bite", 10, 0.1)
+
+
+## From the side, and then from where the player sits: once without and once with a jump.
+func _rat_swing() -> void:
+	var s := horde.folk.rats
+	for k in 3:
+		await _empty()
+		_park(at + Vector3(0, 0, -40.0))
+		var f := await _a_rat()
+		_stands_there(f)
+		_park(at + Vector3(6.6, 0, 1.0), PI * 0.5 + 0.3)
+		Game.cam.locked = k == 0
+		if k == 0:
+			Game.cam.film(at + Vector3(9.0, 7.0, -13.0), at + Vector3(0.0, 0.6, 1.0), 58.0, 0.0)
+		await _secs(0.3)
+		_stands_there(f)
+		var hits := Net.now() + Rats.SWING_IN
+		s._swing(f, s._minds[f.id], Net.now())
+		await _secs(0.3)
+		for i in 14:
+			if k == 2 and Net.now() > hits - 0.5:
+				me.control.jump = true
+				me.control.jump_pressed = true
+			await _film("rat_swing%d" % k, 1, 0.075)
+		me.control.clear()
+
+
+func _rat_end() -> void:
+	var s := horde.folk.rats
+	_park(at + Vector3(0, 0, 40.0))
+	var f := await _a_rat()
+	# Into a wall, and what a third of its life costs it.
+	_park(at + Vector3(4.0, 0, 16.0))
+	horde.hit(f, f.max_hp * 0.4, 0, Vector3.FORWARD, 1.0, me.slot)
+	await _film("rat_hurt", 5, 0.12)
+	await _secs(1.4)
+	_stands_there(f)
+	horde.hit(f, 99999.0, 0, Vector3(0.3, 0, -1).normalized(), 9.0, me.slot)
+	await _film("rat_dead", 9, 0.17)
+	await _secs(1.0)
+	Game.cam.locked = true
+	Game.cam.film(at + Vector3(-8.0, 4.0, -5.0), at + Vector3(0, 0.8, 0.5), 58.0, 0.0)
+	await _secs(0.1)
+	await _shot("rat_dead")
 
 
 # --- Chatterteeth -----------------------------------------------------------------------------------------------------------------

@@ -15,7 +15,8 @@ void vertex() {
 	int part = int(COLOR.r * 8.0);
 	int bits = int(INSTANCE_CUSTOM.w + 0.5);
 	// a: how hurt, +2 for the special ones, +4 for the dead and for loose parts, who get none.
-	if (COLOR.a > 3.5 || bits >= 64 || ((bits >> part) & 1) == 1 || line_px < 0.05) {
+	// Whiskers and tufts (the upper half of a part's number) get none either: it would be all one sees of them.
+	if (COLOR.a > 3.5 || bits >= 64 || ((bits >> part) & 1) == 1 || line_px < 0.05 || fract(COLOR.r * 8.0) > 0.75) {
 		VERTEX = vec3(0.0);
 	} else {
 		mat4 m = skin(CUSTOM0, CUSTOM1, INSTANCE_CUSTOM);

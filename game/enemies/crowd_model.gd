@@ -211,7 +211,14 @@ func limb(which: String, frame: float) -> Vector3:
 	var a: Array = limbs.get(which, [])
 	if a.is_empty():
 		return Vector3(0.0, height * 0.5, 0.0)
-	var p := Vector3(a[0], a[1], a[2])
+	return spot(which, Vector3(a[0], a[1], a[2]), frame)
+
+
+## The same for any place on that limb. `p` is where it is while the model stands the way it was made.
+func spot(which: String, p: Vector3, frame: float) -> Vector3:
+	var a: Array = limbs.get(which, [])
+	if a.is_empty():
+		return p
 	var y := clampi(int(frame), 0, img.get_height() - 1)
 	return _bone(int(a[3]), y, p).lerp(_bone(int(a[3]), mini(y + 1, img.get_height() - 1), p), fposmod(frame, 1.0))
 

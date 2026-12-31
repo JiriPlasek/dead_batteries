@@ -147,14 +147,14 @@ var tall := 0.0
 var chest := 0.0                   ## Where one aims.
 var mid := 0.0                     ## The middle of what can be shot...
 var half := 0.0                    ## ...and how far that goes up and down from there. A walker's legs are too thin to count.
-var digs := false                  ## Lives under the ground.
+var digs := false                  ## Comes from under the ground and is too long to stand in one place: see Horde.worms.
 var strides := false               ## Has legs one can drive between.
 
 
 func _measure() -> void:
 	if def == null:
 		return
-	digs = def.brain == "burrow"
+	digs = def.brain in ["burrow", "rat"]
 	strides = def.brain == "stride"
 	wide = def.radius * size
 	tall = def.height * size

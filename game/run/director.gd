@@ -3,7 +3,8 @@ class_name Director
 
 const PACKS: Dictionary[String, Vector2i] = {"walk": Vector2i(5, 9), "run": Vector2i(3, 6), "boom": Vector2i(1, 2), "shoot": Vector2i(2, 4), "lob": Vector2i(1, 2),
 	"drone": Vector2i(2, 3), "drive": Vector2i(1, 2), "shield": Vector2i(1, 1), "leap": Vector2i(4, 8), "spit": Vector2i(1, 2), "abduct": Vector2i(1, 1), "brute": Vector2i(1, 1),
-	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1), "roach": Vector2i(5, 9), "spider": Vector2i(2, 3), "squad": Vector2i(4, 6), "teeth": Vector2i(1, 3)}
+	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1), "roach": Vector2i(5, 9), "spider": Vector2i(2, 3), "squad": Vector2i(4, 6), "teeth": Vector2i(1, 3),
+	"rat": Vector2i(1, 1)}
 ## Who runs in a rush, and who comes to watch a boss: whoever comes on foot and in numbers.
 const RUNNERS: Array[String] = ["walk", "run", "leap", "roach"]
 const WATCHERS: Array[String] = ["walk", "run", "boom", "leap", "roach"]
@@ -21,7 +22,7 @@ const RUSH_SIZE: Array[float] = [0.7, 1.0, 1.15, 1.4]
 ## What Dale says when somebody shows up for the first time.
 const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustler": "rustler_spawn", "bloater": "bloater_first",
 	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
-	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first"}
+	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first", "rat": "rat_first"}
 
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7

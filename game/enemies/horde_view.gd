@@ -762,7 +762,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		heat = 0.95
 	if f.elite and not f.def.elite and randf() < dt * 5.0 and d < 70.0:
 		Game.vfx.ember(f.centre(), Color(1.0, 0.35, 0.1))
-	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt + (4.0 if f.state == S.DOWN else (2.0 if f.elite else 0.0))), Color(f.row, f.from_row, f.mix, f.gone), d > FAR_FROM)
+	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt + (4.0 if f.state == S.DOWN else (2.0 if f.elite else 0.0))), Color(f.row, f.from_row, f.mix, f.gone), d > (FAR_FROM if f.tall < 3.0 else FAR_FROM * 1.6))
 
 
 ## One hears that before one sees it.

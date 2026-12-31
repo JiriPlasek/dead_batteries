@@ -125,6 +125,7 @@ static func bake(id: String, glb: String) -> Dictionary:
 		c0.resize(vc * 4)
 		c1.resize(vc * 4)
 		col.resize(vc)
+		var hair := _hairs(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
 		for v in vc:
 			var pick: Array[Vector2] = []
 			for k in per:
@@ -144,8 +145,8 @@ static func bake(id: String, glb: String) -> Dictionary:
 			var main := int(pick[0].y)
 			var at: Vector3 = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[v]
 			middles[main] += Vector4(at.x, at.y, at.z, 1.0)
-			# Which part this corner belongs to, for taking it off.
-			col[v] = Color((part[int(pick[0].y)] + 0.5) / 8.0, 1.0, 1.0, 1.0)
+			# Which part this corner belongs to, for taking it off. And whether it is a hair: those get no line around them.
+			col[v] = Color((part[int(pick[0].y)] + (0.9 if hair[v] else 0.4)) / 8.0, 1.0, 1.0, 1.0)
 		var b := []
 		b.resize(Mesh.ARRAY_MAX)
 		b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
@@ -215,6 +216,44 @@ static func bake(id: String, glb: String) -> Dictionary:
 	f.close()
 	root.queue_free()
 	return info
+
+
+## Which corners belong to a whisker or a tuft: something by itself that is as good as nothing across. With the line around
+## it, that line is all one sees of it.
+static func _hairs(at: PackedVector3Array, idx: PackedInt32Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(at.size())
+	var first: Dictionary[Vector3i, int] = {}
+	var up := PackedInt32Array()           # What hangs together: everybody points to somebody, and the last one to himself.
+	up.resize(at.size())
+	var tall := 0.0
+	for v in at.size():
+		var k := Vector3i((at[v] * 10000.0).round())
+		up[v] = first.get(k, v)
+		first[k] = up[v]
+		tall = maxf(tall, at[v].y)
+	var top := func(v: int) -> int:
+		while up[v] != v:
+			up[v] = up[up[v]]
+			v = up[v]
+		return v
+	for t in range(0, idx.size(), 3):
+		var a: int = top.call(idx[t])
+		up[int(top.call(idx[t + 1]))] = a
+		up[int(top.call(idx[t + 2]))] = a
+	var skin: Dictionary[int, float] = {}
+	var many: Dictionary[int, int] = {}
+	var box: Dictionary[int, AABB] = {}
+	for t in range(0, idx.size(), 3):
+		var r: int = top.call(idx[t])
+		var p := at[idx[t]]
+		skin[r] = skin.get(r, 0.0) + (at[idx[t + 1]] - p).cross(at[idx[t + 2]] - p).length() * 0.5
+		many[r] = many.get(r, 0) + 1
+		box[r] = (box.get(r, AABB(p, Vector3.ZERO)) as AABB).expand(p).expand(at[idx[t + 1]]).expand(at[idx[t + 2]])
+	for v in at.size():
+		var r: int = top.call(v)
+		out[v] = 1 if many.get(r, 0) in [1, 2, 3] or skin.get(r, 9.0) < box.get(r, AABB()).size.length() * tall / 60.0 else 0
+	return out
 
 
 ## The same corners with fewer triangles, for the ones far away.

@@ -755,6 +755,317 @@ func _fly() -> void:
 	_tell(not f0.alive and left.size() == 1 and over < 0.6, "shot dead: lies on the floor after 2.5 s (%.2f m over it)" % over)
 
 
+# --- The rat ----------------------------------------------------------------------------------------------------------------------
+
+## One that stands in the middle, looks along the z axis (away from +z), and has just lost everybody: for the next second
+## and a half it only stands there.
+func _a_rat(yaw := 0.0) -> Foe:
+	horde.calm = true
+	_park(at + Vector3(0, 0, -30.0))
+	var f := _put("rat", 0.0, 0.0)
+	await _secs(Rats.UP_SECS + Rats.OUT_SECS + 0.2)
+	_stands_there(f, yaw)
+	await _secs(0.3)
+	_stands_there(f, yaw)
+	return f
+
+
+func _stands_there(f: Foe, yaw := 0.0) -> void:
+	var m: Rats.Mind = horde.folk.rats._minds[f.id]
+	f.pos = at
+	f.yaw = yaw
+	f.vel = Vector3.ZERO
+	f.state = Foe.S.MOVE
+	f.target = -1
+	m.lost = true
+	m.lost_at = Net.now()
+	m.sore_at = -1.0
+	m.pain = 0.0
+
+
+## So far from its hips, that far round: nought is behind it, a quarter turn is its right side.
+func _beside(f: Foe, angle: float, far: float) -> Vector3:
+	return horde.folk.rats._hips(f) + Vector3(sin(angle), 0.0, cos(angle)).rotated(Vector3.UP, f.yaw) * far
+
+
+func _rat() -> void:
+	for what: String in ["up", "eye", "bite", "trap", "run", "wall", "side", "end"]:
+		await _empty()
+		await call("_rat_" + what)
+
+
+## Up through the floor.
+func _rat_up() -> void:
+	horde.calm = true
+	var f := _put("rat", 0.0, -24.0)
+	var t0 := Net.now()
+	await _secs(0.3)
+	var hp := f.hp
+	horde.hit(f, 50.0, 0, Vector3.FORWARD, 1.0, me.slot)
+	var touched := hp - f.hp
+	while f.under and Net.now() < t0 + 5.0:
+		await _secs(0.0084)
+	var under := Net.now() - t0
+	while f.state == Foe.S.RISE and Net.now() < t0 + 6.0:
+		await _secs(0.0084)
+	_tell(touched == 0.0 and absf(under - Rats.UP_SECS) < 0.1 and f.state == Foe.S.MOVE and horde.worms.has(f), "one hears it for %.2f s, nobody can hit it until then; it stands there after %.2f s, %.0f m from the car" % [under, Net.now() - t0, _flat(f.pos, me.global_position)])
+	await _empty()
+	hurt = 0.0
+	f = _put("rat", 1.0, 0.0)
+	await _secs(0.5)
+	_park(f.pos + Vector3(1.0, 0.0, 0.0))
+	await _secs(1.3)
+	_tell(hurt > 5.0, "whoever stands where it comes through: %.0f health" % hurt)
+
+
+## One eye.
+func _rat_eye() -> void:
+	var s := horde.folk.rats
+	var f := await _a_rat()
+	var seen := ""
+	var right := 0
+	var rows: Array[Array] = [[0.0, "ahead", true], [-90.0, "right", true], [-150.0, "right behind", true], [30.0, "a little left", true], [60.0, "left", false], [120.0, "left behind", false], [180.0, "behind", false]]
+	for row: Array in rows:
+		var a := deg_to_rad(float(row[0]))
+		_park(at + Vector3(-sin(a), 0.0, -cos(a)) * 14.0)
+		await _secs(0.05)
+		_stands_there(f)
+		var c := s._whom(f)
+		right += 1 if (c != null) == row[2] else 0
+		seen += " %s %s," % [row[1], "yes" if c else "no"]
+	_tell(right == rows.size(), "does it see somebody:%s" % seen.trim_suffix(","))
+
+	# Whoever is on its left has peace, as long as he does nothing.
+	_park(at + Vector3(-12.0, 0.0, 0.0))
+	await _secs(0.05)
+	_stands_there(f)
+	var t0 := Net.now()
+	while Rats.blind(Rats.bearing(f.pos, f.yaw, me.global_position)) and Net.now() < t0 + 12.0:
+		await _secs(0.02)
+	var peace := Net.now() - t0
+	_stands_there(f)
+	await _secs(0.2)
+	t0 = Net.now()
+	var hp := f.hp
+	horde.hit(f, 40.0, 0, Vector3.RIGHT, 1.0, me.slot)
+	var soft := hp - f.hp
+	hp = f.hp
+	horde.hit(f, 40.0, 0, Vector3.LEFT, 1.0, me.slot)
+	var plain := hp - f.hp
+	while Rats.blind(Rats.bearing(f.pos, f.yaw, me.global_position)) and Net.now() < t0 + 12.0:
+		await _secs(0.02)
+	_tell(peace > 3.5 and absf(soft - 60.0) < 0.5 and absf(plain - 40.0) < 0.5 and Net.now() - t0 > 0.9 and Net.now() - t0 < 2.2,
+		"on its left one has %.1f s of peace, a shot of 40 from there takes %.0f and from the right %.0f; after that it has him in its eye again within %.2f s" % [peace, soft, plain, Net.now() - t0])
+
+
+## Only this one of its tricks, whatever else it would like to do.
+func _only(f: Foe, what: int) -> void:
+	var m: Rats.Mind = horde.folk.rats._minds[f.id]
+	m.bite = 0.0 if what == Rats.BITE else Net.now() + 99.0
+	m.swing = 0.0 if what == Rats.SWING else Net.now() + 99.0
+	m.run = 0.0 if what == Rats.RUN else Net.now() + 99.0
+
+
+func _rat_bite() -> void:
+	var s := horde.folk.rats
+	var gone := 0
+	var when := 0.0
+	var much := 0.0
+	for how in 4:
+		await _empty()
+		var f := await _a_rat()
+		_only(f, Rats.BITE)
+		_park(at + Vector3(0, 0, -7.0), [0.0, 0.0, PI * 0.5, -PI * 0.5][how])
+		hurt = 0.0
+		horde.calm = false
+		var n0 := s.bites
+		var t0 := Net.now()
+		while s.bites == n0 and Net.now() < t0 + 5.0:
+			await _secs(0.0084)
+		t0 = Net.now()
+		if how > 0:
+			await _secs(0.35)
+			me.control.throttle = 1.0
+		while hurt <= 0.0 and Net.now() < t0 + 1.6:
+			await _secs(0.0084)
+		me.control.clear()
+		if how == 0:
+			when = Net.now() - t0
+			much = hurt
+		else:
+			gone += 1 if hurt <= 0.0 else 0
+	_tell(absf(when - Rats.BITE_IN) < 0.03 and much > 10.0 and gone >= 2, "bite: the teeth meet %.2f s after it draws back, %.0f health; whoever drives off 0.35 s after that starts: %d of 3 get away" % [when, much, gone])
+
+
+## The trap, all the way round, against somebody who stands there and against somebody who jumps.
+func _rat_trap() -> void:
+	var s := horde.folk.rats
+	var says := ""
+	var got := 0
+	var over := 0
+	# It arrives at these times. Whoever jumps does so a quarter of a second before that.
+	var due: Dictionary[int, float] = {90: 1.0, 135: 1.08, 180: 1.15, 225: 1.27, 270: 1.38, 20: 0.88}
+	s.cleared = 0
+	for deg in due:
+		# In front of it stands its own head. Somebody can only be there once that has gone round.
+		for jump in 2 if deg != 180 else 1:
+			await _empty()
+			var f := await _a_rat()
+			_park(_beside(f, deg_to_rad(deg), 6.2 if deg != 180 else 25.0))
+			await _secs(0.3)
+			hurt = 0.0
+			var swept := s.swept
+			s._swing(f, s._minds[f.id], Net.now())
+			var t0 := Net.now()
+			var jumped := false
+			var there := deg != 180
+			while Net.now() < t0 + 2.3 and s.swept == swept:
+				await _secs(0.0084)
+				if not there and Net.now() > t0 + due[deg] - 0.25:
+					there = true
+					_park(_beside(f, deg_to_rad(deg), 6.6))
+				if jump == 1 and not jumped and Net.now() > t0 + due[deg] - 0.24:
+					jumped = true
+					me.control.jump = true
+					me.control.jump_pressed = true
+			me.control.clear()
+			if jump == 0:
+				got += 1 if s.swept > swept else 0
+				says += " %d deg %s" % [deg, ("%.2f s" % (Net.now() - t0)) if s.swept > swept else "missed"]
+			else:
+				over += 1 if s.swept == swept else 0
+	_tell(got == due.size() and over == due.size() - 1, "the trap, hits after:%s (0 is behind it, 90 its right); %d of %d hit where they stood, %d of %d who jumped were not (%d times it went through under the car)" % [says, got, due.size(), over, due.size() - 1, s.cleared])
+	await _empty()
+	var f := await _a_rat()
+	_park(_beside(f, PI, Rats.ROUND * f.size + 1.6))
+	await _secs(0.3)
+	hurt = 0.0
+	s._swing(f, s._minds[f.id], Net.now())
+	await _secs(2.2)
+	_tell(hurt <= 0.0, "just outside the mark: %.0f health" % hurt)
+
+
+## It runs somebody down.
+func _rat_run() -> void:
+	var s := horde.folk.rats
+	var got := 0
+	var gone := 0
+	var top := 0.0
+	var warned := 99.0
+	var much := 0.0
+	for how in 4:
+		await _empty()
+		var f := await _a_rat()
+		_only(f, Rats.RUN)
+		_park(at + Vector3(0, 0, -30.0), PI * 0.5)
+		hurt = 0.0
+		horde.calm = false
+		var n0 := s.runs
+		var t0 := Net.now()
+		while s.runs == n0 and Net.now() < t0 + 6.0:
+			await _secs(0.0084)
+		t0 = Net.now()
+		if how > 0:
+			await _secs(0.4 + how * 0.3)
+			me.control.throttle = 1.0
+			me.control.boost = how == 3
+		while Net.now() < t0 + 3.5 and hurt <= 0.0:
+			await _secs(0.0084)
+			top = maxf(top, f.vel.length())
+		me.control.clear()
+		if how == 0:
+			got = 1 if hurt > 0.0 else 0
+			much = hurt
+			warned = Net.now() - t0
+		else:
+			gone += 1 if hurt <= 0.0 else 0
+	_tell(got == 1 and gone == 3 and top > 18.0, "it runs at somebody 30 m away with %.0f m/s: he is hit %.1f s after it crouched and loses %.0f health; whoever drives off 0.7, 1.0 or 1.3 s after that: %d of 3 get away" % [top, warned, much, gone])
+
+
+func _rat_wall() -> void:
+	var s := horde.folk.rats
+	var wall := Vector3.INF
+	var way := Vector3.ZERO
+	for k in range(12, 160):
+		for a in 48:
+			var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * a / 48.0)
+			var q := at + d * k
+			if wall == Vector3.INF and data.is_blocked(q.x, q.z) and data.is_blocked(q.x + d.x * 2.0, q.z + d.z * 2.0) and not horde._blocked_between(at, at + d * (k - 4.0)):
+				wall = q
+				way = d
+	var f := await _a_rat(Rats._yaw_to(at, wall))
+	var m: Rats.Mind = s._minds[f.id]
+	f.pos = data.on_ground(wall.x - way.x * 20.0, wall.z - way.z * 20.0)
+	_park(f.pos - way * 20.0)
+	await _secs(0.05)
+	f.yaw = Rats._yaw_to(f.pos, wall)
+	var n0 := s.walls
+	m.till = Net.now() + 4.0
+	horde._go(f, Foe.S.AIM)
+	var t0 := Net.now()
+	while s.walls == n0 and Net.now() < t0 + 4.0:
+		await _secs(0.02)
+	var state := f.state
+	var far := _flat(f.pos, wall)
+	t0 = Net.now()
+	while f.state == Foe.S.SPENT and Net.now() < t0 + 4.0:
+		await _secs(0.02)
+	_tell(s.walls > n0 and state == Foe.S.SPENT and Net.now() - t0 > 1.0, "with a wall in front of it: runs into it, stops %.1f m from it and needs %.1f s to get over that" % [far, Net.now() - t0])
+
+
+## As solid as a lorry.
+func _rat_side() -> void:
+	var f := await _a_rat()
+	var hp := f.hp
+	var says := ""
+	var good := true
+	for pace: float in [24.0, 5.0]:
+		_stands_there(f)
+		_park(at + Vector3(16.0, 0.0, 2.0), PI * 0.5, pace)
+		me.control.throttle = 1.0 if pace > 10.0 else 0.35
+		hurt = 0.0
+		hp = f.hp
+		var deep := 0.0
+		var t0 := Net.now()
+		while Net.now() < t0 + (2.0 if pace > 10.0 else 4.0):
+			await _secs(0.0084)
+			_stands_there(f)
+			var q := f.core(me.middle() + Vector3.UP)
+			deep = maxf(deep, Rats.FLANK * f.size - Horde.car_gap(me, Vector3(q.x, me.middle().y, q.z)))
+		me.control.clear()
+		says += " at %.0f m/s: it loses %.0f of %.0f health, the car gets %.2f m into it at most and ends up %.1f m from its middle;" % [pace, hp - f.hp, f.max_hp, deep, _flat(me.global_position, f.core(me.global_position))]
+		good = good and deep < 1.0 and me.global_position.x > at.x + 0.5 and (pace < 10.0 or hp > f.hp)
+	_tell(good, "driven into its side" + says)
+
+
+## A third of its life at a time, and then all of it. The small ones had better keep out of the way.
+func _rat_end() -> void:
+	var s := horde.folk.rats
+	var f := await _a_rat()
+	var spent := 0
+	for k in 2:
+		horde.hit(f, f.max_hp * 0.34, 0, Vector3.LEFT, 1.0, me.slot)
+		await _secs(0.12)
+		spent += 1 if f.state == Foe.S.SPENT else 0
+		await _secs(2.0)
+	var bugs: Array[Foe] = []
+	for k in 8:
+		var p := _beside(f, TAU * k / 8.0, 6.3) - at
+		var bug := _put("roach", p.x, p.z)
+		_up(bug)
+		bug.stun = 9.0
+		bugs.append(bug)
+	await _secs(0.3)
+	s._swing(f, s._minds[f.id], Net.now())
+	await _secs(2.2)
+	var thrown := bugs.filter(func(o: Foe) -> bool: return not o.alive or o.hp < o.max_hp).size()
+	horde.hit(f, 99999.0, 0, Vector3.LEFT, 1.0, me.slot)
+	await _secs(1.5)
+	var lies := s.dead.size()
+	await _secs(18.0)
+	_tell(spent == 2 and thrown >= 5 and not f.alive and lies == 1 and s.dead.is_empty() and not horde.worms.has(f), "staggers %d times, its trap takes %d of 8 roaches with it, dead it lies there and is gone 18 s later" % [spent, thrown])
+
+
 # --- Chatterteeth -----------------------------------------------------------------------------------------------------------------
 
 func _teeth() -> void:
