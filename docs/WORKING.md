@@ -1,0 +1,67 @@
+# Working on Dead Batteries
+
+For everybody who builds a part of it. What the game is meant to be stands in [DESIGN.md](DESIGN.md), what state it is in, in [ROADMAP.md](ROADMAP.md).
+
+## What must never happen
+
+- **Nothing may appear on the screen, take the focus or make a sound.** The owner works and plays on this computer. Start Godot, Blender and the finished game only through the scripts in `tools/dev` and `tools/release`, or through `.cache/bin/hidden_run.exe -t <seconds> <program> …`. They run on a hidden desktop.
+- **Never touch `%APPDATA%\Dead Batteries`.** That is the owner's real save. The scripts use `.cache/devdata` instead (another folder: `DEV_DATA=<absolute path>`).
+- **Never stop or change a program you did not start.** The owner may be playing one of the builds under `builds/`. End your own by name *and* command line.
+- **No sounds.** Whoever needs one writes a task into `docs/AUDIO_TODO.md` **in the main folder** (`C:/github/personal/dead_batteries/docs/AUDIO_TODO.md`), following its template and marked `[READY]`, and goes on working with the cue ID. A separate agent makes it. Look whether the cue exists first: `game/audio/sfx.json`, `voice.json`, `dale_lines.json`. Do not edit files under `game/audio` or `game/assets/audio`.
+- Nothing about the owner, their network or their computer goes into files, logs that are kept, or requests to other services.
+- Original names, labels and art only. No real brands, no known characters, nothing sexual.
+- No attribution to an AI anywhere: not in commits, not in files.
+
+## Separate copies
+
+`tools/dev/worktree.sh <name>` makes `.cache/wt/<name>`: its own branch with its own scripts, shaders, maps, docs and tools. `game/assets`, the imported files and the tools in `.cache` are only linked and belong to everybody.
+
+- Work with paths **inside your copy**. Every script there works on the copy it lies in.
+- Commit your own files on your own branch, often, with a plain sentence. Do not push, do not merge, do not switch branches. New `.gd` files get a `.uid` beside them from the import; commit it too.
+- Never run `git clean`, `git stash`, `git reset --hard`, `git checkout -- .` or `git worktree remove`, and never delete a folder in there: git and `rm` walk through the links into the real folders.
+- New files in `game/assets` are real for everybody at once. Say in your report which ones there are; they are committed from the main folder. Do not change or remove an existing asset somebody else made.
+- Others edit the same scripts in their copies, and git has to merge them. So put new things into **new files**, touch the big shared ones (`horde.gd`, `run.gd`, `hud.gd`, `content.gd`, `menu.gd`) in few and small places, and never reformat or reorder what is there.
+
+## The code
+
+- Godot 4.7.2, GDScript with types everywhere: an untyped declaration is an error, also in `for x: Type in …`, in lambdas and their return values, and with `:=` from a Variant. The class reference is in `.cache/godot_docs/doc/classes/*.xml`; read it instead of remembering.
+- Comments say why, in plain words, and only where the code does not say it itself. Look at the files around yours and write like them.
+- Physics runs at 120 a second with interpolation, gravity is 22, one unit is one metre at the size of the cars. `forward = (−sin yaw, 0, −cos yaw)`.
+- Collision layers: 1 world, 2 cars, 4 what takes shots, 8 the solid parts of a boss, 16 boss parts one can drive on.
+- A freed object passed to a typed parameter is an error: `x if is_instance_valid(x) else null`. Do not call own functions `_set` or `_get`.
+- **The finished game does not contain every file.** Cars, guns, machines and the transmitter only exist as `assets/packed/*.scn` there. Ask with `PartPack.exists(path)` and open with `PartPack.open(path)`, never `ResourceLoader.exists` on one of those.
+
+### Several computers
+
+- The host decides about enemies, waves, money, loot and results. Everybody simulates their own car, and decides themselves what has hit it: `Game.cars.hurt(slot, …)` does nothing for a car that is not `mine`.
+- `Net.now()` is the clock they share. Send *what begins and when*, not every step, and let every computer work out the rest from that. An event about an enemy that has just come into the world has to wait about 0.6 s, because the guests get to know it from the 15 pictures a second.
+- Somebody can join, leave or hang at any moment. Whoever joins late must see what is going on (`catch_up`, `_late`) and must not be hurt by what is over.
+- Slots go from 0 to 7. Test with a guest, not only with the host.
+
+### Speed
+
+- Sixty pictures a second at 1440p on a card much weaker than an RTX 3080 is the aim, and eight cars with two hundred enemies the case that counts. Measure (`tools/dev/prof.gd`), do not guess.
+- **Whatever has never been on the screen makes the game stand still** the first time, because the graphics card has to compile it. New materials, particles and shaders have to be shown once behind the loading screen (look for `rehearse` and `game/core/rehearsal.gd`). Every *distinct* shader costs about 30 ms at every start, so reuse what is there (`Surfaces`, `Vfx`, `Outline`).
+- No subsurface scattering, lightmaps, VoxelGI, SDFGI or motion vectors. `transparency` above 0 on an instance compiles more; fade in the shader.
+
+## Trying things out
+
+| | |
+|---|---|
+| `tools/dev/check.sh` | compiles everything; `quick` when no `class_name` is new. Has to say `0 bad` |
+| `tools/dev/import.sh` | after new files in `game/assets` |
+| `tools/dev/run.sh [-t secs] [-r 1600x900] tools/dev/<script>.gd [--by-hand] [--option=…]` | runs the game with a test script; `GODOT_ARGS="--headless"` without pictures, `GODOT_ARGS="--headless --fixed-fps 120"` as fast as it can |
+| `App.shot("<path>.jpg")` in a script | a picture. Not in headless runs, there it never comes back |
+| `.cache/venv/Scripts/python.exe tools/dev/sheet.py out.jpg <columns> <width> <pictures>` | several pictures on one sheet. **Look at your pictures**, and be hard on them |
+| `tools/dev/net_grab.sh`, `net_tour.sh`, `net_party.sh` | several copies of the game at one table |
+| `tools/dev/flow.gd --full` | the whole evening with real key presses; needs a window, so no `--headless` |
+
+- A test script without `--by-hand` gets cars at once and skips putting them down. In tests that move the car themselves set `Game.driver.car = null`.
+- `Game.run.start(2)` starts in act three, although `Content.ACTS_BUILT` is still 2 there.
+- A script error in `_ready` of a test script makes the run hang until its time is up: read the log. The root of an error: `tools/dev/check.sh 2>&1 | grep -A2 "Parse Error\|BAD\|SCRIPT ERROR"`.
+- Python with numpy, scipy, PIL and numba: `.cache/venv/Scripts/python.exe` (add `-X utf8` when it prints or reads text). Blender 5.2 is installed.
+- Several people test at the same time, so never run more than two copies of the game at once, except in the network tests, and no test longer than ten minutes.
+
+## What "finished" means here
+
+It runs in the game, with somebody else at the table, alone, on every map it belongs to, and after somebody has joined late. It has been looked at in pictures. It has been measured where speed matters. There is a test script for it in `tools/dev` that can be run again. What was not tested is said openly. A placeholder is never called finished, and nothing that was agreed is quietly left out.
