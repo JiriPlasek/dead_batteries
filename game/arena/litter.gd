@@ -185,8 +185,11 @@ func _kick(t: Thing, v: Vector3) -> void:
 
 func _physics_process(dt: float) -> void:
 	if Game.cars:
+		# Everybody every other step.
+		var turn := Engine.get_physics_frames() % 2
 		for c: Car in Game.cars.all.values():
-			_meet(c)
+			if c.slot % 2 == turn:
+				_meet(c)
 	for i in range(_go.size() - 1, -1, -1):
 		if not _step(_go[i], dt):
 			_go[i].moving = false

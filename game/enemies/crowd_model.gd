@@ -12,6 +12,7 @@ var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
 var events: Dictionary[StringName, float] = {}         ## When a blow lands, a stick leaves the hand.
 var swings: Array[StringName] = []                     ## Its blows. Not the same one every time.
+var runs := false                                      ## Has a way of running, not only of walking.
 var muzzle := Vector3.ZERO                             ## Where what it shoots or spits comes out.
 var pivots: Dictionary = {}
 var near := MultiMeshInstance3D.new()
@@ -57,6 +58,7 @@ func _load() -> void:
 	for k: String in info["anims"]:
 		var a: Dictionary = info["anims"][k]
 		anims[StringName(k)] = Vector3(a["at"], int(a["n"]) - 1, a["len"])
+	runs = anims.has(&"run")
 	for k: StringName in [&"attack", &"attack2", &"bash"]:
 		if anims.has(k):
 			swings.append(k)
