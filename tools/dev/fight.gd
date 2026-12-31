@@ -2,8 +2,36 @@ extends Node
 ## Lets people hit each other and looks at it.
 ##   --by-hand --n=2 [--who=ron,kev,...] [--alone] [--watch [--bet]] [--quarrels=2]      who fights; --bet: money on the one on the left
 ##   --shots [--every=0.5] [--to=20] [--film] [--snap]     pictures; --film starts with the vote; --snap: a picture of every break
-##   --runs=40                                              no pictures: how long, who wins, what breaks
-const OUT := "C:/github/personal/dead_batteries/shots/dev/fight_%s.jpg"
+##   --runs=40                                              no pictures: how long, who wins, what breaks, and how often
+##                                                          somebody is hit again before they could do anything about it
+##   --left=spam --right=person                             who the first one is, and the others (fight_people.gd): spam,
+##                                                          hold, person, beginner; bot: the ones the game has
+##   With --runs start it with GODOT_ARGS="--headless --fixed-fps 120": a hundred fights take a minute.
+const DT := 1.0 / 120.0
+const SEEN := 0.28                         ## A person needs this long to do something about what has just happened.
+static var OUT := ProjectSettings.globalize_path("res://").path_join("../shots/dev/fight_%s.jpg").simplify_path()
+
+## Somebody being hit: could they have done anything since the last time?
+class Victim:
+	var last := -9.0                       ## When they were hit last.
+	var first := -9.0                      ## And when for the first time in this row. That is what a person reacts to.
+	var by := -1
+	var what := ""                         ## With what.
+	var free_from := -1.0                  ## When they could do something again after that.
+	var free_at := -9.0                    ## When they last could.
+	var run := 0                           ## Hits in a row without a chance a person can use.
+	var never := 0                         ## The same without any chance at all, not even for a machine.
+	var earned := false                    ## It began with a parry, with arms that gave way or with a counter.
+	var caught := false                    ## The next hit is a counter.
+	var story := ""                        ## What it was, and how long after the one before.
+
+var victims: Dictionary[int, Victim] = {}
+var _index: Dictionary[int, int] = {}     ## Which place in the list each one has.
+var _wind: Array[float] = [0.0, 0.0]       ## Breath of the first in the list and of the others, summed up...
+var _winds: Array[int] = [1, 1]            ## ...over so many steps.
+var chains := {"3+": 0, "3+ earned": 0, "longest": 0, "never free 3+": 0, "never free longest": 0}
+var room: Dictionary[String, Array] = {}   ## After which blow: how long there was to do something before the next one came.
+var people: GDScript
 var hits := {}
 var log_ := {}
 var snaps := 0
@@ -48,6 +76,8 @@ func _ready() -> void:
 	Game.run._go(Run.P.SPOILS, 3, 9999.0)
 	Game.horde.calm = true
 	Game.fight.told.connect(_on_told)
+	people = load(ProjectSettings.globalize_path("res://").path_join("../tools/dev/fight_people.gd").simplify_path()) as GDScript
+	get_tree().physics_frame.connect(_eyes)
 	if App.has("ready") or App.has("runs"):
 		Game.crew.from_players(true)
 		Game.room.enter()
@@ -69,6 +99,89 @@ func _on_told(what: String, slot: int, by: int) -> void:
 	if App.has("say"):
 		var f := Game.fight
 		print("%6.2f  %-10s %s <- %s" % [f.clock(), what, f.title_of(slot), f.title_of(by) if by >= 0 else "-"])
+	for x: Fighter in Game.fight.all.values():
+		if x.bot and x.bot.has_method(&"heard"):
+			x.bot.call(&"heard", what, slot, by)
+	if victims.has(slot):
+		_count(victims[slot], what, slot, by)
+
+
+## Real eyes do not stand still while a blow does, so the people look at every step, not only when it is their turn.
+func _eyes() -> void:
+	for x: Fighter in Game.fight.all.values():
+		if x.bot and x.bot.has_method(&"see"):
+			x.bot.call(&"see", Game.fight)
+
+
+func _count(v: Victim, what: String, slot: int, by: int) -> void:
+	var now := Net.now()
+	var a: Fighter = Game.fight.all.get(by)
+	var with := a.move.id if a and a.move else ""
+	if what == "counter":
+		v.caught = true
+	if what in ["hit", "blocked", "parried", "dodged", "opened"] and v.by == by and now - v.last < 1.5 and v.what in Moves.RING and with in Moves.RING:
+		if not room.has(v.what):
+			room[v.what] = []
+		room[v.what].append(now - maxf(v.last + SEEN, v.free_from) if v.free_from >= 0.0 else 0.0)
+	if what == "parried" and victims.has(by):
+		# It is the other one who stands there now.
+		var o := victims[by]
+		o.run = 0
+		o.never = 0
+		o.earned = true
+		o.last = now
+		o.first = now
+		o.by = slot
+		o.what = ""
+		o.free_from = -1.0
+	match what:
+		"hit":
+			v.never = 1 if v.free_from >= 0.0 else v.never + 1
+			var chance := v.free_from >= 0.0 and v.free_at >= v.first + SEEN
+			v.run = 1 if chance else v.run + 1
+			if v.run == 1:
+				v.first = now
+			if v.caught or chance:
+				v.earned = v.caught
+			v.caught = false
+			v.story = ("" if v.run == 1 else v.story + "  ") + "%s +%.2f%s" % [with, now - v.last, " (free since %.2f)" % (now - v.free_from) if v.free_from >= 0.0 else ""]
+			if v.run == 3 and not v.earned and App.has("why"):
+				print("  why  %s" % v.story)
+			if v.run == 3:
+				chains["3+"] += 1
+				chains["3+ earned"] += int(v.earned)
+			if v.never == 3:
+				chains["never free 3+"] += 1
+			chains["longest"] = maxi(chains["longest"], v.run)
+			chains["never free longest"] = maxi(chains["never free longest"], v.never)
+		"opened":
+			v.run = 0
+			v.never = 0
+			v.earned = true
+			v.first = now
+		_:
+			return
+	v.last = now
+	v.by = by
+	v.what = with
+	v.free_from = -1.0
+
+
+func _sample(f: Fight) -> void:
+	for s: int in f.all:
+		var x := f.all[s]
+		if not victims.has(s):
+			victims[s] = Victim.new()
+		var v := victims[s]
+		if x.state in [Fighter.S.READY, Fighter.S.BLOCK, Fighter.S.CHARGE, Fighter.S.HIT, Fighter.S.DODGE] and x.freeze <= 0.0:
+			if v.free_from < 0.0:
+				v.free_from = Net.now()
+			v.free_at = Net.now()
+		if f.phase == Fight.F.GO and x.alive():
+			var i: int = _index.get(s, 0)
+			_index[s] = i
+			_wind[mini(i, 1)] += x.breath
+			_winds[mini(i, 1)] += 1
 
 
 func _list(n: int) -> Array[Array]:
@@ -91,8 +204,17 @@ func _list(n: int) -> Array[Array]:
 
 
 func _bots(f: Fight) -> void:
+	var i := 0
 	for x: Fighter in f.all.values():
-		if x.bot == null:
+		var kind := App.opt("left") if i == 0 else App.opt("right")
+		i += 1
+		if x.slot == Fight.DALE and App.opt("right") == "":
+			continue
+		if kind == "bot":
+			x.bot = FightBot.new(x, 0.6, 0.5)
+		elif kind != "":
+			x.bot = people.new(x, kind) as FightBot
+		elif x.bot == null:
 			x.bot = FightBot.new(x, float(App.opt("nerve", "0.6")), float(App.opt("wit", "0.5")))
 
 
@@ -206,6 +328,7 @@ func _wait(secs: float) -> void:
 func _balance(runs: int, n: int) -> void:
 	var secs: Array[float] = []
 	var wins := {}
+	var place: Array[int] = []             ## How often who won, in the order they stand in the list.
 	var left: Array[float] = []
 	var broke: Array[int] = []
 	var sp := Game.run.spoils
@@ -226,15 +349,20 @@ func _balance(runs: int, n: int) -> void:
 				x.bot = FightBot.new(x, 0.6, 0.5)
 		if App.has("silent"):
 			f.all[Net.my_slot].bot.nerve = 0.0
-		while f.phase != Fight.F.OVER:
-			await get_tree().physics_frame
-			if f.clock() > 120.0:
-				print("never ends")
-				break
+		victims.clear()
+		for s: int in f.all:
+			_index[s] = (_list(n)[0][1] as Array[int]).find(s)
+		await _fast(f)
 		secs.append(f.clock())
 		var w := f.quarrels[0].winner
 		var who := f.title_of(w)
 		wins[who] = int(wins.get(who, 0)) + 1
+		var order: Array = _list(n)[0][1]
+		if place.is_empty():
+			place.resize(order.size())
+			place.fill(0)
+		if order.has(w):
+			place[order.find(w)] += 1
 		if f.all.has(w):
 			left.append(f.all[w].hp)
 		var b := 0
@@ -254,3 +382,36 @@ func _balance(runs: int, n: int) -> void:
 	print("%d fights of %d: %.0f s shortest, %.0f s in the middle, %.0f s longest; %.1f bones each; the winner has %.0f left (middle)" % [runs, n, secs[0], secs[secs.size() / 2], secs[-1], float(sum) / runs, left[left.size() / 2] if not left.is_empty() else -1.0])
 	print("  wins ", wins)
 	print("  told ", hits)
+	print("  ROW %s against %s, %d: won %s of %d; %.0f s (%.0f to %.0f); winner has %.0f left; %.1f bones; three and more in a row without a chance %.2f a fight, longest %d" % [
+		App.opt("left", "bot"), App.opt("right", "Dale" if App.has("alone") else "bot"), _list(n)[0][1].size(), place, runs, secs[secs.size() / 2], secs[0], secs[-1],
+		left[left.size() / 2] if not left.is_empty() else -1.0, float(sum) / runs, float(chains["3+"]) / runs, chains["longest"]])
+	var says := ""
+	for m: String in Moves.RING:
+		if room.has(m):
+			var a: Array = room[m]
+			a.sort()
+			says += "  after %s %.2f s (one in ten %.2f, %d times)" % [m, a[a.size() / 2], a[a.size() / 10], a.size()]
+	print("  hit three times or more without a chance: %d times, %.2f a fight (%d of them earned), longest %d; not free for a moment: %d times, longest %d" % [
+		chains["3+"], float(chains["3+"]) / runs, chains["3+ earned"], chains["longest"], chains["never free 3+"], chains["never free longest"]])
+	print("  breath: first %.0f, others %.0f (on average)" % [_wind[0] / _winds[0], _wind[1] / _winds[1]])
+	print("  time to do something before the next blow of the same person:", says)
+
+
+## From the bell on there is nothing to look at: the fight goes as fast as it can be worked out, the clock goes with it.
+func _fast(f: Fight) -> void:
+	f.set_physics_process(false)
+	Net.hold(true)
+	var i := 0
+	while f.phase != Fight.F.OVER:
+		Net._held += DT
+		_eyes()
+		f._physics_process(DT)
+		_sample(f)
+		i += 1
+		if i % 1200 == 0:
+			await get_tree().process_frame
+		if f.clock() > 120.0:
+			print("never ends")
+			break
+	Net.hold(false)
+	f.set_physics_process(true)

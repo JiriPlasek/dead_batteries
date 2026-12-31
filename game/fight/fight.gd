@@ -37,6 +37,7 @@ class Quarrel:
 	var winner := -1                       ## Still nobody when it is done: they have all left.
 	var done := false
 	var since := 0.0                       ## The last one but one fell then. Let it sink in.
+	var last := -1                         ## Both went down at once: who takes it.
 
 class Looker:
 	var slot := 0
@@ -70,6 +71,7 @@ var eye := FightCam.new()
 var _walls: Array[Rect2] = []
 var _tick := 0
 var _punches := 0                          ## Presses since the last tick.
+var _blows: Array[Array] = []              ## What of ours has landed in this step: who, with what, how hard, with how much breath, is the limb whole.
 var _said := 0.0
 var _shot := 0
 var _saying: Array = []                    ## In a close-up: the words, whose they are, and their slot.
@@ -340,7 +342,7 @@ func _line_up() -> void:
 			p.play("fight_idle", 0.0, 1.0, randf())
 			all[s] = f
 	for f: Fighter in all.values():
-		f.target = nearest_rival(f)
+		f.target = _pick_rival(f)
 	var k := 0
 	for s: int in Game.crew.seats:
 		if not all.has(s):
@@ -498,10 +500,15 @@ func _physics_process(dt: float) -> void:
 		_listen()
 		for f: Fighter in all.values():
 			f.tick(dt, self)
+		# Only now: two blows that land in the same moment both land, whoever comes first in the list.
+		var blows := _blows
+		_blows = []
+		for b in blows:
+			_arrive(b[0], b[1], b[2], b[3], b[4])
 		if Net.online and _tick % SEND_EVERY == 0:
 			for f: Fighter in all.values():
 				if f.owned:
-					_pose.rpc(f.slot, f.pos.x, f.pos.z, f.yaw, f.vel.x + f.shove.x, f.vel.z + f.shove.z)
+					_pose.rpc(f.slot, f.pos.x, f.pos.z, f.yaw, f.vel.x + f.shove.x, f.vel.z + f.shove.z, f.breath)
 		_fly(dt)
 		if multiplayer.is_server():
 			_judge()
@@ -563,6 +570,12 @@ func _judge() -> void:
 			if up.size() > 1 and clock() > LAST:
 				up.sort_custom(func(a: int, b: int) -> bool: return all[a].hp > all[b].hp)
 				up.resize(1)
+			if up.is_empty() and q.since <= 0.0:
+				# Both at once. Whoever fell last had more left.
+				for s in q.slots:
+					if all.has(s) and (up.is_empty() or all[s].done_t < all[up[0]].done_t - 0.02 or absf(all[s].done_t - all[up[0]].done_t) <= 0.02 and randf() < 0.5):
+						up = [s]
+				q.last = up[0] if not up.is_empty() else -1
 			if up.size() > 1:
 				open = true
 			elif q.since <= 0.0:
@@ -571,7 +584,7 @@ func _judge() -> void:
 			elif Net.now() < q.since + SINKS_IN + 0.9 and clock() < LAST:
 				open = true
 			else:
-				_won.rpc(i, up[0] if up.size() == 1 else (q.slots[0] if not q.slots.is_empty() else -1))
+				_won.rpc(i, up[0] if up.size() == 1 else (q.last if q.slots.has(q.last) else (q.slots[0] if not q.slots.is_empty() else -1)))
 		if not open:
 			_over.rpc(Net.now() + AFTER_SECS)
 	elif phase == F.OVER and Net.now() > t_over:
@@ -590,9 +603,19 @@ func _won(i: int, slot: int) -> void:
 	quarrels[i].done = true
 	if all.has(slot):
 		var f := all[slot]
+		var floored := f.state == Fighter.S.OUT
 		f.set_state(Fighter.S.WON)
 		f.face = FightCam.front(f.pos) + PI + 0.25
-		f.person.play("win_pose", 0.25)
+		if floored:
+			# Both went down at once, and this one gets up first.
+			f.person.alive = true
+			f.person.feel("blink", 0.0)
+			f.person.play("get_up", 0.1, Fighter.UP_SPEED)
+			get_tree().create_timer(1.833 / Fighter.UP_SPEED).timeout.connect(func() -> void:
+				if all.get(slot) == f and f.state == Fighter.S.WON:
+					f.person.play("win_pose", 0.25))
+		else:
+			f.person.play("win_pose", 0.25)
 		f.person.feel("angry", 0.0)
 		f.person.feel("grin", 1.0)
 	if all.has(slot) and (open_quarrels() == 0 or eye.follows(self, i)):
@@ -657,14 +680,20 @@ func _act(slot: int, what: String, extra: Vector2, x: float, z: float, y: float,
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 4)
-func _pose(slot: int, x: float, z: float, y: float, vx: float, vz: float) -> void:
+func _pose(slot: int, x: float, z: float, y: float, vx: float, vz: float, breath: float) -> void:
 	var f: Fighter = all.get(slot)
-	if f and not f.owned and multiplayer.get_remote_sender_id() == f.peer and is_finite(x + z + y + vx + vz):
+	if f and not f.owned and multiplayer.get_remote_sender_id() == f.peer and is_finite(x + z + y + vx + vz + breath):
 		f.hear(Vector3(x, 0, z), Vector3(vx, 0, vz), y)
+		f.breath = clampf(breath, 0.0, 100.0)
 
 
-## Where the blow of one of ours arrives: who is there?
+## The blow of one of ours has got to where it was going.
 func strike(f: Fighter) -> void:
+	_blows.append([f, f.move, f.power, f.breath, f.fit(f.move.limb)])
+
+
+## Who is there?
+func _arrive(f: Fighter, m: Moves.Move, power: float, wind: float, whole: bool) -> void:
 	var best: Fighter
 	var least := INF
 	for o: Fighter in all.values():
@@ -672,7 +701,7 @@ func strike(f: Fighter) -> void:
 			continue
 		var d := o.pos - f.pos
 		var gap := d.length()
-		if gap > f.move.reach * (f.size + o.size) * 0.5 + 0.34:
+		if gap > m.reach * (f.size + o.size) * 0.5 + 0.34:
 			continue
 		var off := absf(angle_difference(f.yaw, Fighter.yaw_to(d)))
 		if off > 0.8:
@@ -682,28 +711,37 @@ func strike(f: Fighter) -> void:
 			least = score
 			best = o
 	if best == null:
+		# Thin air costs as much again. Whoever only hits out runs dry.
+		f.breath = maxf(0.0, f.breath - m.cost)
 		return
 	if best.owned:
-		_land(f.slot, best.slot, f.move.id, f.power, f.breath)
+		_land(f.slot, best.slot, m.id, power, wind, whole, Net.now())
 	else:
-		_land.rpc_id(best.peer, f.slot, best.slot, f.move.id, f.power, f.breath)
+		# They have been hit before they could hit, on this screen. Their machine gets to know it later, and by then their
+		# blow may have been sent off already: that one comes too late.
+		if best.state == Fighter.S.HIT and not best.landed and best.group == f.group:
+			best.spoiled = true
+		_land.rpc_id(best.peer, f.slot, best.slot, m.id, power, wind, whole, Net.now())
 
 
 ## Somebody says they have hit one of ours. That is for us to say.
 @rpc("any_peer", "call_remote", "reliable", 5)
-func _land(a_: int, v_: int, what: String, power: float, wind: float) -> void:
+func _land(a_: int, v_: int, what: String, power: float, wind: float, whole: bool, at: float) -> void:
 	var a: Fighter = all.get(a_)
 	var v: Fighter = all.get(v_)
 	var m := Moves.of(what)
-	if v == null or m == null or not v.owned or not v.standing() or phase != F.GO or v.crawling():
+	# In slow motion nobody is hit again, except by what landed at the very moment it began.
+	if v == null or m == null or not v.owned or not v.standing() or phase != F.GO or (v.crawling() and v.crawl_from < at - 0.001):
 		return
 	if a and multiplayer.get_remote_sender_id() not in [0, a.peer]:
 		return
+	if a and a.spoiled and a.state == Fighter.S.HIT and a.move and a.move.id == what:
+		return
 	var rival := a == null or a.group == v.group
 	var d := (v.pos - a.pos if a else v.pos - Vector3(0, 0, 7)).normalized()
-	var dmg := m.damage * (lerpf(0.5, 1.0, power) if what == "heavy" else 1.0) * (0.7 if wind < 4.0 else 1.0) * (2.0 if overtime() else 1.0)
+	var dmg := m.damage * (lerpf(0.5, 1.0, power) if what == "heavy" else 1.0) * (Moves.SLAP if wind < Moves.SPENT else 1.0) * (2.0 if overtime() else 1.0)
 	var wear := m.bone * (lerpf(0.35, 1.0, power) if what == "heavy" else 1.0)
-	if a and not a.fit(m.limb):
+	if not whole:
 		dmg *= 0.45
 		wear *= 0.4
 	var part: String = m.parts[randi() % m.parts.size()]
@@ -742,16 +780,30 @@ func _land(a_: int, v_: int, what: String, power: float, wind: float) -> void:
 			out = Out.OUT
 			if snap == "" and m.bone >= 16.0:
 				snap = "skull"
-		elif out == Out.HIT and ((what == "heavy" and power > 0.6) or (what == "upper" and a and a.step == 3)):
+		elif out == Out.HIT and ((what == "heavy" and power > 0.6) or what == "upper"):
 			out = Out.FELLED
 	v.hp = maxf(v.hp, 0.0)
 	v.breath = maxf(v.breath, 0.0)
-	_took.rpc(v_, a_, what, out, part, snap, v.hp, v.breath, power, d.x, d.z, Net.now())
+	var stun := 0.0
+	# Open the way it looked to whoever hit them: they saw it a line's length later than it was, and their blow took as
+	# long again to get here.
+	var wide := v.open() or v.open_to > Net.now() - 2.0 * clampf(Net.now() - at, 0.0, 0.15) - 0.001
+	if out == Out.HIT:
+		v.row = v.row + 1 if v.state == Fighter.S.HURT or v.up_t < Moves.FRESH else 1
+		stun = (maxf(m.stun, 0.7) if m.stun >= 0.6 else m.stun * (lerpf(0.4, 1.0, power) if what == "heavy" else 1.0)) * (Moves.ROW[v.row - 1] if v.row <= Moves.ROW.size() else 0.0)
+		if wind < Moves.SPENT:
+			stun *= 0.6
+		if wide:
+			stun = maxf(stun, Moves.WIDE)
+		# Whoever has been parried or had their arms knocked down stays open for as long as they earned it.
+		if v.state == Fighter.S.HURT and (v.hurt_clip == "stagger" or v.row > Moves.ROW.size()):
+			stun = maxf(stun, v.secs - v.t)
+	_took.rpc(v_, a_, what, out, part, snap, v.hp, v.breath, power, stun, wide and out == Out.HIT, d.x, d.z, Net.now())
 
 
 ## What happened to somebody. The same picture for everybody.
 @rpc("any_peer", "call_local", "reliable", 5)
-func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String, hp: float, breath: float, power: float, dx: float, dz: float, t: float) -> void:
+func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String, hp: float, breath: float, power: float, stun: float, wide: bool, dx: float, dz: float, t: float) -> void:
 	var v: Fighter = all.get(v_)
 	var a: Fighter = all.get(a_)
 	var m := Moves.of(what)
@@ -766,6 +818,8 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 	var hard := (lerpf(0.4, 1.0, power) if what == "heavy" else 1.0)
 	match out:
 		Out.MISSED:
+			if a:
+				a.thrown = Moves.THROWN
 			told.emit("dodged", v_, a_)
 			return
 		Out.PARRIED:
@@ -774,7 +828,7 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 			v.freeze = 0.08
 			v.breath = minf(100.0, v.breath + 25.0)
 			if a and a.alive():
-				a.reel("stagger", 1.0)
+				a.reel("stagger", 1.25)
 				a.shove = dir * -1.6
 				a.freeze = 0.08
 			told.emit("parried", v_, a_)
@@ -790,6 +844,8 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 			told.emit("shoved", v_, a_)
 			return
 		Out.BLOCKED:
+			if a:
+				a.thrown = Moves.THROWN
 			v.shove = dir * m.push * 0.7
 			v.freeze = m.freeze * 0.7
 			Sfx.at("block_arms" if randf() < 0.5 else "block_hit", at, -1.0)
@@ -812,9 +868,12 @@ func _took(v_: int, a_: int, what: String, out: int, part: String, snap: String,
 			if out == Out.HIT:
 				var left := part != "ribs" and (m.limb == "arm_l" or randf() < 0.3)
 				var clip := "hit_body" if part == "ribs" or part.begins_with("leg") or part.begins_with("arm") else ("hit_head_r" if left else "hit_head_l")
-				if m.stun >= 0.6:
+				if stun >= 0.6:
 					clip = "stagger"
-				v.reel(clip, m.stun * hard if clip != "stagger" else maxf(m.stun, 0.7))
+				if stun > 0.0:
+					v.reel(clip, maxf(stun, 0.1))
+				if wide:
+					told.emit("counter", v_, a_)
 			elif out == Out.FELLED:
 				v.set_state(Fighter.S.DOWN, 1.3 + Fighter.LIE)
 				v.person.play("knockdown", 0.05)
@@ -864,8 +923,10 @@ func _snap(v: Fighter, a: Fighter, part: String, at: Vector3, dir: Vector3, t: f
 	v.broken[part] = true
 	v.wear[part] = 0.0
 	v.crawl_until = t + Moves.BREAK_SECS
+	v.crawl_from = t
 	if a:
 		a.crawl_until = t + Moves.BREAK_SECS
+		a.crawl_from = t
 	v.freeze = 0.0
 	Sfx.at("bone_break_" + part.get_slice("_", 0), at, 2.0)
 	fx.blood(at, dir * 2.2 + Vector3.UP, 14 if part in ["nose", "jaw", "skull"] else 5)
@@ -1109,7 +1170,7 @@ func _fly(dt: float) -> void:
 			if f.standing() and (p.distance_to(head) < 0.24 or (absf(p.x - f.pos.x) + absf(p.z - f.pos.z) < 0.30 and p.y < head.y and p.y > 0.6)):
 				hit = true
 				if f.owned:
-					_land(-1, f.slot, "bottle", 1.0, 100.0)
+					_land(-1, f.slot, "bottle", 1.0, 100.0, true, Net.now())
 				break
 		if hit or p.y < 0.03 or absf(p.x) > 6.3 or p.z > 10.5 or b.t > 3.0:
 			if not hit and randf() < 0.5:
@@ -1165,6 +1226,16 @@ func keep_inside(f: Fighter) -> void:
 	f.pos.x = clampf(f.pos.x, FLOOR.position.x, FLOOR.end.x)
 	f.pos.z = clampf(f.pos.z, FLOOR.position.y, FLOOR.end.y)
 	f.pos.y = 0.0
+
+
+## At the bell: any of those who are about as near as the nearest. Or everybody would go for the first in the list.
+func _pick_rival(f: Fighter) -> Fighter:
+	var near := nearest_rival(f)
+	var list: Array[Fighter] = []
+	for o: Fighter in all.values():
+		if near and o != f and o.group == f.group and o.pos.distance_to(f.pos) < near.pos.distance_to(f.pos) + 0.3:
+			list.append(o)
+	return list.pick_random() if not list.is_empty() else near
 
 
 func nearest_rival(f: Fighter) -> Fighter:

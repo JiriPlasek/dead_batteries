@@ -51,6 +51,13 @@ var landed := false
 var step := -1                             ## Where in the ring of taps.
 var step_t := 9.0                          ## Since the last tap landed or missed.
 var again := false                         ## Another tap came while this one was on its way.
+var thrown := 0.0                          ## Out of rhythm: so much longer until the next blow.
+var row := 0                               ## Hit so many times without having had a chance to do something.
+var up_t := 9.0                            ## Able to move since then.
+var open_to := -9.0                        ## By everybody's clock: open until then.
+var spoiled := false                       ## Was hit, as seen from here, before this blow of theirs arrived. So it does not any more.
+var asked := ""                            ## What was asked for while nothing could be done, and how long ago.
+var asked_t := 9.0
 var way := Vector3.ZERO                    ## Of a dodge.
 var hurt_clip := ""
 var hurt_speed := 1.0
@@ -63,6 +70,7 @@ var broken: Dictionary[String, bool] = {}
 var target: Fighter
 var freeze := 0.0
 var crawl_until := 0.0                     ## By everybody's clock: something has just snapped.
+var crawl_from := 0.0
 var hits := 0
 var stains := 0
 var done_t := 0.0                          ## Since this fighter was out or had won.
@@ -89,6 +97,16 @@ func crawling() -> bool:
 	return Net.now() < crawl_until
 
 
+## After a blow has landed: when the next thing can be done.
+func rest() -> float:
+	return (move.rest if move else 0.0) + thrown
+
+
+## Has let go of everything they had and can not get their arms up yet. Now is the time to hit them.
+func open() -> bool:
+	return state == S.HIT and landed and move != null and move.rest + thrown >= 0.45 and t < move.at() + rest()
+
+
 ## How fast this fighter's own time goes by.
 func rate() -> float:
 	if freeze > 0.0:
@@ -97,7 +115,7 @@ func rate() -> float:
 
 
 func tired() -> bool:
-	return breath < 12.0
+	return breath < Moves.SPENT
 
 
 func fwd() -> Vector3:
@@ -144,6 +162,8 @@ func tick(dt: float, f: Fight) -> void:
 	t += k
 	step_t += k
 	breath_t += k
+	up_t += k
+	asked_t += k
 	if state in [S.OUT, S.WON]:
 		done_t += dt
 	if breath_t > 0.6 and state not in [S.OUT, S.HURT]:
@@ -153,6 +173,8 @@ func tick(dt: float, f: Fight) -> void:
 	else:
 		_follow(dt)
 	_pass(f)
+	if open():
+		open_to = Net.now()
 
 
 ## What ends by itself, ends at the same time everywhere.
@@ -165,7 +187,7 @@ func _pass(f: Fight) -> void:
 				if owned:
 					f.strike(self)
 			# A blow that was seen coming ends here and now.
-			if state == S.HIT and t >= move.secs():
+			if state == S.HIT and t >= maxf(move.secs(), move.at() + rest()):
 				_free()
 		S.DODGE:
 			if t >= Moves.DODGE_SECS:
@@ -173,6 +195,7 @@ func _pass(f: Fight) -> void:
 		S.HURT:
 			if t >= secs:
 				_free()
+				up_t = 0.0
 		S.DOWN:
 			if t >= secs:
 				set_state(S.UP, 1.833 / UP_SPEED)
@@ -181,6 +204,7 @@ func _pass(f: Fight) -> void:
 		S.UP:
 			if t >= secs:
 				_free()
+				up_t = 0.0
 
 
 func _free() -> void:
@@ -216,12 +240,17 @@ func _decide(k: float, f: Fight) -> void:
 					want = d / gap * need / maxf(move.at() - t, 0.05)
 					want = want.limit_length(5.0)
 			else:
-				if wish.punch or wish.punch_held:
-					again = again or wish.punch
-				if t >= move.at() + Moves.CHAIN:
+				again = again or wish.punch
+				if t >= move.at() + rest():
 					_orders(f)
 			if not landed and wish.punch:
 				again = true
+		S.HURT:
+			# Nothing can be done yet, but what is asked for now is not forgotten. Taps are not kept: whoever only
+			# taps has to tap again.
+			if wish.dodge or wish.head or wish.kick:
+				asked = "dodge" if wish.dodge else ("head" if wish.head else "kick")
+				asked_t = 0.0
 		S.DODGE:
 			want = way * 4.6 * size * (1.0 - smoothstep(0.12, Moves.DODGE_SECS, t))
 		S.WON:
@@ -238,6 +267,12 @@ func _decide(k: float, f: Fight) -> void:
 ## Hands and feet: what is asked for, if there is breath for it.
 func _orders(f: Fight) -> void:
 	var w := wish
+	if asked != "":
+		if asked_t < Moves.ASK:
+			w.dodge = w.dodge or asked == "dodge"
+			w.head = w.head or asked == "head"
+			w.kick = w.kick or asked == "kick"
+		asked = ""
 	if w.dodge and breath >= 12.0 and pace() > 0.7:
 		var m := w.move if w.move.length() > 0.3 else Vector2(0, -1)
 		f.act(self, "dodge", m.normalized())
@@ -264,7 +299,7 @@ func _orders(f: Fight) -> void:
 	if w.power and breath >= 12.0:
 		f.act(self, "charge")
 		return
-	if (w.punch or again or w.punch_held) and state in [S.READY, S.HIT]:
+	if (w.punch or again or w.punch_held and (state != S.READY or t > Moves.HELD)) and state in [S.READY, S.HIT]:
 		again = false
 		step = (step + 1) % Moves.RING.size() if step_t < 0.55 and step >= 0 else 0
 		f.act(self, Moves.RING[step])
@@ -295,6 +330,7 @@ func _follow(dt: float) -> void:
 ## Starts something. The same call everywhere; `late` is how long ago it really began.
 func begin(what: String, extra: Vector2, late := 0.0) -> void:
 	late = clampf(late, 0.0, 0.2)
+	spoiled = false
 	match what:
 		"block":
 			set_state(S.BLOCK)
@@ -316,6 +352,7 @@ func begin(what: String, extra: Vector2, late := 0.0) -> void:
 			var m := Moves.of(what)
 			if m == null or m.clip == "":
 				return
+			thrown = 0.0
 			set_state(S.HIT)
 			move = m
 			power = clampf(extra.x, 0.0, 1.0) if what == "heavy" else 0.0
@@ -349,6 +386,11 @@ func pose(dt: float) -> void:
 	person.position = pos
 	person.rotation.y = yaw
 	person.rate = rate()
+	if state == S.HIT and landed and move:
+		# Thrown out of rhythm: the arm comes back slowly, and everybody can see that there is nothing in front of them.
+		var ends := move.at() + rest()
+		if ends > move.secs():
+			person.rate *= (move.secs() - move.at()) / (ends - move.at())
 	var b := Vector2(vel.dot(Vector3(cos(yaw), 0, -sin(yaw))), vel.dot(fwd()))
 	person.over_w = 0.0
 	_stride += b.length() * dt * rate()

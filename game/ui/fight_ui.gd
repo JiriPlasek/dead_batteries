@@ -111,6 +111,11 @@ func _on_told(what: String, slot: int, by: int) -> void:
 				_say("PARRIED", "Now hit them", Look.GREEN, 0.9)
 			elif by_me:
 				_say("PARRIED", "They saw that coming", Look.RED, 0.9)
+		"counter":
+			if by_me:
+				_say("COUNTER", "Wide open. Everything you have", Look.GREEN, 0.9)
+			elif mine:
+				_say("COUNTER", "That swing went nowhere", Look.RED, 0.9)
 		"opened":
 			if by_me:
 				_say("ARMS DOWN", "The big one, now", Look.GREEN, 0.9)
@@ -203,6 +208,8 @@ func _hints(dt: float) -> void:
 			want = "Out of breath. Step back"
 		elif foe and foe.state == Fighter.S.HURT and foe.hurt_clip == "stagger" and foe.secs - foe.t > 0.35:
 			want = "%s   hold it: the big one, now" % Inputs.label(&"power")
+		elif foe and foe.open() and me.state in [Fighter.S.READY, Fighter.S.BLOCK]:
+			want = "%s   now, they are open" % Inputs.label(&"punch")
 		elif foe and foe.state == Fighter.S.BLOCK and foe.t > 0.35:
 			want = "%s   goes through arms" % Inputs.label(&"headbutt")
 	if want != "":
