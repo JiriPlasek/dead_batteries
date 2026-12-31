@@ -60,6 +60,19 @@ func _ready() -> void:
 						if ids.has(m.title) and not l in gone:
 							twice += 1
 						ids[m.title] = true
+	# One of a thing is not several of them.
+	for d: Dictionary in [Titles.FOR_ALL, Titles.FIRST, Titles.LAST, Titles.MIDDLE, Titles.MACHINES, {"nearly": Titles.NEARLY, "late": Titles.LATE, "gone": Titles.GONE}]:
+		for id: String in d:
+			var t: Array = d[id]
+			if id == "no_claims" or (t.size() > 4 and float(t[4]) > 1.0):
+				continue                                        # That is only for people who have none, or a good many.
+			var m := ScoreBoard.Merit.new()
+			m.title = id
+			m.value = 1.0
+			var words := Titles.reason(m)
+			if words.begins_with("1 ") and (words.begins_with("1 points") or words.begins_with("1 kills") or "All of them" in words):
+				bad += 1
+				print("BAD: one is not several: '%s'" % words)
 	var list := seen.keys()
 	list.sort_custom(func(a: String, b: String) -> bool: return seen[a] > seen[b])
 	print("TITLES %d dealt, %d bad, %d twice in one company, %d different ones" % [dealt, bad, twice, seen.size()])

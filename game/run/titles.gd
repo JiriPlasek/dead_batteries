@@ -100,7 +100,7 @@ static func reason(m: ScoreBoard.Merit) -> String:
 	var kind := str(t[6]) if t.size() > 6 else ("percent" if m.title == "carried" else "n")
 	var words := str(t[1])
 	if roundi(m.value) == 1 and kind == "n":
-		words = words.replace("{n} points", "{n} point").replace("{n} kills", "{n} kill")
+		words = words.replace("{n} points", "{n} point").replace("{n} kills. All of them accidents.", "{n} kill. It was an accident.")
 	return words.format({"n": number(m.value, kind), "who": m.who})
 
 
