@@ -166,8 +166,9 @@ def cards():
     print("cards done")
 
 
-todo = sys.argv[1:] or ["icons", "cards"]
-if "icons" in todo:
-    icons()
-if "cards" in todo:
-    cards()
+if __name__ == "__main__":
+    todo = sys.argv[1:] or ["icons", "cards"]
+    if "icons" in todo:
+        icons()
+    if "cards" in todo:
+        cards()

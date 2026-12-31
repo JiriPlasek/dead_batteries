@@ -182,6 +182,11 @@ func title(big_: String, small := "", col := Look.PAPER) -> void:
 	_title_t = 0.0
 
 
+## The name of the wave is still standing there.
+func title_shown() -> bool:
+	return _title_t < 2.4
+
+
 func _on_phase(p: int) -> void:
 	var r := Game.run
 	match p:
@@ -352,7 +357,7 @@ func _draw() -> void:
 	if not busy and (c == null or c.alive or run.phase == Run.P.OVER):
 		_draw_title(W, H)
 	_draw_said(W, H, 262.0)
-	if Input.is_action_pressed(&"team") and Game.driver.active and run.phase != Run.P.SHOP:
+	if main.board_ui.other_page():
 		_draw_builds(W, H)
 
 
@@ -713,6 +718,9 @@ func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
 func _draw_team(m: float) -> void:
 	if Game.cars.all.size() < 2:
 		return
+	if Game.run.board.contest():
+		Game.main.board_ui.corner(self, m, s)
+		return
 	var y := m + 6.0 * s
 	for slot: int in Game.cars.all:
 		var c := Game.cars.all[slot]
@@ -757,7 +765,7 @@ func _draw_wave(run: Run, W: float) -> void:
 			_draw_boss(W)
 
 
-## Tab: who carries what.
+## Tab, and then the key for ready: who carries what.
 func _draw_builds(W: float, H: float) -> void:
 	var n := Game.cars.all.size()
 	var cols := mini(n, 4)

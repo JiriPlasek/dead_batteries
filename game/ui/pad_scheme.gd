@@ -19,7 +19,7 @@ const FACE: Dictionary[String, Color] = {"A": Color("6fae2e"), "B": Color("d8432
 const WORDS: Dictionary[StringName, String] = {
 	&"throttle": "Gas", &"brake": "Brake, reverse", &"steer_left": "Steer", &"steer_right": "Steer", &"pitch_down": "tip the nose in the air", &"pitch_up": "tip the nose in the air",
 	&"jump": "Jump, in the air: flip", &"boost": "Nitro", &"slide": "Hold to drift", &"fire": "Gun", &"special": "Special", &"use": "In the air: slam down", &"ping": "Horn",
-	&"look_left": "Aim", &"look_right": "Aim", &"look_up": "Aim", &"look_down": "Aim", &"look_back": "press: look back", &"rescue": "Hold: put me back", &"team": "Who carries what", &"ready": "Ready"}
+	&"look_left": "Aim", &"look_right": "Aim", &"look_up": "Aim", &"look_down": "Aim", &"look_back": "press: look back", &"rescue": "Hold: put me back", &"team": "Hold: who is the best", &"ready": "Ready"}
 
 var _a := 0.0
 var _late := 0.0

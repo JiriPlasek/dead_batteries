@@ -9,6 +9,7 @@ var ui := CanvasLayer.new()
 var hud := Hud.new()
 var shop := ShopUi.new()
 var spoils := SpoilsUi.new()
+var board_ui := BoardUi.new()
 var menu := Menu.new()
 var chat := Chat.new()
 var room := Room.new()
@@ -59,6 +60,7 @@ func _ready() -> void:
 	ui.add_child(fight_ui)
 	ui.add_child(shop)
 	ui.add_child(spoils)
+	ui.add_child(board_ui)
 	ui.add_child(chat)
 	ui.add_child(menu)
 	hud.visible = false
@@ -235,6 +237,7 @@ func warm_up(act: int) -> void:
 	Early.let_go()
 	Early.soon(Sfx.files())
 	Early.soon(ItemCard.files())
+	Early.soon(BoardUi.files())
 	load_.done()
 	print("ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 
