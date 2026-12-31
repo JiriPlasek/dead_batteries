@@ -62,6 +62,18 @@ func open(act_: int) -> void:
 	loot.clear()
 	stunts.open(map.data)
 	_set_boss()
+	if Game.room and Game.room.shown:
+		show_as_table(true)
+
+
+## Everything but the map disappears, and the map stands on the table in the room, 64 times smaller. Or back again.
+func show_as_table(on: bool) -> void:
+	for n in get_children():
+		if n is Node3D and n != map and n != cam:
+			(n as Node3D).visible = not on
+	if map:
+		map.set_table_mode(on)
+		map.transform = Transform3D(Basis.from_scale(Vector3.ONE * Room.SCALE), Vector3(0, Room.TABLE_Y, 0)) if on else Transform3D.IDENTITY
 
 
 ## After a run that got as far as the boss: a statue again, with all its pieces.

@@ -293,6 +293,14 @@ func _draw() -> void:
 	# The shop and the prizes cover all of this, and show for themselves what Dale says.
 	if main.shop.is_open() or main.spoils.is_open():
 		return
+	# Among the people there is nothing to say about cars, except when one has to be put down.
+	if Game.room.shown:
+		if Game.placing.mine():
+			_draw_placing(W, H)
+		elif run.phase == Run.P.OVER and not main.menu.visible:
+			_draw_title(W, H)
+		_draw_said(W, H, 104.0)
+		return
 	if c:
 		var low := 1.0 - clampf(c.hp / maxf(c.max_hp() * 0.35, 1.0), 0.0, 1.0)
 		var v := maxf(_red * 0.75, low * (0.32 + 0.12 * sin(_ring * 6.0)) if c.alive else 0.5)
@@ -323,6 +331,18 @@ func _draw() -> void:
 	_draw_said(W, H, 262.0)
 	if Input.is_action_pressed(&"team") and Game.driver.active and run.phase != Run.P.SHOP:
 		_draw_builds(W, H)
+
+
+## I have my car in my hand.
+func _draw_placing(W: float, _H: float) -> void:
+	var p: Placing.Put = Game.placing.puts.get(Net.my_slot)
+	if p == null or p.state != Placing.H.HOLD:
+		return
+	var left := Game.placing.until - Net.now()
+	_str(Look.big, Vector2(W * 0.5, 122.0 * s), "PUT YOUR CAR DOWN", 64, Look.PAPER, 1, 0.8)
+	_str(Look.semi, Vector2(W * 0.5, 164.0 * s), "%s   let go" % Inputs.label(&"fire"), 28, Look.AMBER, 1)
+	if left < 6.0:
+		_str(Look.big, Vector2(W * 0.5, 232.0 * s), "%d" % maxi(0, ceili(left)), 54, Look.RED, 1)
 
 
 ## What Dale is saying right now, for screens that cover this one.
@@ -634,6 +654,11 @@ func _draw_wave(run: Run, W: float) -> void:
 	var x := W * 0.5
 	var left := run.left()
 	match run.phase:
+		Run.P.PLACE:
+			var n := Game.placing.waiting()
+			if n > 0:
+				_str(Look.bold, Vector2(x, 52.0 * s), "%d more to come" % n, 28, Look.PAPER, 1)
+				_str(Look.big, Vector2(x, 104.0 * s), "%d" % ceili(left), 50, Look.PAPER, 1)
 		Run.P.WAVE:
 			_str(Look.bold, Vector2(x, 52.0 * s), "WAVE %d" % (run.wave + 1), 28, Look.PAPER, 1)
 			_str(Look.big, Vector2(x, 104.0 * s), "%d:%02d" % [int(left) / 60, int(left) % 60], 50, Look.RED if left < 10.0 else Look.PAPER, 1)

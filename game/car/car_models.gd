@@ -3,7 +3,7 @@ class_name CarModels
 
 const PATH := "res://assets/vehicles/%s.%s"
 ## The models are built as big as the real thing. On the map they drive this much smaller, among people who are not.
-const SIZE := 0.65
+const SIZE := 0.57
 
 static var _raw: Dictionary[String, Dictionary] = {}
 static var _info: Dictionary[String, Dictionary] = {}

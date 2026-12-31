@@ -38,6 +38,7 @@ var mounts: Dictionary[String, Node3D] = {}
 var guns: Array[GunModel] = []
 var special_gun: GunModel
 var underglow: OmniLight3D
+var _lights := 1.0
 var topper: Node3D
 var headlights: Array[SpotLight3D] = []
 
@@ -193,9 +194,8 @@ func wear(worn: Dictionary) -> void:
 	if gs and gs.look.has("a"):
 		underglow = OmniLight3D.new()
 		underglow.light_color = Color(str(gs.look["a"]))
-		underglow.light_energy = 2.4
-		underglow.omni_range = 3.6
 		underglow.position.y = 0.28
+		shrink_lights(_lights)
 		underglow.light_specular = 0.2
 		underglow.distance_fade_enabled = true
 		underglow.distance_fade_begin = 60.0
@@ -208,6 +208,15 @@ func wear(worn: Dictionary) -> void:
 	topper = Toppers.make(str(ts.look.get("model", "")) if ts else "")
 	if topper and mounts.has("antenna"):
 		mounts["antenna"].add_child(topper)
+
+
+## Lamps do not get smaller with the car they hang on. A car that is a toy has to say so.
+func shrink_lights(k: float) -> void:
+	_lights = k
+	if underglow:
+		underglow.omni_range = 3.6 * k
+		underglow.light_energy = 2.4 * pow(k, underglow.omni_attenuation)
+		underglow.distance_fade_enabled = k >= 1.0
 
 
 func add_headlights(range_m := 38.0) -> void:

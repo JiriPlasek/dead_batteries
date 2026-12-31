@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "terry_skin_diff.jpg",
+   "nor": "terry_skin_nor.png",
+   "arm": "terry_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "terry_eyes_diff.jpg",
+   "nor": "terry_eyes_nor.png",
+   "arm": "terry_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "terry_teeth_diff.jpg",
+   "nor": "terry_teeth_nor.png",
+   "arm": "terry_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "terry_cloth_diff.jpg",
+   "nor": "terry_cloth_nor.png",
+   "arm": "terry_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "terry_hair_diff.png",
+   "nor": "terry_hair_nor.png",
+   "arm": "terry_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.726,
+ "hips_height_m": 0.9275,
+ "motion_scale": 1.0183,
+ "notes": "Knows a man, 50s. Leather jacket, thin gold chain. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 28156,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 800,
+  "cloth": 9616,
+  "hair": 4712
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

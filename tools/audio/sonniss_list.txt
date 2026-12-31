@@ -847,3 +847,32 @@ f_box_hit2|2024|OBJPack_Big Cardboard Box Impact_ 02
 f_boxes3|2018|drop_multiple_boxes_003
 f_rain_window|2023|Rain, Interior, Window, fat raindrops
 f_rain_glass|2019|Heavy rain drops on a car window, steady, recorded indoors, loop
+# --- 0.3: fists, the room, eight people
+g_boot_conc|2018|BOOT_CONC CLEAN_WALK.R
+g_asphalt|2017|015_Foley_Footsteps_Asphalt_Boot
+g_fs_conc2|2016|FS Concrete Soldier Crouch N02
+g_fs_conc5|2016|FS Concrete Soldier Crouch N05
+g_celery_jse|2024|GOREBone_Bone Breaks Celery 01
+g_gristle|2015|EFX SD Flesh Pry Gristle 05
+g_flesh_axe|2024|WEAPAxe_Long Two-Handed Axe Flesh Hit
+g_punch_esm|2026|Combat Punch Impact Light Hit Delay Crunchy Vintage Quick Smack 05
+g_backslap|2018|Lexi Back Double Slap
+g_keeper|2016|Keeper_Punch_01
+g_cowbell|2018|MODERN LP BELL COWBELL STRAIGHT MUTED STICK HITS
+g_smithy|2017|MEDIEVAL, Smithy - 08 - Anvil hits
+g_shards16|2017|16 - Drop, Glass, Small Shards
+g_glass4|2024|GLASBrk_Glass Break Hit_04
+g_pint|2019|Glass,Pint Glass,Break,Debris,Rock
+g_shards_large|2017|Glass,Shards,Smash,Medium Impact,Lots of Large Shards
+g_slideswitch|2024|OBJMisc_HairDryerSwitch36
+g_click5|2020|BC0268_switch_button_click_small_005
+g_tube|2020|neon tube fluorescent house basement light bulbs electromagnetic 02
+g_humbuzz|2017|electric_hum_buzz_01
+g_school_light|2023|MECHSwtch_School  Classroom - Lights - SCL02
+g_barn_chain|2019|METAL CHAIN Old Barn, Manipulation, Clinking 04
+g_clap20|2020|CROWD Reaction, Small Applause 03, 20 People
+g_doppler|2017|Whoosh Transition Doppler FX 002
+g_trans49|2017|Whoosh Transition 049
+g_rising|2018|Long Rising Whoosh
+g_tanja_panic|2024|Female, Breathe, Growing Panic
+g_fem_party|2015|EXT GROUP Female Celebration Scream 01 A

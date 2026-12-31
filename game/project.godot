@@ -132,3 +132,15 @@ fx_flashes={
 "type": "float",
 "value": 1.0
 }
+room_light_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+room_light_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+room_light_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}

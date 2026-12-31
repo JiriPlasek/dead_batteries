@@ -12,16 +12,33 @@ dirt, hair locks, props, plastic and fibreglass figures, hand-keyed animation) w
 | Asset | Author | Source | Licence | Used on |
 |---|---|---|---|---|
 | mindfront_tactical_vest_male | Mindfront | https://www.makehumancommunity.org/node/848 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | sheriff |
+| mindfront_knitted_hat_01 | Mindfront | https://www.makehumancommunity.org/node/745 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | kev |
 | culturalibre_bandana_mask | culturalibre | https://www.makehumancommunity.org/node/2483 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | gunhand |
-| elvs_male_trouser | Elvaerwyn | https://www.makehumancommunity.org/node/1796 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | sheriff |
-| mindfront_male_trousers_1 | Mindfront | https://www.makehumancommunity.org/node/746 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | shambler_a |
-| mindfront_male_trousers_2 | Mindfront | https://www.makehumancommunity.org/node/1497 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | sprinter |
+| elvs_male_trouser | Elvaerwyn | https://www.makehumancommunity.org/node/1796 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | dale, denise, pat, sheriff |
+| mindfront_male_trousers_1 | Mindfront | https://www.makehumancommunity.org/node/746 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | marcus, ron, shambler_a |
+| mindfront_male_trousers_2 | Mindfront | https://www.makehumancommunity.org/node/1497 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | kev, sprinter |
 | punkduck_male_classic_jeans | punkduck | https://www.makehumancommunity.org/node/1655 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | gunhand |
-| elvs_male_shirt_tie_tucked1 | Elvaerwyn | https://www.makehumancommunity.org/node/1799 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | sheriff |
-| elvs_male_shirt_untucked_bd1 | Elvaerwyn | https://www.makehumancommunity.org/node/1800 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | gunhand, shambler_a |
+| elvs_hooded_sweat_jacket1 | Elvaerwyn | https://www.makehumancommunity.org/node/1450 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | kev |
+| elvs_male_shirt_tie_tucked1 | Elvaerwyn | https://www.makehumancommunity.org/node/1799 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | dale, sheriff |
+| elvs_male_shirt_untucked_bd1 | Elvaerwyn | https://www.makehumancommunity.org/node/1800 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | gunhand, ron, shambler_a |
+| mindfront_lusekofta | Mindfront | https://www.makehumancommunity.org/node/1527 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | pat |
 | elvs_male_tankshirt1 | Elvaerwyn | https://www.makehumancommunity.org/node/1804 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | bloater |
+| culturalibre_sneakers | culturalibre | https://www.makehumancommunity.org/node/2555 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | marcus, svetlana |
 | dressupdoc_maryjane1 | DressUpDoc | https://www.makehumancommunity.org/node/2653 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | shambler_b |
-| mindfront_shoes_biker_boots_male | Mindfront | https://www.makehumancommunity.org/node/624 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | dynamite_dan, gunhand, shambler_c, sheriff |
+| mindfront_shoes_oxford_male | Mindfront | https://www.makehumancommunity.org/node/620 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | dale, father_mike |
+| punkduck_running_shoes_01 | punkduck | https://www.makehumancommunity.org/node/570 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | kev |
+| mindfront_shoes_biker_boots_male | Mindfront | https://www.makehumancommunity.org/node/624 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | dynamite_dan, gunhand, ron, shambler_c, sheriff |
+| elvs_racing_fire_suit_male1 | Elvaerwyn | https://www.makehumancommunity.org/node/2866 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | marcus |
+| mindfront_m_suit_01 | Mindfront | https://www.makehumancommunity.org/node/390 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified | father_mike |
+
+The bones behind the x-ray shots (`humans/xray_skeleton.glb`) are the anatomical models of BodyParts3D, reduced, joined, fitted to our
+bodies, broken and textured by us. The game's credits need this line:
+
+> BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+
+| Asset | Author | Source | Licence | Used on |
+|---|---|---|---|---|
+| BodyParts3D, release 4.0 | The Database Center for Life Science (DBCLS), Japan | https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified; licence page https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html as of 2025-02-27 | xray_skeleton |
 
 Motion capture: the walk, run and fight takes listed below come from the CMU Graphics Lab Motion Capture Database, which asks
 for this sentence:
@@ -34,24 +51,39 @@ for this sentence:
 |---|---|---|---|---|
 | MakeHuman base mesh, targets, rig weights | MakeHuman team | https://github.com/makehumancommunity/mpfb2 | CC0 1.0 (assets) | all people |
 | wdg_mycenaean_tunic | WDG | https://www.makehumancommunity.org/node/1763 | CC0 1.0 | shambler_b |
-| low-poly | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | several |
+| eyelashes01 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | all players |
+| low-poly | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | all players, big_earl, several |
+| male_casualsuit05 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | terry |
 | male_worksuit01 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | dynamite_dan, shambler_c |
-| middleage_caucasian_female | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | shambler_b |
-| middleage_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | bloater, sheriff |
-| old_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | dynamite_dan, gunhand, shambler_a, shambler_c |
+| middleage_african_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | marcus |
+| middleage_caucasian_female | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | denise, shambler_b, svetlana |
+| middleage_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | bloater, father_mike, kev, ron, sheriff, terry |
+| old_caucasian_female | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | denise, pat, svetlana |
+| old_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | dale, dynamite_dan, father_mike, gunhand, ron, shambler_a, shambler_c, terry |
+| shoes01 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | pat |
 | shoes02 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | shambler_a |
+| shoes04 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | terry |
+| shoes05 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | denise |
 | short02 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | shambler_a |
-| teeth_shape02 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | sprinter |
-| teeth_shape04 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | several |
-| young_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | sprinter |
+| teeth_base | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | several |
+| teeth_shape01 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | big_earl, marcus, svetlana |
+| teeth_shape02 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | denise, pat, sprinter |
+| teeth_shape03 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | ron |
+| teeth_shape04 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | dale, father_mike, several |
+| teeth_shape05 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | kev, terry |
+| tongue01 | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | all players |
+| young_caucasian_male | MakeHuman team and contributors | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 | kev, sprinter |
 | toigo_wool_pants | MargaretToigo | https://www.makehumancommunity.org/node/1194 | CC0 1.0 | bloater |
+| namuhekam_male_polo_shirt | namuhekam | https://www.makehumancommunity.org/node/2909 | CC0 1.0 | denise |
+| mindfront_skin_male_african_middleage | Mindfront | https://www.makehumancommunity.org/node/526 | CC0 1.0 | marcus |
+| toigo_female_suit_2 | MargaretToigo | https://www.makehumancommunity.org/node/1739 | CC0 1.0 | svetlana |
 
 ## Motion
 
 | Source | Author | Where | Licence | Used for |
 |---|---|---|---|---|
-| Universal Animation Library 1 (Standard) | Quaternius | https://quaternius.itch.io/universal-animation-library, glTF copy from https://github.com/J-Ponzo/gltf-universal-animation-library | CC0 1.0 | idles, walks, jogs, punches, some hits and falls |
-| Universal Animation Library 2 (Standard) | Quaternius | https://quaternius.com, FBX copy from https://github.com/IAFahim/humanoid-clips | CC0 1.0 | zombie walk, idle and scratch, hooks, hits, getting up |
+| Universal Animation Library 1 (Standard) | Quaternius | https://quaternius.itch.io/universal-animation-library, glTF copy from https://github.com/J-Ponzo/gltf-universal-animation-library | CC0 1.0 | idles, walks, jogs, punches, some hits and falls; players: walk, arms_folded |
+| Universal Animation Library 2 (Standard) | Quaternius | https://quaternius.com, FBX copy from https://github.com/IAFahim/humanoid-clips | CC0 1.0 | zombie walk, idle and scratch, hooks, hits; players: get_up, knockdown |
 | Free 3D Game Animations (procedural) | Jaehyun Cho (GameShipKit) | https://github.com/johnisking/free-3d-game-animations | CC0 1.0 | kick, knockdown |
 | CMU takes 91_24, 104_03, 77_22, 90_18 | CMU Graphics Lab, BVH conversion by Bruce Hahne | http://mocap.cs.cmu.edu, BVH copy from https://github.com/una-dinosauria/cmu-mocap | free to use, also commercially | shambling and sprinting, one stiff fall |
 

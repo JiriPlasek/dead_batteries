@@ -1,9 +1,23 @@
 class_name Surfaces
 ## Turns a material name inside a model ("brick_red", "sign_eat") into the game's own material, once, and shares it.
 
-const TEX := "res://assets/textures/%s/%s_%s.jpg"
-const SIGNS := "res://assets/structures/signs/%s.png"
+const TEX: Array[String] = ["res://assets/textures/%s/%s_%s.jpg", "res://assets/room/textures/%s/%s_%s.jpg"]
+const SIGNS: Array[String] = ["res://assets/structures/signs/%s.png", "res://assets/room/signs/%s.png"]
 
+const ROOM_LIGHT := """uniform sampler2D t_light : filter_linear_mipmap, repeat_disable, hint_default_black;
+global uniform vec4 room_light_1;
+global uniform vec4 room_light_2;
+global uniform vec4 room_light_3;
+
+vec3 thrown(vec2 at) {
+	vec3 t = texture(t_light, at).rgb;
+	t *= t;
+	return t.r * room_light_1.rgb + t.g * room_light_2.rgb + t.b * room_light_3.rgb;
+}
+
+"""
+
+static var _rooms: Dictionary[Shader, Shader] = {}
 static var _defs: Dictionary = {}
 static var _made: Dictionary[String, Material] = {}
 static var _surface: Shader = preload("res://maps/surface.gdshader")
@@ -19,8 +33,18 @@ static func defs() -> Dictionary:
 
 
 static func tex(set_: String, kind: String) -> Texture2D:
-	var p := TEX % [set_, set_, kind]
-	return load(p) if ResourceLoader.exists(p) else null
+	for t in TEX:
+		var p := t % [set_, set_, kind]
+		if ResourceLoader.exists(p):
+			return load(p)
+	return null
+
+
+static func _picture(name: String) -> Texture2D:
+	for t in SIGNS:
+		if ResourceLoader.exists(t % name):
+			return load(t % name)
+	return null
 
 
 static func get_material(name: String) -> Material:
@@ -29,11 +53,10 @@ static func get_material(name: String) -> Material:
 		return _made[name]
 	var m := ShaderMaterial.new()
 	if name.begins_with("sign_"):
-		var p := SIGNS % name.trim_prefix("sign_")
 		m.shader = _sign
-		m.set_shader_parameter("t_diff", load(p) if ResourceLoader.exists(p) else null)
+		m.set_shader_parameter("t_diff", _picture(name.trim_prefix("sign_")))
 		m.set_shader_parameter("t_grunge", tex("rusty_metal_02", "arm"))
-		m.set_shader_parameter("lit", 0.0)
+		m.set_shader_parameter("lit", float((defs().get(name, {}) as Dictionary).get("lit", 0.0)))
 		_made[name] = m
 		return m
 	var d: Dictionary = defs().get(name, {"flat": "7d7466", "rough": 0.8})
@@ -66,6 +89,29 @@ static func inside(name: String) -> Material:
 		var sh := Shader.new()
 		sh.code = m.shader.code.replace("render_mode ", "render_mode ambient_light_disabled, ").replace("	ALBEDO = c;", "	ALBEDO = c;\n	SPECULAR = 0.03;")
 		m.shader = sh
+		_made[key] = m
+	return _made[key]
+
+
+## The same surface inside the room of the people: house dust instead of desert sand, and the light that the lamps throw
+## around in there. `atlas` is the picture of that light, seen through the second set of texture coordinates; the three
+## colours in it belong to three groups of lamps, whose strength is set for everything at once (`room_light_1` to `_3`).
+static func room(name: String, atlas: Texture2D, which: String) -> Material:
+	var key := name + "@room" + which
+	if not _made.has(key):
+		var m := (get_material(name) as ShaderMaterial).duplicate() as ShaderMaterial
+		var code := m.shader.code
+		if not _rooms.has(m.shader):
+			code = code.replace("global uniform vec4 dust_colour : source_color;", "const vec4 dust_colour = vec4(0.25, 0.22, 0.17, 1.0);")
+			code = code.replace("global uniform float dust_amount;", "const float dust_amount = 0.3;")
+			var at := code.find("void fragment()")
+			code = code.insert(at, ROOM_LIGHT)
+			code = code.substr(0, code.rfind("}")) + "	EMISSION += ALBEDO * thrown(UV2) * (1.0 - 0.8 * METALLIC);\n}\n"
+			var sh := Shader.new()
+			sh.code = code
+			_rooms[m.shader] = sh
+		m.shader = _rooms[m.shader]
+		m.set_shader_parameter("t_light", atlas)
 		_made[key] = m
 	return _made[key]
 

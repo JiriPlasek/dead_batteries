@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "denise_skin_diff.jpg",
+   "nor": "denise_skin_nor.png",
+   "arm": "denise_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "denise_eyes_diff.jpg",
+   "nor": "denise_eyes_nor.png",
+   "arm": "denise_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "denise_teeth_diff.jpg",
+   "nor": "denise_teeth_nor.png",
+   "arm": "denise_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "denise_cloth_diff.jpg",
+   "nor": "denise_cloth_nor.png",
+   "arm": "denise_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "denise_hair_diff.png",
+   "nor": "denise_hair_nor.png",
+   "arm": "denise_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.652,
+ "hips_height_m": 0.8405,
+ "motion_scale": 0.9228,
+ "notes": "Night-shift nurse, 40s. Lanyard, badge and fob watch are part of the clothes mesh. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 29615,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 799,
+  "cloth": 11476,
+  "hair": 4312
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

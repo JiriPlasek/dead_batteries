@@ -166,9 +166,7 @@ def bent(c, side, o, sw, follow):
     u, l, h = [I[side + b] for b in ("UpperArm", "LowerArm", "Hand")]
     T = P[:, h] + o
     ax = norm(T - P[:, u])
-    e = P[:, l] - P[:, u]
-    e = e - np.sum(e * ax, -1, keepdims=True) * ax
-    pole = q_rot(q_exp(ax * sw[:, None]), norm(e))
+    pole = q_rot(q_exp(ax * sw[:, None]), anim.bend_way(Q, P, side + "Arm", ax)[0])
     er = Q[:, h]
     n = ik_limb(anim.CANON, q, c.p, side + "Arm", T, pole, er, 1.0)
     if follow:

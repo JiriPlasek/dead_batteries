@@ -278,6 +278,33 @@ func _make_player(slot: int, peer: int, look: Dictionary) -> Player:
 	return p
 
 
+## Everybody at the table is somebody else. Whoever asks for a person who is already there gets another one, unless it is
+## only a bot that has to make room, and then only before the evening has begun.
+func _person_for(slot: int, want: String) -> String:
+	var ids := Content.human_ids()
+	if not ids.has(want):
+		want = ids[0]
+	var free: Array[String] = []
+	for id in ids:
+		if person_free(slot, id):
+			free.append(id)
+	if free.has(want) or free.is_empty():
+		return want
+	for s: int in players:
+		if s != slot and players[s].human == want and players[s].bot and Game.run.phase == Run.P.IDLE:
+			players[s].human = free.pick_random()
+			players[s].name = Content.human_name(players[s].human)
+			return want
+	return free[0]
+
+
+func person_free(slot: int, id: String) -> bool:
+	for s: int in players:
+		if s != slot and players[s].human == id:
+			return false
+	return true
+
+
 func free_slot() -> int:
 	for i in MAX_PLAYERS:
 		if not players.has(i):
@@ -311,6 +338,7 @@ func _hello(protocol: int, version: String, look: Dictionary) -> void:
 		_refuse(peer, "The table is full.")
 		return
 	players[slot] = _make_player(slot, peer, look)
+	players[slot].human = _person_for(slot, players[slot].human)
 	_welcome.rpc_id(peer, slot, now())
 	_push_lobby()
 	player_joined.emit(slot)
@@ -389,6 +417,7 @@ func _look(look: Dictionary, ready: bool) -> void:
 
 func _apply_look(slot: int, look: Dictionary, ready: bool) -> void:
 	var p := _make_player(slot, players[slot].peer, look)
+	p.human = _person_for(slot, p.human)
 	p.ready = ready
 	p.ping_ms = players[slot].ping_ms
 	players[slot] = p

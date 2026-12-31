@@ -22,7 +22,8 @@ for d, _, files in os.walk(os.path.join(root, "assets")):
         elif base.endswith(".glb"):
             want["nodes/use_name_suffixes"] = "false"
             want["nodes/use_node_type_suffixes"] = "false"
-        t = s
+        # A file that was still being written when it got imported stays marked as broken for good. Give it another go.
+        t = s.replace("valid=false\n", "")
         for k, v in want.items():
             t = re.sub(r"(?m)^" + re.escape(k) + r"=.*$", k + "=" + v, t)
         if t != s:

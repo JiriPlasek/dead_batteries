@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "dale_skin_diff.jpg",
+   "nor": "dale_skin_nor.png",
+   "arm": "dale_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "dale_eyes_diff.jpg",
+   "nor": "dale_eyes_nor.png",
+   "arm": "dale_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "dale_teeth_diff.jpg",
+   "nor": "dale_teeth_nor.png",
+   "arm": "dale_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "dale_cloth_diff.jpg",
+   "nor": "dale_cloth_nor.png",
+   "arm": "dale_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "dale_hair_diff.png",
+   "nor": "dale_hair_nor.png",
+   "arm": "dale_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.696,
+ "hips_height_m": 0.919,
+ "motion_scale": 1.009,
+ "notes": "Owner of the hobby shop, 60s. Apron over shirt and tie, glasses without lenses. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 28477,
+ "triangles_by_material": {
+  "skin": 12799,
+  "eyes": 828,
+  "teeth": 800,
+  "cloth": 11822,
+  "hair": 2228
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

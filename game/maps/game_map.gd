@@ -34,6 +34,7 @@ static func build(id: String) -> GameMap:
 	m.visual.add_child(m.ground)
 	m.visual.name = "Visual"
 	m.solid.name = "Solid"
+	m.solid.top_level = true               # What is hit stays life size and where it is, also while the rest stands on the table.
 	m._build_ground()
 	m._build_rim()
 	m._build_tunnel()
@@ -735,7 +736,15 @@ func set_table_mode(on: bool) -> void:
 		g.visibility_range_begin = 0.0 if on else r.x
 		g.visibility_range_end = 0.0 if on else r.y
 	ground_mat.set_shader_parameter("metres", 64.0 if on else 1.0)
-	solid.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	# Lamps do not shrink with the scenery by themselves.
+	for n in visual.find_children("*", "OmniLight3D", true, false):
+		var l := n as OmniLight3D
+		if not l.has_meta("real"):
+			l.set_meta("real", Vector3(l.omni_range, l.light_energy, 1.0 if l.distance_fade_enabled else 0.0))
+		var real: Vector3 = l.get_meta("real")
+		l.omni_range = real.x * Room.SCALE if on else real.x
+		l.light_energy = real.y * pow(Room.SCALE, l.omni_attenuation) if on else real.y
+		l.distance_fade_enabled = not on and real.z > 0.0
 	if litter:
 		litter.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 

@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "marcus_skin_diff.jpg",
+   "nor": "marcus_skin_nor.png",
+   "arm": "marcus_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "marcus_eyes_diff.jpg",
+   "nor": "marcus_eyes_nor.png",
+   "arm": "marcus_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "marcus_teeth_diff.jpg",
+   "nor": "marcus_teeth_nor.png",
+   "arm": "marcus_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "marcus_cloth_diff.jpg",
+   "nor": "marcus_cloth_nor.png",
+   "arm": "marcus_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "marcus_hair_diff.png",
+   "nor": "marcus_hair_nor.png",
+   "arm": "marcus_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.851,
+ "hips_height_m": 1.0047,
+ "motion_scale": 1.1031,
+ "notes": "World champion 1998, 40s. Team jacket. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 28868,
+ "triangles_by_material": {
+  "skin": 12499,
+  "eyes": 828,
+  "teeth": 799,
+  "cloth": 12638,
+  "hair": 2104
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

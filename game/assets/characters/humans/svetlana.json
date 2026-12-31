@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "svetlana_skin_diff.jpg",
+   "nor": "svetlana_skin_nor.png",
+   "arm": "svetlana_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "svetlana_eyes_diff.jpg",
+   "nor": "svetlana_eyes_nor.png",
+   "arm": "svetlana_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "svetlana_teeth_diff.jpg",
+   "nor": "svetlana_teeth_nor.png",
+   "arm": "svetlana_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "svetlana_cloth_diff.jpg",
+   "nor": "svetlana_cloth_nor.png",
+   "arm": "svetlana_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "svetlana_hair_diff.png",
+   "nor": "svetlana_hair_nor.png",
+   "arm": "svetlana_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.932,
+ "hips_height_m": 1.0299,
+ "motion_scale": 1.1308,
+ "notes": "Ex-boxer, chartered accountant, 40s. Blazer over tracksuit bottoms. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 30996,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 799,
+  "cloth": 12813,
+  "hair": 4356
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

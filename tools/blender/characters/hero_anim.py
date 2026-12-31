@@ -347,7 +347,8 @@ def c_hit_head_r():
 def c_hit_body():
     n = 25
     k = dict(L=((-.015, .205, .815), (-1, -.2, .1), 10, (-.1, -.8, .6)), R=((.225, .150, .775), (1, -.5, .1), 10, (-.5, -.7, .5)), lh="loose", rh="loose", shrug=(12, 12))
-    a = guard((.005, -.085, -.040), (10, 6, 0), (24, -4, 0), (-10, -2, 0), 24, **k)
+    late = dict(L=((-.185, .205, -.150), *G_L[1:], "head"), R=((.060, .170, -.180), *G_R[1:], "head"), lh="loose", rh="loose", shrug=(12, 12))  # the trunk folds first, the arms come after
+    a = guard((.005, -.085, -.040), (10, 6, 0), (24, -4, 0), (-10, -2, 0), 24, **late)
     b = guard((.005, -.070, -.070), (13, 6, 0), (30, -4, 2), (2, -2, 0), 14, **k)
     c = play([(0, GUARD), (2, a, "!"), (8, b), (n - 1, GUARD)], n)
     look(c, [(0, *HEAD0), (2, *hd(-22, -2), "!"), (9, *hd(8, -2)), (14, *hd(2, 0)), (n - 1, *HEAD0)])
@@ -375,6 +376,16 @@ def c_stagger():
 
 
 # ================================================================ fight: falls
+def aside(c, side, keys):
+    """A wrist moved aside, the elbow swung round: keys (frame, x, y, z in metres, degrees). The falls get this instead of the solver, which knows of no floor."""
+    from lib import clear
+    from scipy.interpolate import PchipInterpolator
+    k = np.array(keys, float)
+    f = np.clip(np.arange(len(c)), k[0, 0], k[-1, 0])
+    o = PchipInterpolator(k[:, 0], k[:, 1:])(f)
+    return clear.bent(c, side, o[:, :3], np.radians(o[:, 3]), 1.0)
+
+
 def frame(c, f):
     return HP(c.trim(f, f + 1))
 
@@ -388,6 +399,8 @@ def moved(c, dx, dy):
 def lay_up():
     """From his back to his feet, ends at the guard's place."""
     c = anim.ual("LayToIdle")
+    c = aside(c, "Left", [(0, -.07, 0, 0, -15), (5, -.07, 0, 0, -15), (9, 0, 0, 0, 0)])  # room for the wide ones between their arms
+    c = aside(c, "Right", [(0, .035, 0, 0, 0), (2, .035, 0, 0, 0), (6, 0, 0, 0, 0)])
     return moved(c, *(GUARD.c.p[0, :2] - c.p[-1, :2]))
 
 
@@ -398,6 +411,7 @@ def c_get_up():
     g = play([(0, GUARD), (n - 1, GUARD)], n)
     f = np.arange(n)
     c = c.blend(g, smoothstep(37, 53, f))
+    c = aside(c, "Right", [(10, 0, 0, 0, 0), (16, .04, .04, 0, -45), (25, .04, .04, 0, -45), (31, 0, 0, 0, 0), (33, 0, 0, 0, 0), (37, .05, .05, 0, 0), (41, .05, .05, 0, 0), (47, 0, 0, 0, 0)])
     for s in SG:
         grip(c, s, [(0, "relaxed"), (9, "relaxed"), (12, "flat"), (22, "relaxed"), (40, "loose"), (50, "fist"), (n - 1, "fist")])
     bite(c, [(0, 8), (12, 12), (30, 9), (n - 1, 0)])
@@ -424,6 +438,7 @@ def c_knockdown():
     c = c.blend(hold(frame(lay, 0), len(c)), smoothstep(19, 38, f))
     n = len(c)
     c.q[-1], c.p[-1] = lay.q[0], lay.p[0]
+    c = aside(c, "Left", [(12, 0, 0, 0, 0), (18, -.065, 0, 0, 0), (26, -.05, 0, 0, 0), (37, 0, 0, 0, 0)])
     bite(c, [(0, 0), (2, 20, "!"), (12, 24), (14, 12, "!"), (n - 1, 8)])
     for s in SG:
         grip(c, s, [(0, "fist"), (3, "open", "!"), (16, "claw"), (28, "relaxed"), (n - 1, "relaxed")])
@@ -489,6 +504,7 @@ def c_ko_front():
     c = death_front(GUARD, 3, 1.12, 1, 6, loose=True)
     n = len(c)
     c = Clip(untwist(c.q, GUARD.c.q[0]), c.p)
+    c = aside(c, "Right", [(22, 0, 0, 0, 0), (28, .025, 0, 0, 0), (n - 1, .025, 0, 0, 0)])
     c = stand(c, FL, FR, wl=smoothstep(5, 2, np.arange(n)), wr=smoothstep(5, 2, np.arange(n)))
     for s in SG:
         grip(c, s, [(0, "fist"), (6, "loose"), (14, "relaxed"), (n - 1, "relaxed")])
@@ -852,13 +868,16 @@ NOTES = ("Same 56 bones, names, tree and rest rotations as every player in this 
 
 
 # how the hands are kept out of the bodies (lib/clear.py)
-SETTLE = {"idle_controller": dict(pair=True, follow=0.0), "fight_idle": dict(ends="first"), "idle_stand": dict(ends="first"), "ko_back": dict(ends="first"), "ko_front": dict(ends="first")}
+SETTLE = {"idle_controller": dict(pair=True, follow=0.0), "fight_idle": dict(ends="first"), "idle_stand": dict(ends="first"), "ko_back": None, "ko_front": None, "knockdown": None, "get_up": None}
 
 
 def clean(name, o):
     """The clip as it goes into the game: no hand and no forearm inside anybody. Points of events go along with their hand."""
     from lib import clear
-    c, info = clear.cached(name, o.c, loop=o.loop, **SETTLE.get(name, {}))
+    how = SETTLE.get(name, {})
+    if how is None:
+        return o, dict(after=0.0, who="", frame=0)
+    c, info = clear.cached(name, o.c, loop=o.loop, **how)
     A, B = o.c.world(SK)[1], c.world(SK)[1]
     ev = []
     for e in o.events:

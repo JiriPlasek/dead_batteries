@@ -1,4 +1,4 @@
-"""Bare knuckles in the back room of a model shop. Real thuds first; the old film punches are only a thin layer."""
+"""Bare knuckles in the back room of a model shop: swings, voices, onlookers, bottles. What a fist does when it arrives is in sfx_brawl.py."""
 import numpy as np
 
 import dsp
@@ -22,60 +22,6 @@ def whoosh_heavy():
     out = []
     for i, (k, a, b, r) in enumerate(src):
         out.append(stack((seg(k, a, b, r, out=90, inn=8), 0, -18), (cloth(i, 0.9), 0.05, -28)))
-    return out
-
-
-@sfx("punch_light", mix=-18.5, range_m=30, voices=6, pitch_var=0.1)
-def punch_light():
-    src = (("punch_light78", 0.035, 0.2, 1.0, 0.03), ("hk21_2", 0.07, 0.25, 0.95, 2.8), ("punch_body3", 0.0, 0.18, 1.1, 5.5), ("lb_punch48", 0.19, 0.42, 1.25, 8.2), ("punch_grit5", 0.0, 0.2, 1.05, 10.9), ("lettuce16", 0.05, 0.22, 0.85, 13.55), ("hk227_3", 0.12, 0.3, 0.95, 0.03))
-    out = []
-    for i, (k, a, b, r, skin) in enumerate(src):
-        smack = hit("leather_smack", skin, skin + 0.12, 0.95, start=-10, end=-26, out=25)
-        out.append(stack((hit(k, a, b, r, start=-12, end=-36, out=45), 0, -17), (smack[: int(0.06 * SR)], 0, -19), (thump(155 - 4 * i, 68, 0.12, 0.03), 0, -19), (cloth(i), 0.01, -30)))
-    return out
-
-
-@sfx("punch_heavy", mix=-13, lufs=-14, range_m=45, voices=4, pitch_var=0.07, limit_db=9)
-def punch_heavy():
-    src = (("punch_heavy6", 0.01, 0.25, 0.95, "deep_punch2", 0.0), ("hk21_3", 0.07, 0.4, 0.95, "punch_huge1", 0.01), ("fight4x", 1.13, 1.5, 1.0, "low_thud10", 0.0), ("hk115_1", 0.08, 0.4, 0.92, "punch_body3", 0.0), ("fight4x", 3.18, 3.55, 1.0, "deep_punch2", 0.0), ("hk227_1", 0.11, 0.4, 0.9, "punch_huge1", 0.01))
-    knuckle = (("celery07", 0.24), ("leeks13", 0.22), ("bellpep2", 0.63), ("pepper6", 0.62), ("bellpep2", 1.02), ("bonecrack34", 0.23))
-    out = []
-    for i, (k, a, b, r, low, la) in enumerate(src):
-        kk, ka = knuckle[i]
-        smack = hit("leather_smack", (2.8, 5.5, 8.2, 10.9, 13.55, 0.03)[i], (2.8, 5.5, 8.2, 10.9, 13.55, 0.03)[i] + 0.12, 0.85, start=-10, end=-28, out=30)
-        x = stack((hit(k, a, b, r, start=-12, end=-40, out=80), 0, -14), (smack[: int(0.08 * SR)], 0, -18.5), (hit(low, la, la + 0.3, 0.85, start=-12, end=-36, out=80), 0, -16), (thump(118 - 3 * i, 42, 0.28, 0.07), 0, -14),
-                  (hit(kk, ka, ka + 0.09, 0.9, start=-14, end=-28, out=25), 0.002, -25), (cloth(i, 0.9), 0.02, -29))
-        out.append(reverb(x, "tiny", -20)[: len(x) + int(0.06 * SR)])
-    return out
-
-
-@sfx("kick_leg", mix=-15, lufs=-15, range_m=40, voices=4, pitch_var=0.08, limit_db=8)
-def kick_leg():
-    out = []
-    for i, (t, k, a, b) in enumerate(((2.8, "hk115_3", 0.08, 0.32), (5.5, "hk21_1", 0.09, 0.3), (8.2, "hk227_2", 0.12, 0.3), (10.9, "hk2_213h3", 1.52, 1.82))):
-        thigh = hit("leather_smack", t, t + 0.25, 0.68, start=-10, end=-34, out=60)
-        out.append(stack((thigh, 0, -15), (hit(k, a, b, 0.85, start=-12, end=-36, out=60), 0, -18), (thump(125 - 5 * i, 48, 0.22, 0.055), 0, -15), (cloth(i, 0.85), 0.0, -26)))
-    return out
-
-
-@sfx("headbutt", mix=-13, lufs=-14, range_m=40, voices=2, pitch_var=0.06, limit_db=8)
-def headbutt():
-    out = []
-    for a, b, h, r in ((0.2, 0.55, 0.12, 0.8), (1.84, 2.2, 0.12, 0.72), (5.45, 5.8, 0.12, 0.86)):
-        skull = hit("head_hit2", h, h + 0.25, r, start=-12, end=-34)
-        x = stack((hit("headbutt_crack", a, b, 1.0, start=-10, end=-38, out=70), 0, -14), (skull, 0, -15), (hit("king_takes", 1.98, 2.12, 0.55, start=-12, end=-28), 0, -20), (thump(130, 50, 0.22, 0.055), 0, -15))
-        out.append(reverb(x, "tiny", -18)[: len(x) + int(0.06 * SR)])
-    return out
-
-
-@sfx("block_hit", mix=-19, range_m=30, voices=5, pitch_var=0.09)
-def block_hit():
-    src = (("punch_block2", 0.015, 0.22, 1.0), ("hk227_2", 0.12, 0.3, 0.8), ("punch_body3", 0.0, 0.2, 0.85), ("lettuce16", 0.05, 0.22, 0.65), ("punch_block2", 0.015, 0.22, 0.85))
-    out = []
-    for i, (k, a, b, r) in enumerate(src):
-        # forearm: no crack, all sleeve
-        dull = lp(hit(k, a, b, r, start=-12, end=-36, out=50), 1900)
-        out.append(stack((dull, 0, -17), (thump(175 - 6 * i, 85, 0.11, 0.027), 0, -20), (cloth(i, 0.95), 0, -22)))
     return out
 
 

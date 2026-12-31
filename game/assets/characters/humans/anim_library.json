@@ -1,0 +1,643 @@
+{
+ "materials": {},
+ "height_m": 1.73,
+ "hips_height_m": 0.9108,
+ "bones": 56,
+ "triangles": 3052,
+ "notes": "Same 56 bones, names, tree and rest rotations as every player in this folder, so the clips can be shared as they are: rotation tracks for all bones and one position track (Hips). Set Skeleton3D.motion_scale of a player to his hips_height_m / hips_height_m of this file (his JSON has it as motion_scale); then the feet stay on the floor. 30 fps, in place. All points are in metres of the library's body, Godot axes: x to his right, y up, -z in front of him, origin between the feet; multiply them by motion_scale. impact: seconds from the start of the clip. impact_point: where the blow lands. reach_m: how far apart the two players have to stand for the blow to land on the face, chin or thigh of somebody of the same size who stands in fight_idle facing him; every blow is aimed at the head 11 cm left of the middle, because that is where his head is in the guard. Fight clips start and end on the first frame of fight_idle (from/to = guard), the others on the first frame of idle_stand. hold: that stretch of the clip loops cleanly or can be frozen while the button is held. metres_per_cycle: ground covered per loop, direction = [x, z]. props: position and axes of what the hand holds, in the bone's own space (multiply position by motion_scale, size is that of the thing in metres for the library's body). The jaw has keys too: shouts, breathing, blows.",
+ "clips": {
+  "idle_stand": {
+   "length": 4.0,
+   "loop": true,
+   "from": "stand",
+   "to": "stand"
+  },
+  "idle_controller": {
+   "length": 5.0,
+   "loop": true,
+   "from": "transmitter",
+   "to": "transmitter",
+   "prop": "transmitter"
+  },
+  "cheer": {
+   "length": 1.4,
+   "loop": true,
+   "from": "stand",
+   "to": "stand"
+  },
+  "facepalm": {
+   "length": 2.4,
+   "loop": false,
+   "from": "stand",
+   "to": "stand",
+   "impact": 0.467,
+   "events": [
+    {
+     "time": 0.467,
+     "what": "palm meets the face",
+     "point": [
+      0.0308,
+      1.4623,
+      -0.3603
+     ]
+    }
+   ],
+   "impact_point": [
+    0.0308,
+    1.4623,
+    -0.3603
+   ]
+  },
+  "slam_table": {
+   "length": 1.3,
+   "loop": false,
+   "from": "stand",
+   "to": "stand",
+   "impact": 0.433,
+   "events": [
+    {
+     "time": 0.433,
+     "what": "fist hits the table",
+     "point": [
+      0.0912,
+      0.9117,
+      -0.5406
+     ]
+    }
+   ],
+   "impact_point": [
+    0.0912,
+    0.9117,
+    -0.5406
+   ],
+   "table_height_m": 0.912
+  },
+  "point": {
+   "length": 1.5,
+   "loop": false,
+   "from": "stand",
+   "to": "stand"
+  },
+  "arms_folded": {
+   "length": 2.5,
+   "loop": true,
+   "from": "arms folded",
+   "to": "arms folded"
+  },
+  "drink": {
+   "length": 2.6,
+   "loop": false,
+   "from": "stand",
+   "to": "stand",
+   "prop": "bottle",
+   "drinks": [
+    1.1,
+    1.75
+   ]
+  },
+  "walk": {
+   "length": 1.333,
+   "loop": true,
+   "from": "walk",
+   "to": "walk",
+   "speed_mps": 1.03,
+   "metres_per_cycle": 1.378
+  },
+  "place_hand": {
+   "length": 2.0,
+   "loop": true,
+   "from": "bent over the table",
+   "to": "bent over the table",
+   "prop": "small object",
+   "table_height_m": 0.92
+  },
+  "throw_bottle": {
+   "length": 1.233,
+   "loop": false,
+   "from": "stand",
+   "to": "stand",
+   "impact": 0.533,
+   "events": [
+    {
+     "time": 0.533,
+     "what": "bottle leaves the hand",
+     "point": [
+      0.1416,
+      1.685,
+      -0.6286
+     ]
+    }
+   ],
+   "impact_point": [
+    0.1416,
+    1.685,
+    -0.6286
+   ],
+   "prop": "bottle",
+   "velocity_at_release": [
+    -2.39,
+    -0.61,
+    -7.02
+   ]
+  },
+  "win_pose": {
+   "length": 2.6,
+   "loop": false,
+   "from": "stand",
+   "to": "stand"
+  },
+  "fight_idle": {
+   "length": 1.6,
+   "loop": true,
+   "from": "guard",
+   "to": "guard"
+  },
+  "fight_walk_f": {
+   "length": 0.667,
+   "loop": true,
+   "from": "guard",
+   "to": "guard",
+   "metres_per_cycle": 0.62,
+   "direction": [
+    0.0,
+    -1.0
+   ]
+  },
+  "fight_walk_b": {
+   "length": 0.667,
+   "loop": true,
+   "from": "guard",
+   "to": "guard",
+   "metres_per_cycle": 0.56,
+   "direction": [
+    0.0,
+    1.0
+   ]
+  },
+  "fight_walk_l": {
+   "length": 0.667,
+   "loop": true,
+   "from": "guard",
+   "to": "guard",
+   "metres_per_cycle": 0.54,
+   "direction": [
+    -1.0,
+    -0.0
+   ]
+  },
+  "fight_walk_r": {
+   "length": 0.667,
+   "loop": true,
+   "from": "guard",
+   "to": "guard",
+   "metres_per_cycle": 0.54,
+   "direction": [
+    1.0,
+    -0.0
+   ]
+  },
+  "jab_l": {
+   "length": 0.567,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.167,
+   "events": [
+    {
+     "time": 0.167,
+     "what": "left fist lands",
+     "point": [
+      -0.0617,
+      1.4182,
+      -0.846
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.0617,
+    1.4182,
+    -0.846
+   ],
+   "reach_m": 1.17
+  },
+  "cross_r": {
+   "length": 0.733,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.233,
+   "events": [
+    {
+     "time": 0.233,
+     "what": "right fist lands",
+     "point": [
+      -0.0541,
+      1.4204,
+      -0.8892
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.0541,
+    1.4204,
+    -0.8892
+   ],
+   "reach_m": 1.21
+  },
+  "hook_l": {
+   "length": 0.867,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.3,
+   "events": [
+    {
+     "time": 0.3,
+     "what": "left hook lands",
+     "point": [
+      -0.1642,
+      1.4363,
+      -0.7641
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.1642,
+    1.4363,
+    -0.7641
+   ],
+   "reach_m": 1.02
+  },
+  "hook_r": {
+   "length": 0.9,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.333,
+   "events": [
+    {
+     "time": 0.333,
+     "what": "right hook lands",
+     "point": [
+      -0.0485,
+      1.4574,
+      -0.7988
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.0485,
+    1.4574,
+    -0.7988
+   ],
+   "reach_m": 1.05
+  },
+  "uppercut": {
+   "length": 0.933,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.333,
+   "events": [
+    {
+     "time": 0.333,
+     "what": "uppercut lands",
+     "point": [
+      -0.1362,
+      1.4416,
+      -0.721
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.1362,
+    1.4416,
+    -0.721
+   ],
+   "reach_m": 1.01
+  },
+  "heavy_charge": {
+   "length": 1.5,
+   "loop": false,
+   "from": "guard",
+   "to": "wound up",
+   "hold": [
+    0.7,
+    1.5
+   ],
+   "note": "0 to 0.7 s draws back, 0.7 to 1.5 s trembles and loops; heavy_release starts from there"
+  },
+  "heavy_release": {
+   "length": 1.0,
+   "loop": false,
+   "from": "wound up",
+   "to": "guard",
+   "impact": 0.167,
+   "events": [
+    {
+     "time": 0.167,
+     "what": "the big one lands",
+     "point": [
+      -0.1301,
+      1.4541,
+      -0.94
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.1301,
+    1.4541,
+    -0.94
+   ],
+   "reach_m": 1.26
+  },
+  "kick_low": {
+   "length": 1.0,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.333,
+   "events": [
+    {
+     "time": 0.333,
+     "what": "right shin lands",
+     "point": [
+      0.0224,
+      0.616,
+      -0.8105
+     ]
+    }
+   ],
+   "impact_point": [
+    0.0224,
+    0.616,
+    -0.8105
+   ],
+   "reach_m": 0.98
+  },
+  "headbutt": {
+   "length": 0.9,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "impact": 0.333,
+   "events": [
+    {
+     "time": 0.333,
+     "what": "forehead lands",
+     "point": [
+      -0.0365,
+      1.4173,
+      -0.7576
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.0365,
+    1.4173,
+    -0.7576
+   ],
+   "reach_m": 1.08
+  },
+  "block": {
+   "length": 0.8,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "hold": [
+    0.133,
+    0.5
+   ],
+   "note": "0.13 to 0.5 s is the closed guard; freeze or slow it there while the button is held"
+  },
+  "dodge_l": {
+   "length": 0.533,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "invulnerable": [
+    0.07,
+    0.33
+   ]
+  },
+  "dodge_r": {
+   "length": 0.533,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "invulnerable": [
+    0.07,
+    0.33
+   ]
+  },
+  "dodge_b": {
+   "length": 0.533,
+   "loop": false,
+   "from": "guard",
+   "to": "guard",
+   "invulnerable": [
+    0.07,
+    0.33
+   ]
+  },
+  "hit_head_l": {
+   "length": 0.533,
+   "loop": false,
+   "from": "guard",
+   "to": "guard"
+  },
+  "hit_head_r": {
+   "length": 0.533,
+   "loop": false,
+   "from": "guard",
+   "to": "guard"
+  },
+  "hit_body": {
+   "length": 0.8,
+   "loop": false,
+   "from": "guard",
+   "to": "guard"
+  },
+  "stagger": {
+   "length": 1.4,
+   "loop": false,
+   "from": "guard",
+   "to": "guard"
+  },
+  "knockdown": {
+   "length": 1.3,
+   "loop": false,
+   "from": "guard",
+   "to": "on the back",
+   "impact": 0.433,
+   "events": [
+    {
+     "time": 0.433,
+     "what": "hits the floor",
+     "point": [
+      -0.0093,
+      0.0,
+      0.2506
+     ]
+    }
+   ],
+   "impact_point": [
+    -0.0093,
+    0.0,
+    0.2506
+   ]
+  },
+  "get_up": {
+   "length": 1.833,
+   "loop": false,
+   "from": "on the back",
+   "to": "guard",
+   "start": "lies on the back, the same pose as the end of knockdown"
+  },
+  "ko_back": {
+   "length": 2.5,
+   "loop": false,
+   "from": "guard",
+   "to": "out cold on the back",
+   "impact": 1.167,
+   "events": [
+    {
+     "time": 1.167,
+     "what": "the back of the head hits the floor",
+     "point": [
+      0.0,
+      0.0,
+      1.7057
+     ]
+    }
+   ],
+   "impact_point": [
+    0.0,
+    0.0,
+    1.7057
+   ]
+  },
+  "ko_front": {
+   "length": 1.733,
+   "loop": false,
+   "from": "guard",
+   "to": "out cold on the face",
+   "impact": 1.0,
+   "events": [
+    {
+     "time": 1.0,
+     "what": "the face hits the floor",
+     "point": [
+      0.0,
+      0.0,
+      -1.1518
+     ]
+    }
+   ],
+   "impact_point": [
+    0.0,
+    0.0,
+    -1.1518
+   ]
+  }
+ },
+ "props": {
+  "transmitter": {
+   "bone": "RightHand",
+   "position": [
+    -0.0312,
+    0.1017,
+    0.0785
+   ],
+   "basis_x": [
+    0.4905,
+    -0.4208,
+    -0.7631
+   ],
+   "basis_y": [
+    0.8412,
+    -0.0,
+    0.5407
+   ],
+   "basis_z": [
+    -0.2275,
+    -0.9072,
+    0.3539
+   ],
+   "size": [
+    0.18,
+    0.036,
+    0.1
+   ],
+   "clips": [
+    "idle_controller"
+   ],
+   "origin": "middle of its body; +Y out of the face with the sticks, -Z away from the player"
+  },
+  "bottle": {
+   "bone": "RightHand",
+   "position": [
+    0.0,
+    0.085,
+    0.035
+   ],
+   "basis_x": [
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "basis_y": [
+    1.0,
+    -0.0,
+    0.0
+   ],
+   "basis_z": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "size": [
+    0.06,
+    0.23,
+    0.06
+   ],
+   "clips": [
+    "drink",
+    "throw_bottle"
+   ],
+   "origin": "axis of the bottle, 9 cm above its bottom and 14 cm below its mouth; +Y towards its mouth"
+  },
+  "small_object": {
+   "bone": "RightHand",
+   "position": [
+    0.0318,
+    0.1283,
+    0.0705
+   ],
+   "basis_x": [
+    -0.9851,
+    -0.0601,
+    -0.1612
+   ],
+   "basis_y": [
+    0.1633,
+    -0.6211,
+    -0.7665
+   ],
+   "basis_z": [
+    -0.054,
+    -0.7814,
+    0.6217
+   ],
+   "size": [
+    0.06,
+    0.05,
+    0.1
+   ],
+   "clips": [
+    "place_hand"
+   ],
+   "origin": "between the finger tips, about its middle; upright, -Z away from the player"
+  }
+ }
+}

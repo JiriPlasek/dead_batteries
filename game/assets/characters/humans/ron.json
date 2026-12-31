@@ -42,15 +42,17 @@
   }
  },
  "height_m": 2.0,
- "notes": "",
+ "hips_height_m": 1.097,
+ "motion_scale": 1.2044,
+ "notes": "Lorry driver, 50s. Untucked shirt, jeans, boots. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
  "bones": 56,
- "triangles": 34579,
+ "triangles": 34885,
  "triangles_by_material": {
   "skin": 12200,
   "eyes": 828,
   "teeth": 800,
-  "cloth": 15891,
-  "hair": 4860
+  "cloth": 16189,
+  "hair": 4868
  },
  "blend_shapes": [
   "angry",

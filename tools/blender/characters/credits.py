@@ -27,21 +27,30 @@ def functions(path):
 def used():
     """(pack, asset) -> set of characters"""
     u = {}
-    for f in sorted(HERE.glob("*_geo.py")) + sorted(HERE.glob("*_paint.py")):
+    for f in sorted(HERE.glob("*_geo.py")) + sorted(HERE.glob("*_paint.py")) + [HERE / "earl_base.py", HERE / "lib/look.py"]:
         F = functions(f)
+        all_ = {"hero": "all players", "look": "all players", "earl": "big_earl"}.get(f.stem.split("_")[0], "several")
         shared = [k for k in F if not re.match(r"(geo|paint)_", k)]
         for n, b in F.items():
             m = re.match(r"(?:geo|paint)_(\w+)", n)
             who = m.group(1) if m else None
             for p, a in re.findall(r'"([a-z_]+\d*):([\w\-]+)"', b):
                 if p in INDEX:
-                    u.setdefault((p, a), set()).add(who or "several")
+                    u.setdefault((p, a), set()).add(who or all_)
             for a in re.findall(r'"(?:clothes|hair|eyes|teeth|eyebrows|eyelashes|tongue)/([\w\-]+)/', b):
-                u.setdefault((SYSTEM, a), set()).add(who or "several")
+                u.setdefault((SYSTEM, a), set()).add(who or all_)
+            for a in re.findall(r'"(?:clothes|hair|eyes|teeth|eyebrows|eyelashes|tongue)/(\w+)/\1\.png"', b):
+                u.setdefault((SYSTEM, a), set()).add(who or all_)
             for a in re.findall(r'"((?:old|middleage|young)_\w+_(?:fe)?male\d*)"', b):
-                u.setdefault((SYSTEM, a), set()).add(who or "several")
+                u.setdefault((SYSTEM, a), set()).add(who or all_)
             for a in re.findall(r'teeth="(teeth_\w+)"', b):
-                u.setdefault((SYSTEM, a), set()).add(who or "several")
+                u.setdefault((SYSTEM, a), set()).add(who or all_)
+    from people import WHO
+    for who, d in WHO.items():
+        u.setdefault((SYSTEM, d["teeth"]), set()).add(who)
+        for a in d["skin"][:2]:
+            if a:
+                u.setdefault(tuple(a.split(":")) if ":" in a else (SYSTEM, a), set()).add(who)
     return u
 
 
@@ -81,7 +90,16 @@ def main():
         for a, au, src, lic, who in by:
             s += "| %s | %s | %s | [%s](https://creativecommons.org/licenses/by/4.0/), modified | %s |\n" % (a, au, src, lic, ", ".join(sorted(who)))
         s += "\n"
-    s += """Motion capture: the walk, run and fight takes listed below come from the CMU Graphics Lab Motion Capture Database, which asks
+    s += """The bones behind the x-ray shots (`humans/xray_skeleton.glb`) are the anatomical models of BodyParts3D, reduced, joined, fitted to our
+bodies, broken and textured by us. The game's credits need this line:
+
+> BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+
+| Asset | Author | Source | Licence | Used on |
+|---|---|---|---|---|
+| BodyParts3D, release 4.0 | The Database Center for Life Science (DBCLS), Japan | https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified; licence page https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html as of 2025-02-27 | xray_skeleton |
+
+Motion capture: the walk, run and fight takes listed below come from the CMU Graphics Lab Motion Capture Database, which asks
 for this sentence:
 
 > The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

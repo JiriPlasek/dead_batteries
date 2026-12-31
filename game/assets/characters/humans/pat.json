@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "pat_skin_diff.jpg",
+   "nor": "pat_skin_nor.png",
+   "arm": "pat_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "pat_eyes_diff.jpg",
+   "nor": "pat_eyes_nor.png",
+   "arm": "pat_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "pat_teeth_diff.jpg",
+   "nor": "pat_teeth_nor.png",
+   "arm": "pat_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "pat_cloth_diff.jpg",
+   "nor": "pat_cloth_nor.png",
+   "arm": "pat_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "pat_hair_diff.png",
+   "nor": "pat_hair_nor.png",
+   "arm": "pat_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.571,
+ "hips_height_m": 0.8071,
+ "motion_scale": 0.8862,
+ "notes": "Granny, 70s. Cardigan, pearls, glasses without lenses (no glass material needed). Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 35463,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 799,
+  "cloth": 13556,
+  "hair": 8080
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

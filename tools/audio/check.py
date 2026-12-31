@@ -25,9 +25,11 @@ alien_death:4 alien_shot saucer_loop tractor_beam_loop insect_skitter_loop insec
 giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop vacuum_rev vacuum_beep knife_scrape vacuum_powerdown
 coin_pickup:8 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
 ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown_go boss_intro_sting boss_dead vote_cast vote_clash level_up combo_up headline_sting defeat_sting victory_sting ping
-whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:3 headbutt block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:3
+whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:3
 crowd_gasp bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
 neon_buzz_loop fridge_hum_loop lamp_swing chair_scrape beer_open table_bump sneeze_giant liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
+punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
+body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)

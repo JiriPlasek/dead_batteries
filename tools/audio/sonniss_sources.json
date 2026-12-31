@@ -2027,6 +2027,174 @@
   "file": "InspectorJ - Essentials 03 Fireworks/FRWKComr_InsJ_Fireworks_Single_Close_03-10-Whistle.wav",
   "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
  },
+ "g_asphalt": {
+  "bundle": "GDC 2017",
+  "library": "Tovusound - Edward – Foleyart Collection Add-On Extended Footsteps",
+  "file": "Tovusound - Edward – Foleyart Collection Add-On Extended Footsteps/015_Foley_Footsteps_Asphalt_Boot_Walk_Fast_Run_Jog_Close.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_backslap": {
+  "bundle": "GDC 2018",
+  "library": "Navi Retlav Studio - Impulse Reverbism",
+  "file": "Navi Retlav Studio - Impulse Reverbism/Lexi Back Double Slap.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "g_barn_chain": {
+  "bundle": "GDC 2019",
+  "library": "Articulated Sounds - Ghosts Return",
+  "file": "Articulated Sounds - Ghosts Return/METAL CHAIN Old Barn, Manipulation, Clinking 04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "g_boot_conc": {
+  "bundle": "GDC 2018",
+  "library": "Joshua Reinhardt - Ultimate Bare Feet Expansion",
+  "file": "Joshua Reinhardt - Ultimate Bare Feet Expansion/BOOT_CONC CLEAN_WALK.R.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "g_celery_jse": {
+  "bundle": "GDC 2024",
+  "library": "Justsoundeffects - Gore Mini Pack",
+  "file": "Justsoundeffects - Gore Mini Pack/GOREBone_Bone Breaks Celery 01_JSE_GMP.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "g_clap20": {
+  "bundle": "GDC 2020",
+  "library": "Articulated Sounds - Bali Ubud Village Ambiences",
+  "file": "Articulated Sounds - Bali Ubud Village Ambiences/CROWD Reaction, Small Applause 03, 20 People, Bali, Indonesia.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "g_click5": {
+  "bundle": "GDC 2020",
+  "library": "Bluezone - Switch And Button Sound Effects",
+  "file": "Bluezone - Switch And Button Sound Effects/Bluezone_BC0268_switch_button_click_small_005.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "g_cowbell": {
+  "bundle": "GDC 2018",
+  "library": "The Chris Alan - Musical Oddities - Bells, Whistles, Horns, Percussion and More",
+  "file": "The Chris Alan - Musical Oddities - Bells, Whistles, Horns, Percussion and More/MODERN LP BELL COWBELL STRAIGHT MUTED STICK HITS.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "g_doppler": {
+  "bundle": "GDC 2017",
+  "library": "Glitchedtones - Whooshes & Transitions",
+  "file": "Glitchedtones - Whooshes & Transitions/Whoosh Transition Doppler FX 002.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_fem_party": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Battle Crowd",
+  "file": "Coll Anderson - Battle Crowd/EFX EXT GROUP Female Celebration Scream 01 A .wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "g_flesh_axe": {
+  "bundle": "GDC 2024",
+  "library": "Justsoundeffects - Melee Weapons",
+  "file": "Justsoundeffects - Melee Weapons/WEAPAxe_Long Two-Handed Axe Flesh Hit_JSE_MW.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "g_fs_conc2": {
+  "bundle": "GDC 2016",
+  "library": "Levan Nadashvili - Soldier Footsteps",
+  "file": "Levan Nadashvili - Soldier Footsteps/FS Concrete Soldier Crouch N02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "g_fs_conc5": {
+  "bundle": "GDC 2016",
+  "library": "Levan Nadashvili - Soldier Footsteps",
+  "file": "Levan Nadashvili - Soldier Footsteps/FS Concrete Soldier Crouch N05.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "g_glass4": {
+  "bundle": "GDC 2024",
+  "library": "Mechanical Wave - Glass",
+  "file": "Mechanical Wave - Glass/GLASBrk_Glass Break Hit_04_MWSFX_GL.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "g_gristle": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Gore",
+  "file": "Coll Anderson - Gore/EFX SD Flesh Pry Gristle 05.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "g_humbuzz": {
+  "bundle": "GDC 2017",
+  "library": "RedSonic - Hums Light Machines",
+  "file": "RedSonic - Hums Light Machines/electric_hum_buzz_01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_keeper": {
+  "bundle": "GDC 2016",
+  "library": "Stuart Duffield - Soccer SFX",
+  "file": "Stuart Duffield - Soccer SFX/Keeper_Punch_01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "g_pint": {
+  "bundle": "GDC 2019",
+  "library": "Airborne Sound - Elements Glass",
+  "file": "Airborne Sound - Elements Glass/Glass,Pint Glass,Break,Debris,Rock,Medium Distant.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "g_punch_esm": {
+  "bundle": "GDC 2026",
+  "library": "Epic Stock Media - Anime Game",
+  "file": "Epic Stock Media - Anime Game/FGHTImpt_Combat Punch Impact Light Hit Delay Crunchy Vintage Quick Smack 05_ESM_AG.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "g_rising": {
+  "bundle": "GDC 2018",
+  "library": "L.A. Sounds – Transitions 001",
+  "file": "L.A. Sounds – Transitions 001/Long Rising Whoosh.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "g_school_light": {
+  "bundle": "GDC 2023",
+  "library": "West Wolf - Quiet School Ambiences",
+  "file": "West Wolf - Quiet School Ambiences/MECHSwtch_School  Classroom - Lights - SCL02, Switching On, Middle Distance_WWA_QSRT_Schoeps MK4_ORTF.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "g_shards16": {
+  "bundle": "GDC 2017",
+  "library": "Double Trouble Audio - Shards",
+  "file": "Double Trouble Audio - Shards/SHARDS [LD Mono] 16 - Drop, Glass, Small Shards.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_shards_large": {
+  "bundle": "GDC 2017",
+  "library": "Chris Skyes - Shards Broken Glass",
+  "file": "Chris Skyes - Shards Broken Glass/Glass,Shards,Smash,Medium Impact,Lots of Large Shards.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_slideswitch": {
+  "bundle": "GDC 2024",
+  "library": "InMotionAudio - Broken Hair Dryer",
+  "file": "InMotionAudio - Broken Hair Dryer/OBJMisc_HairDryerSwitch36_InMotionAudio_BrokenHairDryer.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "g_smithy": {
+  "bundle": "GDC 2017",
+  "library": "Mononeshot - MEDIEVAL, Smithy",
+  "file": "Mononeshot - MEDIEVAL, Smithy/MEDIEVAL, Smithy - 08 - Anvil hits - Tree hits.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_tanja_panic": {
+  "bundle": "GDC 2024",
+  "library": "UberDuo - Inhale – Tanja – Character Playset",
+  "file": "UberDuo - Inhale – Tanja – Character Playset/HMNBrth_Human, Adult, Female, Breathe, Growing Panic_UberDuo_INHL.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "g_trans49": {
+  "bundle": "GDC 2017",
+  "library": "Glitchedtones - Whooshes & Transitions",
+  "file": "Glitchedtones - Whooshes & Transitions/Whoosh Transition 049.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "g_tube": {
+  "bundle": "GDC 2020",
+  "library": "aXLsound - Lamps",
+  "file": "aXLsound - Lamps/Lamps - Source - neon tube fluorescent house basement light bulbs electromagnetic 02 - elektrousi - aXL.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
  "gate_creaks": {
   "bundle": "GDC 2024",
   "library": "Jake Fielding - Squeaky Gates",

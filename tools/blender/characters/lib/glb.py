@@ -98,6 +98,12 @@ class Writer:
             if p.get("uv") is not None:
                 uv = np.stack([p["uv"][:, 0], 1.0 - p["uv"][:, 1]], -1)
                 at["TEXCOORD_0"] = self.acc(uv.astype(np.float32), "VEC2", 34962)
+            if p.get("uv2") is not None:  # two plain numbers per vertex, v is not turned over
+                at["TEXCOORD_1"] = self.acc(p["uv2"].astype(np.float32), "VEC2", 34962)
+            if p.get("col") is not None:  # linear
+                c = np.asarray(p["col"], float)
+                c = np.concatenate([c, np.ones((len(c), 1))], 1) if c.shape[1] == 3 else c
+                at["COLOR_0"] = self.acc(np.round(c.clip(0, 1) * 255).astype(np.uint8), "VEC4", 34962, normalized=True)
             if p.get("joints") is not None:
                 at["JOINTS_0"] = self.acc(p["joints"].astype(np.uint8), "VEC4", 34962)
                 at["WEIGHTS_0"] = self.acc(p["weights"].astype(np.float32), "VEC4", 34962)
@@ -108,7 +114,7 @@ class Writer:
                 pr["material"] = self.material(p["material"], p.get("double_sided", False), p.get("cutout", False))
             if p.get("morphs"):
                 pr["targets"] = [{"POSITION": self.acc(to_gltf(d).astype(np.float32), "VEC3", 34962, True),
-                                  "NORMAL": self.acc(to_gltf(dn).astype(np.float32), "VEC3", 34962)} for _, d, dn in p["morphs"]]
+                                  **({"NORMAL": self.acc(to_gltf(dn).astype(np.float32), "VEC3", 34962)} if dn is not None else {})} for _, d, dn in p["morphs"]]
             out.append(pr)
         m = {"name": name, "primitives": out}
         if prims[0].get("morphs"):

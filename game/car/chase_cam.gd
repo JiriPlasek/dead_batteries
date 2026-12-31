@@ -51,6 +51,15 @@ func follow(car: Car) -> void:
 	_dist = DIST
 
 
+## Where this camera would be behind a car that somebody has just put down: for whoever comes flying in from outside.
+func standard(car: Car) -> Transform3D:
+	var xf := car.get_global_transform_interpolated()
+	var y := atan2(xf.basis.z.x, xf.basis.z.z)
+	var b := Basis.from_euler(Vector3(-0.16, y, 0.0))
+	var big := car.def.size.y - 1.25 * CarModels.SIZE
+	return Transform3D(b, xf.origin + xf.basis.y * MIDDLE + Vector3.UP * (HEIGHT + big * 0.8) + b.z * DIST)
+
+
 func shake(amount: float, from := Vector3.INF) -> void:
 	if from != Vector3.INF:
 		amount *= clampf(1.0 - global_position.distance_to(from) / 70.0, 0.0, 1.0)

@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "kev_skin_diff.jpg",
+   "nor": "kev_skin_nor.png",
+   "arm": "kev_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "kev_eyes_diff.jpg",
+   "nor": "kev_eyes_nor.png",
+   "arm": "kev_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "kev_teeth_diff.jpg",
+   "nor": "kev_teeth_nor.png",
+   "arm": "kev_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "kev_cloth_diff.jpg",
+   "nor": "kev_cloth_nor.png",
+   "arm": "kev_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "kev_hair_diff.png",
+   "nor": "kev_hair_nor.png",
+   "arm": "kev_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.79,
+ "hips_height_m": 0.9539,
+ "motion_scale": 1.0473,
+ "notes": "Crypto casualty, 30s. Beanie on, hood down, a black T-shirt painted on the skin under the open zip. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 30237,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 800,
+  "cloth": 14793,
+  "hair": 1616
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

@@ -1,9 +1,6 @@
 class_name Main
 extends Node
-## Start-up and the order things happen in: menu, lobby, map, results, and back.
-
-## Where the menu's camera and the parked car stand, in map metres: car x, z, heading; camera angle, distance, height.
-const PARKED := {"car": Vector3(30.0, 6.0, 0.6), "cam": Vector3(-0.55, 11.2, 2.0)}
+## Start-up and the order things happen in: the room with the menu, cars on the table, the drive, results, and back.
 
 var arena := Arena.new()
 var run := Run.new()
@@ -14,9 +11,13 @@ var shop := ShopUi.new()
 var spoils := SpoilsUi.new()
 var menu := Menu.new()
 var chat := Chat.new()
-var _show: CarVisual
-var _show_key := ""
-var _t := 0.0
+var room := Room.new()
+var crew := Crew.new()
+var placing := Placing.new()
+var _veil := TextureRect.new()             ## The last picture of where we were, fading away over where we are.
+var _veil_t := 0.0
+var _veil_secs := 0.3
+var _scene := 0                            ## Counts directed shots, so that an older one knows when it is no longer wanted.
 
 
 func _init() -> void:
@@ -25,7 +26,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n: Node in [arena, run, driver]:
+	for n: Node in [arena, run, driver, room, crew, placing]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(n)
 	driver.name = "Driver"
@@ -33,6 +34,12 @@ func _ready() -> void:
 	Game.driver = driver
 	ui.name = "Ui"
 	add_child(ui)
+	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_veil.stretch_mode = TextureRect.STRETCH_SCALE
+	_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.visible = false
+	ui.add_child(_veil)
 	ui.add_child(hud)
 	ui.add_child(shop)
 	ui.add_child(spoils)
@@ -49,6 +56,8 @@ func _ready() -> void:
 	run.phase_changed.connect(func(p: int) -> void:
 		if p == Run.P.OVER:
 			await get_tree().create_timer(3.2).timeout
+			if run.phase == Run.P.OVER and Run.by_hand():
+				await rise()
 			if run.phase == Run.P.OVER:
 				hud.visible = false
 				menu.open(Menu.V.OVER))
@@ -64,7 +73,6 @@ func _ready() -> void:
 	else:
 		menu.open(Menu.V.MAIN)
 	Sfx.music("menu")
-	Sfx.amb("amb_desert")
 	Sfx.dale("menu_welcome", 1, 60.0)
 
 
@@ -140,18 +148,150 @@ func warm_up(act: int) -> void:
 	arena.shots.clear()
 	arena.trails.clear()
 	arena.loot.clear()
-	await load_.step("Hiding the evidence", 1.0)
+	# The room, with everybody in it who can turn up in it.
+	await load_.step("Letting people in", 0.94)
+	crew.open_shop()
+	i = 0
+	for id in Content.human_ids():
+		crew.seat(i, id)
+		i += 1
+		await load_.step("Letting people in", 0.94 + i * 0.006)
+	room.enter()
+	room.cam.go(room.view("menu"), 0.0)
+	for f in 6:
+		await load_.step("Hiding the evidence", 1.0)
+	crew.empty()
 	load_.done()
 
 
 # --- Between screens -----------------------------------------------------------------------------------------------------
 
-## A run has started (or we sat down in the middle of one).
-func on_table() -> void:
-	_drop_show()
+## Changes what there is to see at once and lets the old picture fade away over the new one.
+func cut(change: Callable, secs := 0.3) -> void:
+	var img := get_viewport().get_texture().get_image() if DisplayServer.get_name() != "headless" else null
+	change.call()
+	if img == null or img.is_empty():
+		return
+	_veil.texture = ImageTexture.create_from_image(img)
+	_veil.modulate.a = 1.0
+	_veil.visible = true
+	_veil_t = secs
+	_veil_secs = secs
+
+
+func _process(dt: float) -> void:
+	if _veil_t > 0.0:
+		# The first picture of the new place may take a moment. The fading waits for it.
+		_veil_t -= minf(dt, 0.04)
+		var k := clampf(_veil_t / _veil_secs, 0.0, 1.0)
+		_veil.modulate.a = k * k * (3.0 - 2.0 * k)
+		if _veil_t <= 0.0:
+			_veil.visible = false
+			_veil.texture = null
+	if _look_t > 0.0:
+		_look_t -= dt
+		if _look_t <= 0.0 and run.phase == Run.P.IDLE and menu.visible:
+			_home_view()
+
+
+var _look_t := 0.0
+
+
+## The room behind the menu: who stands there, and with which car.
+func scenery() -> void:
+	if not Run.by_hand() or run.phase not in [Run.P.IDLE, Run.P.OVER] or not menu.visible:
+		return
+	if run.phase == Run.P.OVER:
+		return
+	if not room.shown:
+		to_room("menu")
+	if Net.players.is_empty():
+		crew.regulars(str(Profile.data["human"]), str(Profile.data["car"]), Profile.data["worn"])
+	else:
+		crew.from_players()
+		for s: int in Net.players:
+			var p := Net.players[s]
+			crew.park(s, p.car, p.worn)
+			crew.rest(s, "idle_controller" if p.ready or p.peer == 1 and not p.bot else ["arms_folded", "idle_stand"][s % 2])
+	crew.tags = menu.view == Menu.V.LOBBY
+	if _look_t <= 0.0:
+		_home_view()
+
+
+func _home_view() -> void:
+	var want := "lobby" if menu.view == Menu.V.LOBBY else "menu"
+	if want != _at_view:
+		_at_view = want
+		room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
+		room.cam.go(room.view(want), 1.8, 0.1)
+
+
+var _at_view := ""
+
+
+## In the menu: a close look at what has just been changed, and after a while back to everybody.
+func look_at_me(what: String) -> void:
+	var q: Crew.Seat = crew.seats.get(Net.my_slot if Net.players.has(Net.my_slot) else 0)
+	if q == null or not room.shown:
+		return
+	_look_t = 7.0
+	_at_view = what
+	if what == "person":
+		var tall := q.person.size * 1.62
+		room.cam.go(RoomCam.View.of(Crew.over(q.s, 1.62, tall - 0.06, 0.42), Crew.over(q.s, 0.0, tall - 0.27, 0.10), 38.0, 1.6), 0.9, 0.05)
+		room.spotlight(Crew.over(q.s, 1.5, tall + 0.7, -0.9), Crew.over(q.s, 0.0, tall - 0.2), 1.3)
+	else:
+		room.cam.go(RoomCam.View.of(Crew.over(q.s, Crew.RIM_IN - 0.115, Room.RIM_Y + 0.048, 0.085), Crew.over(q.s, Crew.RIM_IN + 0.02, Room.RIM_Y + 0.010, 0.0), 34.0, 0.15), 0.9, 0.05)
+		room.spotlight(Crew.over(q.s, Crew.RIM_IN - 0.25, Room.RIM_Y + 0.38, 0.30), Crew.over(q.s, Crew.RIM_IN, Room.RIM_Y), 1.6)
+
+
+## The room, seen from one of its known places.
+func to_room(view: String, secs := 1.6) -> void:
+	_scene += 1
+	_at_view = view
+	_look_t = 0.0
+	room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
+	if room.shown:
+		room.cam.go(room.view(view), secs, 0.15)
+		return
+	cut(func() -> void:
+		room.enter()
+		room.cam.go(room.view(view), 0.0))
+
+
+## Everybody round the table with their car in their hand.
+func to_placing() -> void:
+	_scene += 1
+	room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
 	menu.close()
-	hud.visible = true
+	hud.visible = false
+	crew.from_players()
+	crew.unpark()
+	crew.tags = true
+	if not room.shown:
+		cut(func() -> void: room.enter())
+	menu_changed()
+
+
+## Down behind my own car: a run has started, or we came after our car.
+func to_table() -> void:
+	_scene += 1
+	menu.close()
+	if room.shown:
+		cut(func() -> void: room.leave(), 0.22)
+	if Run.by_hand():
+		crew.from_players()
+		crew.tags = false
+		crew.unpark()
+		crew.rest_all("idle_controller")
+	var c := Game.my_car()
+	if c:
+		arena.cam.follow(c)
+	arena.cam.current = true
 	arena.cam.locked = false
+	hud.visible = true
+	Sfx.amb("amb_desert")
+	menu_changed()
 
 
 ## The directed part is over: back behind the car.
@@ -160,11 +300,47 @@ func end_scene() -> void:
 		arena.cam.locked = false
 
 
+## Up and out of the table, until the people come into the picture. Returns once we are among them.
+func rise(view := "over_table") -> void:
+	_scene += 1
+	var mine := _scene
+	if room.shown:
+		room.cam.go(room.view(view), 1.4)
+		return
+	var cam := arena.cam
+	cam.locked = true
+	var from := cam.global_transform
+	var fov := cam.fov
+	var at := run.last_place()
+	var over := at + Vector3(from.basis.z.x, 0.0, from.basis.z.z).normalized() * 46.0 + Vector3.UP * 72.0
+	var to := Transform3D(Basis.looking_at(at - over), over)
+	var t := 0.0
+	Sfx.ui("camera_rise")
+	while t < 1.0 and mine == _scene:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t = minf(1.0, t + get_process_delta_time() / 1.15)
+		var k := t * t * (2.2 - 1.2 * t)
+		cam.global_transform = Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, t))), from.origin.lerp(to.origin, k))
+		cam.fov = lerpf(fov, 60.0, k)
+	if mine != _scene:
+		return
+	cut(func() -> void:
+		room.enter()
+		room.cam.free = true
+		room.cam.global_transform = Transform3D(to.basis, Room.on_table(to.origin))
+		room.cam.fov = 60.0
+		room.cam.go(room.view(view), 1.7))
+	crew.tags = true
+
+
 func go_home(reason: String) -> void:
 	_unpause()
 	Net.leave()
 	run.stop()
 	hud.visible = false
+	to_room("menu")
 	menu.open(Menu.V.MAIN)
 	if reason != "":
 		menu.say(reason)
@@ -176,6 +352,7 @@ func go_lobby() -> void:
 	_unpause()
 	run.stop()
 	hud.visible = false
+	to_room("lobby")
 	menu.open(Menu.V.LOBBY)
 	Sfx.music("menu")
 
@@ -199,15 +376,14 @@ func _unpause() -> void:
 
 ## The menu opened or closed: who has the mouse, and does the car listen?
 func menu_changed() -> void:
-	var driving := not menu.visible and not chat.typing() and not shop.is_open() and not spoils.is_open() and run.phase not in [Run.P.IDLE, Run.P.RISE]
+	var free := not menu.visible and not chat.typing() and not shop.is_open() and not spoils.is_open() and run.phase != Run.P.IDLE
+	var driving := free and not room.shown and run.phase != Run.P.RISE
 	driver.active = driving
 	arena.cam.enabled = driving
 	hud.visible = run.phase != Run.P.IDLE and menu.view not in [Menu.V.OVER, Menu.V.SETTINGS, Menu.V.CREDITS]
 	if App.has("dev-script") and not App.has("full"):
 		return
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if driving or (run.phase == Run.P.RISE and not menu.visible) else Input.MOUSE_MODE_VISIBLE
-	if run.phase == Run.P.IDLE and menu.visible:
-		show_car()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if free else Input.MOUSE_MODE_VISIBLE
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -220,49 +396,3 @@ func _notification(what: int) -> void:
 	# Somebody rang the doorbell. A solo game waits.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not App.is_test_run() and menu and not menu.visible and run.playing() and not Net.online:
 		pause()
-
-
-# --- The parked car behind the menu ----------------------------------------------------------------------------------------
-
-func show_car() -> void:
-	if arena.map == null or run.phase != Run.P.IDLE:
-		return
-	var id := str(Profile.data["car"])
-	var key := id + JSON.stringify(Profile.data["worn"])
-	if key != _show_key or _show == null:
-		_drop_show()
-		_show_key = key
-		_show = CarVisual.make(id, Profile.data["worn"])
-		_show.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		_show.bolt(Build.start(id))
-		_show.add_headlights(30.0)
-		_show.set_headlights(3.0)
-		arena.add_child(_show)
-		var at: Vector3 = PARKED["car"]
-		var n := arena.map.data.normal(at.x, at.y)
-		var b := Basis(Vector3.UP, at.z)
-		b = Basis(b.x, n, b.z).orthonormalized()
-		_show.global_transform = Transform3D(b, Vector3(at.x, arena.map.data.height(at.x, at.y) + 0.42, at.y))
-	arena.cam.locked = true
-	arena.cam.current = true
-
-
-func _drop_show() -> void:
-	if _show:
-		_show.queue_free()
-	_show = null
-	_show_key = ""
-
-
-func _process(dt: float) -> void:
-	if _show == null or not arena.cam.locked:
-		return
-	_t += dt
-	var c: Vector3 = PARKED["cam"]
-	var a := c.x + sin(_t * 0.13) * 0.16
-	var o := _show.global_position
-	var eye := o + Vector3(sin(a), 0.0, cos(a)) * c.y + Vector3.UP * (c.z + sin(_t * 0.17) * 0.12)
-	arena.cam.fov = 46.0
-	# The car sits right of the middle: the left third belongs to the words.
-	var look := (o + Vector3.UP * 0.9 - eye).normalized()
-	arena.cam.global_transform = Transform3D(Basis.looking_at(look.rotated(Vector3.UP, 0.02).rotated(look.cross(Vector3.UP).normalized(), 0.05)), eye)

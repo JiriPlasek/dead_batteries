@@ -1,22 +1,32 @@
 extends Node
-## Photographs every menu screen.  --views=main,join,lobby,settings,pause,over,credits --tab=video
+## Photographs every menu screen, with the room behind it.
+##   --by-hand --views=main,person,car,join,lobby,settings,pause,over,won,credits --tab=video [--human=pat] [--car=repo] [--bots=4]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/"
 
 
 func _ready() -> void:
 	var m := Game.main
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	m.arena.open(0)
+	if App.has("human"):
+		Profile.data["human"] = App.opt("human")
+	if App.has("car"):
+		Profile.data["car"] = App.opt("car")
+	m.crew.open_shop()
+	var bots := int(App.opt("bots", "4"))
 	var views: PackedStringArray = App.opt("views", "main,join,lobby,settings,over,credits").split(",")
 	for v in views:
 		match v:
 			"main":
 				m.menu.open(Menu.V.MAIN)
+			"person", "car":
+				m.look_at_me(v)
 			"join":
 				m.menu.open(Menu.V.JOIN)
 			"lobby":
 				Net.host(false)
 				Net.online = false
-				for i in 4:
+				for i in bots:
 					Net.add_bot()
 				m.menu.open(Menu.V.LOBBY)
 			"host":
@@ -40,19 +50,22 @@ func _ready() -> void:
 			"over", "won":
 				if Net.players.is_empty():
 					Net.host(false)
-					for i in 4:
+					for i in bots:
 						Net.add_bot()
 				Game.run.start(0)
+				Game.placing.until = Net.now()
 				for s: int in Net.players:
 					var sc := Game.run.score(s)
 					sc.kills = randi_range(20, 400)
 					sc.dmg = randf_range(900, 40000)
 					sc.best = randi_range(4, 40)
 					sc.downs = randi_range(0, 4)
-				await get_tree().create_timer(0.5).timeout
-				Game.run._set_phase(Run.P.OVER, 4, Net.now(), Net.now())
-				Game.run.lasted = 431.0
+				while Game.placing.waiting() > 0 or Game.room.shown:
+					await get_tree().process_frame
 				Game.run.won = v == "won"
+				Game.run.phase = Run.P.OVER
+				Game.run.lasted = 431.0
+				await m.rise()
 				m.menu.open(Menu.V.OVER)
 				m.menu.wants_lobby(1)
 				m.menu.wants_lobby(3)
@@ -62,8 +75,13 @@ func _ready() -> void:
 				Game.run.start(0)
 				await get_tree().create_timer(1.0).timeout
 				m.pause()
-		for i in 25:
+		await get_tree().create_timer(2.4, true, false, true).timeout
+		var t0 := Time.get_ticks_usec()
+		for i in 30:
 			await get_tree().process_frame
+		var vp := get_viewport().get_viewport_rid()
+		print("%-8s %.1f ms a frame, gpu %.1f, cpu %.1f, draws %d, tris %.2fM" % [v, (Time.get_ticks_usec() - t0) / 30000.0, RenderingServer.viewport_get_measured_render_time_gpu(vp), RenderingServer.viewport_get_measured_render_time_cpu(vp),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 		await App.shot(OUT + "menu_%s.jpg" % v)
 	get_tree().quit()
 

@@ -1,0 +1,63 @@
+{
+ "materials": {
+  "skin": {
+   "diff": "father_mike_skin_diff.jpg",
+   "nor": "father_mike_skin_nor.png",
+   "arm": "father_mike_skin_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  },
+  "eyes": {
+   "diff": "father_mike_eyes_diff.jpg",
+   "nor": "father_mike_eyes_nor.png",
+   "arm": "father_mike_eyes_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "eye"
+  },
+  "teeth": {
+   "diff": "father_mike_teeth_diff.jpg",
+   "nor": "father_mike_teeth_nor.png",
+   "arm": "father_mike_teeth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "teeth"
+  },
+  "cloth": {
+   "diff": "father_mike_cloth_diff.jpg",
+   "nor": "father_mike_cloth_nor.png",
+   "arm": "father_mike_cloth_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  },
+  "hair": {
+   "diff": "father_mike_hair_diff.png",
+   "nor": "father_mike_hair_nor.png",
+   "arm": "father_mike_hair_arm.jpg",
+   "alpha": "cutout",
+   "double_sided": true,
+   "kind": "hair"
+  }
+ },
+ "height_m": 1.814,
+ "hips_height_m": 0.9813,
+ "motion_scale": 1.0774,
+ "notes": "Priest, 60s. Cross on a chain, part of the clothes mesh. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
+ "bones": 56,
+ "triangles": 29153,
+ "triangles_by_material": {
+  "skin": 12200,
+  "eyes": 828,
+  "teeth": 800,
+  "cloth": 11353,
+  "hair": 3972
+ },
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

@@ -20,14 +20,10 @@ var _code_t := 0.0
 var _games: VBoxContainer
 var _games_t := 0.0
 var _car_box: VBoxContainer
-var _show: CarVisual
-var _show_at := Transform3D.IDENTITY
-var _turn := 0.0
 var _tab := "video"
 var _listening: StringName = &""
 var _listening_pad := false
 var _ready_on := false
-var _cam_t := 0.0
 var _askers: Dictionary[int, bool] = {}   ## Guests who would like to go back to the lobby.
 var _asked: Label
 var _ask: Button
@@ -45,7 +41,7 @@ func _init() -> void:
 	add_child(_shade)
 	var g := GradientTexture2D.new()
 	var gr := Gradient.new()
-	gr.colors = PackedColorArray([Color(0.02, 0.016, 0.012, 0.94), Color(0.02, 0.016, 0.012, 0.72), Color(0.02, 0.016, 0.012, 0.0)])
+	gr.colors = PackedColorArray([Color(0.02, 0.016, 0.012, 0.86), Color(0.02, 0.016, 0.012, 0.55), Color(0.02, 0.016, 0.012, 0.0)])
 	gr.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
 	g.gradient = gr
 	var side := TextureRect.new()
@@ -158,6 +154,7 @@ func open(v: V) -> void:
 		V.OVER: _over()
 		V.CREDITS: _credits()
 	Game.main.menu_changed()
+	Game.main.scenery()
 	_focus_first.call_deferred()
 
 
@@ -187,8 +184,6 @@ func _process(dt: float) -> void:
 		if _code_t <= 0.0:
 			_code_t = 0.5
 			_fill_code()
-	if _show and is_instance_valid(_show):
-		_turn += dt * 0.35
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -349,20 +344,15 @@ func _car_panel(with_name: bool) -> void:
 		row.add_child(e)
 		_car_box.add_child(row)
 		_space(_car_box, 4)
-	var pick := HBoxContainer.new()
-	var prev := Look.button("<", func() -> void: _next_car(-1), 34)
-	var next := Look.button(">", func() -> void: _next_car(1), 34)
-	prev.name = "Prev"
-	next.name = "Next"
-	var title := Look.label("", 44, Look.PAPER, Look.big)
-	title.name = "Name"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pick.add_child(prev)
-	pick.add_child(title)
-	pick.add_child(next)
-	pick.name = "Pick"
-	_car_box.add_child(pick)
+	_picker("Who", _next_person)
+	var about := Look.label("", 23, Look.TAPE, Look.hand)
+	about.name = "About"
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.custom_minimum_size.x = 440
+	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_car_box.add_child(about)
+	_space(_car_box, 2)
+	_picker("Pick", _next_car)
 	for n: Array in [["Kind", 24, Look.AMBER, Look.bold], ["Blurb", 24, Look.TAPE, Look.hand], ["Facts", 24, Look.PAPER, Look.semi]]:
 		var l := Look.label("", n[1], n[2], n[3])
 		l.name = n[0]
@@ -373,6 +363,63 @@ func _car_panel(with_name: bool) -> void:
 	stats.name = "Stats"
 	_car_box.add_child(stats)
 	_fill_car()
+	_fill_person()
+
+
+## A name between two arrows.
+func _picker(id: String, step: Callable) -> void:
+	var pick := HBoxContainer.new()
+	pick.name = id
+	var prev := Look.button("<", func() -> void: step.call(-1), 34)
+	var next := Look.button(">", func() -> void: step.call(1), 34)
+	prev.name = "Prev"
+	next.name = "Next"
+	var title := Look.label("", 44, Look.PAPER, Look.big)
+	title.name = "Name"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pick.add_child(prev)
+	pick.add_child(title)
+	pick.add_child(next)
+	_car_box.add_child(pick)
+
+
+## Who I am at this table: the host has the last word when somebody else came first.
+func _me() -> String:
+	var p := Net.me()
+	return p.human if p else str(Profile.data["human"])
+
+
+func _next_person(d: int) -> void:
+	var ids := Content.human_ids()
+	var i := ids.find(_me())
+	for k in ids.size():
+		i = posmod(i + d, ids.size())
+		if not _taken(ids[i]):
+			break
+	Profile.data["human"] = ids[i]
+	Profile.save()
+	Net.update_me(_ready_on)
+	_fill_person()
+	Sfx.ui("ui_click")
+	Game.main.scenery()
+	Game.main.look_at_me("person")
+
+
+## Bots get up for whoever wants their place. People don't.
+func _taken(id: String) -> bool:
+	for p: Net.Player in Net.players.values():
+		if p.slot != Net.my_slot and p.human == id and not p.bot:
+			return true
+	return false
+
+
+func _fill_person() -> void:
+	if _car_box == null:
+		return
+	var id := _me() if Net.players.size() > 1 else str(Profile.data["human"])
+	(_car_box.get_node("Who/Name") as Label).text = Content.human_name(id).to_upper()
+	(_car_box.get_node("About") as Label).text = str((Content.HUMANS.get(id, ["", ""]) as Array)[1])
 
 
 class StatBars extends Control:
@@ -402,6 +449,8 @@ func _next_car(d: int) -> void:
 	Net.update_me(_ready_on)
 	_fill_car()
 	Sfx.ui("car_place_on_table", -6.0)
+	Game.main.scenery()
+	Game.main.look_at_me("car")
 
 
 func _fill_car() -> void:
@@ -415,7 +464,6 @@ func _fill_car() -> void:
 	var s := _car_box.get_node("Stats") as StatBars
 	s.def = d
 	s.queue_redraw()
-	Game.main.show_car()
 
 
 # --- Lobby ----------------------------------------------------------------------------------------------------------------------
@@ -506,6 +554,8 @@ func _fill_code() -> void:
 func _on_lobby() -> void:
 	if view != V.LOBBY or _seats == null:
 		return
+	Game.main.scenery()
+	_fill_person()
 	_empty(_seats)
 	var waiting := 0
 	for i in Net.MAX_PLAYERS:

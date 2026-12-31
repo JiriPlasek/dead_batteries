@@ -266,6 +266,19 @@ def _hinge(limb):
     return np.eye(3)[k] * np.sign(n[k])
 
 
+def bend_way(Q, P, limb, u=None):
+    """Where the elbow or knee points (square to the line u from the root to the end of the limb), the hinge axis, and how far to trust
+    the points themselves: a limb that is almost straight has no bend plane of its own, there the hinge of the bone counts."""
+    a, b, c = (I[x] for x in LIMB[limb])
+    A, B, C = P[:, a], P[:, b], P[:, c]
+    u = norm(C - A) if u is None else u
+    hinge = q_rot(Q[:, a], np.broadcast_to(_hinge(limb), (len(Q), 3)))
+    bend = np.degrees(np.arccos(np.clip(np.sum(norm(B - A) * norm(C - B), -1), -1, 1)))
+    kb = smoothstep(4.0, 14.0, bend)[:, None]
+    v = norm(B - A - np.sum((B - A) * u, -1, keepdims=True) * u) * kb + norm(np.cross(u, hinge)) * (1 - kb)
+    return norm(v), hinge, kb
+
+
 def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.998):
     """Two-bone IK. target (f,3) for wrist or ankle, pole: direction (world) in which elbow or knee points
     (default: keep the current one). end_rot: world rotation of the hand or foot (default: keep)."""
@@ -282,12 +295,9 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     L = np.linalg.norm(d, axis=-1)
     Lc = np.clip(L, abs(l1 - l2) * 1.02 + 1e-4, (l1 + l2) * stretch)
     u = norm(d)
-    # a limb that is almost straight has no bend plane of its own: there the hinge of the bone counts
-    hinge = q_rot(Q[:, a], np.broadcast_to(_hinge(limb), (f, 3)))
-    bend = np.degrees(np.arccos(np.clip(np.sum(norm(B - A) * norm(C - B), -1), -1, 1)))
-    kb = smoothstep(4.0, 14.0, bend)[:, None]
+    way, hinge, kb = bend_way(Q, P, limb, u)
     if pole is None:
-        v = norm(B - A - np.sum((B - A) * u, -1, keepdims=True) * u) * kb + norm(np.cross(u, hinge)) * (1 - kb)
+        v = way
     else:
         v = np.broadcast_to(np.asarray(pole, float), (f, 3))
         v0 = B - A
