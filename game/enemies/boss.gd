@@ -342,12 +342,14 @@ func take(f: Foe, dmg: float, flags: int, dir: Vector3, slot: int) -> void:
 		_brittle = 3.0
 	if _brittle > 0.0 and not p.broken:
 		dmg *= 1.35
+	var dot := _dot
 	if flags & Foe.DOT == 0:
 		if flags & Foe.IGNITE:
 			_dot += dmg * 0.25 * Horde.lasting(slot) * f.lets_in(Element.FIRE_HIT)
 		if flags & Foe.BLEED and p.broken:
 			_dot += dmg * 0.3 * Horde.lasting(slot)
 	dmg *= f.lets_in(flags)                     # What it sets off counts from the whole hit.
+	Game.run.board.hurt_boss(minf(dmg, hp), slot, _dot - dot)
 	hp -= dmg
 	f.hit_by = slot
 	if p.plate and not p.broken:
@@ -626,6 +628,7 @@ func _physics_process(dt: float) -> void:
 	if _dot > 0.0:
 		var bit := minf(_dot, (_dot / 2.5 + 4.0) * dt)
 		_dot -= bit
+		Game.run.board.burnt_boss(minf(bit, hp))
 		hp -= bit
 		_check()
 	if Engine.get_physics_frames() % STATE_EVERY == 0 and Net.online:

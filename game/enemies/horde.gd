@@ -520,7 +520,9 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 		if slot >= 0:
 			f.boss.take(f, dmg, flags, dir, slot)
 		return
-	f.hp -= dmg * f.lets_in(flags)
+	var lost := dmg * f.lets_in(flags)          # What it sets off counts from the whole hit.
+	Game.run.board.hurt(f, minf(lost, f.hp), slot)
+	f.hp -= lost
 	f.hit_by = slot
 	if flags & Foe.IGNITE:
 		f.burn = maxf(f.burn, 3.5)
@@ -1032,7 +1034,9 @@ func _go(f: Foe, s: Foe.S) -> void:
 func _conditions(f: Foe, dt: float) -> void:
 	if f.burn > 0.0:
 		f.burn -= dt
-		f.hp -= f.burn_dps * dt * f.lets_in(Element.FIRE_HIT)
+		var heat := f.burn_dps * dt * f.lets_in(Element.FIRE_HIT)
+		Game.run.board.hurt(f, minf(heat, f.hp), f.burn_by)
+		f.hp -= heat
 		if f.hp <= 0.0:
 			_kill(f, f.burn_by, Foe.DOT | Foe.IGNITE | Element.FIRE_HIT, Vector3.UP, 1.0)
 			return
@@ -1040,6 +1044,7 @@ func _conditions(f: Foe, dt: float) -> void:
 			f.burn_dps = 0.0
 	if f.bleed > 0.0:
 		f.bleed -= dt
+		Game.run.board.hurt(f, minf(f.bleed_dps * dt, f.hp), f.bleed_by)
 		f.hp -= f.bleed_dps * dt
 		if f.hp <= 0.0:
 			_kill(f, f.bleed_by, Foe.DOT | Foe.BLEED, Vector3.UP, 1.0)
@@ -1463,6 +1468,7 @@ func _ballistic(f: Foe, dt: float) -> void:
 			f.vel *= 0.4
 			return
 		if fall > 13.0:
+			Game.run.board.hurt(f, minf((fall - 13.0) * 4.0, f.hp), f.hit_by)
 			f.hp -= (fall - 13.0) * 4.0
 			if f.hp <= 0.0:
 				_kill(f, f.hit_by, Foe.RAM, Vector3.UP, 6.0)

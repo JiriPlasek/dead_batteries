@@ -56,6 +56,10 @@ For everybody who builds a part of it. What the game is meant to be stands in [D
 | `.cache/venv/Scripts/python.exe tools/dev/sheet.py out.jpg <columns> <width> <pictures>` | several pictures on one sheet. **Look at your pictures**, and be hard on them |
 | `tools/dev/net_grab.sh`, `net_tour.sh`, `net_party.sh` | several copies of the game at one table |
 | `tools/dev/flow.gd --full` | the whole evening with real key presses; needs a window, so no `--headless` |
+| `tools/dev/net_board.sh 3 1` | several copies play an evening, leave, come late and come back; every sum on every board is compared |
+| `tools/dev/board_counts.gd` | every kind of enemy and every boss gets hit, burnt and cut: is all the health they lose on the scoreboard? Run it after building any new way of hurting somebody |
+| `tools/dev/board_shots.gd`, `finale.gd`, `evening.gd --full`, `board_falls.gd --by-hand` | the scoreboard in three window sizes, the end of an evening and every way out of it, and cars that leave the table for a moment |
+| `tools/dev/board_paper.gd`, `paper.py` | a drawn screen as a picture without a graphics card, for layouts |
 
 - A test script without `--by-hand` gets cars at once and skips putting them down. In tests that move the car themselves set `Game.driver.car = null`.
 - `Game.run.start(2)` starts in act three, although `Content.ACTS_BUILT` is still 2 there.
