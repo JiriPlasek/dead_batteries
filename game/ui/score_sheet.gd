@@ -27,6 +27,7 @@ const LAST_WORDS: Array[String] = ["Somebody keep this. I'm not.", "Read it and 
 const ALONE: Array[String] = ["Nobody to blame. Look around. Nobody.", "First and last. Congratulations.", "You against you. Tense."]
 
 var verdict: ScoreBoard.Verdict        ## For the titles.
+var wait := 0.0                       ## Seconds until it is put down.
 var _t := 0.0
 static var _px := 1.0                  ## Pixels to one unit of the paper, so that the letters are as sharp as the screen.
 
@@ -40,26 +41,48 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	if wait > 0.0:
+		wait -= dt
+		return
 	if _t < 1.0:
+		if _t == 0.0:
+			Sfx.ui("board_sheet")
 		_t = minf(1.0, _t + dt * 2.2)
 		queue_redraw()
 
 
+## Where the paper is once it lies there, in the space of whoever has put this here.
+func paper() -> Rect2:
+	var h := height(true, lines_of(true, verdict))
+	var k := minf(size.x / SLIM.get_width(), size.y / h)
+	return Rect2(position + Vector2(size.x - SLIM.get_width() * k, (size.y - h * k) * 0.5), Vector2(SLIM.get_width(), h) * k)
+
+
 func _draw() -> void:
-	var h := height(true, lines_of())
+	if _t <= 0.0:
+		return
+	var h := height(true, lines_of(true, verdict))
 	var k := minf(size.x / SLIM.get_width(), size.y / h)
 	var e := 1.0 - pow(1.0 - _t, 3.0)
 	# Against the right edge, and in the middle between top and bottom.
-	var at := Vector2(size.x - SLIM.get_width() * k * 0.5 + (1.0 - e) * 700.0 * k, size.y * 0.5)
+	var at := Vector2(size.x - SLIM.get_width() * k * 0.5 + (1.0 - e) * 1150.0 * k, size.y * 0.5)
 	paint(self, Transform2D(0.011 + (1.0 - e) * 0.10, Vector2.ONE * k, 0.0, at), true, verdict, k)
 
 
 # --- The paper --------------------------------------------------------------------------------------------------------------------------
 
+## Who is on it. On the slim one, once the evening is over, everybody as they were judged.
+static func rows_of(slim := false, v: ScoreBoard.Verdict = null) -> Array[ScoreBoard.Row]:
+	return v.rows() if slim and v and v.evening else Game.run.board.rows
+
+
+static func alone_on(slim := false, v: ScoreBoard.Verdict = null) -> bool:
+	return v.mvp < 0 if slim and v and v.evening else not Game.run.board.contest()
+
+
 ## How many lines there are. Alone there is one more, for what is in the book.
-static func lines_of() -> int:
-	var b := Game.run.board
-	return mini(b.rows.size(), MOST) + (0 if b.contest() else 1)
+static func lines_of(slim := false, v: ScoreBoard.Verdict = null) -> int:
+	return mini(rows_of(slim, v).size(), MOST) + int(alone_on(slim, v))
 
 
 static func row_high(slim: bool, n: int) -> float:
@@ -72,9 +95,9 @@ static func height(slim: bool, n: int) -> float:
 
 ## Paints it with its middle where `xf` is. `v`: where the titles come from, if there have been any. `px`: see _px.
 static func paint(on: CanvasItem, xf: Transform2D, slim: bool, v: ScoreBoard.Verdict, px := 1.0) -> void:
-	var b := Game.run.board
-	var alone := not b.contest()
-	var n := lines_of()
+	var rows := rows_of(slim, v)
+	var alone := alone_on(slim, v)
+	var n := lines_of(slim, v)
 	var paper := SLIM if slim else WIDE
 	var w := float(paper.get_width())
 	var h := height(slim, n)
@@ -104,9 +127,9 @@ static func paint(on: CanvasItem, xf: Transform2D, slim: bool, v: ScoreBoard.Ver
 	for i in COLUMNS.size():
 		_over(on, str(COLUMNS[i][0]), mids[i], y, band, hs)
 	y += band
-	var marks := _marks(alone)
-	for i in mini(b.rows.size(), MOST):
-		_row(on, xf, b.rows[i], v, slim, Rect2(pad, y, w - pad * 2.0, high), name_w, points_x, mids, marks, alone)
+	var marks := _marks(alone, rows)
+	for i in mini(rows.size(), MOST):
+		_row(on, xf, rows[i], v, slim, Rect2(pad, y, w - pad * 2.0, high), name_w, points_x, mids, marks, alone)
 		y += high
 	if alone:
 		_book(on, slim, Rect2(pad, y, w - pad * 2.0, high), name_w, points_x, mids)
@@ -165,7 +188,7 @@ static func _over(on: CanvasItem, words: String, x: float, y: float, band: float
 
 
 static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoard.Verdict, slim: bool, box: Rect2, name_w: float, points_x: float, mids: PackedFloat32Array, marks: Dictionary[int, int], alone: bool) -> void:
-	var me := r.slot == Net.my_slot and not r.gone
+	var me := r.slot == Net.my_slot and not r.gone and not r.left
 	var mid := box.get_center().y
 	var tight := box.size.y < (58.0 if slim else 50.0)
 	var small := box.size.y / 66.0 if tight else 1.0
@@ -173,12 +196,12 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 		_highlight(on, Rect2(box.position.x - 8.0, box.position.y + 4.0, box.size.x + 14.0, box.size.y - 8.0), r.slot)
 	on.draw_line(Vector2(box.position.x - 8.0, box.end.y), Vector2(box.end.x + 8.0, box.end.y), Color(Look.INK, 0.20), 1.4)
 	# At the end there is a second line under the numbers, for the title and what it was for.
-	var m: ScoreBoard.Merit = v.of(r.slot) if v and not r.gone else null
-	if v and r.gone:
-		for q in v.list:
-			if q.gone and q.name == r.name:
-				m = q
-	var up := mid - (12.0 * small if slim and not tight else 0.0)
+	var m := r.merit
+	if m == null and v and not r.gone:
+		m = v.of(r.slot)
+		if m and m.name != r.name:
+			m = null                                 # Somebody else sat there.
+	var up := mid - (13.0 * small if slim and not tight else 0.0)
 	var dim := 0.42 if r.gone else (0.62 if r.bot else 1.0)
 	var ink := Color(Look.INK, dim)
 	# A sticker in the colour of the car, with the place on it.
@@ -194,7 +217,7 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 		on.draw_circle(dot, big_, Net.colour(r.slot).lerp(Color(0.9, 0.86, 0.76), 0.12), true, -1.0, true)
 		if not alone:
 			say(on, Look.big, dot + Vector2(0, big_ * 0.52), str(r.place), roundi(big_ * 1.38), Look.INK, 1)
-		if r.slot == Game.run.board.crown:
+		if (r.merit.slot == v.mvp) if r.merit else (r.slot == Game.run.board.crown):
 			on.draw_set_transform_matrix(xf * Transform2D(-0.24, dot + Vector2(-big_ * 0.30, -big_ * 0.98)))
 			var cw := big_ * 1.95
 			var ch := cw * CAP.get_height() / CAP.get_width()
@@ -215,7 +238,7 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 	var two := under != "" and not tight
 	var base := up + fs * 0.34 - (10.0 if two else 0.0)
 	var nw := say(on, Look.hand, Vector2(nx, base), r.name, fs, ink)
-	if r.gone:
+	if r.gone or r.left:
 		on.draw_line(Vector2(nx - 4, base - fs * 0.30), Vector2(nx + nw + 5, base - fs * 0.40), Color(Look.INK, 0.5), 2.2, true)
 	if two:
 		var us := 16 if slim else 18
@@ -240,13 +263,16 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 			if alone:
 				_new(on, xf, Vector2(mids[i] + cw * 0.5 + 8.0, up - ns * 0.72))
 	if slim and m and not tight:
-		var ty := up + 29.0
+		var ty := up + 32.0
 		var tx := nx + say(on, Look.bold, Vector2(nx, ty), Titles.title(m.title), 18, Color(RUST, maxf(dim, 0.6))) + 10.0
-		say(on, Look.semi, Vector2(tx, ty), cut(Look.semi, Titles.reason(m), 18, box.end.x - tx), 18, Color(Look.INK, 0.72 * maxf(dim, 0.75)))
+		var why := Titles.reason(m)
+		if r.since > 0 and not why.contains("since"):
+			why += " Here %s." % ScoreBoard.since_words(r.since)
+		say(on, Look.semi, Vector2(tx, ty), cut(Look.semi, why, 18, box.end.x - tx), 18, Color(Look.INK, 0.72 * maxf(dim, 0.75)))
 
 
 ## Who is the best in which column. People only, and only if it means something. Going down least counts as well.
-static func _marks(alone: bool) -> Dictionary[int, int]:
+static func _marks(alone: bool, rows: Array[ScoreBoard.Row]) -> Dictionary[int, int]:
 	var out: Dictionary[int, int] = {}
 	var b := Game.run.board
 	if alone:
@@ -261,7 +287,7 @@ static func _marks(alone: bool) -> Dictionary[int, int]:
 		var least := 1 << 30
 		var many := 0
 		var top := 0
-		for r in b.rows:
+		for r in rows:
 			if r.bot or r.gone:
 				continue
 			var x := r.v[c] if c != C.DOWNS else -r.v[c]

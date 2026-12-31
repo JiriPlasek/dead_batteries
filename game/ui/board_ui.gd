@@ -199,7 +199,8 @@ func _process(dt: float) -> void:
 		Sfx.ui("board_sheet")
 	_held = move_toward(_held, 1.0 if want else 0.0, dt * 7.0)
 	var run := Game.run
-	_minutes = move_toward(_minutes, 1.0 if run.phase == Run.P.CHANGE and Net.now() > run.starts + 0.8 else 0.0, dt * 2.0)
+	# Not when the whole evening has just been read out.
+	_minutes = move_toward(_minutes, 1.0 if run.phase == Run.P.CHANGE and Net.now() > run.starts + 0.8 and _card and not _card.evening else 0.0, dt * 2.0)
 	for s: int in _slips:
 		var q := _slips[s]
 		q.y = lerpf(q.y, q.at, 1.0 - exp(-9.0 * dt)) if absf(q.y - q.at) > 0.004 else float(q.at)

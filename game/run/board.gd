@@ -84,6 +84,8 @@ class Row:
 	var since := 0
 	var place := 0                       ## Among the people who are here, 1 being the best. 0: a bot, or gone.
 	var v := PackedInt32Array()
+	var merit: Merit                     ## Only in the rows of a verdict...
+	var left := false                    ## ...and here somebody has gone home since.
 
 	func _init() -> void:
 		v.resize(C.COUNT)
@@ -170,6 +172,42 @@ class Verdict:
 			if m.slot == slot and not m.gone:
 				return m
 		return null
+
+	## Where everybody on the list sits now, in its order. -1: has gone home. Somebody else may have their chair by then, and
+	## whoever comes back may get another one.
+	func chairs() -> Array[int]:
+		var out: Array[int] = []
+		var taken: Dictionary[int, bool] = {}
+		for m in list:
+			var there := not m.gone and Net.players.has(m.slot) and Net.players[m.slot].name == m.name
+			out.append(m.slot if there else -1)
+			if there:
+				taken[m.slot] = true
+		for i in list.size():
+			for s: int in Net.players:
+				if out[i] < 0 and not taken.has(s) and Net.players[s].name == list[i].name and Net.players[s].bot == list[i].bot:
+					out[i] = s
+					taken[s] = true
+		return out
+
+	## The same as the board has, but as it was when this was judged. Whoever comes or goes after that changes no numbers.
+	func rows() -> Array[Row]:
+		var out: Array[Row] = []
+		var at := chairs()
+		for i in list.size():
+			var r := Row.new()
+			r.merit = list[i]
+			r.slot = at[i] if at[i] >= 0 else list[i].slot
+			r.name = list[i].name
+			r.human = list[i].human
+			r.bot = list[i].bot
+			r.gone = list[i].gone
+			r.left = at[i] < 0 and not r.gone
+			r.since = list[i].since
+			r.v = list[i].v
+			out.append(r)
+		ScoreBoard.rank(out)
+		return out
 
 	func pack() -> Array:
 		return [evening, act, wave, won, mvp, lead, second, bot, share, list.map(func(m: Merit) -> Array: return m.pack())]
