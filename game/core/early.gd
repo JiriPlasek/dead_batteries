@@ -7,6 +7,11 @@ extends Node
 const LIST := "res://core/first_load.json"
 const ACT_LIST := "res://core/load_%s.json"
 const WIDE := 3                            ## So many files at a time while somebody is playing.
+const GLOBALS: Dictionary[String, RenderingServer.GlobalShaderParameterType] = {
+	"bool": RenderingServer.GLOBAL_VAR_TYPE_BOOL, "int": RenderingServer.GLOBAL_VAR_TYPE_INT, "float": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
+	"vec2": RenderingServer.GLOBAL_VAR_TYPE_VEC2, "vec3": RenderingServer.GLOBAL_VAR_TYPE_VEC3, "vec4": RenderingServer.GLOBAL_VAR_TYPE_VEC4,
+	"color": RenderingServer.GLOBAL_VAR_TYPE_COLOR}
+const UPDATE := "DeadBatteries.%s-update.pck"      ## Next to the game. %s: the big download it belongs on top of.
 
 var first_ever := false                    ## This graphics card has never drawn any of this and has to learn it all.
 var _asked: Array[String] = []
@@ -22,13 +27,48 @@ var _calls: Dictionary[String, Array] = {}
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	first_ever = DirAccess.get_files_at("user://vulkan").is_empty()
+	_update()
+	first_ever = not DirAccess.dir_exists_absolute("user://vulkan") or DirAccess.get_files_at("user://vulkan").is_empty()
 	var a := OS.get_cmdline_user_args()
 	if DisplayServer.get_name() == "headless" or a.has("--one-by-one") or (" ".join(a).contains("--dev-script") and not a.has("--full")):
 		return
 	for path in _list(LIST):
 		if ResourceLoader.load_threaded_request(path) == OK:
 			_asked.append(path)
+
+
+## Not everything has to be downloaded again for every version: a small file next to the game replaces what has changed
+## since the big one. It has to be in place before any other script is read, so this is the first thing that ever happens.
+## One that belongs to another big download has another name and is left alone. Made by tools/release/update.sh.
+func _update() -> void:
+	if OS.has_feature("editor"):
+		return
+	var file := OS.get_executable_path().get_base_dir().path_join(UPDATE % str(ProjectSettings.get_setting("application/config/version")))
+	if not FileAccess.file_exists(file):
+		return
+	if not ProjectSettings.load_resource_pack(file):
+		push_error("the update cannot be read: " + file)
+		return
+	# The engine has read the project's settings long ago. What is new in there is told to it now.
+	var f := FileAccess.open("res://project.binary", FileAccess.READ)
+	if f == null or f.get_buffer(4).get_string_from_ascii() != "ECFG":
+		push_error("the update brings no settings: " + file)
+		return
+	for i in f.get_32():
+		var key := f.get_buffer(f.get_32()).get_string_from_utf8()
+		var v: Variant = bytes_to_var_with_objects(f.get_buffer(f.get_32()))
+		if key == "" or key.begins_with("autoload/"):
+			continue
+		# Colours and numbers all shaders share have to be announced one by one.
+		if key.begins_with("shader_globals/") and not ProjectSettings.has_setting(key):
+			var d: Dictionary = v
+			if GLOBALS.has(d["type"]):
+				RenderingServer.global_shader_parameter_add(StringName(key.get_slice("/", 1)), GLOBALS[d["type"]], d["value"])
+			else:
+				push_error("no way yet to announce %s, a %s" % [key, d["type"]])
+		ProjectSettings.set_setting(key, v)
+	InputMap.load_from_project_settings()
+	print("update: ", file.get_file(), ", now ", ProjectSettings.get_setting("application/config/version"))
 
 
 static func _list(file: String) -> Array[String]:
