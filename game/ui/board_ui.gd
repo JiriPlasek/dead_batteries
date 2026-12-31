@@ -252,6 +252,16 @@ func corner(on: CanvasItem, m: float, s: float) -> void:
 		_line(on, r, b, m, s)
 
 
+## Arrows on the rim of the picture go round the list instead of over it.
+func beside(at: Vector2, rim: Rect2, s: float) -> Vector2:
+	if not Game.run.board.contest():
+		return at
+	var end := Vector2(46.0 + WIDE + 60.0, 46.0 + _slips.size() * ROW + 66.0) * s
+	if at.x >= end.x or at.y >= end.y:
+		return at
+	return Vector2(at.x, end.y) if at.x <= rim.position.x + 1.0 else Vector2(end.x, at.y)
+
+
 func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float) -> void:
 	var q := _slips[r.slot]
 	var c := Game.cars.all[r.slot]
@@ -591,4 +601,13 @@ func _draw_sheet() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.016, 0.012, 0.42 * e))
 	ScoreSheet.paint(self, Transform2D(-0.008 + (1.0 - e) * 0.05, Vector2.ONE * k, 0.0, mid), false, Game.run.board.verdict, k)
 	if Game.driver.active:
-		Look.write(self, s, Look.semi, Vector2(size.x * 0.5, minf(mid.y + h * 0.5 * k + 40.0 * s, size.y - 12.0 * s)), "%s   who carries what" % Inputs.label(&"ready"), 24, Color(Look.PAPER, e), 1)
+		# On the paper, at the top between the heading and the address: under it the game may have something to say.
+		draw_set_transform_matrix(Transform2D(-0.008 + (1.0 - e) * 0.05, Vector2.ONE * k, 0.0, mid) * Transform2D(0.0, Vector2(-w, -h) * 0.5))
+		var key := Inputs.label(&"ready")
+		var kw := Look.bold.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 18.0
+		var tw := Look.semi.get_string_size("who carries what", HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		var x := 812.0 - (kw + 9.0 + tw) * 0.5
+		draw_rect(Rect2(x, 47, kw, 29), Color(Look.INK, 0.86))
+		ScoreSheet.say(self, Look.bold, Vector2(x + kw * 0.5, 69), key, 21, Look.PAPER, 1)
+		ScoreSheet.say(self, Look.semi, Vector2(x + kw + 9.0, 69), "who carries what", 21, Color(Look.INK, 0.75))
+		draw_set_transform_matrix(Transform2D.IDENTITY)

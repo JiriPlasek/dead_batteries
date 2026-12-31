@@ -565,6 +565,7 @@ func _to_edge(at: Vector3, q: Vector2) -> Vector2:
 	if dir.length() < 1.0:
 		dir = Vector2.DOWN
 	_edge_at = edge.get_center() + dir * minf(edge.size.x * 0.5 / maxf(absf(dir.x), 0.01), edge.size.y * 0.5 / maxf(absf(dir.y), 0.01))
+	_edge_at = Game.main.board_ui.beside(_edge_at, edge, s)
 	return dir.normalized()
 
 

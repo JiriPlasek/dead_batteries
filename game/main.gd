@@ -152,7 +152,10 @@ func warm_up(act: int) -> void:
 	var sun := SunSpot.new()
 	arena.add_child(sun)
 	Drain.open(at + Vector3(-9, 0, 2), 6.0, 0.0, real, false)
-	show.append_array([ring, sun] as Array[Node])
+	var cap := BottleCap.new()
+	arena.add_child(cap)
+	cap.show_at(at + Vector3(4, 2.5, 6))
+	show.append_array([ring, sun, cap] as Array[Node])
 	arena.vfx.explosion(at, 4.0)
 	arena.vfx.explosion(at + Vector3(6, 0, 0), 3.0, false, true)
 	for stuff: String in ["flesh", "slime", "metal"]:

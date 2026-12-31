@@ -3,9 +3,9 @@ extends Node
 ## prints of them, for the card of the best driver and the board.
 ##   tools/dev/run.sh -r 1200x1200 tools/dev/faces.gd --by-hand [--only=ron,pat]
 
-const LOOK: Dictionary[String, Array] = {        ## Grin, angry, eyes shut, and how bright the flash is.
-	"ron": [0.45, 0.0, 0.0, 0.85], "denise": [0.0, 0.30, 0.0, 0.75], "father_mike": [0.8, 0.0, 0.0, 0.7], "kev": [1.0, 0.0, 0.0, 0.75],
-	"svetlana": [0.0, 0.35, 0.0, 0.7], "terry": [0.3, 0.0, 0.0, 0.85], "marcus": [0.55, 0.0, 0.0, 1.5], "pat": [0.7, 0.3, 0.0, 0.7], "dale": [0.0, 0.25, 0.0, 0.8]}
+const LOOK: Dictionary[String, Array] = {        ## Grin, angry, eyes shut (below nothing: wide open), and how bright the flash is.
+	"ron": [0.45, 0.0, -0.22, 0.85], "denise": [0.0, 0.30, -0.22, 0.75], "father_mike": [0.8, 0.0, -0.12, 0.7], "kev": [1.0, 0.0, -0.12, 0.75],
+	"svetlana": [0.0, 0.35, -0.10, 0.7], "terry": [0.3, 0.0, -0.40, 0.85], "marcus": [0.55, 0.0, -0.12, 1.5], "pat": [0.7, 0.3, -0.10, 0.7], "dale": [0.0, 0.25, -0.22, 0.8]}
 
 
 func _ready() -> void:

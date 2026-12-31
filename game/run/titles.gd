@@ -43,6 +43,10 @@ const MIDDLE: Dictionary[String, Array] = {
 	"fine": ["PERFECTLY ADEQUATE", "{n} points. No complaints. No letters either."],
 	"witness": ["WITNESS", "{n} points. Saw everything, from a distance."],
 	"spare": ["SPARE WHEEL", "{n} points. Good to know it was there."],
+	"understudy": ["UNDERSTUDY", "{n} points. Knew all the lines. Nobody was ill."],
+	"padding": ["PADDING", "{n} points. The average has to come from somewhere."],
+	"beige": ["BEIGE", "{n} points. Goes with everything."],
+	"lunch": ["PACKED LUNCH", "{n} points. Dependable. Slightly warm."],
 }
 ## For the best...
 const FIRST: Dictionary[String, Array] = {
@@ -133,7 +137,7 @@ static func deal(all: Array[ScoreBoard.Line], people: Array[ScoreBoard.Line], aw
 	for l in all:
 		var p := maxf(0.0, ScoreBoard.points_of(sums[l]))
 		if l.bot:
-			var id := _another(MACHINES.keys().filter(func(k: String) -> bool: return not taken.has(k)), l)
+			var id := _another(MACHINES.keys(), l, taken)
 			taken[id] = true
 			out[l] = [id, p, ""]
 		elif away.has(l):
@@ -171,7 +175,7 @@ static func deal(all: Array[ScoreBoard.Line], people: Array[ScoreBoard.Line], aw
 		if l == people[1]:
 			out[l] = ["nearly", tp - p, ""]
 		else:
-			var id := _another(MIDDLE.keys().filter(func(k: String) -> bool: return not taken.has(k)), l)
+			var id := _another(MIDDLE.keys(), l, taken)
 			taken[id] = true
 			out[l] = [id, p, ""]
 	return out
@@ -254,11 +258,13 @@ static func _came_late(l: ScoreBoard.Line, evening: bool) -> bool:
 	return l.since == 100 + r.act or (l.since < 100 and l.since > r.stage * Run.WAVES + 1)
 
 
-## One of these that this person has had least often.
-static func _another(ids: Array, l: ScoreBoard.Line) -> String:
+## One of these that this person has had least often, and nobody else today. If there are none left, two people share one:
+## nobody goes home without.
+static func _another(ids: Array, l: ScoreBoard.Line, taken := {}) -> String:
 	var least := 99
 	var good: Array[String] = []
-	for id: String in ids:
+	var free := ids.filter(func(k: String) -> bool: return not taken.has(k))
+	for id: String in (ids if free.is_empty() else free):
 		var n := int(l.had.get(id, 0))
 		if n < least:
 			least = n

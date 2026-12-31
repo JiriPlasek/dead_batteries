@@ -1,7 +1,7 @@
 """Prints what the scoreboard is made of: the paper the numbers stand on, the card of the best driver, everybody's
 photograph and the stamp for machines.
 usage: .cache/venv/Scripts/python.exe tools/board_pictures.py [sheet] [faces] [card] [stamp] [cap]
-The photographs come from tools/dev/faces.gd (.cache/faces_raw), the small cap from tools/blender/car/bottle_cap.py.
+The photographs come from tools/dev/faces.gd (.cache/faces_raw), the small cap from tools/blender/vehicles/bottle_cap.py.
 """
 import os, sys
 import numpy as np
