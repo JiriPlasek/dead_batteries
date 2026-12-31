@@ -56,6 +56,8 @@ ROOM = {
     "room_smoke": {"set": "smoke", "tile": 1.0, "dust": 0.2},
     "room_drink": {"set": "drink", "tile": 1.0, "dust": 0.2},
     "room_food": {"set": "food", "tile": 1.0, "dust": 0.2},
+    "room_kit_a": {"set": "kit_a", "tile": 1.0, "dust": 0.2},
+    "room_kit_b": {"set": "kit_b", "tile": 1.0, "dust": 0.2},
     "room_glass_clear": {"flat": "cfd6ce", "rough": 0.04, "glass": True},
     "room_glass_cup": {"flat": "d6d6ce", "rough": 0.22, "glass": True},
     "room_frost": {"flat": "8c8260", "glow": 0.35},

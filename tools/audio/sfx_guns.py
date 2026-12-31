@@ -69,11 +69,12 @@ def shot_glue():
 @sfx("shot_saw", mix=-17.5, range_m=90, voices=6, pitch_var=0.05)
 def shot_saw():
     out = []
-    for i, (a, b, r) in enumerate(((0.06, 0.75, 1.0), (1.36, 2.2, 1.0), (0.06, 0.75, 0.9))):
-        ring = seg("knife_shing", a, b, r, out=300)
-        whirr = seg("saw_circ", 10.2, 11.0, 1.15 + 0.1 * i, out=500, inn=5)
-        whirr = whirr * np.exp(-np.arange(len(whirr)) / SR / 0.22)
-        out.append(stack((ring, 0, -18), (whirr, 0, -20), (hit("slingshot", 0.05, 0.3, 0.9), 0, -18), (thump(130, 55, 0.2, 0.05), 0, -17)))
+    for i, r in enumerate((1.0, 1.12, 0.9)):
+        ring = seg("knife_shing", 1.36, 2.2, r, out=300)
+        disc = seg("g_hubcap", 0.0, 0.7, 1.6 + 0.1 * i, out=400)
+        whirr = seg("saw_circ", 10.2, 11.0, 0.8 + 0.06 * i, out=500, inn=5)
+        whirr = whirr * np.exp(-np.arange(len(whirr)) / SR / 0.20)
+        out.append(stack((ring, 0, -17), (disc, 0, -18), (whirr, 0, -25), (hit("slingshot", 0.05, 0.3, 0.9), 0, -20), (thump(130, 55, 0.2, 0.05), 0, -18)))
     return out
 
 
@@ -170,11 +171,9 @@ def lens_burn_loop():
 
 @sfx("paper_shot", mix=-20, range_m=70, voices=6, pitch_var=0.08)
 def paper_shot():
-    out = []
-    for i, (k, a, b, r) in enumerate((("paper_newspaper", 0.12, 0.62, 1.1), ("paper_a4", 0.0, 0.4, 1.0), ("paper_crumple", 0.02, 0.4, 1.1), ("paper_tear5", 0.1, 0.55, 1.05))):
-        w = seg(("swing_high15", "whoosh_glove", "swing_high15", "whoosh_glove")[i], 0.03, 0.4, 1.15)
-        out.append(stack((seg(k, a, b, r, out=80), 0, -17), (w, 0, -19), (hit("rd_100sfx:switch_01", None, None, 0.9), 0, -26)))
-    return out
+    """The evening paper, thrown. Mostly paper: a big whoosh under it turns it into something wet."""
+    src = (("paper_a4", 0.0, 0.62, 1.1), ("paper_newspaper", 0.21, 0.76, 0.95), ("paper_a4", 0.5, 1.2, 1.15), ("paper_newspaper", 0.21, 0.76, 1.18))
+    return [stack((fade(hit(k, a, b, r, start=-13, end=-44)[: int(0.42 * SR)], 0.5, 140), 0, -16), (seg("whoosh_strap", 0.12, 0.5, 0.9 + 0.08 * i, out=120), 0, -28)) for i, (k, a, b, r) in enumerate(src)]
 
 
 @sfx("plughole_loop", mix=-17, loop=True, range_m=110, voices=2, pitch_var=0.0)

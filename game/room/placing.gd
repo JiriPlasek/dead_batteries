@@ -10,10 +10,12 @@ const HOVER := 0.10
 const EYE := Vector3(0.0, 0.37, 0.40)      ## From the hand to the eyes...
 const DOWN := 0.58                         ## ...and how far down they look.
 const DOWN_SECS := 0.26
-const SWITCH_AT := 0.62                    ## The finger flicks the switch, counted from the click.
-const DIVE_AT := 0.72
+const FLICK_AT := 0.23                     ## From here on the fingers let go, one of them finds the switch...
+const FLICK_RATE := 1.55                   ## ...a bit quicker than it was filmed...
+const SWITCH_AT := FLICK_AT + 0.733 / FLICK_RATE           ## ...and this long after the click it clicks as well.
+const DIVE_AT := 0.80
 const DIVE_SECS := 0.85
-const GONE_AT := 1.3                       ## The hand is out of the way.
+const GONE_AT := 1.35                      ## The hand is out of the way.
 const SEND_EVERY := 8                      ## Physics ticks between two messages about a hand.
 
 enum H { HOLD, DOWN, DONE }
@@ -29,6 +31,9 @@ class Put:
 	var fresh := true
 	var car: CarVisual
 	var tall := 0.01                         ## From its wheels to its middle, on the table.
+	var long := 0.04                         ## Nose to tail, on the table.
+	var nose := 0.0                          ## How far its nose points away from where its owner looks. A wrist only turns so far.
+	var on := false                          ## Switched on.
 	var bot := false
 	var think := 0.0
 	var goal := Vector2.ZERO
@@ -73,7 +78,10 @@ func begin(slots: Array[int], until_: float) -> void:
 		p.slot = s
 		p.s = q.s
 		p.spot = _free(_map_at(p))
-		p.tall = float((CarModels.info(pl.car)["size"] as Vector3).y) * 0.5 * Room.SCALE
+		var size := CarModels.info(pl.car)["size"] as Vector3
+		p.tall = size.y * 0.5 * Room.SCALE
+		p.long = size.z * Room.SCALE
+		p.nose = deg_to_rad(q.person.prop_fact(q.person.own("car"), "nose_deg", 0.0))
 		p.bot = pl.bot
 		p.think = randf_range(0.3, 1.0)
 		p.goal = Vector2(p.s, p.depth)
@@ -86,9 +94,12 @@ func begin(slots: Array[int], until_: float) -> void:
 		q.bending = true
 		q.held = p.car
 		q.eyes = s == Net.my_slot
-		var grip := "grip_car" if q.person.body.has("grip_car") else "place_hand"
-		q.person.fingers = grip if q.eyes else ""
-		q.base = "idle_stand" if q.eyes else grip
+		q.flick = -1.0
+		q.lift = 0.0
+		q.person.fingers = q.person.own("grip_car")
+		q.person.fingers_t = 0.0
+		q.person.wide = clampf((size.x * Room.SCALE * Crew.IN_HAND - 0.032) / 0.010, 0.0, 1.0)
+		q.base = "idle_stand" if q.eyes else q.person.own("grip_car")
 		q.person.play(q.base, 0.3)
 		if s == Net.my_slot:
 			_eye_fresh = true
@@ -119,6 +130,7 @@ func _drop(slot: int) -> void:
 		q.base = "idle_controller"
 		if q.person:
 			q.person.fingers = ""
+			q.person.wide = 0.0
 			q.person.headless(false)
 			q.person.play(q.base, 0.4)
 
@@ -172,10 +184,10 @@ func _fits(d: MapData, q: Vector3) -> bool:
 	return Game.horde.flow == null or Game.horde.flow.on_land(q.x, q.z)
 
 
-## Standing on the ground there, pointing away from whoever put it down.
-func stand(s: float, spot: Vector3) -> Transform3D:
+## Standing on the ground there, pointing the way the hand let go of it.
+func stand(s: float, spot: Vector3, nose: float) -> Transform3D:
 	var up := Game.arena.map.data.normal(spot.x, spot.z)
-	var b := Crew.way(s).basis
+	var b := Crew.way(s).basis * Basis(Vector3.UP, nose)
 	var x := b.x
 	return Transform3D(Basis(x, up, x.cross(up)).orthonormalized(), spot)
 
@@ -229,6 +241,10 @@ func _physics_process(dt: float) -> void:
 			if p.t >= DOWN_SECS and not p.seated:
 				p.seated = true
 				_seat(p)
+			if p.t >= SWITCH_AT and not p.on:
+				p.on = true
+				_noise("car_switch_click", p)
+				_noise("car_motor_start", p)
 			if p.t >= GONE_AT:
 				p.state = H.DONE
 	for s: int in puts.keys():
@@ -289,13 +305,21 @@ func _may(slot: int) -> bool:
 
 ## The wheels touch the ground: from now on it is a car like any other.
 func _seat(p: Put) -> void:
-	var xf := stand(p.s, p.spot)
+	var xf := stand(p.s, p.spot, p.nose)
 	Game.run.seat(p.slot, Transform3D(xf.basis, xf.origin + Vector3.UP * 0.55))
+	_noise("car_place_on_table" if p.slot == Net.my_slot or Game.crew.big else "car_set_down", p)
 	if Game.crew.big:
-		Sfx.at("car_place_on_table", p.spot, 2.0)
 		Game.vfx.smoke(p.spot + Vector3.UP * 0.4, 2.2, 0.5)
+
+
+## My own hand is close to my ears, the others are across the table, and for whoever drives already they are thunder.
+func _noise(id: String, p: Put) -> void:
+	if Game.crew.big:
+		Sfx.at(id, p.spot + Vector3.UP, 2.0)
+	elif p.slot == Net.my_slot:
+		Sfx.ui(id)
 	else:
-		Sfx.ui("car_place_on_table", 0.0 if p.slot == Net.my_slot else -12.0)
+		Sfx.at(id, Room.on_table(p.spot))
 
 
 # --- What it looks like ------------------------------------------------------------------------------------------------------------
@@ -329,14 +353,20 @@ func _show(p: Put, dt: float) -> void:
 	var k := 1.0 - exp(-dt * (13.0 if p.state == H.HOLD else 60.0))
 	p.at = p.at.lerp(want, k)
 	var up := smoothstep(DIVE_AT, GONE_AT, p.t) if p.state != H.HOLD else 0.0
-	q.hand = p.at + Vector3.UP * up * 0.35 + Vector3.UP * 0.018 * smoothstep(DOWN_SECS, DOWN_SECS + 0.1, p.t) * (1.0 if p.state != H.HOLD else 0.0)
-	q.open = smoothstep(DOWN_SECS, DOWN_SECS + 0.12, p.t) if p.state != H.HOLD else 0.0
-	q.tap = maxf(0.0, 1.0 - absf(p.t - SWITCH_AT) / 0.12) if p.state != H.HOLD else 0.0
+	q.hand = p.at
+	q.lift = up * 0.35
+	q.flick = (p.t - FLICK_AT) * FLICK_RATE if p.state != H.HOLD and p.t > FLICK_AT else -1.0
+	if q.person and q.flick >= 0.0:
+		q.person.fingers = q.person.own("flick_switch")
+		q.person.fingers_t = q.flick
+		q.person.wide = move_toward(q.person.wide, 0.0, dt * 6.0)
 	q.look = p.at
 	p.car.visible = not p.seated
-	q.turned = Basis(Crew.way(q.s).basis.get_rotation_quaternion().slerp(stand(p.s, p.spot).basis.get_rotation_quaternion(), low))
+	var held := Crew.way(q.s).basis * Basis(Vector3.UP, p.nose)
+	q.turned = Basis(held.get_rotation_quaternion().slerp(stand(p.s, p.spot, p.nose).basis.get_rotation_quaternion(), low))
 	q.held_size = Room.SCALE * CarModels.SIZE * big
 	q.held_half = p.tall * big
+	q.held_long = p.long * big
 	if p.slot == Net.my_slot and Game.room.shown:
 		_my_eyes(q, ground, dt)
 	if p.slot == Net.my_slot and _ring:
@@ -384,7 +414,10 @@ func _look(dt: float) -> void:
 	cam.global_transform = _eye
 	cam.fov = 58.0
 	cam.blur(_eye.origin.distance_to(q.hand), 0.07)
+	# So that one can see what one is so proud of.
+	Game.room.spotlight(_eye.origin + _eye.basis * Vector3(-0.35, 0.30, 0.10), q.hand, 0.42)
 	if me.state != H.HOLD and me.t >= DIVE_AT and me.seated:
+		Game.room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
 		diving = true
 		_dive = 0.0
 		_dive_from = _eye

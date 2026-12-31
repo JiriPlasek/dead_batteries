@@ -483,7 +483,7 @@ def bone_xray():
         crack = lp(hit(k, a, b_, r, start=-14, end=-40, out=120), 1500)
         inside = lp(hit("head_hit2", 0.12, 0.34, 0.42, start=-12, out=120), 700)
         beat = lp(seg("heart_throb", 0.0, 0.3, 0.8, out=120), 300)
-        x = stack((sat(drop.astype(np.float32), 5), 0, -15), (crack, 0, -17), (inside, 0, -18), (lp(hit("crep_flex", 0.80, 0.90, 0.4, start=-14, out=40), 2200), 0.05, -25), (_gone(1.35, i, (5200 - 180 * i, 5236 - 180 * i, 7870)), 0.03, -36), (beat, 0.62, -23), (beat, 0.86, -26))
+        x = stack((sat(drop.astype(np.float32), 5), 0, -15), (crack, 0, -17), (inside, 0, -18), (lp(hit("crep_flex", 0.80, 0.90, 0.4, start=-14, out=40), 2200), 0.05, -25), (_gone(1.35, i, (5200 - 180 * i, 5236 - 180 * i, 7870)), 0.03, -42), (lp(seg("boom_dist2", 0.0, 1.2, 0.7, out=700), 220), 0, -18), (beat, 0.62, -23), (beat, 0.86, -26))
         out.append(reverb(x, "hall", -20)[: int(1.45 * SR)])
     return out
 

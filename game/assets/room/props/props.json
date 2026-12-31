@@ -50,6 +50,27 @@
   {"id": "kit_tank_wagon", "mount": "stands", "size": [0.362, 0.06, 0.182], "middle": [0.0, 0.03, 0.0], "tris": 498, "set": "kit_b", "about": "Model kit box: Tank Wagon, bogie type, as running. Contents not modelled", "title": "TANK WAGON"},
   {"id": "kit_petrol_station", "mount": "stands", "size": [0.402, 0.082, 0.272], "middle": [0.0, 0.041, 0.001], "tris": 582, "set": "kit_b", "about": "Model kit box: Petrol Station (After), diorama no. 2. No. 1 (Before) is no longer made", "title": "PETROL STATION (AFTER)"},
   {"id": "kit_saucer", "mount": "stands", "size": [0.331, 0.078, 0.222], "middle": [0.0, 0.039, 0.0], "tris": 498, "set": "kit_b", "about": "Model kit box: Flying Saucer, with outbuilding. Painting guide based on three witnesses", "title": "FLYING SAUCER"},
-  {"id": "kit_haul_truck", "mount": "stands", "size": [0.383, 0.094, 0.257], "middle": [0.0, 0.047, 0.0], "tris": 498, "set": "kit_b", "about": "Model kit box: Quarry Truck, little brother. Instruction sheet is for a different model", "title": "QUARRY TRUCK"}
+  {"id": "kit_haul_truck", "mount": "stands", "size": [0.383, 0.094, 0.257], "middle": [0.0, 0.047, 0.0], "tris": 498, "set": "kit_b", "about": "Model kit box: Quarry Truck, little brother. Instruction sheet is for a different model", "title": "QUARRY TRUCK"},
+  {"id": "paint_pot_1", "mount": "stands", "size": [0.029, 0.022, 0.029], "middle": [0.0, 0.011, 0.0], "tris": 572, "set": "hobby", "about": "Tinlet of Drab model enamel, No. signal red, shut."},
+  {"id": "paint_pot_2", "mount": "stands", "size": [0.029, 0.022, 0.029], "middle": [0.0, 0.011, 0.0], "tris": 572, "set": "hobby", "about": "Tinlet of Drab model enamel, No. mud, shut."},
+  {"id": "paint_pot_3", "mount": "stands", "size": [0.029, 0.022, 0.029], "middle": [0.0, 0.011, 0.0], "tris": 572, "set": "hobby", "about": "Tinlet of Drab model enamel, No. other mud, shut."},
+  {"id": "paint_pot_4", "mount": "stands", "size": [0.029, 0.022, 0.029], "middle": [0.0, 0.011, 0.0], "tris": 572, "set": "hobby", "about": "Tinlet of Drab model enamel, No. primer grey, shut."},
+  {"id": "paint_pot_5", "mount": "stands", "size": [0.029, 0.022, 0.029], "middle": [0.0, 0.011, 0.0], "tris": 572, "set": "hobby", "about": "Tinlet of Drab model enamel, No. battery green, shut."},
+  {"id": "paint_pot_open", "mount": "stands", "size": [0.066, 0.021, 0.041], "middle": [0.018, 0.011, -0.006], "tris": 1400, "set": "hobby", "about": "Battery green, open and wet, its lid beside it."},
+  {"id": "spray_can", "mount": "stands", "size": [0.053, 0.168, 0.053], "middle": [0.0, 0.084, 0.0], "tris": 920, "set": "hobby", "about": "Drab primer, grey, 400 ml, cap long gone."},
+  {"id": "brush_jar", "mount": "stands", "size": [0.111, 0.156, 0.121], "middle": [-0.003, 0.078, -0.002], "tris": 1472, "set": "hobby", "about": "Jam jar with five brushes in brown water."},
+  {"id": "brush", "mount": "stands", "size": [0.16, 0.006, 0.006], "middle": [0.006, 0.003, 0.0], "tris": 160, "set": "hobby", "about": "One brush, lying down, not washed."},
+  {"id": "glue_tube", "mount": "stands", "size": [0.06, 0.029, 0.102], "middle": [0.007, 0.014, 0.021], "tris": 817, "set": "hobby", "about": "Tube of Gripe polystyrene cement, cap off, still running."},
+  {"id": "glue_bottle", "mount": "stands", "size": [0.027, 0.052, 0.027], "middle": [0.0, 0.026, 0.0], "tris": 208, "set": "hobby", "about": "Square bottle of Gripe liquid cement, brush in the cap."},
+  {"id": "cutting_mat", "mount": "stands", "size": [0.45, 0.002, 0.3], "middle": [0.0, 0.001, 0.0], "tris": 60, "set": "hobby", "about": "A3 cutting mat, cut to bits, with the outlines of things that were sprayed on it."},
+  {"id": "scalpel", "mount": "stands", "size": [0.151, 0.005, 0.009], "middle": [0.004, 0.003, 0.0], "tris": 356, "set": "hobby", "about": "Craft knife, blade at +x."},
+  {"id": "soldering_iron", "mount": "stands", "size": [0.259, 0.183, 0.251], "middle": [0.001, 0.09, -0.065], "tris": 3364, "set": "hobby", "about": "Soldering iron in its spring holder on a weighted base, with sponge and a reel of solder.", "tip": [0.044, 0.0415, 0.0286]},
+  {"id": "sprue_grey", "mount": "stands", "size": [0.179, 0.009, 0.127], "middle": [0.0, 0.004, 0.0], "tris": 3236, "set": "hobby", "about": "Frame of parts for The Repo, complete."},
+  {"id": "sprue_orange", "mount": "stands", "size": [0.179, 0.009, 0.127], "middle": [0.0, 0.004, 0.0], "tris": 2120, "set": "hobby", "about": "The other frame, already half cut out."},
+  {"id": "instruction_sheet", "mount": "stands", "size": [0.297, 0.015, 0.21], "middle": [0.0, 0.008, 0.0], "tris": 392, "set": "hobby", "about": "Assembly instructions for The Repo, sheet 2 of 3, unfolded."},
+  {"id": "decal_sheet", "mount": "stands", "size": [0.11, 0.006, 0.07], "middle": [0.0, 0.003, 0.0], "tris": 160, "set": "hobby", "about": "Water slide decals for the same kit."},
+  {"id": "kit_tray", "mount": "stands", "size": [0.256, 0.042, 0.17], "middle": [0.0, 0.021, 0.0], "tris": 60, "set": "hobby", "about": "Bottom half of a kit box, empty."},
+  {"id": "paint_pots", "mount": "stands", "size": [0.109, 0.045, 0.073], "middle": [0.008, 0.022, 0.008], "tris": 4004, "set": "hobby", "about": "Seven tinlets, stacked and knocked over. Three of them are mud."},
+  {"id": "kit_open", "mount": "stands", "size": [0.256, 0.148, 0.226], "middle": [0.0, 0.074, 0.028], "tris": 5968, "set": "hobby", "about": "The kit in progress: tray with both frames, instructions and decals. Its lid is any of the kit boxes, kit_repo by rights."}
  ]
 }

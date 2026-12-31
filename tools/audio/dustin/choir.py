@@ -57,6 +57,11 @@ def mouth(voice, syl):
     """(resonances, hum, first and last frame of the vowel) of one syllable."""
     if (voice, syl) in _m:
         return _m[(voice, syl)]
+    path = os.path.join(core.WORK, "mouths", "%s_%s.npz" % (voice, syl))
+    if os.path.exists(path):
+        z = np.load(path)
+        _m[(voice, syl)] = (z["e"].astype(np.float64), z["h"], int(z["a"]), int(z["b"]))
+        return _m[(voice, syl)]
     x = raw("syl_%s_%s" % (syl, voice))
     x = signal.sosfilt(signal.butter(2, 60, "highpass", fs=FS, output="sos"), x)
     x /= np.abs(x).max()
@@ -72,6 +77,8 @@ def mouth(voice, syl):
     s, t = max(on[0], a - 24), min(on[-1], b + 26)
     e = e[s: t + 1] - (level[top] * np.log(10) / 20)
     _m[(voice, syl)] = (e, hum[s: t + 1], a - s, b - s)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    np.savez(path, e=e.astype(np.float32), h=hum[s: t + 1], a=a - s, b=b - s)
     return _m[(voice, syl)]
 
 
@@ -227,7 +234,7 @@ CROWD = ["af_heart", "bf_emma", "af_bella", "af_kore", "bf_alice", "ef_dora", "a
          "am_adam", "am_echo", "am_eric", "hm_omega", "hm_psi", "am_santa"]
 
 
-def crowd(what="crowd", n=60, seed=3, spread=0.030, pitch=0.0, men=True):
+def crowd(what="crowd", n=60, seed=3, spread=0.016, pitch=0.0, men=True):
     """A few hundred people who agree on one word. what: crowd, crowd2, crowdhey, crowdtrash. The loudest vowel sits at the same time for everybody."""
     def make():
         r = rng(seed)
@@ -237,7 +244,7 @@ def crowd(what="crowd", n=60, seed=3, spread=0.030, pitch=0.0, men=True):
             if men and v[1] == "f" and i % 3:
                 v = CROWD[6 + (i * 5) % 18]
             x = signal.resample_poly(raw("%s_%s" % (what, v)), 147, 80)
-            sp = 2 ** ((r.normal(pitch, 1.6)) / 12)
+            sp = 2 ** ((r.normal(pitch, 1.3)) / 12)
             x = core.tape(x, sp)
             e = np.convolve(np.abs(x), np.hanning(1800) / 900, "same")
             a = int(np.argmax(e > 0.35 * e.max()))                        # where the first word begins

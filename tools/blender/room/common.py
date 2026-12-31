@@ -310,6 +310,18 @@ def stack(g, x0, x1, z0, h, d, rng, y=0.0, fill=0.92, first=0, rows=None, thick=
         k += run
 
 
+def stack_with(g, x0, x1, z0, h, d, rng, y, fill, first, show, w=0.46):
+    """The same with gaps for kits that show their lids (they come with the props); some more of them stand behind each."""
+    x = x0
+    for q in sorted(show):
+        stack(g, x, q - w / 2, z0, h, d, rng, y, fill, first=first)
+        for j in range(1, 4):
+            with g.at(q + rng.uniform(-0.03, 0.03), y - 0.12 - j * 0.056, z0, rx=8):
+                kitbox(g, first + rng.randrange(32), 0.38 * rng.uniform(0.8, 1.0), 0.24 * rng.uniform(0.85, 1.05), 0.05, standing=True)
+        x = q + w / 2
+    stack(g, x, x1, z0, h, d, rng, y, fill, first=first)
+
+
 def carton(g, w, d, h, at=(0, 0, 0), rz=0.0, label=None, open_=False, rng=None, tape=True, lx=0.0, side=None):
     """Cardboard carton: folded edges, tape, somebody's handwriting."""
     rng = rng or random.Random(1)

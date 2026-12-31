@@ -98,7 +98,11 @@ def check(obs):
     solid = np.array([(a - 0.06, b + 0.06, c - 0.1, d + 0.06, e - 0.06, f + 0.06) for a, b, c, d, e, f in L.SOLID.values()])
     for o in obs:
         p, m = points(o)
-        fight = (np.abs(p[:, 0]) < 4.4) & (p[:, 2] > 4.6) & (p[:, 2] < 9.8) & (p[:, 1] > 0.04) & (p[:, 1] < 2.6)
+        F = L.FIGHT
+        fight = (p[:, 0] > F[0]) & (p[:, 0] < F[1]) & (p[:, 2] > F[2]) & (p[:, 2] < F[3])
+        for x, z in L.WATCH:
+            fight |= np.hypot(p[:, 0] - x, p[:, 2] - z) < 0.30
+        fight &= (p[:, 1] > 0.04) & (p[:, 1] < 2.6)
         walk = (np.abs(p[:, 0]) < L.TABLE + 1.2) & (np.abs(p[:, 2]) < L.TABLE + 1.2) & ~((np.abs(p[:, 0]) < L.TABLE + 0.32) & (np.abs(p[:, 2]) < L.TABLE + 0.32)) & (p[:, 1] > 0.04) & (p[:, 1] < 2.0)
         inside = (np.abs(p[:, 0]) < L.X - 0.16) & (p[:, 2] > L.ZB + 0.16) & (p[:, 2] < L.ZF - 0.16) & (p[:, 1] > 0.25) & (p[:, 1] < 1.8)
         near = np.zeros(len(p), bool)
@@ -142,7 +146,8 @@ def main(state, dry=False, atlas=None, uv=True):
     if not dry:
         kit.OUT = OUT
         print("WROTE", kit.export("room", out))
-        block.room_json(state)
+        f = os.path.join(K.WORK, "props_placed.json")
+        block.room_json(state, props=json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])
     return out
 
 

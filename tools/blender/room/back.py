@@ -257,7 +257,7 @@ def shelves(g):
     D = 0.42
     bays = 3
     w = (x1 - x0) / bays
-    zs = [0.10, 0.52, 0.98, 1.42, 1.86, 2.28, 2.68]
+    zs = L.BOARDS_BACK
     rng = random.Random(77)
     y0 = 0.02
     with stand(g, x1, L.ZB, "front"):                                # local x runs from the right end to the left (viewer), 0..6
@@ -280,7 +280,7 @@ def shelves(g):
                 top = (zs[k + 1] if k + 1 < len(zs) else 3.12) - z - 0.055
                 if k == len(zs) - 1:
                     top = 0.27
-                stack(g, a + 0.03, a + w - 0.03, z + 0.001, top, D, rng, y0 + D - 0.012, 0.93, first=((b * 2 + k) % 4) * 8)
+                stack_with(g, a + 0.03, a + w - 0.03, z + 0.001, top, D, rng, y0 + D - 0.012, 0.93, ((b * 2 + k) % 4) * 8, [q for r, q in L.SHOW_BACK if r == k and a < q < a + w])
                 # price rail
                 for i in range(rng.randrange(3, 6)):
                     g.box(0.055, 0.001, 0.028, (a + rng.uniform(0.15, w - 0.15), y0 + D + 0.0008, z - 0.012), rng.choice(("room_paper", "room_yellow", "room_paper")), faces="Y", dirt=0.9)

@@ -131,10 +131,9 @@ def rifle_shot():
 
 @sfx("dynamite_fuse", mix=-23, range_m=45, voices=4, pitch_var=0.05)
 def dynamite_fuse():
-    strike = seg("match2", 0.0, 0.5, 1.15, out=250)
-    fizz = texture(even(hp(load("sparkler", 0.5, 3.9), 900), 0.3), 3.2, 0.35, 61)
-    crackle = texture(even(hp(load("fw_crackle", 2.5, 3.8), 2000), 0.3), 3.2, 0.4, 62)
-    return [fade(stack((strike, 0, -20), (fizz, 0.05, -21), (crackle, 0.05, -27)), 0, 60)]
+    fizz = np.tile(noloop(even(hp(load("fw_launch", 0.62, 3.4), 500), 0.25), 1.6, 0.9), 3)[: int(3.2 * SR)]
+    crackle = texture(even(hp(load("fw_crackle", 2.6, 3.9), 1200), 0.3), 3.2, 0.6, 62)
+    return [fade(stack((fizz, 0, -20), (crackle, 0, -30)), 0, 60)]
 
 
 @sfx("enemy_car_loop", mix=-22, loop=True, range_m=75, voices=5, pitch_var=0.04)
@@ -400,17 +399,17 @@ def ufo_beam_fire():
 @sfx("vacuum_loop", mix=-17, loop=True, range_m=170, voices=1, pitch_var=0.0)
 def vacuum_loop():
     sec = 6.0
-    a = noloop(even(rate(load("retro_vac3", 1.6, 10.4), 0.84), 0.6), sec, 1.2)
+    a = noloop(even(rate(load("retro_vac3", 1.6, 10.4), 0.88), 0.6), sec, 1.2)
     brush = np.tile(noloop(even(rate(load("mower3", 1.6, 4.4), 0.6), 0.4), 3.0, 0.5), 2)
     r = dsp.rng(93)
-    # five kitchen knives held on with tape
+    # five kitchen knives held on with tape. Very quiet: any louder and nobody hears a vacuum cleaner any more
     knives = [at(fade(hit("rd_metalwood:tools_0%d" % (1 + i), None, None, 1.1 + 0.08 * i, end=-34)[: int(0.25 * SR)], 0.3, 60), -20) for i in range(5)]
     items = []
     t = 0.0
     while t < sec:
         items.append((knives[int(r.integers(len(knives)))], t, r.uniform(-12, 0)))
         t += r.uniform(0.09, 0.34)
-    return [stack((a, 0, -18), (brush, 0, -23), (ring(sec, items), 0, -29))]
+    return [stack((a, 0, -18), (brush, 0, -26), (ring(sec, items), 0, -40))]
 
 
 @sfx("vacuum_rev", mix=-14, lufs=-15, range_m=200, voices=2, pitch_var=0.04)

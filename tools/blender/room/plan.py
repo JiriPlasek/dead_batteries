@@ -40,6 +40,7 @@ SOLID = {
     "workbench": (5.65, 6.40, 0.0, 0.93, -4.35, -1.15),
     "paint_rack": (5.45, 5.95, 0.0, 1.72, -0.75, -0.25),
     "right_shelves": (5.92, 6.40, 0.0, 2.45, 0.30, 3.10),
+    "kit_pile": (5.95, 6.30, 0.0, 0.50, 3.18, 3.66),
     "coin_machine": (5.72, 6.38, 0.0, 1.84, 4.90, 5.60),
     "extinguishers": (6.14, 6.40, 0.0, 0.75, 4.08, 4.48),
     "standard_lamp": (5.84, 6.20, 0.0, 1.70, 8.54, 8.90),
@@ -66,6 +67,16 @@ NODES = {
     "stool_b": ("stool_b.glb", -5.30, 0.0, 7.45, -35.0),
     "chair": ("chair.glb", 4.98, 0.0, 6.02, 205.0),
 }
+
+# Kits with their lids to the front, in gaps on the shelves. (shelf board, middle along the shelf in its own frame) -> which of props/
+SHOW_BACK = {(4, 0.75): "kit_big_earl", (5, 1.52): "kit_petrol_station", (5, 2.90): "kit_saucer", (4, 3.45): "kit_repo", (3, 2.62): "kit_haul_truck", (5, 4.62): "kit_fat_tony", (4, 5.32): "kit_widowmaker", (3, 4.86): "kit_last_ride"}
+SHOW_RIGHT = {(3, -0.72): "kit_big_earl", (2, -1.10): "kit_haul_truck", (2, -0.32): "kit_saucer", (3, 0.45): "kit_petrol_station", (2, 0.92): "kit_fat_tony", (1, -0.66): "kit_last_ride", (4, -1.12): "kit_widowmaker", (4, 0.30): "kit_mr_drippy", (1, 0.50): "kit_repo"}
+BOARDS_BACK = (0.10, 0.52, 0.98, 1.42, 1.86, 2.28, 2.68)
+BOARDS_RIGHT = (0.10, 0.52, 0.94, 1.36, 1.76, 2.15)
+
+# The open floor: where they hit each other, and where the others stand and watch
+FIGHT = (-4.2, 4.2, 4.3, 10.0)
+WATCH = [(-4.35, 9.2), (4.3, 4.7), (4.15, 8.9), (-2.2, 4.12), (2.4, 4.12), (-4.2, 4.7), (1.6, 9.9), (-1.2, 9.95)]
 
 # Where people stand: x, z, looking at (x, z)
 STAND = {
@@ -125,7 +136,7 @@ BAKED = [
     dict(kind="omni", at=(6.02, 1.52, 8.72), dir=(0, -1, 0), colour="ffac5c", energy=1.1, size=0.05),
     dict(kind="tube", at=(-6.23, 2.095, 5.70), dir=(-0.30, -0.95, 0), along=(0, 0, 1), length=0.58, colour="ffc27c", energy=1.3, size=0.03),
     dict(kind="spot", at=(4.05, 2.375, 10.16), dir=(0, -0.90, 0.44), colour="ffc27c", energy=1.7, cone=68.0, size=0.05),
-    dict(kind="spot", at=(-5.35, 2.465, 9.80), dir=(0, -0.70, 0.71), colour="ffe0b0", energy=1.8, cone=46.0, size=0.04),
+    dict(kind="spot", at=(-5.35, 2.468, 9.815), dir=(0, -0.72, 0.69), colour="ffe0b0", energy=1.8, cone=52.0, size=0.04),
 ]
 GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_green": 0.16, "room_glow_amber": 0.05, "room_glow_red": 0.03, "room_shade": 0.35, "room_frost": 0.25}
 

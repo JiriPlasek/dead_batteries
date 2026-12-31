@@ -60,13 +60,13 @@ def product(name, seed=1):
     """The friendly voice out of a very small speaker with a cracked cone."""
     def make():
         x = dry(name)
-        x = eq(x, ("hp", 480, 4), ("lp", 4300, 4), ("bell", 1500, 7, 1.6), ("bell", 2700, 5, 2.0))
-        x = boxes.crush(x, 11025, 7, 0.7)
-        x = soft(x / rms(x) / 2.4, 8, 0.2, 2.2)
+        x = eq(comp(x, -8, 4, 3, 80), ("hp", 340, 3), ("lp", 5600, 3), ("bell", 1500, 5, 1.4), ("bell", 2900, 5, 1.6))
+        x = boxes.crush(x, 14700, 8, 0.5)
+        x = soft(x / rms(x) / 3.0, 5, 0.15, 2.2)
         n = len(x)
         b = np.sin(2 * np.pi * 50 * np.arange(n) / SR) * 0.02
-        return norm(ends(eq(x + b, ("hp", 380, 2), ("lp", 5200, 2)), 2, 20))
-    return keep("product", (2, name, seed), make).astype(np.float64)
+        return norm(ends(eq(x + b, ("hp", 300, 2), ("lp", 6500, 2)), 2, 20))
+    return keep("product", (3, name, seed), make).astype(np.float64)
 
 
 def whisper(name, seed=3, semis=-2.0, bright=5.0):

@@ -40,7 +40,7 @@ func _ready() -> void:
 	Game.run._go(Run.P.SPOILS, 3, 9999.0)
 	Game.horde.calm = true
 	Game.fight.told.connect(_on_told)
-	if App.has("ready"):
+	if App.has("ready") or App.has("runs"):
 		Game.crew.from_players(true)
 		Game.room.enter()
 		Game.fight.rehearse()

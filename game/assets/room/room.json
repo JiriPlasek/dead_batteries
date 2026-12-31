@@ -1,6 +1,6 @@
 {
  "about": "The Room. Metres, x right, y up, z toward the front, origin on the floor under the middle of the table. boxes: what nobody walks through (centre, half size, yaw in degrees). lamps: energy as in Godot with attenuation 2 (white wall at 1 m from energy 1 = 1), cone = half angle; tube = strip lamp of the given length along `along`. nodes: files that stand on their own.",
- "state": "baked",
+ "state": "unbaked",
  "size": {
   "x": [
    -6.4,
@@ -221,6 +221,20 @@
     0.24,
     1.225,
     1.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kit_pile",
+   "at": [
+    6.125,
+    0.25,
+    3.42
+   ],
+   "half": [
+    0.175,
+    0.25,
+    0.24
    ],
    "yaw": 0.0
   },
@@ -1292,40 +1306,1166 @@
    -4.1
   ]
  },
- "bake": {
-  "about": "light on a white surface = max * texel^2 * colour, added to the real lamps of groups 1 and 2. glow: group 3 in its own colours, max * texel^2, instead of the third channel.",
-  "atlases": {
-   "a": "light_a.png"
+ "props": [
+  {
+   "id": "mug_kaput",
+   "at": [
+    2.62,
+    0.92,
+    3.585
+   ],
+   "yaw": 140,
+   "pitch": 0.0
   },
-  "groups": {
-   "1": {
-    "max": 0.2553,
-    "colour": [
-     1.8635,
-     0.8163,
-     0.2528
-    ]
-   },
-   "2": {
-    "max": 0.1014,
-    "colour": [
-     1.2792,
-     0.975,
-     0.4026
-    ]
-   },
-   "3": {
-    "max": 5.0374,
-    "colour": [
-     1.5553,
-     0.8862,
-     0.4619
-    ]
-   }
+  {
+   "id": "ashtray_cigarette",
+   "at": [
+    2.86,
+    0.92,
+    3.58
+   ],
+   "yaw": 200,
+   "pitch": 0.0
   },
-  "glow": {
-   "a": "glow_a.png",
-   "max": 9.1812
+  {
+   "id": "cigarette_packet_open",
+   "at": [
+    3.02,
+    0.92,
+    3.575
+   ],
+   "yaw": 100,
+   "pitch": 0.0
+  },
+  {
+   "id": "lighter",
+   "at": [
+    2.99,
+    0.92,
+    3.62
+   ],
+   "yaw": 30,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -2.72,
+    0.92,
+    3.58
+   ],
+   "yaw": 20,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_overtime",
+   "at": [
+    -2.6,
+    0.92,
+    3.6
+   ],
+   "yaw": 70,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_mat_tab",
+   "at": [
+    0.98,
+    0.92,
+    3.58
+   ],
+   "yaw": 12,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils",
+   "at": [
+    0.98,
+    0.923,
+    3.58
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_tape",
+   "at": [
+    3.58,
+    0.92,
+    2.55
+   ],
+   "yaw": 40,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle_b",
+   "at": [
+    -3.58,
+    0.92,
+    2.75
+   ],
+   "yaw": 10,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_full",
+   "at": [
+    -3.585,
+    0.92,
+    0.12
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "cigarette_packet",
+   "at": [
+    -3.58,
+    0.92,
+    0.3
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy",
+   "at": [
+    3.58,
+    0.92,
+    0.1
+   ],
+   "yaw": 100,
+   "pitch": 0.0
+  },
+  {
+   "id": "bottle_caps",
+   "at": [
+    3.58,
+    0.92,
+    0.3
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_bowls",
+   "at": [
+    -1.15,
+    0.92,
+    -3.58
+   ],
+   "yaw": 210,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy_flat",
+   "at": [
+    1.1,
+    0.92,
+    -3.59
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup",
+   "at": [
+    1.24,
+    0.92,
+    -3.57
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -4.6,
+    1.081,
+    5.36
+   ],
+   "yaw": 30,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle_b",
+   "at": [
+    -4.71,
+    1.081,
+    5.47
+   ],
+   "yaw": 190,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup",
+   "at": [
+    -4.57,
+    1.081,
+    5.74
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_full",
+   "at": [
+    -4.67,
+    1.081,
+    6.1
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "cigarette_ends",
+   "at": [
+    -4.58,
+    1.081,
+    6.19
+   ],
+   "yaw": 40,
+   "pitch": 0.0
+  },
+  {
+   "id": "cigarette_packet_open",
+   "at": [
+    -4.6,
+    1.081,
+    6.32
+   ],
+   "yaw": 65,
+   "pitch": 0.0
+  },
+  {
+   "id": "lighter",
+   "at": [
+    -4.72,
+    1.081,
+    6.36
+   ],
+   "yaw": 120,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_mat",
+   "at": [
+    -4.6,
+    1.081,
+    6.96
+   ],
+   "yaw": 20,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -4.6,
+    1.084,
+    6.96
+   ],
+   "yaw": 250,
+   "pitch": 0.0
+  },
+  {
+   "id": "whisky_bottle",
+   "at": [
+    -4.73,
+    1.081,
+    7.08
+   ],
+   "yaw": 100,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup",
+   "at": [
+    -4.59,
+    1.081,
+    7.17
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "crisps_open",
+   "at": [
+    -4.64,
+    1.081,
+    7.42
+   ],
+   "yaw": 74,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy",
+   "at": [
+    -4.71,
+    1.081,
+    7.66
+   ],
+   "yaw": 200,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy_flat",
+   "at": [
+    -4.57,
+    1.081,
+    7.71
+   ],
+   "yaw": 40,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_mat_tab",
+   "at": [
+    -4.63,
+    1.081,
+    7.88
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle_b",
+   "at": [
+    -4.72,
+    1.081,
+    8.0
+   ],
+   "yaw": 140,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -4.61,
+    1.081,
+    8.1
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "bottle_caps",
+   "at": [
+    -4.56,
+    1.081,
+    7.98
+   ],
+   "yaw": 10,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup_crushed",
+   "at": [
+    -4.7,
+    1.081,
+    5.92
+   ],
+   "yaw": 40,
+   "pitch": 0.0
+  },
+  {
+   "id": "whisky_bottle",
+   "at": [
+    -6.23,
+    0.861,
+    5.5
+   ],
+   "yaw": 100,
+   "pitch": 0.0
+  },
+  {
+   "id": "whisky_bottle",
+   "at": [
+    -6.13,
+    0.861,
+    5.59
+   ],
+   "yaw": 70,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -6.26,
+    0.861,
+    5.7
+   ],
+   "yaw": 90,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle_b",
+   "at": [
+    -6.2,
+    0.861,
+    5.78
+   ],
+   "yaw": 80,
+   "pitch": 0.0
+  },
+  {
+   "id": "vending_cup_stack",
+   "at": [
+    -6.08,
+    0.861,
+    5.74
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "vending_cup",
+   "at": [
+    -6.05,
+    0.861,
+    5.86
+   ],
+   "yaw": 30,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_bowls",
+   "at": [
+    -6.12,
+    0.861,
+    6.0
+   ],
+   "yaw": 250,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_cigarette",
+   "at": [
+    -6.1,
+    0.861,
+    6.18
+   ],
+   "yaw": 120,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils",
+   "at": [
+    -6.25,
+    0.861,
+    6.1
+   ],
+   "yaw": 90,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils",
+   "at": [
+    -6.24,
+    0.861,
+    6.19
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "crisps_onion",
+   "at": [
+    -6.16,
+    0.861,
+    6.38
+   ],
+   "yaw": 80,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_crate_empty",
+   "at": [
+    -6.12,
+    0.0,
+    8.62
+   ],
+   "yaw": 86,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_crate",
+   "at": [
+    -6.11,
+    0.262,
+    8.63
+   ],
+   "yaw": 93,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_crate",
+   "at": [
+    -6.13,
+    0.0,
+    9.1
+   ],
+   "yaw": 82,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    -5.9,
+    0.0,
+    8.36
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle_b",
+   "at": [
+    -5.86,
+    0.0,
+    8.3
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils_crushed",
+   "at": [
+    -5.72,
+    0.0,
+    9.35
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "pizza_box_open",
+   "at": [
+    4.9,
+    0.417,
+    7.05
+   ],
+   "yaw": 82,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils",
+   "at": [
+    4.74,
+    0.417,
+    7.3
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils_crushed",
+   "at": [
+    4.79,
+    0.417,
+    7.42
+   ],
+   "yaw": 130,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_full",
+   "at": [
+    4.95,
+    0.417,
+    7.44
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "cigarette_packet",
+   "at": [
+    5.03,
+    0.417,
+    7.33
+   ],
+   "yaw": 60,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_bottle",
+   "at": [
+    4.8,
+    0.417,
+    7.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup",
+   "at": [
+    5.02,
+    0.417,
+    7.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "crisps_open",
+   "at": [
+    5.72,
+    0.462,
+    6.62
+   ],
+   "yaw": 200,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy",
+   "at": [
+    5.36,
+    0.0,
+    8.44
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils_crushed",
+   "at": [
+    5.12,
+    0.0,
+    6.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup_crushed",
+   "at": [
+    5.22,
+    0.0,
+    8.02
+   ],
+   "yaw": 70,
+   "pitch": 0.0
+  },
+  {
+   "id": "pizza_box",
+   "at": [
+    5.9,
+    0.0,
+    9.02
+   ],
+   "yaw": 12,
+   "pitch": 0.0
+  },
+  {
+   "id": "plastic_cup",
+   "at": [
+    6.02,
+    1.842,
+    5.08
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_deputy",
+   "at": [
+    6.1,
+    1.842,
+    5.22
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_full",
+   "at": [
+    5.96,
+    1.842,
+    5.42
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "vending_cup",
+   "at": [
+    2.55,
+    0.0,
+    10.36
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_kaput",
+   "at": [
+    -5.3,
+    1.051,
+    -4.33
+   ],
+   "yaw": 250,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_cigarette",
+   "at": [
+    -5.13,
+    1.051,
+    -3.93
+   ],
+   "yaw": 40,
+   "pitch": 0.0
+  },
+  {
+   "id": "cigarette_packet",
+   "at": [
+    -5.06,
+    1.051,
+    -4.05
+   ],
+   "yaw": 30,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_overtime",
+   "at": [
+    -5.02,
+    1.051,
+    -4.72
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "beer_mat",
+   "at": [
+    -5.0,
+    1.051,
+    -3.92
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_tape",
+   "at": [
+    5.8,
+    0.931,
+    -2.42
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_overtime",
+   "at": [
+    6.05,
+    0.931,
+    -3.98
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_overtime",
+   "at": [
+    5.98,
+    0.931,
+    -4.06
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "ashtray_full",
+   "at": [
+    5.8,
+    0.931,
+    -3.62
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "crisps_onion",
+   "at": [
+    5.92,
+    0.931,
+    -1.36
+   ],
+   "yaw": 100,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_bowls",
+   "at": [
+    3.05,
+    0.864,
+    -5.915
+   ],
+   "yaw": 160,
+   "pitch": 0.0
+  },
+  {
+   "id": "vending_cup",
+   "at": [
+    3.85,
+    0.864,
+    -5.915
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "mug_tape",
+   "at": [
+    -6.31,
+    0.864,
+    0.3
+   ],
+   "yaw": 90,
+   "pitch": 0.0
+  },
+  {
+   "id": "vending_cup",
+   "at": [
+    -6.31,
+    0.864,
+    1.02
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "tin_pils",
+   "at": [
+    6.08,
+    0.0,
+    4.72
+   ],
+   "yaw": 0,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_big_earl",
+   "at": [
+    0.55,
+    1.998,
+    -5.689
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_petrol_station",
+   "at": [
+    -0.22,
+    2.409,
+    -5.682
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_saucer",
+   "at": [
+    -1.6,
+    2.384,
+    -5.675
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_repo",
+   "at": [
+    -2.15,
+    1.942,
+    -5.648
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_haul_truck",
+   "at": [
+    -1.32,
+    1.541,
+    -5.693
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_fat_tony",
+   "at": [
+    -3.32,
+    2.375,
+    -5.666
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_widowmaker",
+   "at": [
+    -4.02,
+    1.942,
+    -5.648
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_last_ride",
+   "at": [
+    -3.56,
+    1.514,
+    -5.652
+   ],
+   "yaw": 180,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_big_earl",
+   "at": [
+    6.062,
+    1.505,
+    2.42
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_haul_truck",
+   "at": [
+    6.066,
+    1.068,
+    2.8
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_saucer",
+   "at": [
+    6.048,
+    1.051,
+    2.02
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_petrol_station",
+   "at": [
+    6.055,
+    1.496,
+    1.25
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_fat_tony",
+   "at": [
+    6.039,
+    1.042,
+    0.78
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_last_ride",
+   "at": [
+    6.025,
+    0.621,
+    2.36
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_widowmaker",
+   "at": [
+    6.021,
+    1.849,
+    2.82
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_mr_drippy",
+   "at": [
+    6.033,
+    1.854,
+    1.4
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_repo",
+   "at": [
+    6.021,
+    0.609,
+    1.2
+   ],
+   "yaw": 90,
+   "pitch": -82.0
+  },
+  {
+   "id": "kit_big_earl",
+   "at": [
+    6.104,
+    0.0,
+    3.421
+   ],
+   "yaw": 90.2,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_haul_truck",
+   "at": [
+    6.112,
+    0.088,
+    3.423
+   ],
+   "yaw": 85.9,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_petrol_station",
+   "at": [
+    6.098,
+    0.183,
+    3.428
+   ],
+   "yaw": 88.6,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_tank_wagon",
+   "at": [
+    6.104,
+    0.266,
+    3.432
+   ],
+   "yaw": 91.6,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_saucer",
+   "at": [
+    6.118,
+    0.326,
+    3.419
+   ],
+   "yaw": 93.9,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_fat_tony",
+   "at": [
+    6.102,
+    0.405,
+    3.423
+   ],
+   "yaw": 97.2,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_petrol_station",
+   "at": [
+    2.658,
+    0.765,
+    10.366
+   ],
+   "yaw": 8.1,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_last_ride",
+   "at": [
+    2.666,
+    0.848,
+    10.366
+   ],
+   "yaw": 9.9,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_widowmaker",
+   "at": [
+    2.644,
+    0.904,
+    10.359
+   ],
+   "yaw": 10.2,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_tank_wagon",
+   "at": [
+    5.847,
+    1.033,
+    9.968
+   ],
+   "yaw": -8.2,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_low_life",
+   "at": [
+    5.834,
+    1.093,
+    9.948
+   ],
+   "yaw": -5.7,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_fat_tony",
+   "at": [
+    5.74,
+    0.47,
+    7.94
+   ],
+   "yaw": 104,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_repo",
+   "at": [
+    5.923,
+    0.931,
+    -1.789
+   ],
+   "yaw": 76.8,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_mr_drippy",
+   "at": [
+    5.935,
+    0.986,
+    -1.81
+   ],
+   "yaw": 78.5,
+   "pitch": 0.0
+  },
+  {
+   "id": "kit_telegraph_pole",
+   "at": [
+    5.6,
+    0.0,
+    8.98
+   ],
+   "yaw": 64,
+   "pitch": 0.0
   }
- }
+ ]
 }

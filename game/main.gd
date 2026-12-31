@@ -16,6 +16,7 @@ var crew := Crew.new()
 var placing := Placing.new()
 var fight := Fight.new()
 var fight_ui := FightUi.new()
+var moods := Moods.new()
 var _veil := TextureRect.new()             ## The last picture of where we were, fading away over where we are.
 var _veil_t := 0.0
 var _veil_secs := 0.3
@@ -28,7 +29,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n: Node in [arena, run, driver, room, crew, placing, fight]:
+	for n: Node in [arena, run, driver, room, crew, placing, fight, moods]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(n)
 	driver.name = "Driver"

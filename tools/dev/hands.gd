@@ -1,5 +1,5 @@
 extends Node
-## Films putting the cars on the table, from my own eyes and from outside.  --by-hand [--bots=3] [--eyes] [--car=repo] [--human=ron]
+## Films putting the cars on the table, from my own eyes and from outside.  --by-hand [--bots=3] [--eyes] [--close] [--car=repo] [--human=ron]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/hands_%s.jpg"
 var shots := 0
 
@@ -42,6 +42,19 @@ func _ready() -> void:
 		await _shot("4_side")
 		Game.placing.set_process(true)
 	p.clicked = true
+	if App.has("close"):
+		# Slowly, and from close by: is the finger on the switch when it clicks?
+		var q: Crew.Seat = Game.crew.seats[Net.my_slot]
+		Engine.time_scale = 0.12
+		var i := 0
+		while p.t < 1.3 and Game.placing.puts.has(Net.my_slot):
+			await get_tree().process_frame
+			if p.t > i * 0.06:
+				await _shot("close_%02d" % i)
+				print("t %.2f flick %.2f miss %.4f" % [p.t, q.flick, q.miss])
+				i += 1
+		get_tree().quit()
+		return
 	for f in 24:
 		for i in 6:
 			await get_tree().process_frame

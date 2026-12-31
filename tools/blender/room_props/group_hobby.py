@@ -322,9 +322,9 @@ def sheet(w, d, fn, front, back, nx=12, ny=8):
 
 def papers():
     fold = lambda x, y: 0.4 + 9.0 * math.exp(-((x + 0) / 26.0) ** 2) + 7.0 * max(0.0, (x - 90) / 58) ** 2 + 5.0 * max(0.0, (-y - 60) / 45) ** 2 + 1.0 * math.sin(x * 0.05) * math.sin(y * 0.06) + 1.0    # noqa: E731
-    out = [Prop("instruction_sheet", Part(mm(sheet(297, 210, fold, "instructions", "paper_back", 18, 10)), maps={"instructions": TOP(297, 210)}, dens={None: 0.12, "instructions": 1.0}), "Assembly instructions for The Repo, sheet 2 of 3, unfolded.")]
+    out = [Prop("instruction_sheet", Part(mm(sheet(297, 210, fold, "instructions", "paper_back", 14, 7)), maps={"instructions": TOP(297, 210)}, dens={None: 0.12, "instructions": 1.0}), "Assembly instructions for The Repo, sheet 2 of 3, unfolded.")]
     curl = lambda x, y: 0.3 + 6.0 * max(0.0, (x + y) / 90) ** 2 + 4.0 * max(0.0, (-x - 30) / 25) ** 2                # noqa: E731
-    out.append(Prop("decal_sheet", Part(mm(sheet(110, 70, curl, "decals", "paper_back", 12, 8)), maps={"decals": TOP(110, 70)}, dens={None: 0.2, "decals": 1.7}), "Water slide decals for the same kit."))
+    out.append(Prop("decal_sheet", Part(mm(sheet(110, 70, curl, "decals", "paper_back", 8, 5)), maps={"decals": TOP(110, 70)}, dens={None: 0.2, "decals": 1.7}), "Water slide decals for the same kit."))
     return out
 
 

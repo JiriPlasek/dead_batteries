@@ -34,9 +34,10 @@ def tyre_gravel_loop():
 
 @sfx("tyre_skid_loop", mix=-22, loop=True, bus="engine", pitch_var=0.0, voices=8, range_m=60)
 def tyre_skid_loop():
-    rubber = texture(even(hp(load("bike_skid_conc", 11.15, 12.85), 250), 0.12), 4.0, 0.32, 6)
-    grit = texture(even(hp(load("bike_skid_gravel", 2.15, 3.65), 200), 0.12), 4.0, 0.32, 7)
-    return [stack((rubber, 0, -18), (grit, 0, -21))]
+    """A real car going round in circles, played half as fast again: that is about how much smaller these tyres are."""
+    rubber = noloop(even(hp(rate(load("skid_circles", 102.0, 109.5), 1.45), 260, 3), 0.12), 4.0, 0.6)
+    grit = texture(even(hp(load("bike_skid_gravel", 3.5, 5.0), 200), 0.12), 4.0, 0.32, 7)
+    return [stack((rubber, 0, -18), (grit, 0, -27))]
 
 
 @sfx("tyre_hard_loop", mix=-31, loop=True, bus="engine", pitch_var=0.0, voices=8, range_m=35)

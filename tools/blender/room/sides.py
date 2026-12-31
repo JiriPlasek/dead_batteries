@@ -484,11 +484,10 @@ def right(g):
         for sx in (-1, 0, 1):
             g.box(0.028, D, H - 0.3 if sx else H - 0.3, (sx * (W / 2 - 0.014), 0, (H - 0.3) / 2), "room_pine", c=0.003, step=0.8)
         g.box(W, 0.008, H - 0.32, (0, -D / 2 + 0.01, (H - 0.3) / 2), "room_osb", faces="Y")
-        for k, z in enumerate((0.10, 0.52, 0.94, 1.36, 1.76, H - 0.30)):
+        for k, z in enumerate(L.BOARDS_RIGHT):
             for s in (-1, 1):
                 g.box(W / 2 - 0.03, D - 0.01, 0.024, (s * W / 4, 0, z - 0.012), "room_pine", c=0.003, step=0.5)
-                if k < 5 or True:
-                    stack(g, s * W / 4 - W / 4 + 0.03, s * W / 4 + W / 4 - 0.03, z + 0.001, 0.36 if k < 5 else 0.30, D, rng, D / 2 - 0.02, 0.95, first=((k + (s > 0) * 2) % 4) * 8)
+                stack_with(g, s * W / 4 - W / 4 + 0.03, s * W / 4 + W / 4 - 0.03, z + 0.001, 0.36 if k < 5 else 0.30, D, rng, D / 2 - 0.02, 0.95, ((k + (s > 0) * 2) % 4) * 8, [q for r, q in L.SHOW_RIGHT if r == k and q * s > 0])
     # posters, sockets, water for fires
     with on_right(g, 3.62, 0):
         card_pic(g, "plan", 0.0, 1.98, 0.013, 0.98, 1.0, 0.001, curl=0.02)

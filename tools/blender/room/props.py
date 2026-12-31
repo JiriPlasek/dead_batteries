@@ -4,6 +4,7 @@
 import json
 import math
 import os
+import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +15,7 @@ from mathutils import Matrix  # noqa: E402
 
 import common as K  # noqa: E402
 import kit  # noqa: E402
+import plan as L  # noqa: E402
 
 DIR = os.path.join(kit.ROOT, "game", "assets", "room", "props")
 RIM, BAR, SIDE, CRATE, COUNTER, BENCH = 0.92, 1.081, 0.861, 0.417, 1.051, 0.931
@@ -50,11 +52,45 @@ PLACE = [
 ]
 
 
+def lid(info, pid, x, y, z, yaw, lean=8.0):
+    """A kit on its long edge, lid to the front; (x, z) is where the lower edge of the lid stands."""
+    if pid not in info:
+        return (pid, x, y, z, yaw)
+    _, h, d = info[pid]["size"]
+    a, b = math.sin(math.radians(lean)), math.cos(math.radians(lean))
+    back = a * d / 2 + b * h
+    return (pid, x + math.sin(math.radians(yaw)) * back, y + b * d / 2, z + math.cos(math.radians(yaw)) * back, yaw, lean - 90.0)
+
+
+def pile(info, ids, x, y, z, yaw, seed=1):
+    """Kits lying on each other, biggest below, none of them quite straight."""
+    rng = random.Random(seed)
+    for pid in ids:
+        if pid in info:
+            yield (pid, x + rng.uniform(-0.012, 0.012), y, z + rng.uniform(-0.012, 0.012), yaw + rng.uniform(-7, 7))
+            y += info[pid]["size"][1] + 0.0005
+
+
+def kits(info):
+    x0, x1, _, _, z0, z1 = L.SOLID["kit_shelves"]
+    for (k, q), pid in L.SHOW_BACK.items():
+        yield lid(info, pid, x1 - q, L.BOARDS_BACK[k] - 0.006, L.ZB + 0.418, 180)
+    x0, x1, _, _, z0, z1 = L.SOLID["right_shelves"]
+    for (k, q), pid in L.SHOW_RIGHT.items():
+        yield lid(info, pid, x0 + 0.035, L.BOARDS_RIGHT[k] + 0.001, (z0 + z1) / 2 - q, 90)
+    yield from pile(info, ("kit_big_earl", "kit_haul_truck", "kit_petrol_station", "kit_tank_wagon", "kit_saucer", "kit_fat_tony"), 6.11, 0.0, 3.42, 92, 3)
+    yield from pile(info, ("kit_petrol_station", "kit_last_ride", "kit_widowmaker"), 2.655, 0.765, 10.36, 4, 5)
+    yield from pile(info, ("kit_tank_wagon", "kit_low_life"), 5.84, 1.033, 9.96, -8, 6)
+    yield ("kit_fat_tony", 5.74, 0.47, 7.94, 104)
+    yield from pile(info, ("kit_repo", "kit_mr_drippy"), 5.93, BENCH, -1.80, 82, 8)
+    yield ("kit_telegraph_pole", 5.60, 0.0, 8.98, 64)
+
+
 def main():
     kit.reset()
     info = {p["id"]: p for p in json.load(open(os.path.join(DIR, "props.json"), encoding="utf-8"))["props"]}
     lib, missing, made, placed = {}, set(), [], []
-    for q in PLACE:
+    for q in PLACE + list(kits(info)):
         pid, x, y, z, yaw = q[:5]
         pitch, roll = (tuple(q[5:]) + (0.0, 0.0))[:2]
         f = os.path.join(DIR, pid + ".glb")
@@ -77,7 +113,7 @@ def main():
             o.matrix_world = m @ mw
             bpy.context.scene.collection.objects.link(o)
             made.append(o)
-        placed.append({"id": pid, "at": [x, y, z], "yaw": yaw})
+        placed.append({"id": pid, "at": [round(x, 3), round(y, 3), round(z, 3)], "yaw": round(yaw, 1), "pitch": round(pitch, 1)})
     for o in made:
         o.data.transform(o.matrix_world)
         o.matrix_world.identity()

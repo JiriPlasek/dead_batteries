@@ -234,10 +234,9 @@ def cant_afford():
 @sfx("reroll", mix=-20.5, bus="ui", voices=2, pitch_var=0.05)
 def reroll():
     out = []
-    for i, (a, b, g0) in enumerate(((0.12, 0.72, 0.25), (1.35, 2.0, 0.1), (2.25, 2.95, 0.4))):
-        cards = seg(C + "card-shuffle", a, b, 1.15, out=60)
-        wheel = lp(seg("gear_spin8", g0, g0 + 0.85, 1.25, out=100), 8000)
-        out.append(stack((cards, 0, -18), (wheel, 0, -25), (hit(C + "card-place-%d" % (1 + i), None, None, 0.9, start=-9, end=-28), 0.52, -19)))
+    for i, (a, b) in enumerate(((0.12, 0.72), (1.35, 2.0), (2.25, 2.95))):
+        cards = seg(C + "card-shuffle", a, b, 1.0, out=60)
+        out.append(stack((cards, 0, -18), (hit(C + "card-place-%d" % (1 + i), None, None, 0.9, start=-9, end=-28), len(cards) / SR - 0.04, -19)))
     return out
 
 
@@ -249,17 +248,13 @@ def lock():
 
 @sfx("upgrade_bolt", mix=-17, lufs=-16, range_m=60, voices=3, pitch_var=0.05)
 def upgrade_bolt():
-    """Impact wrench: the motor whine is chopped by the hammer, about twenty blows a second."""
+    """A ratchet, and the bolt sits."""
     out = []
-    for i, (a, b, hz, blows) in enumerate(((14.06, 14.36, 21, 8), (17.66, 18.18, 24, 10), (14.06, 14.36, 19, 6))):
-        whine = seg("drill_burst22", a, b, 0.86 + 0.05 * i, out=20)
-        sec = blows / hz
-        body = pad(whine, int((sec + 0.05) * SR))
-        hammer = [hit("kenney_rpg:metalPot%d" % (1 + k % 3), None, None, 1.15 + 0.05 * (k % 2) + 0.06 * i, start=-12, end=-26)[: int(0.07 * SR)] for k in range(blows)]
-        hammer = mix(*[(at(fade(h, 0.3, 25), -18), 0.04 + k / hz, -3 + 3 * k / blows) for k, h in enumerate(hammer)])
-        air = lp(seg("air_release", 0.03, 0.32, 1.1, out=120), 8000)
-        seat = hit("rd_metalwood:metal_hit_0%d" % (1 + i), None, None, 1.25, end=-36)[: int(0.3 * SR)]
-        out.append(stack((body, 0, -18), (hammer, 0, -16), (seat, 0.04 + sec, -20), (air, 0.02 + sec, -26)))
+    for i, (k, a, b, r) in enumerate((("ratchet_click", 13.43, 13.93, 1.12), ("ratchet_click", 11.75, 12.56, 1.35), ("socket5", 2.33, 3.72, 1.7))):
+        turn = bell(shelf(seg(k, a, b, r, out=15), 6500, -5), 2600, 4, 0.9)
+        sec = len(turn) / SR
+        seat = hit("rd_metalwood:metal_hit_0%d" % (1 + i), None, None, 1.05, end=-36)[: int(0.3 * SR)]
+        out.append(firm(stack((turn, 0, -17), (seat, sec, -18), (thump(170, 80, 0.12, 0.03), sec, -21)), 18))
     return out
 
 

@@ -20,10 +20,13 @@ var look_w := 0.75
 var over := ""                           ## A second clip, only for what is above the belt.
 var over_t := 0.0
 var over_w := 0.0
-var fingers := ""                        ## The right hand's fingers do what they do in this clip.
+var fingers := ""                        ## The right hand's fingers do what they do in this clip...
+var fingers_t := 0.0                     ## ...at this moment of it...
+var wide := 0.0                          ## ...and are this far on the way to the same grip on something wider.
 var rate := 1.0
 var alive := true                        ## Blinks.
 var faded := 0.0
+var _far: Array[MeshInstance3D] = []     ## The same body with a tenth of the triangles.
 var after := Callable()                  ## Last word on the pose, for arms that have to be somewhere.
 var held: Dictionary[String, Node3D] = {}
 var _face: MeshInstance3D
@@ -133,7 +136,9 @@ func _process(dt: float) -> void:
 	if over_w > 0.001 and over != "":
 		_mix(over, over_t, over_w)
 	if fingers != "":
-		_mix(fingers, 0.0, 1.0, true)
+		_mix(fingers, fingers_t, 1.0, true)
+		if wide > 0.001:
+			_mix(own("grip_wide"), 0.0, wide, true)
 	_look(dt)
 	if after.is_valid():
 		after.call(dt)
@@ -219,6 +224,26 @@ func hold(thing: Node3D, as_what: String) -> void:
 	held[as_what] = thing
 
 
+## Hands differ. A clip or a thing to hold may have been made for this pair of them.
+func own(n: String) -> String:
+	var mine := n + "_" + id
+	return mine if body.has(mine) or can_hold(mine) else n
+
+
+## Switching a car on: where the wrist is in the car's own axes, in real metres, at that moment of the clip. The finger
+## finds the switch behind the middle of the roof of a car 7 cm long; `length` is how long this one is.
+func flick(at: float, length: float) -> Transform3D:
+	var d := facts(own("flick_switch"))
+	var rows: Array = d["hand_in_car"]
+	var f := clampf(at * 30.0, 0.0, rows.size() - 1.001)
+	var a: Array = rows[int(f)]
+	var b: Array = rows[int(f) + 1]
+	var k := f - floorf(f)
+	var turn := Quaternion(float(a[3]), float(a[4]), float(a[5]), float(a[6])).normalized().slerp(Quaternion(float(b[3]), float(b[4]), float(b[5]), float(b[6])).normalized(), k)
+	var nearer := float((d["switch_in_car"] as Array)[2]) * (length / 0.07 - 1.0) * smoothstep(0.0, 0.45, at)
+	return Transform3D(Basis(turn), _v3(a).lerp(_v3(b), k) + Vector3(0, 0, nearer))
+
+
 func can_hold(what: String) -> bool:
 	return (_about.get("props", {}) as Dictionary).has(what)
 
@@ -235,6 +260,11 @@ func grip(as_what: String) -> Transform3D:
 	if d.is_empty():
 		return Transform3D.IDENTITY
 	return Transform3D(Basis(_v3(d["basis_x"]), _v3(d["basis_y"]), _v3(d["basis_z"])).orthonormalized(), _v3(d["position"]))
+
+
+func prop_fact(what: String, key: String, otherwise: float) -> float:
+	var d: Dictionary = (_about.get("props", {}) as Dictionary).get(what, {})
+	return float(d.get(key, otherwise))
 
 
 static func _v3(a: Array) -> Vector3:
@@ -301,6 +331,31 @@ func turn_hand(side: String, to: Basis, w := 1.0) -> void:
 	var b := body.bone(side + "Hand")
 	var now := body.at(b).basis.orthonormalized()
 	body.bend(b, Quaternion.IDENTITY.slerp((to.orthonormalized() * now.inverse()).get_rotation_quaternion(), w))
+
+
+## As big as houses and as far away as hills: for that a much simpler mesh on the same bones does.
+func distant(on: bool) -> void:
+	if on and _far.is_empty() and BodyModel.exists(DIR, id + "_far"):
+		var b := BodyModel.make(DIR, id + "_far")
+		for m: MeshInstance3D in b.meshes.values():
+			m.get_parent().remove_child(m)
+			m.owner = null
+			skel.add_child(m)
+			m.transform = Transform3D.IDENTITY
+			m.skeleton = NodePath("..")
+			_far.append(m)
+		b.free()
+	for m in _far:
+		m.visible = on
+	for m: MeshInstance3D in body.meshes.values():
+		m.visible = not on or _far.is_empty()
+
+
+## Everything one can see of this person, near or far.
+func skins() -> Array[MeshInstance3D]:
+	var out := _far.duplicate()
+	out.append_array(body.meshes.values())
+	return out
 
 
 ## 0: here. 1: not in the way any more.

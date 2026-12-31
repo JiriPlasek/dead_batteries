@@ -218,7 +218,8 @@ def wall_l(g):
         pic(g, "card6", 0.62, 1.52, 0.012, 0.16, 5)
     # flags for a party nobody took down
     rng = random.Random(3)
-    for (p0, p1, sag, n) in (((-6.34, -4.72, 3.42), (-0.1, -6.50, 3.62), 0.42, 19), ((-0.1, -6.50, 3.62), (6.30, -5.10, 3.38), 0.46, 19)):
+    g.rod((-0.1, -4.56, 3.72), (-0.02, -4.56, 5.10), 0.0014, 3, "room_ivory", caps=False)
+    for (p0, p1, sag, n) in (((-6.36, -4.62, 3.40), (-0.1, -4.56, 3.72), 0.40, 19), ((-0.1, -4.56, 3.72), (6.36, -4.50, 3.36), 0.44, 19)):
         p = droop(p0, p1, sag, n * 2)
         g.tube(p, 0.0022, 3, "room_ivory", caps=False)
         for i in range(n):

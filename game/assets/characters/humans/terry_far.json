@@ -14,7 +14,7 @@
  "motion_scale": 1.0183,
  "notes": "terry for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as terry.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
  "bones": 56,
- "triangles": 5887,
+ "triangles": 5888,
  "blend_shapes": [
   "angry",
   "blink",

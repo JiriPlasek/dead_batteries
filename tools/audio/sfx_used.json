@@ -10,8 +10,8 @@
 "flat_tire"
 ],
 "tyre_skid_loop": [
-"bike_skid_conc",
-"bike_skid_gravel"
+"bike_skid_gravel",
+"skid_circles"
 ],
 "tyre_hard_loop": [
 "skate_pov"
@@ -195,6 +195,7 @@
 "rd_water:slime_13"
 ],
 "shot_saw": [
+"g_hubcap",
 "knife_shing",
 "saw_circ",
 "slingshot"
@@ -243,12 +244,8 @@
 ],
 "paper_shot": [
 "paper_a4",
-"paper_crumple",
 "paper_newspaper",
-"paper_tear5",
-"rd_100sfx:switch_01",
-"swing_high15",
-"whoosh_glove"
+"whoosh_strap"
 ],
 "plughole_loop": [
 "drain_sewer",
@@ -437,8 +434,7 @@
 ],
 "dynamite_fuse": [
 "fw_crackle",
-"match2",
-"sparkler"
+"fw_launch"
 ],
 "enemy_car_loop": [
 "rzr_steady"
@@ -676,7 +672,6 @@
 "soundfont:MuseScore_General"
 ],
 "reroll": [
-"gear_spin8",
 "kenney_casino:card-place-1",
 "kenney_casino:card-place-2",
 "kenney_casino:card-place-3",
@@ -687,14 +682,11 @@
 "latches4"
 ],
 "upgrade_bolt": [
-"air_release",
-"drill_burst22",
-"kenney_rpg:metalPot1",
-"kenney_rpg:metalPot2",
-"kenney_rpg:metalPot3",
+"ratchet_click",
 "rd_metalwood:metal_hit_01",
 "rd_metalwood:metal_hit_02",
-"rd_metalwood:metal_hit_03"
+"rd_metalwood:metal_hit_03",
+"socket5"
 ],
 "ui_hover": [
 "kenney_casino:card-slide-1",
@@ -1417,6 +1409,7 @@
 ],
 "bone_xray": [
 "bonecrack34",
+"boom_dist2",
 "crep_flex",
 "g_celery_jse",
 "head_hit2",

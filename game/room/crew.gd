@@ -26,7 +26,6 @@ class Seat:
 	var turn := 0.0                          ## Turned towards where they are walking.
 	var base := "idle_stand"
 	var acting := 0.0                        ## Seconds left of something done once.
-	var fidget := 6.0
 	var look := Vector3.INF                  ## In the room's own metres.
 	var mood := 0.0
 	# The hand with the car in it.
@@ -36,8 +35,9 @@ class Seat:
 	var held: CarVisual                      ## The car itself. It is wherever the fingers really are.
 	var held_size := 1.0
 	var held_half := 0.0                     ## From its wheels to its middle.
-	var open := 0.0                          ## 1: the fingers have let go.
-	var tap := 0.0                           ## 1: the finger is on the switch.
+	var held_long := 0.07                    ## Nose to tail, right now.
+	var flick := -1.0                        ## Seconds into letting go of it and switching it on. Below zero: still held.
+	var lift := 0.0                          ## The hand leaves, this many metres up.
 	var bow := 0.0
 	var lie := 0.0
 	var close := 0.0
@@ -142,7 +142,6 @@ func seat(slot: int, who: String, spot := -1) -> Seat:
 		q.slot = slot
 		q.s = at
 		q.want = at
-		q.fidget = randf_range(3.0, 12.0)
 		seats[slot] = q
 	elif q.person.id == who:
 		return q
@@ -277,7 +276,8 @@ func giants(on: bool) -> void:
 
 
 func _shadows(p: Person) -> void:
-	for m: MeshInstance3D in p.body.meshes.values():
+	p.distant(big)
+	for m in p.skins():
 		m.layers |= Room.LAYER | Room.LOOSE
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if big else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -397,8 +397,8 @@ func _mind(q: Seat, dt: float) -> void:
 	if not q.bending:
 		q.bow = lerpf(q.bow, 0.0, 1.0 - exp(-6.0 * dt))
 		q.lie = lerpf(q.lie, 0.0, 1.0 - exp(-6.0 * dt))
-		q.open = 0.0
-		q.tap = 0.0
+		q.flick = -1.0
+		q.lift = 0.0
 
 
 # --- Reaching over the table ---------------------------------------------------------------------------------------------------
@@ -414,10 +414,16 @@ func _after(dt: float, q: Seat) -> void:
 	var room := global_basis.orthonormalized()
 	var w := way(q.s).basis
 	var fwd := -w.z
-	var grip := p.grip("car" if p.can_hold("car") else "small_object")
-	var car := Transform3D(room * q.turned, out(q.hand + Vector3.UP * 0.05 * q.open))
+	var grip := p.grip(p.own("car"))
+	# Hands were made to fit a car 2.6 cm high. A higher one hangs lower in them: it is always held by the roof.
+	var top := q.held_half - 0.013
+	var car := Transform3D(room * q.turned, out(q.hand + q.turned.y * top))
 	var hand := car.basis * grip.basis.inverse()
 	var wrist := car.origin - hand * (grip.origin * p.size * k)
+	if q.flick >= 0.0:
+		var f := p.flick(q.flick, q.held_long)
+		hand = car.basis * f.basis
+		wrist = car.origin + car.basis * (f.origin * k) + Vector3.UP * q.lift * k
 	var b := p.body
 	if q.eyes:
 		b.bend(b.bone("Hips"), Quaternion(room * Vector3.UP, 0.75))
@@ -441,7 +447,7 @@ func _after(dt: float, q: Seat) -> void:
 	q.miss = got.distance_to(wrist)
 	if q.held and q.held.visible:
 		var mid := global_transform.affine_inverse() * (got + hand * (grip.origin * p.size * k))
-		q.held.transform = Transform3D(q.turned.scaled(Vector3.ONE * q.held_size), mid - q.turned.y * q.held_half)
+		q.held.transform = Transform3D(q.turned.scaled(Vector3.ONE * q.held_size), mid - q.turned.y * (q.held_half + top))
 	if q.eyes:
 		return
 	var rim := out(over(q.s, RIM_IN - 0.05, Room.RIM_Y + 0.045, -0.24))

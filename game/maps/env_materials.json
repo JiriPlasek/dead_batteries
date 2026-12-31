@@ -114,5 +114,7 @@
  "room_food": {"set": "food", "tile": 1.0, "dust": 0.2},
  "room_glass_clear": {"flat": "cfd6ce", "rough": 0.04, "glass": true},
  "room_glass_cup": {"flat": "d6d6ce", "rough": 0.22, "glass": true},
- "room_shade": {"flat": "a07424", "glow": 0.55}
+ "room_shade": {"flat": "a07424", "glow": 0.55},
+ "room_kit_a": {"set": "kit_a", "tile": 1.0, "dust": 0.2},
+ "room_kit_b": {"set": "kit_b", "tile": 1.0, "dust": 0.2}
 }

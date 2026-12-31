@@ -249,7 +249,7 @@ func enter() -> void:
 	Game.crew.giants(false)
 	visible = true
 	cam.current = true
-	RenderingServer.global_shader_parameter_set("lamp_power", 0.5)
+	RenderingServer.global_shader_parameter_set("lamp_power", 0.22)
 
 
 func leave() -> void:

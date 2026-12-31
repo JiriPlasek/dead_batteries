@@ -42,20 +42,16 @@ def strip_light_hum_loop():
 def strip_light_flicker():
     """The tube goes out and has to be asked twice. Tinks of the starter, and hum in between."""
     k = "g_school_light"
-    tink = lambda r, a=2.284: hp(hit(k, a, a + 0.14, r, start=-14, end=-34, out=50), 900)      # noqa: E731
-    r = np.random.default_rng(31)
     out = []
     for i, tinks in enumerate(((0.0, 0.17, 0.52), (0.0, 0.08, 0.13, 0.61), (0.0, 0.36), (0.0, 0.05, 0.29, 0.34, 0.83))):
         L = []
         for j, t in enumerate(tinks):
-            L.append((hit("kenney_rpg:metalClick", None, None, 1.7 + 0.12 * j, start=-12, end=-30)[: int(0.05 * SR)], t, -27 - 1.5 * (j % 2)))
-            L.append((tink(1.25 + 0.1 * j + 0.05 * i), t + 0.004, -25 - 2.0 * (j % 3)))
-            n = float(r.uniform(0.05, 0.11))
-            m = int(n * SR)
-            buzz = sum(a * np.sign(np.sin(2 * np.pi * f * np.arange(m) / SR)) for f, a in ((100, 1.0), (200, 0.6)))
-            L.append((fade(bp(buzz.astype(np.float32), 180, 3200), 3, 25), t + 0.01, -31))
-        x = stack(*L, (seg(k, 2.80, 3.35, 1.0, out=250, inn=20), tinks[-1] + 0.04, -29))
-        out.append(reverb(firm(x, 17.5), "room", -17)[: int((tinks[-1] + 0.75) * SR)])
+            L.append((hit("kenney_rpg:metalClick", None, None, 1.7 + 0.12 * j, start=-12, end=-30)[: int(0.05 * SR)], t, -33 - 1.5 * (j % 2)))
+            L.append((hp(hit(k, 2.284, 2.544, 1.0 + 0.05 * i + 0.04 * j, start=-14, end=-40, out=90), 500), t + 0.002, -24 - 2.0 * (j % 3)))
+            if j + 1 < len(tinks):
+                L.append((seg(k, 2.82, 2.82 + min(0.30, tinks[j + 1] - t), 1.0, out=30, inn=8), t + 0.01, -28))
+        x = stack(*L, (seg(k, 2.80, 3.70, 1.0, out=350, inn=20), tinks[-1] + 0.03, -27))
+        out.append(reverb(firm(x, 17.5), "room", -17)[: int((tinks[-1] + 0.95) * SR)])
     return out
 
 
