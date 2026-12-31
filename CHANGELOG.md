@@ -25,8 +25,11 @@ The table now stands somewhere: in the back room of Dale's Hobby Hole. The eveni
 - A computer that freezes for a few seconds no longer loses its place. The others are told who they are waiting for.
 - If you were cut off, the menu has a button back to the last table, and you get your own car, guns, money and score back.
 - Whoever took over the chair of somebody who had left also took over what that person had spent. Not any more.
+- Whoever walked in after the boss had died saw him standing there in full health. Now he lies where he fell.
 
 **Better**
+- **Starts in half the time**: about 11 seconds here instead of 24. The very first start on a computer takes longer (40 seconds here), because the graphics card has to compile everything once. The loading screen says so.
+- A gun goes with the arm that held it, instead of staying in the air.
 - Gunmen raise their guns, aim and fire, and Dynamite Dan throws. They used to club the air while bullets came out of them.
 - Bushes and fences have holes where there should be holes. Some used to be black lumps against the light.
 - The keys for the fist fight are in the settings. If two things are on the same key, it says so, and the list no longer jumps to the top after each change. LB and RB turn the pages.

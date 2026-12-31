@@ -1351,6 +1351,12 @@ func died() -> void:
 	move.at = pos
 	move.yaw0 = yaw
 	move.yaw1 = yaw
+	if Net.now() > _died + bury_secs():
+		# Whoever comes in after that finds him lying there.
+		_t = Net.now() - _died
+		_was = _t
+		body.pose(_last_clip(), body.secs(_last_clip()))
+		return
 	Sfx.music("", 0.6)
 	Sfx.at("giant_groan", body.spot("chest"), 8.0, 0.65)
 	Sfx.dale("boss1_dead", 3, 0.0)

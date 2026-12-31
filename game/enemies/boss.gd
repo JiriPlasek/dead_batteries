@@ -214,11 +214,22 @@ func hear(what: String, args: Array) -> void:
 		"plate":
 			if int(args[0]) < parts.size():
 				_break(parts[int(args[0])], args[1])
+		"bare":
+			# This one was off before we got here: nothing falls, nothing bleeds.
+			if int(args[0]) < parts.size():
+				var p := parts[int(args[0])]
+				if p.mesh:
+					p.mesh.visible = false
+				_break(p, Vector3.ZERO)
 		"wave":
 			ripple(args[0], float(args[1]), float(args[2]), float(args[3]), float(args[4]))
 		"die":
+			awake = true
 			dead = true
+			hp = 0.0
 			_died = float(args[0])
+			pos = args[1]
+			yaw = float(args[2])
 			Game.horde.parts.clear()
 			for p in parts:
 				if p.solid:
@@ -241,9 +252,9 @@ func catch_up(peer: int) -> void:
 		return
 	for i in parts.size():
 		if parts[i].broken:
-			Game.horde.tell_boss_to(peer, "plate", [i, Vector3.ZERO])
+			Game.horde.tell_boss_to(peer, "bare", [i])
 	if dead:
-		Game.horde.tell_boss_to(peer, "die", [_died])
+		Game.horde.tell_boss_to(peer, "die", [_died, pos, yaw])
 	else:
 		Game.horde.tell_boss_to(peer, "move", move.pack())
 	Game.horde._boss_state.rpc_id(peer, _state())
@@ -302,7 +313,7 @@ func _check() -> void:
 		tell("half", [])
 	if hp <= 0.0 and not dead:
 		hp = 0.0
-		tell("die", [Net.now()])
+		tell("die", [Net.now(), pos, yaw])
 
 
 ## Host: a plate came off. A moment to wince, and something to pick up.

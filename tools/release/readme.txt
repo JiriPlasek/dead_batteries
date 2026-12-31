@@ -5,7 +5,7 @@ START
   Unpack the whole folder, then run DeadBatteries.exe.
   Windows does not know this program yet and may show a blue window: More info, Run anyway.
   Needs Windows 10 or 11 (64 bit) and a graphics card with Vulkan.
-  The very first start takes longer, the picture card is being prepared.
+  The very first start takes up to a minute: the graphics card has to learn everything once. After that it takes seconds.
 
 KEYS                          Keyboard and mouse     Gamepad
   Drive                       W A S D                RT, LT, left stick
@@ -18,6 +18,14 @@ KEYS                          Keyboard and mouse     Gamepad
   Who carries what            Tab                    View
   Ready, in a break           R                      D-pad right
   Chat                        Enter
+
+  In a fist fight
+  Punch, big punch (hold)     Left / right button    X / Y
+  Kick / headbutt             F / E                  B / RB
+  Block (hold)                Shift                  LB
+  Dodge                       Space                  A
+  Block at the last moment and the other one stands there wide open. Arms in front of the face do nothing against kicks
+  and headbutts: get out of the way of those.
   All of it can be changed under Settings.
 
 PLAYING OVER THE INTERNET

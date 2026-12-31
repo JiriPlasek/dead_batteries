@@ -37,7 +37,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 - Enemies cannot reach a car deep inside the storm drain. It is a safe place, and it should not be.
 - The shock ring of a slam stays level on slopes and cuts into them.
-- Loading takes ten to twenty seconds.
+- Starting takes about 11 seconds on the computer this is made on, the very first start 40 (pipelines compiled by the graphics driver). `tools/dev/start.gd` measures it, `tools/dev/profile.sh` says which functions took the time.
 
 ## Not checked
 
