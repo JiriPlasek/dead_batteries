@@ -22,7 +22,7 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"ping": ["Horn and ping", "Q", "b11"],
 	&"look_back": ["Look back", "C", "b8"],
 	&"rescue": ["Stuck: put me back (hold)", "T", "b12"],
-	&"team": ["Team and build", "Tab", "b4"],
+	&"team": ["Scores and builds (hold)", "Tab", "b4"],
 	&"ready": ["Ready, skip", "R", "b14"],
 	&"look_left": ["Look left", "", "a2-"],
 	&"look_right": ["Look right", "", "a2+"],

@@ -32,6 +32,7 @@ var _rules_line: Label                 ## What the host has changed about health
 var _tip := ShopUi.Tip.new()           ## What the special of a car does.
 var _tip_t := 0.0                      ## Seconds until it goes away by itself.
 var _ask: Button
+var _behind: Control                       ## What a page has besides its buttons.
 
 
 func _init() -> void:
@@ -150,13 +151,16 @@ func open(v: V) -> void:
 	_car_box = null
 	_asked = null
 	_ask = null
+	if _behind:
+		_behind.queue_free()
+		_behind = null
 	_rules_line = null
 	_tip.hide_it()
 	if v == V.NONE or v == V.LOBBY or v == V.MAIN:
 		_askers.clear()
 	visible = v != V.NONE
 	var in_game: bool = Game.run.phase != Run.P.IDLE
-	_shade.visible = in_game
+	_shade.visible = in_game and (v != V.OVER or not Game.main.finale.on)
 	(get_node("Side") as CanvasItem).visible = not in_game or v == V.SETTINGS
 	if v != V.JOIN:
 		Net.stop_listening()
@@ -253,13 +257,13 @@ func back() -> void:
 
 # --- Pieces ------------------------------------------------------------------------------------------------------------------
 
-func _heading(s: String, small := "") -> void:
+func _heading(s: String, small := "", wide := 600.0) -> void:
 	var l := Look.label(s, 74, Look.PAPER, Look.big)
 	_left.add_child(l)
 	if small != "":
 		var t := Look.label(small, 27, Look.DIM)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size.x = 600
+		t.custom_minimum_size.x = wide
 		_left.add_child(t)
 	_space(_left, 14)
 
@@ -891,27 +895,18 @@ func _over() -> void:
 	var r := Game.run
 	var took := _in_words(int(r.lasted))
 	if r.won:
-		_heading("STILL RUNNING", "%s is face down in the car park. That took %s." % [Content.ACTS[r.act]["boss_name"], took] if Content.BOSSES_FIGHT else "%s is still standing there, watching. That took %s." % [Content.ACTS[r.act]["boss_name"], took])
+		_heading("STILL RUNNING", "%s is face down in the car park. That took %s." % [Content.ACTS[r.act]["boss_name"], took] if Content.BOSSES_FIGHT else "%s is still standing there, watching. That took %s." % [Content.ACTS[r.act]["boss_name"], took], 800.0)
 	else:
-		_heading("DEAD BATTERIES", "%s, wave %d. You lasted %s." % [Content.ACTS[r.act]["name"], r.wave + 1, took])
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 30)
-	grid.add_theme_constant_override("v_separation", 6)
-	for h: String in ["", "KILLS", "DAMAGE", "BEST RUN", "JUMP STARTS", "DIED"]:
-		grid.add_child(Look.label(h, 21, Look.DIM, Look.bold))
-	var slots := Net.players.keys()
-	slots.sort_custom(func(a: int, b: int) -> bool: return r.score(a).kills > r.score(b).kills)
-	for s: int in slots:
-		var sc := r.score(s)
-		grid.add_child(Look.label(Net.players[s].name, 28, Net.colour(s), Look.bold))
-		for v: String in [str(sc.kills), _short(sc.dmg), "x%d" % sc.best, str(sc.revives), str(sc.downs)]:
-			var l := Look.label(v, 28)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			grid.add_child(l)
-	_left.add_child(grid)
+		_heading("DEAD BATTERIES", "%s, wave %d. You lasted %s." % [Content.ACTS[r.act]["name"], r.wave + 1, took], 800.0)
+	# Everybody's numbers lie on the right, the people stand in the middle, and the buttons are under them.
+	_behind = OverPage.new()
+	add_child(_behind)
+	move_child(_behind, _root.get_index())
 	_add_rules_line()
-	_space(_left, 16)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_child(gap)
 	if Net.is_host():
 		if r.won:
 			_choice("KEEP GOING", func() -> void: Game.run.go_on(), "", 40)
@@ -922,7 +917,11 @@ func _over() -> void:
 		_left.add_child(_asked)
 		_fill_asked()
 	else:
-		_left.add_child(Look.label("The host decides: another round, or back to the lobby for other cars.", 26, Look.AMBER))
+		var l := Look.label("The host decides: another round, or back to the lobby for other cars.", 26, Look.AMBER)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 470
+		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_left.add_child(l)
 		_ask = _choice("I WANT ANOTHER CAR", func() -> void:
 			_ask.disabled = true
 			_ask.text = "THE HOST KNOWS"
@@ -947,10 +946,6 @@ func _fill_asked() -> void:
 			names.append(Net.players[s].name)
 	_asked.visible = not names.is_empty()
 	_asked.text = "%s would like another car." % " and ".join(names)
-
-
-static func _short(v: float) -> String:
-	return str(roundi(v)) if v < 10000.0 else "%.1fk" % (v / 1000.0)
 
 
 func _credits() -> void:

@@ -9,6 +9,7 @@ var ui := CanvasLayer.new()
 var hud := Hud.new()
 var shop := ShopUi.new()
 var spoils := SpoilsUi.new()
+var board_ui := BoardUi.new()
 var menu := Menu.new()
 var chat := Chat.new()
 var room := Room.new()
@@ -16,6 +17,7 @@ var crew := Crew.new()
 var placing := Placing.new()
 var fight := Fight.new()
 var fight_ui := FightUi.new()
+var finale := Finale.new()
 var moods := Moods.new()
 var _veil := TextureRect.new()             ## The last picture of where we were, fading away over where we are.
 var _still := SubViewport.new()            ## Holds it. Stays on the graphics card, because fetching it from there takes too long.
@@ -30,7 +32,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n: Node in [arena, run, driver, room, crew, placing, fight, moods]:
+	for n: Node in [arena, run, driver, room, crew, placing, fight, finale, moods]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(n)
 	driver.name = "Driver"
@@ -59,6 +61,7 @@ func _ready() -> void:
 	ui.add_child(fight_ui)
 	ui.add_child(shop)
 	ui.add_child(spoils)
+	ui.add_child(board_ui)
 	ui.add_child(chat)
 	ui.add_child(menu)
 	hud.visible = false
@@ -76,7 +79,7 @@ func _ready() -> void:
 		if p == Run.P.OVER:
 			await get_tree().create_timer(3.2).timeout
 			if run.phase == Run.P.OVER and Run.by_hand():
-				await rise()
+				await rise("over_table", finale.begin)
 			if run.phase == Run.P.OVER:
 				hud.visible = false
 				menu.open(Menu.V.OVER))
@@ -153,7 +156,10 @@ func warm_up(act: int) -> void:
 	var sun := SunSpot.new()
 	arena.add_child(sun)
 	Drain.open(at + Vector3(-9, 0, 2), 6.0, 0.0, real, false)
-	show.append_array([ring, sun] as Array[Node])
+	var cap := BottleCap.new()
+	arena.add_child(cap)
+	cap.show_at(at + Vector3(4, 2.5, 6))
+	show.append_array([ring, sun, cap] as Array[Node])
 	arena.vfx.explosion(at, 4.0)
 	arena.vfx.explosion(at + Vector3(6, 0, 0), 3.0, false, true)
 	for stuff: String in ["flesh", "slime", "metal"]:
@@ -228,16 +234,19 @@ func warm_up(act: int) -> void:
 	tag.global_position = room.cam.global_transform * Vector3(0.0, 0.3, -2.0)
 	Game.change.rehearse(true)
 	placing.rehearse(true)
+	finale.rehearse(true)
 	for f in 6:
 		await load_.step("Hiding the evidence", 1.0)
 	tag.queue_free()
 	Game.change.rehearse(false)
 	placing.rehearse(false)
+	finale.rehearse(false)
 	fight.wipe()
 	crew.empty()
 	Early.let_go()
 	Early.soon(Sfx.files())
 	Early.soon(ItemCard.files())
+	Early.soon(BoardUi.files())
 	load_.done()
 	print("ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 
@@ -402,12 +411,16 @@ func end_scene() -> void:
 		arena.cam.locked = false
 
 
-## Up and out of the table, until the people come into the picture. Returns once we are among them.
-func rise(view := "over_table") -> void:
+## Up and out of the table, until the people come into the picture. Returns once we are among them. `then` takes over
+## there instead of the view.
+func rise(view := "over_table", then := Callable()) -> void:
 	_scene += 1
 	var mine := _scene
 	if room.shown:
-		room.cam.go(room.view(view), 1.4)
+		if then.is_valid():
+			cut(then)
+		else:
+			room.cam.go(room.view(view), 1.4)
 		return
 	var cam := arena.cam
 	cam.locked = true
@@ -430,11 +443,14 @@ func rise(view := "over_table") -> void:
 		return
 	cut(func() -> void:
 		room.enter()
+		if then.is_valid():
+			then.call()
+			return
 		room.cam.free = true
 		room.cam.global_transform = Transform3D(to.basis, Room.on_table(to.origin))
 		room.cam.fov = 60.0
 		room.cam.go(room.view(view), 1.7))
-	crew.tags = true
+	crew.tags = not then.is_valid()
 
 
 func go_home(reason: String) -> void:

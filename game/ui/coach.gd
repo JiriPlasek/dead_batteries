@@ -221,7 +221,7 @@ class List extends Control:
 			[["LS"] if pad else k.call([&"pitch_down", &"pitch_up"] as Array[StringName]), "In the air: tip the nose"],
 			[k.call([&"use"] as Array[StringName]), "In the air: slam down, with a Manhole Cover from the shop"],
 			[k.call([&"ping", &"look_back"] as Array[StringName]), "Horn and ping, look back"],
-			[k.call([&"team", &"ready"] as Array[StringName]), "Who carries what, ready"],
+			[k.call([&"team", &"ready"] as Array[StringName]), "Who is the best, ready"],
 		]
 		custom_minimum_size = Vector2(640, rows.size() * STEP + 16.0)
 

@@ -11,6 +11,7 @@ blender -b --factory-startup -P preview.py -- out_dir file.glb [file.glb ...] [o
   --turn node:degrees              turn a node about its X axis (lids)
   --bulb x,y,z,watts               a small warm light, to look into hollow things
   --ev 0.35      --glow 0.35       strength of an emission map
+  --alpha                          no floor and nothing behind it, for pictures that are cut out
 Pictures are written to out_dir/<file>[.<node>]_<view>.png.
 """
 import math
@@ -187,7 +188,8 @@ def studio(meshes):
     nt = wd.node_tree
     bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
     tc, sx, rp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB")
-    rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = 0.0, (0.07, 0.07, 0.074, 1)
+    # Without a floor nothing comes back from below, and metal would be black on that side.
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = 0.0, (0.62, 0.58, 0.52, 1) if "--alpha" in argv else (0.07, 0.07, 0.074, 1)
     rp.color_ramp.elements[1].position, rp.color_ramp.elements[1].color = 0.75, (0.36, 0.37, 0.39, 1)
     nt.links.new(tc.outputs["Generated"], sx.inputs[0])
     nt.links.new(sx.outputs[2], rp.inputs[0])
@@ -215,6 +217,7 @@ def settings():
     sc.view_settings.look = "AgX - Medium High Contrast"
     sc.view_settings.exposure = float(opt("--ev", "0.35"))
     r.engine = "CYCLES"
+    r.film_transparent = "--alpha" in argv
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 5
@@ -262,7 +265,7 @@ def shoot(tag, meshes):
         dist = (max(tw / t, th / t * W / H) * 1.13 + abs((hi - cen).dot(d)) * 0.4) * zoom
         co.location = target + d * dist
         co.rotation_euler = (target - co.location).to_track_quat("-Z", "Y").to_euler()
-        fl.hide_render = el < 0
+        fl.hide_render = el < 0 or "--alpha" in argv
         bpy.context.scene.render.filepath = os.path.join(out_dir, "%s_%s.png" % (tag, v))
         bpy.ops.render.render(write_still=True)
 

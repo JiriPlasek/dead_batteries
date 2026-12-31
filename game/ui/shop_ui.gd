@@ -595,6 +595,7 @@ class Header extends Control:
 		Look.draw_tape(self, Rect2(0, 0, w, 42))
 		draw_string(Look.hand, Vector2(23, 30), words_, HORIZONTAL_ALIGNMENT_LEFT, -1, qs, Look.INK)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Game.main.board_ui.shop_line(self, Vector2(556, 27), 900.0)
 		var run := Game.run
 		var left := run.left()
 		var words := "$%d" % roundi(cash)

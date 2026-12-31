@@ -37,7 +37,7 @@ func _init() -> void:
 	Game.rounds = rounds
 	Game.trails = trails
 	Game.loot = loot
-	for n: Node in [sky, cars, horde, shots, rounds, loot, stunts, remarks, vfx, trails, cam]:
+	for n: Node in [sky, cars, horde, shots, rounds, loot, stunts, remarks, vfx, trails, BottleCap.new(), cam]:
 		add_child(n)
 
 

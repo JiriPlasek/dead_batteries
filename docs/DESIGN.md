@@ -90,7 +90,7 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 | Special | Right button | LB |
 | Use, revive / slam in the air, with the thing for it | E | Y |
 | Horn and ping | Q | D-pad up |
-| Build and team | Tab | View |
+| Who carried whom, and turned over with R: who carries what | Tab | View |
 
 Whoever has a controller in their hands sees a drawing of it with every job written next to its button while they put their car down. It follows whatever they have changed in the settings.
 

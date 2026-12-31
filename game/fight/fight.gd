@@ -1112,6 +1112,7 @@ func _pay_out(i: int, winner: int) -> void:
 		var gain := int(b[2]) * int(b[3]) if int(b[0]) == winner else -int(b[2])
 		if multiplayer.is_server():
 			Game.run.tip(s, gain)
+			Game.run.board.bet(s, gain)
 		if s == Net.my_slot:
 			told.emit("bet:%d" % gain, s, winner)
 
