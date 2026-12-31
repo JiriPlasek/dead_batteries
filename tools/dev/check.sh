@@ -3,4 +3,4 @@
 cd "$(dirname "$0")/../.."
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"
 [ "$1" = "quick" ] || .cache/bin/hidden_run.exe -t 900 "$(cygpath -w "$G")" --headless --path game --import >/dev/null 2>&1
-timeout 180 "$G" --headless --path game -- --dev-script="$(cygpath -m "$PWD/tools/dev/check.gd")" 2>&1 | grep -v "^Godot Engine\|^$\|^main up\|backtrace\|\[[0-9]\] _"
+.cache/bin/hidden_run.exe -t 180 "$(cygpath -w "$G")" --headless --path "$(cygpath -m "$PWD/game")" -- --dev-script="$(cygpath -m "$PWD/tools/dev/check.gd")" 2>&1 | grep -v "^Godot Engine\|^$\|^main up\|backtrace\|\[[0-9]\] _"

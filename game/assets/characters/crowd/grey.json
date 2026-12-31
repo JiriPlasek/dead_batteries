@@ -1,0 +1,95 @@
+{
+ "materials": {
+  "body": {
+   "diff": "grey_body_diff.jpg",
+   "nor": "grey_body_nor.png",
+   "arm": "grey_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.601,
+ "notes": "Grey: classic small visitor that woke up during the autopsy. Plasma pistol on the Weapon bone, power pack on the back. The saturated green (g - max(r, b) > 0.35 in the picture) marks what should glow",
+ "clips": {
+  "idle": {
+   "length_s": 3.2,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 0.933,
+   "loop": true,
+   "speed_mps": 1.45
+  },
+  "run": {
+   "length_s": 0.567,
+   "loop": true,
+   "speed_mps": 5.34
+  },
+  "aim": {
+   "length_s": 2.0,
+   "loop": true
+  },
+  "shoot": {
+   "length_s": 0.567,
+   "loop": false,
+   "event_s": 0.033
+  },
+  "attack": {
+   "length_s": 1.1,
+   "loop": false,
+   "event_s": 0.433
+  },
+  "attack2": {
+   "length_s": 1.033,
+   "loop": false,
+   "event_s": 0.433
+  },
+  "hit": {
+   "length_s": 0.567,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 2.067,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 1.733,
+   "loop": false
+  }
+ },
+ "bones": 28,
+ "triangles": 4885,
+ "extra_bones": [
+  "Weapon"
+ ],
+ "muzzle": {
+  "bone": "Weapon",
+  "in_bone": [
+   0.0,
+   0.038,
+   -0.2287
+  ],
+  "aim": [
+   0.1062,
+   1.0348,
+   -0.7527
+  ],
+  "aim_dir": [
+   0.0,
+   -0.0,
+   -1.0
+  ],
+  "shoot": [
+   0.0923,
+   1.1813,
+   -0.6232
+  ],
+  "shoot_dir": [
+   0.0,
+   0.4078,
+   -0.9131
+  ]
+ }
+}
