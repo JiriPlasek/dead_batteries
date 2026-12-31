@@ -45,7 +45,7 @@ LL = {"recipe": 1, "voice": {"bm_fable": 0.6, "bm_george": 0.4}, "speed": 0.95, 
 FIRST = """wave_start wave_last wave_clear act1_start car_down car_down_solo revive last_standing left_table roadkill big_air
 kill_streak elite_spawn bloater_first defeat menu_welcome""".split()
 # he is standing in the room himself in these, not at the microphone
-IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power", "board_finale", "board_finale_alone"}
+IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power", "table_power_back", "board_finale", "board_finale_alone"}
 DALE_SPEED = {"board_finale_3": 0.89}
 # the microphone rings for a moment before he speaks
 SQUEAL = {"menu_welcome_2", "act1_start_1", "boss2_intro_1", "victory_2"}

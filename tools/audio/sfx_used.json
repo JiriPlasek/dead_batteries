@@ -1317,6 +1317,43 @@
 "air_nail",
 "dryice_sizzle"
 ],
+"mains_sag": [
+"fridge_rhythm",
+"g_school_light",
+"lightswitch19"
+],
+"mains_back": [
+"coin_spin",
+"coins_register",
+"fridge_rhythm",
+"g_school_light",
+"lightswitch19",
+"ratchet_click",
+"steel_barrel"
+],
+"dark_loop": [
+"floor_creak4",
+"smartsplash",
+"whoosh_gust"
+],
+"lighter_strike": [
+"dryice_sizzle",
+"fire_crackle",
+"lightswitch19",
+"ratchet_click"
+],
+"lighter_light": [
+"air_hiss3",
+"dryice_sizzle",
+"fire_crackle",
+"fire_ignite",
+"lightswitch19",
+"ratchet_click"
+],
+"lighter_flame_loop": [
+"air_hiss3",
+"fire_wind"
+],
 "punch_light": [
 "f_cloth61",
 "f_shake_cloth",
@@ -2193,5 +2230,17 @@
 "dustin_battery_loop": [
 "g_humbuzz",
 "hv_arcs"
-]
+],
+"happy_bell": [
+"bell_waiter"
+],
+"neon_on": [
+"lightswitch19",
+"street_buzz2"
+],
+"neon_off": [
+"lightswitch19",
+"street_buzz2"
+],
+"happy_tune": []
 }

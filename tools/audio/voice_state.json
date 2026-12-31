@@ -337,5 +337,11 @@
 "board_finale_alone_1": {"key": "5c5345761b24c3fe", "text": "Nobody to give it to. I'll keep it warm, then.", "secs": 4.154, "alike": 1.0, "heard": "Nobody to give it to. I'll keep it warm then.", "speed": 0.96},
 "board_finale_alone_2": {"key": "447a63928b0fc1c2", "text": "Best driver. Still me.", "secs": 2.777, "alike": 1.0, "heard": "Best driver still me", "speed": 0.96},
 "table_beer_self_1": {"key": "fbe9e062a7223361", "text": "I put that down for one second. One.", "secs": 3.887, "alike": 1.0, "heard": "I put that down for one second. One.", "speed": 0.96},
-"table_beer_self_2": {"key": "c81c00098bb54cf9", "text": "That was the last cold one.", "secs": 2.495, "alike": 1.0, "heard": "That was the last cold one", "speed": 0.96}
+"table_beer_self_2": {"key": "c81c00098bb54cf9", "text": "That was the last cold one.", "secs": 2.495, "alike": 1.0, "heard": "That was the last cold one", "speed": 0.96},
+"table_power_back_1": {"key": "94e73ac4f3a59803", "text": "There. That was my bus fare.", "secs": 2.971, "alike": 1.0, "heard": "There. That was my bus fare.", "speed": 0.96},
+"table_power_back_2": {"key": "430ce5037df8d90a", "text": "And that's a pound somebody owes me.", "secs": 2.601, "alike": 1.0, "heard": "And that's a pound somebody owes me.", "speed": 0.96},
+"table_power_back_3": {"key": "804160738685d082", "text": "Lights are back. Look at the state of you.", "secs": 3.44, "alike": 1.0, "heard": "Lights are back look at the state of you", "speed": 0.96},
+"rat_dead_1": {"key": "f69908386b9cb6c8", "text": "That was Gary.", "secs": 1.689, "alike": 1.0, "heard": "That was Gary.", "speed": 0.96},
+"rat_dead_2": {"key": "18de651ddf2fbc3d", "text": "He still owed me for the trap.", "secs": 2.487, "alike": 1.0, "heard": "He still owed me for the trap", "speed": 0.96},
+"rat_dead_3": {"key": "61733dbc520173eb", "text": "Somebody ought to tell his wife. Not me. She's the big one.", "secs": 5.543, "alike": 1.0, "heard": "Somebody ought to tell his wife. Not me. She's the big one.", "speed": 0.96}
 }
