@@ -6,6 +6,7 @@ render_mode cull_front, unshaded, fog_disabled, shadows_disabled, depth_draw_nev
 #include "res://enemies/crowd.gdshaderinc"
 
 global uniform float line_px;
+uniform int thin = 0;                   // One bit for every bone that is a leg or a feeler of something with many of them.
 global uniform vec4 line_foe : source_color;
 
 varying flat vec4 ink;
@@ -25,6 +26,10 @@ void vertex() {
 		// So many pixels wide at any distance, up to the point where the line would be fatter than an arm.
 		float w = far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) * line_px * VIEWPORT_SIZE.y / 1080.0;
 		w = min(w, 0.2) * (special ? 1.5 : 1.0);
+		// Far away, a line around each of six legs would be all one sees. There only the body keeps it.
+		if (((thin >> int(CUSTOM0.x * 255.0 + 0.5)) & 1) == 1) {
+			w *= 1.0 - 0.9 * smoothstep(13.0, 26.0, far);
+		}
 		v += n * w;
 		// A step back along the line of sight: hair, collars and fingers must not get a line of their own, only the whole body.
 		VERTEX = v + normalize(v) * 0.28;

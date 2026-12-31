@@ -49,6 +49,7 @@ var flow := Flow.new()
 var view: HordeView
 var riders: Riders
 var burrow: Burrow
+var folk: FloorFolk                    ## Those of act three. They think for themselves.
 var data: MapData
 ## Set by the director: later waves and bigger groups are tougher.
 var hp_scale := 1.0
@@ -92,6 +93,8 @@ func _ready() -> void:
 	burrow = Burrow.new()
 	burrow.horde = self
 	add_child(burrow)
+	folk = FloorFolk.make(self)
+	add_child(folk)
 
 
 func open(map: GameMap) -> void:
@@ -110,6 +113,7 @@ func clear() -> void:
 	list.clear()
 	worms.clear()
 	burrow.clear()
+	folk.clear()
 	for f in parts:
 		foes[f.id] = f
 	_strikes.clear()
@@ -163,6 +167,7 @@ func _make(id: int, d: Content.EnemyDef, elite: bool) -> Foe:
 	var r := fmod(id * 0.618034, 1.0)
 	f.size = d.scale * lerpf(0.93, 1.09, r) * (1.35 if elite and not d.elite else 1.0)
 	f.anim_t = r * 3.0
+	f.kind = folk.kinds.get(d.brain)
 	view.dress(f)
 	foes[id] = f
 	list.append(f)
@@ -402,6 +407,8 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 		dmg *= f.boss.worth(f)
 	if f.stuck > 0.0 and flags & Foe.DOT == 0:
 		dmg *= 1.0 + 0.3 * clampf(f.stuck, 0.0, 1.0)
+	if f.kind:
+		dmg *= f.kind.worth(f, flags, dir)
 	# A scratch glints, a proper hit lights up.
 	f.flash = maxf(f.flash, clampf(0.3 + 1.7 * dmg / maxf(f.max_hp, 1.0), 0.3, 1.0) if flags & Foe.DOT == 0 else 0.2)
 	f.last_hit = Net.now()
@@ -420,6 +427,8 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 	if f.boss:
 		return false
 	f.hp -= dmg
+	if f.hp <= 0.0 and f.kind and f.kind.spared(f, flags, dir, knock):
+		return false
 	if f.hp <= 0.0:
 		f.doomed = 0.9
 		view.death(f, flags, dir, knock)
@@ -477,6 +486,8 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 		f.stun = maxf(f.stun, 1.1 if f.def.mass < 1.0 or f.def.brain == "stride" else 0.5)
 	if flags & Foe.FREEZE:
 		f.frost = maxf(f.frost, 3.2 if f.def.mass < 1.0 else 1.4)
+	if f.hp <= 0.0 and f.kind and f.kind.spared(f, flags, dir, knock):
+		return
 	if f.hp <= 0.0 or (flags & Foe.EXECUTE and f.hp < f.max_hp * _finish_at(slot)):
 		_kill(f, slot, flags, dir, knock)
 		return
@@ -635,7 +646,9 @@ func _play(d: PackedByteArray) -> void:
 				var at := i.get_float()
 				var p := _get_pos(i)
 				var f: Foe = foes.get(id)
-				if f:
+				if f and f.kind:
+					f.kind.told(f, what, at, p)
+				elif f:
 					burrow.told(f, what, at, p)
 			Ev.RAY:
 				var id := i.get_u16()
@@ -702,6 +715,11 @@ func _play(d: PackedByteArray) -> void:
 				return
 
 
+## Host: the big lamp of The Floor has gone out, or on again. Whoever has the switch calls this. Everybody sees what comes of it.
+func lights(on: bool) -> void:
+	folk.lights(on)
+
+
 func tell_ride(f: Foe, slot: int, seat: int) -> void:
 	_ev.put_u8(Ev.RIDE)
 	_ev.put_u16(f.id)
@@ -709,6 +727,7 @@ func tell_ride(f: Foe, slot: int, seat: int) -> void:
 	_ev.put_u8(seat)
 
 
+## Something that begins at a certain time in a certain place, for those with a file of their own: the worm and act three.
 func tell_worm(f: Foe, what: int, at: float, p: Vector3) -> void:
 	_ev.put_u8(Ev.WORM)
 	_ev.put_u16(f.id)
@@ -881,6 +900,8 @@ func _think(f: Foe, dt: float, now: float) -> void:
 	if f.pull != Vector3.ZERO:
 		f.vel += f.pull * dt
 		f.pull = Vector3.ZERO
+	if f.kind and f.kind.think(f, dt, now):
+		return
 	if f.grip >= 0 and (f.state != S.STRIKE or f.stun > 0.0 or f.frost > 0.0):
 		_let_go(f, now)
 	if f.rides >= 0:
@@ -1533,6 +1554,8 @@ func _land(f: Foe, c: Car, push: float) -> void:
 	dir.y = 0.0
 	Game.cars.hurt(c.slot, f.def.dmg * dmg_scale * (1.6 if f.elite and not f.def.elite else 1.0), f.centre(), f.def.id, dir.normalized() * push)
 	view.landed_blow(f, c)
+	if f.kind:
+		f.kind.landed(f, c)
 
 
 ## Whoever throws himself at a car hurts it by touching it on the way, not at an appointed time. If he can, he holds on.

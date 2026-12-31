@@ -3,7 +3,7 @@ extends SubViewport
 ## A picture of the whole map that things are drawn onto and never wiped off: blood, burns and tyre marks.
 ## Red is blood, green is burnt, blue is rubber. The ground reads it (terrain.gdshader).
 
-const LAYERS: Dictionary[String, Color] = {"flesh": Color(1, 0, 0), "burn": Color(0, 1, 0), "rubber": Color(0, 0, 1), "slime": Color(0.35, 0, 0), "bug": Color(0.35, 0, 0)}
+const LAYERS: Dictionary[String, Color] = {"flesh": Color(1, 0, 0), "burn": Color(0, 1, 0), "rubber": Color(0, 0, 1), "slime": Color(0.35, 0, 0), "bug": Color(0, 0, 0.75)}
 
 class Brush extends Node2D:
 	var stamps: Array[Array] = []

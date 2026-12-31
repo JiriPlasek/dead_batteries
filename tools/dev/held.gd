@@ -1,6 +1,6 @@
 extends Node
 ## Somebody hangs on to a car. Every place, for every kind that does it, from behind the car and from the side.
-##   tools/dev/run.sh -t 150 tools/dev/held.gd [--who=shambler,sprinter] [--act=0] [--car=repo] [--view=chase,side,front] [--off=1: throws them off with a flip]
+##   tools/dev/run.sh -t 150 tools/dev/held.gd [--who=shambler,sprinter] [--act=0] [--car=repo] [--view=chase,side,front] [--off=1: throws them off with a flip] [--bare: only the picture]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/held_"
 
 
@@ -22,6 +22,7 @@ func _ready() -> void:
 	var me := Game.my_car()
 	var start := me.global_transform
 	Game.cam.shake(0.0)
+	Game.hud.visible = not App.has("bare")
 	for who in App.opt("who", "shambler,sprinter").split(","):
 		for v in App.opt("view", "chase,side,front").split(","):
 			me.place(start, Vector3.ZERO)

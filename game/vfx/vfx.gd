@@ -8,7 +8,7 @@ const LIGHTS := 10
 const RINGS := 20
 const SEGS := 120
 ## What comes out of whom.
-const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06),
+const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.11, 0.115, 0.055), "plastic": Color(0.1, 0.2, 0.06),
 	"metal": Color(0.03, 0.03, 0.03), "glue": Color(0.62, 0.56, 0.38)}
 
 class Lamp:

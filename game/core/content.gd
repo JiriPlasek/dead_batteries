@@ -339,7 +339,7 @@ class EnemyDef:
 	var id := ""
 	var name := ""
 	var act := 0
-	## walk, run, boom, shoot, lob, drive, drone, shield, leap, spit, abduct, brute, stride, bite, burrow
+	## walk, run, boom, shoot, lob, drive, drone, shield, leap, spit, abduct, brute, stride, bite, burrow, and those of FloorFolk
 	## A leap's reach is how far it jumps, not how long its arms are.
 	var brain := "walk"
 	var hp := 30.0
@@ -439,8 +439,9 @@ static func _build_enemies() -> void:
 	_enemy("strider", "Strider", 1, "stride", ["strider"],
 		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0})
 	# Act 3: The Floor
-	_enemy("roach", "Cockroach", 2, "leap", ["roach"],
-		{"hp": 34.0, "speed": 14.5, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 7.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.5})
+	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
+		{"hp": 26.0, "speed": 17.0, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 6.4, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
+			"grabs": true, "hold": 4.0, "voice": "roach"})
 	_enemy("spider", "Spider", 2, "leap", ["spider"],
 		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 18.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4})
 	_enemy("rifleman", "Plastic Rifleman", 2, "shoot", ["plastic_soldier_rifle"],

@@ -8,6 +8,7 @@ const MAX_BODIES := 64
 const MAX_WRECKS := 10
 const LIES := 6.0                    ## Seconds a wreck stays where it fell.
 const NEON := Color(0.35, 1.0, 0.25)
+const LEGS := 3.7                    ## So many times faster than they were made legs may go.
 const S := Foe.S
 
 ## One torn-off part.
@@ -40,6 +41,7 @@ class Body:
 	var axis := Vector3.RIGHT
 	var spin := 0.0
 	var tumble := false
+	var tumbled := false                 ## Has come to rest: from now on it turns about its middle, not about where its feet were.
 	var t := 0.0
 	var row_t := 0.0
 	var clip: StringName = &"death_back"
@@ -338,6 +340,8 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	var fling := dir * minf(power * 0.55, 24.0) + Vector3.UP * minf(2.0 + power * 0.16, 9.0)
 	var idle := {"flesh": "zombie_death", "slime": "alien_death", "bug": "insect_squash", "plastic": "toy_soldier_shout"}
 	Sfx.at(f.def.voice + "_yelp" if f.def.voice != "" else str(idle.get(f.def.stuff, "zombie_death")), mid)
+	if f.def.stuff == "bug":
+		Sfx.at("insect_squash", mid)
 	if frozen:
 		Sfx.at("shatter_ice", mid)
 		Game.vfx.ice(mid, 14)
@@ -355,7 +359,7 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 				break
 			_tear(f, p, fling, tint, wet)
 		if wet and not few:
-			Game.vfx.chunks("meat" if f.def.stuff == "flesh" else "slime", mid, fling, 5)
+			Game.vfx.chunks({"flesh": "meat", "bug": "wood"}.get(f.def.stuff, "slime"), mid, fling, 5)
 		return
 	var b := Body.new()
 	b.model = f.model
@@ -366,14 +370,17 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	b.tint = tint
 	b.wet = wet
 	b.stuff = f.def.stuff
-	if power > 6.5 and flags & (Foe.RAM | Foe.BLAST):
+	if f.def.flies or power > 6.5 and flags & (Foe.RAM | Foe.BLAST):
 		b.tumble = true
 		b.axis = Vector3.UP.cross(dir).normalized() if absf(dir.y) < 0.95 else Vector3.RIGHT
 		b.axis = (b.axis + Vector3(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))).normalized()
 		b.spin = randf_range(4.0, 9.0) * (1.0 if randf() < 0.8 else -1.0)
 		b.pos = mid
-		b.vel.y = maxf(b.vel.y, 4.0)
-		b.rot = Quaternion(Basis(Vector3.UP, f.show_yaw)) * Quaternion(Vector3.RIGHT, PI * 0.5)
+		if f.def.flies:
+			b.vel += f.vel * 0.6           # It drops out of the air, going on the way it was going.
+		else:
+			b.vel.y = maxf(b.vel.y, 4.0)
+		b.rot = Quaternion(Vector3.UP, f.show_yaw) * f.model.lying().inverse()
 	else:
 		# Whoever was running goes on in the same direction, only no longer on its feet. The rest is knocked over backwards:
 		# turned so that falling back means falling away from what hit it.
@@ -648,6 +655,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 	var sp := Vector2(f.vel.x, f.vel.z).length()
 	var want := f.anim
 	var hold := f.frost > 0.0
+	var own := f.kind.clip(f, sp, dt) if f.kind else &""
 	match f.state:
 		S.WINDUP, S.STRIKE:
 			want = f.act
@@ -666,9 +674,11 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 			if f.anim == f.act and f.act != &"aim" and f.anim_t < m.anim(f.act).z * 0.92 and f.t < 0.6:
 				want = f.act
 			elif sp > 0.5:
-				want = &"run" if sp > 6.5 and m.anims.has(&"run") else &"walk"
+				want = &"run" if m.runs(sp / f.size, f.anim == &"run") and m.anims.has(&"run") else &"walk"
 			else:
 				want = &"idle"
+	if own != &"":
+		want = own
 	if want != f.anim:
 		f.from_row = f.row
 		f.mix = 1.0
@@ -676,8 +686,11 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		if want == f.act or want == &"hit" or want == &"jump":
 			f.anim_t = 0.0
 	var a := m.anim(want)
-	if want == &"walk" or want == &"run":
-		f.rate = clampf(sp / ((1.5 if want == &"walk" else 5.0) * f.size), 0.5, 3.1) * (a.z if a.z > 0.0 else 1.0) / maxf(a.z, 0.1)
+	if own != &"":
+		pass                                 # It has said itself how fast.
+	elif want == &"walk" or want == &"run":
+		# As fast as the ground goes by. Only so far: legs that cannot be seen any more look worse than feet that slide.
+		f.rate = clampf(sp / ((m.pace_walk if want == &"walk" else m.pace_run) * f.size), 0.4, LEGS)
 	elif want == &"idle" or want == &"hit" or want == &"jump":
 		f.rate = 1.0
 	elif f.rides >= 0:
@@ -700,7 +713,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		p = f.show + Vector3(0, f.top() * 0.55, 0) - b.y * f.top() * 0.55
 	elif f.state == S.LUNGE:
 		b = b * Basis(Vector3.RIGHT, -0.34 * clampf(f.t * 6.0, 0.0, 1.0))
-	elif f.state == S.RISE and not f.def.flies:
+	elif f.state == S.RISE and not f.def.flies and not (f.kind and f.kind.own_way):
 		var k := clampf(f.t / Horde.RISE_SECS, 0.0, 1.0)
 		p.y -= f.top() * (1.0 - k) * 1.05
 		b = b * Basis(Vector3.RIGHT, (1.0 - k) * -0.35)
@@ -713,6 +726,10 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		p.y += sin(lean * PI * 0.5) * 0.5 * f.size
 	elif f.stun > 0.0:
 		b = b * Basis(Vector3.FORWARD, sin(Net.now() * 21.0 + f.id) * 0.10)
+	if f.kind:
+		var lies := f.kind.lie(f, Transform3D(b, p), dt)
+		b = lies.basis
+		p = lies.origin
 	if f.def.brain == "boom" and f.state == S.WINDUP:
 		b = b.scaled(Vector3.ONE * (1.0 + 0.22 * clampf(f.t / f.def.windup, 0.0, 1.0) + sin(f.t * 60.0) * 0.02))
 	var hurt := clampf(1.0 - f.hp / maxf(f.max_hp, 1.0), 0.0, 1.0)
@@ -767,11 +784,12 @@ func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
 						Game.arena.stain(b.pos, 1.3, b.vel, b.stuff)
 					Sfx.at("body_fall", b.pos, -8.0)
 				else:
-					# Comes to rest on its back, lined up with the slope.
+					# Comes to rest on its back, lined up with the slope, the way round that is nearest.
 					b.tumble = false
+					b.tumbled = true
 					b.row_t = 99.0
-					var fwd := b.rot * Vector3.UP
-					b.yaw = atan2(fwd.x, fwd.z)
+					b.yaw = 2.0 * atan2(b.rot.y, b.rot.w)
+					b.tilt = (b.rot * Quaternion(Vector3.UP, b.yaw).inverse()).normalized()
 					b.pos.y = g
 					b.vel *= 0.5
 					if b.wet:
@@ -787,8 +805,10 @@ func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
 				b.pos.y = g
 			var n := data.normal(b.pos.x, b.pos.z)
 			var want := Quaternion(Vector3.UP, n) if n.y < 0.999 else Quaternion.IDENTITY
-			b.tilt = b.tilt.slerp(want, 1.0 - exp(-6.0 * dt))
+			b.tilt = b.tilt.slerp(want, 1.0 - exp(-(11.0 if b.tumbled else 6.0) * dt))
 			xf = Transform3D(Basis(b.tilt) * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * b.size), b.pos)
+			if b.tumbled:
+				xf = Transform3D(xf.basis, b.pos + Vector3.UP * b.joint.y * b.size) * Transform3D(Basis.IDENTITY, -b.joint)
 		var to := b.pos - eye
 		var d := to.length()
 		if d > 160.0 or (d > 20.0 and to.dot(look) < 0.0):
