@@ -430,13 +430,19 @@ func _physics_process(dt: float) -> void:
 				if _spot_t[i] < 0.0:
 					_put.rpc(i, _next)
 					_next += 1
-	var mine: Array[Car] = []
-	var all: Array[Car] = []
+	# Most of what lies about is far from everybody: that has to be seen at a glance.
+	var who: Array[Car] = []
+	var at := PackedVector3Array()
+	var anybody := false
+	var far := 12.0
 	for c: Car in Game.cars.all.values():
 		if c.alive:
-			all.append(c)
-			if c.mine:
-				mine.append(c)
+			anybody = true
+			if c.mine or _suck:
+				who.append(c)
+				at.append(c.global_position)
+				far = maxf(far, 6.5 * c.build.magnet)
+	var glance := 1e9 if _suck else far * far
 	for id: int in drops.keys():
 		var d := drops[id]
 		d.t += dt
@@ -459,15 +465,16 @@ func _physics_process(dt: float) -> void:
 			elif d.pos.y < -60.0:
 				drops.erase(id)
 				continue
-		if d.t < 0.35 or all.is_empty():
+		if d.t < 0.35 or not anybody:
 			continue
 		# A thing only comes to a car that has a use for it. For a full one it stays where it is: for later, or for a friend.
 		var best: Car = null
-		var bd := 1e9
-		for c in all if _suck else mine:
-			var q := c.global_position.distance_squared_to(d.pos)
+		var bd := glance
+		for i in at.size():
+			var q := at[i].distance_squared_to(d.pos)
 			if q >= bd:
 				continue
+			var c := who[i]
 			if d.kind != Kind.COIN and _full(c, d.kind):
 				if q < 9.0 and c.slot == Net.my_slot:
 					_say_full(d)

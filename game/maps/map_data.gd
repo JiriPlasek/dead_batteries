@@ -22,6 +22,7 @@ var tunnel_s: PackedFloat32Array
 var tunnel_y: PackedFloat32Array           ## How deep its floor lies at each of these points.
 var _tunnel_low := 0.0
 var _tunnel_high := 0.0
+var _tunnel_box := Rect2()                 ## What of the map it runs under. Most questions about it are asked from somewhere else.
 var light_feet: Array[PackedFloat32Array] = []       ## Where nothing weighs much: x, from which height, z, radius, how tall.
 var beams: Array[Dictionary] = []          ## Shafts of light that lift what gets into them: x, z, y0, y1, r.
 
@@ -60,9 +61,11 @@ static func read(id_: String) -> MapData:
 			var y := float(floors[m.tunnel.size()]) if m.tunnel.size() < floors.size() else float(t["floor"])
 			m._tunnel_low = y if m.tunnel.is_empty() else minf(m._tunnel_low, y)
 			m._tunnel_high = y if m.tunnel.is_empty() else maxf(m._tunnel_high, y)
+			m._tunnel_box = Rect2(q, Vector2.ZERO) if m.tunnel.is_empty() else m._tunnel_box.expand(q)
 			m.tunnel.append(q)
 			m.tunnel_s.append(run)
 			m.tunnel_y.append(y)
+		m._tunnel_box = m._tunnel_box.grow(6.5)
 	for z: Array in m.layout.get("light_feet", []):
 		m.light_feet.append(PackedFloat32Array([z[0], z[1], z[2], z[3], z[4]]))
 	for b: Dictionary in m.layout.get("beams", []):
@@ -145,7 +148,7 @@ func on_ground(x: float, z: float) -> Vector3:
 
 ## Where a point is relative to the storm drain: distance along it, or -1 when it is not inside.
 func tunnel_at(p: Vector3) -> float:
-	if tunnel.size() < 2 or p.y > _tunnel_high + 9.5 or p.y < _tunnel_low - 2.0:
+	if tunnel.size() < 2 or p.y > _tunnel_high + 9.5 or p.y < _tunnel_low - 2.0 or not _tunnel_box.has_point(Vector2(p.x, p.z)):
 		return -1.0
 	var n := _nearest_in_tunnel(Vector2(p.x, p.z), 36.0)
 	if n.x <= 0.05 or n.x >= tunnel_s[tunnel_s.size() - 1] - 0.05 or p.y > n.z + 9.5 or p.y < n.z - 2.0:

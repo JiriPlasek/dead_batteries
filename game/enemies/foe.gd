@@ -22,7 +22,10 @@ const LIFT := 4096
 const HALVED := 8192                ## Divorce papers, final version: this one pays double.
 
 var id := 0
-var def: Content.EnemyDef
+var def: Content.EnemyDef:
+	set(v):
+		def = v
+		_measure()
 var model: CrowdModel
 var thought := 0.0                 ## Host clock when it last moved.
 var far := false
@@ -36,7 +39,10 @@ var max_hp := 1.0
 var state := S.RISE
 var t := 0.0
 var target := -1
-var size := 1.0
+var size := 1.0:
+	set(v):
+		size = v
+		_measure()
 var elite := false
 var alive := true
 var gone := 0                      ## Body parts already lost.
@@ -116,6 +122,8 @@ var mix := 0.0
 var flash := 0.0
 var row := 0.0
 var rate := 1.0
+var clip := Vector3.ZERO           ## Where the frames of its present movement are: see CrowdModel.anims...
+var clip_of := &""                 ## ...and which movement that is.
 var last_hit := -9.0
 var hit_by := -1
 var bowled: Dictionary[int, bool] = {}     ## Whom it already knocked over on this flight.
@@ -133,6 +141,28 @@ var broad := false                 ## Too big to have a middle: it is hit where 
 var touched := Vector3.ZERO        ## ...which was here, the last time.
 
 
+# Its measures. Guns and explosions ask for these thousands of times a second, so they are only worked out once.
+var wide := 0.0                    ## From the middle to the side.
+var tall := 0.0
+var chest := 0.0                   ## Where one aims.
+var mid := 0.0                     ## The middle of what can be shot...
+var half := 0.0                    ## ...and how far that goes up and down from there. A walker's legs are too thin to count.
+var digs := false                  ## Lives under the ground.
+var strides := false               ## Has legs one can drive between.
+
+
+func _measure() -> void:
+	if def == null:
+		return
+	digs = def.brain == "burrow"
+	strides = def.brain == "stride"
+	wide = def.radius * size
+	tall = def.height * size
+	chest = tall * (0.76 if strides else 0.55)
+	mid = tall * (0.76 if strides else 0.5)
+	half = tall * (0.25 if strides else 0.5)
+
+
 func flying() -> bool:
 	return def.flies
 
@@ -142,7 +172,7 @@ func centre() -> Vector3:
 		return touched
 	if spine.size() > 1:
 		return spine[spine.size() / 2]
-	return show + Vector3(0, top() * (0.76 if def.brain == "stride" else 0.55), 0)
+	return Vector3(show.x, show.y + chest, show.z)
 
 
 ## The part of it that is closest to a point. For most that is their middle.
@@ -158,20 +188,11 @@ func core(p: Vector3) -> Vector3:
 
 
 func radius() -> float:
-	return def.radius * size
+	return wide
 
 
 func top() -> float:
-	return def.height * size
-
-
-## The middle of what can be shot, and how far that goes up and down from there. A walker's legs are too thin to count.
-func mid() -> float:
-	return top() * (0.76 if def.brain == "stride" else 0.5)
-
-
-func half() -> float:
-	return top() * (0.25 if def.brain == "stride" else 0.5)
+	return tall
 
 
 ## From a point to the surface of this piece.

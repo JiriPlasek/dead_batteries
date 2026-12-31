@@ -179,10 +179,10 @@ func at(id: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 		return
 	var d: Def = defs[id]
 	var now := Time.get_ticks_msec() * 0.001
-	if now - d.last_t < 0.018 or _voices(id) >= d.max_voices:
+	if now - d.last_t < 0.018:
 		return
 	var cam := get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_squared_to(pos) > d.range_m * d.range_m * 2.2:
+	if cam and cam.global_position.distance_squared_to(pos) > d.range_m * d.range_m * 2.2 or _voices(id) >= d.max_voices:
 		return
 	var s := _pick(d)
 	if s == null:

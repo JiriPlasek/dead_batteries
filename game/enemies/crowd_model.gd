@@ -12,6 +12,7 @@ var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
 var events: Dictionary[StringName, float] = {}         ## When a blow lands, a stick leaves the hand.
 var swings: Array[StringName] = []                     ## Its blows. Not the same one every time.
+var runs := false                                      ## Has a way of running, not only of walking.
 var muzzle := Vector3.ZERO                             ## Where what it shoots or spits comes out.
 var pivots: Dictionary = {}
 var limbs: Dictionary = {}                             ## The middle of what hangs on each bone, at rest, and the bone's number.
@@ -61,6 +62,7 @@ func _load() -> void:
 	for k: String in info["anims"]:
 		var a: Dictionary = info["anims"][k]
 		anims[StringName(k)] = Vector3(a["at"], int(a["n"]) - 1, a["len"])
+	runs = anims.has(&"run")
 	for k: StringName in [&"attack", &"attack2", &"bash"]:
 		if anims.has(k):
 			swings.append(k)
@@ -124,8 +126,8 @@ static func _pace(clips: Dictionary, clip: String, otherwise: float) -> float:
 
 ## Does somebody of size 1 run at this speed, or does he only walk? Whichever of the two is closer to how it was made. Who is
 ## at it already goes on with it for a little longer, or he would hop from one to the other.
-func runs(speed: float, already: bool) -> bool:
-	return speed > sqrt(pace_walk * pace_run) * (0.86 if already else 1.14)
+func hurries(speed: float, already: bool) -> bool:
+	return runs and speed > sqrt(pace_walk * pace_run) * (0.86 if already else 1.14)
 
 
 func begin() -> void:
