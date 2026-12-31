@@ -56,6 +56,8 @@ var row := 0                               ## Hit so many times without having h
 var up_t := 9.0                            ## Able to move since then.
 var open_to := -9.0                        ## By everybody's clock: open until then.
 var spoiled := false                       ## Was hit, as seen from here, before this blow of theirs arrived. So it does not any more.
+var arms_t := 9.0                          ## Since the arms were last up.
+var sharp := false                         ## This time they went up out of nowhere: that can be a parry.
 var asked := ""                            ## What was asked for while nothing could be done, and how long ago.
 var asked_t := 9.0
 var way := Vector3.ZERO                    ## Of a dodge.
@@ -163,6 +165,7 @@ func tick(dt: float, f: Fight) -> void:
 	step_t += k
 	breath_t += k
 	up_t += k
+	arms_t = 0.0 if state == S.BLOCK else arms_t + k
 	asked_t += k
 	if state in [S.OUT, S.WON]:
 		done_t += dt
@@ -333,6 +336,7 @@ func begin(what: String, extra: Vector2, late := 0.0) -> void:
 	spoiled = false
 	match what:
 		"block":
+			sharp = arms_t > Moves.DOWN_BEFORE
 			set_state(S.BLOCK)
 			person.play("block", 0.06, 1.6)
 		"open":

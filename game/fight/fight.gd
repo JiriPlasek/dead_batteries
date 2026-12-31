@@ -760,7 +760,7 @@ func _land(a_: int, v_: int, what: String, power: float, wind: float, whole: boo
 	elif not rival:
 		out = Out.SHOVED
 	elif v.state == Fighter.S.BLOCK and facing and not m.through and not part.begins_with("leg"):
-		if v.t < Moves.PARRY and what != "bottle":
+		if v.t < Moves.PARRY and v.sharp and what != "bottle":
 			out = Out.PARRIED
 		else:
 			out = Out.BLOCKED

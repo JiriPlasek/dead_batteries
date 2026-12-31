@@ -4,6 +4,7 @@ extends FightBot
 ##   hold      the same with the finger simply left on the button
 ##   person    sees things 0.25 to 0.30 s after they could be seen and no sooner, answers sensibly but not perfectly
 ##   beginner  the same, but half of what happens goes past them, the rest takes longer, and mostly they tap
+##   turtle    a person who waits behind raised arms and only hits back after a blow has gone into them
 ## The test script calls `see` on every step and `heard` for everything the fight tells the screen: a person's eyes do not
 ## stand still while a blow does.
 
@@ -180,6 +181,11 @@ func _hands(f: Fight, foe: Fighter, gap: float, now: float) -> void:
 func _idea(foe: Fighter, gap: float, close: float, now: float) -> void:
 	if me.breath < 20.0:
 		_decide_on("back", randf_range(0.4, 0.8))
+		return
+	if kind == "turtle":
+		if gap < close + 0.6:
+			_decide_on("block", 0.5)
+			me.wish.block = true
 		return
 	if now < _idle or gap > close + 0.7:
 		return

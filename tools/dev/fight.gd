@@ -5,7 +5,7 @@ extends Node
 ##   --runs=40                                              no pictures: how long, who wins, what breaks, and how often
 ##                                                          somebody is hit again before they could do anything about it
 ##   --left=spam --right=person                             who the first one is, and the others (fight_people.gd): spam,
-##                                                          hold, person, beginner; bot: the ones the game has
+##                                                          hold, person, beginner, turtle; bot: the ones the game has
 ##   With --runs start it with GODOT_ARGS="--headless --fixed-fps 120": a hundred fights take a minute.
 const DT := 1.0 / 120.0
 const SEEN := 0.28                         ## A person needs this long to do something about what has just happened.
@@ -29,7 +29,7 @@ var victims: Dictionary[int, Victim] = {}
 var _index: Dictionary[int, int] = {}     ## Which place in the list each one has.
 var _wind: Array[float] = [0.0, 0.0]       ## Breath of the first in the list and of the others, summed up...
 var _winds: Array[int] = [1, 1]            ## ...over so many steps.
-var chains := {"3+": 0, "3+ earned": 0, "longest": 0, "never free 3+": 0, "never free longest": 0}
+var chains := {"3+": 0, "3+ earned": 0, "3+ first": 0, "longest": 0, "never free 3+": 0, "never free longest": 0}
 var room: Dictionary[String, Array] = {}   ## After which blow: how long there was to do something before the next one came.
 var people: GDScript
 var hits := {}
@@ -150,6 +150,7 @@ func _count(v: Victim, what: String, slot: int, by: int) -> void:
 			if v.run == 3:
 				chains["3+"] += 1
 				chains["3+ earned"] += int(v.earned)
+				chains["3+ first"] += int(_index.get(slot, 0) == 0)
 			if v.never == 3:
 				chains["never free 3+"] += 1
 			chains["longest"] = maxi(chains["longest"], v.run)
@@ -391,8 +392,8 @@ func _balance(runs: int, n: int) -> void:
 			var a: Array = room[m]
 			a.sort()
 			says += "  after %s %.2f s (one in ten %.2f, %d times)" % [m, a[a.size() / 2], a[a.size() / 10], a.size()]
-	print("  hit three times or more without a chance: %d times, %.2f a fight (%d of them earned), longest %d; not free for a moment: %d times, longest %d" % [
-		chains["3+"], float(chains["3+"]) / runs, chains["3+ earned"], chains["longest"], chains["never free 3+"], chains["never free longest"]])
+	print("  hit three times or more without a chance: %d times, %.2f a fight (%d of them earned; %d happened to the first in the list), longest %d; not free for a moment: %d times, longest %d" % [
+		chains["3+"], float(chains["3+"]) / runs, chains["3+ earned"], chains["3+ first"], chains["longest"], chains["never free 3+"], chains["never free longest"]])
 	print("  breath: first %.0f, others %.0f (on average)" % [_wind[0] / _winds[0], _wind[1] / _winds[1]])
 	print("  time to do something before the next blow of the same person:", says)
 

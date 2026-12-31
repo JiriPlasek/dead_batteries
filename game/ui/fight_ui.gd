@@ -208,8 +208,6 @@ func _hints(dt: float) -> void:
 			want = "Out of breath. Step back"
 		elif foe and foe.state == Fighter.S.HURT and foe.hurt_clip == "stagger" and foe.secs - foe.t > 0.35:
 			want = "%s   hold it: the big one, now" % Inputs.label(&"power")
-		elif foe and foe.open() and me.state in [Fighter.S.READY, Fighter.S.BLOCK]:
-			want = "%s   now, they are open" % Inputs.label(&"punch")
 		elif foe and foe.state == Fighter.S.BLOCK and foe.t > 0.35:
 			want = "%s   goes through arms" % Inputs.label(&"headbutt")
 	if want != "":

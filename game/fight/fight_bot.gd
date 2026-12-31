@@ -109,12 +109,14 @@ func _react(foe: Fighter, gap: float) -> void:
 	if _seen == foe.move or foe.target != me or gap > 2.2 or foe.t < 0.05:
 		return
 	_seen = foe.move
+	# Quicker than a person can be, so it must not happen often: between two blows of a ring there is a moment now, and
+	# whoever used every one of them could not be beaten.
 	var r := randf()
-	if r < wit * 0.62:
+	if r < wit * 0.36:
 		_hold = randf_range(0.25, 0.6)
 		_taps = 0
 		w.block = true
-	elif r < wit * 0.85 and me.breath > 25.0:
+	elif r < wit * 0.52 and me.breath > 25.0:
 		w.dodge = true
 		w.move = Vector2([-1.0, 0.0, 1.0].pick_random(), -0.6)
 		_taps = 0
