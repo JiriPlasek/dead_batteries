@@ -1,8 +1,9 @@
 extends Node
 ## Lets bots play a whole act, shop and boss included, and writes down how it went. For the balance of things.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/act.gd --people=4 --seed=1 [--from=boss --money=900] [--stage=0]
-##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --acts=2 plays two of them, and
-##   everybody is given one of the boss's things in between.
+##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
+##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
+##   things in between.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -62,10 +63,13 @@ func _ready() -> void:
 	if App.has("stage"):
 		run.stage = int(App.opt("stage"))
 	if first > 0:
-		run.stage = first - 1
-		await _shopping(int(App.opt("money", "1500")))
-		for s: int in Game.cars.builds:
-			_prize(s)
+		# What they earned in the acts before is spent in the shops of those acts, and every boss left something behind.
+		for a in first:
+			run.stage = a
+			await _shopping(roundi(float(App.opt("money", "1500")) * (1.0 if first == 1 else [0.38, 0.62][a])))
+			run_prizes.clear()
+			for s: int in Game.cars.builds:
+				_prize(s)
 		run.stage = first
 		if App.opt("from") != "boss":
 			run._go(Run.P.INTRO, run.stage * Run.WAVES, 2.0)
