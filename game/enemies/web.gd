@@ -3,7 +3,7 @@ extends RefCounted
 ## What a spider leaves on a car: threads drawn tight over the bodywork, and the rest of it trailing behind on the ground.
 ## Drawn anew every picture with Trails, so it needs nothing that has to be loaded.
 
-const SILK := Color(0.60, 0.63, 0.66, 1.0)
+const SILK := Color(0.46, 0.44, 0.40, 1.0)
 const LANES: Array[float] = [-0.72, -0.05, 0.6]        ## Along the car, as a share of half its width...
 const RUNGS: Array[float] = [-0.82, -0.5, -0.16, 0.18, 0.5, 0.84]    ## ...and across it, as a share of half its length.
 const ROPES := 6
@@ -68,7 +68,9 @@ func draw(dt: float, k: float) -> void:
 			var b := xf * line[j]
 			t.strip(a, b, b - a, b - a, 0.007, 0.007, 0.85, 0.85, SILK)
 			if i % 2 == 0 and j == _widest[look.car_id][i]:
-				t.strip(a, b, b - a, b - a, 0.12, 0.15, 0.13 * k, 0.13 * k, SILK)
+				var c := (a + b) * 0.5
+				t.strip(a, c, b - a, b - a, 0.06, 0.15, 0.0, 0.16 * k, SILK)
+				t.strip(c, b, b - a, b - a, 0.15, 0.06, 0.16 * k, 0.0, SILK)
 			a = b
 	dt = minf(dt, 0.04)
 	for i in ROPES:

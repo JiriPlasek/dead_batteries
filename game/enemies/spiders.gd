@@ -341,7 +341,7 @@ func landed(_f: Foe, c: Car) -> void:
 	if c.slot == Net.my_slot and Game.hud:
 		_told += 1
 		if _told < 4:
-			Game.hud.word(c.global_position + Vector3.UP * 3.0, "WEBBED UP: NITRO OR A FLIP TEARS IT!", Web.SILK * 1.5)
+			Game.hud.word(c.global_position + Vector3.UP * 3.0, "WEBBED UP: NITRO OR A FLIP TEARS IT!", Web.SILK * 2.0)
 
 
 func clip(f: Foe, _speed: float, _dt: float) -> StringName:
