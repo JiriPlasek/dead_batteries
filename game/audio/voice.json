@@ -395,6 +395,10 @@
  {"file": "fight_dale_loses_1.ogg", "text": "Fair. Fair. That's fair. Can you pass me my ear.", "secs": 5.094},
  {"file": "fight_dale_loses_2.ogg", "text": "Take it. Take it. I'll be down here for a bit.", "secs": 4.138}
 ],
+"table_sneeze_self": [
+ {"file": "table_sneeze_self_1.ogg", "text": "Excuse me. That's the dust. It's a model shop, it's all dust.", "secs": 5.873},
+ {"file": "table_sneeze_self_2.ogg", "text": "Pardon. I've been holding that in since Tuesday.", "secs": 3.962}
+],
 "table_sneeze": [
  {"file": "table_sneeze_1.ogg", "text": "Oh, somebody's going to. Hold on to something.", "secs": 4.269},
  {"file": "table_sneeze_2.ogg", "text": "Cover your mouth. Cover your. Oh, for God's sake.", "secs": 4.681}
@@ -403,9 +407,18 @@
  {"file": "table_bump_1.ogg", "text": "Who kicked the table?", "secs": 2.007},
  {"file": "table_bump_2.ogg", "text": "Mind your knees, there's a civilisation up here.", "secs": 3.966}
 ],
+"table_stamp": [
+ {"file": "table_stamp_1.ogg", "text": "Got him. Did I get him? Don't tell me.", "secs": 4.285},
+ {"file": "table_stamp_2.ogg", "text": "That was meant for the roach. Mostly.", "secs": 3.688},
+ {"file": "table_stamp_3.ogg", "text": "Stand still when I'm stamping.", "secs": 2.555}
+],
 "table_ash": [
  {"file": "table_ash_1.ogg", "text": "Somebody's dropped their ash. There's no smoking in here. I've got a sign. It's on fire.", "secs": 7.915},
  {"file": "table_ash_2.ogg", "text": "That's hot. That's hot. Move.", "secs": 3.47}
+],
+"table_ash_self": [
+ {"file": "table_ash_self_1.ogg", "text": "My shop. My ash.", "secs": 2.663},
+ {"file": "table_ash_self_2.ogg", "text": "Don't look at me like that. It's my shop.", "secs": 3.688}
 ],
 "table_beer": [
  {"file": "table_beer_1.ogg", "text": "Beer. On the desert. Do you know what that does to sawdust?", "secs": 5.289},
@@ -533,5 +546,56 @@
 ],
 "dv_dead": [
  {"file": "dv_dead_1.ogg", "text": "Cleaning complete. Good night.", "secs": 1.996, "who": "dustin"}
+],
+"board_mvp_ron": [
+ {"file": "board_mvp_ron_1.ogg", "text": "Big Ron. Twenty years on the road, and this is what he's good at.", "secs": 5.592},
+ {"file": "board_mvp_ron_2.ogg", "text": "It's Ron. He'll want that in writing. For the solicitor.", "secs": 5.589}
+],
+"board_mvp_denise": [
+ {"file": "board_mvp_denise_1.ogg", "text": "Denise. Came straight from a night shift and still did more than you.", "secs": 5.045},
+ {"file": "board_mvp_denise_2.ogg", "text": "It's Denise. Nobody's surprised. Least of all Denise.", "secs": 5.409}
+],
+"board_mvp_father_mike": [
+ {"file": "board_mvp_father_mike_1.ogg", "text": "Father Mike. That's a lot of killing for a Thursday, Father.", "secs": 4.688},
+ {"file": "board_mvp_father_mike_2.ogg", "text": "The church wins. First time since the raffle.", "secs": 4.267}
+],
+"board_mvp_kev": [
+ {"file": "board_mvp_kev_1.ogg", "text": "Kev's on top. I'd sell now, Kev. You know what happened last time.", "secs": 5.938},
+ {"file": "board_mvp_kev_2.ogg", "text": "Kev. Somebody check the numbers. No. Check them again.", "secs": 5.913}
+],
+"board_mvp_svetlana": [
+ {"file": "board_mvp_svetlana_1.ogg", "text": "Svetlana. Nobody argue. I've seen her do the VAT.", "secs": 5.147},
+ {"file": "board_mvp_svetlana_2.ogg", "text": "It's Svetlana. I had a joke ready, but she's looking at me.", "secs": 4.972}
+],
+"board_mvp_terry": [
+ {"file": "board_mvp_terry_1.ogg", "text": "Uncle Terry. Whose uncle is he, actually? Anybody?", "secs": 5.327},
+ {"file": "board_mvp_terry_2.ogg", "text": "It's Terry. No relation. To anyone.", "secs": 4.224}
+],
+"board_mvp_marcus": [
+ {"file": "board_mvp_marcus_1.ogg", "text": "Marcus. And now we'll all hear about nineteen ninety-eight again.", "secs": 5.233},
+ {"file": "board_mvp_marcus_2.ogg", "text": "It's Marcus. Don't ask him about it. Somebody's asked him about it.", "secs": 5.875}
+],
+"board_mvp_pat": [
+ {"file": "board_mvp_pat_1.ogg", "text": "Pat. Seventy-four years old. You should all be ashamed.", "secs": 5.246},
+ {"file": "board_mvp_pat_2.ogg", "text": "Pat's won. That's what they said at the bowls club, and look how that ended.", "secs": 5.66}
+],
+"board_bot_better": [
+ {"file": "board_bot_better_1.ogg", "text": "The best one was a machine. So this goes to the best of what's left.", "secs": 5.569},
+ {"file": "board_bot_better_2.ogg", "text": "A computer did better than all of you. It doesn't even like cars.", "secs": 5.453}
+],
+"board_cap_taken": [
+ {"file": "board_cap_taken_1.ogg", "text": "That cap's got a new head under it.", "secs": 2.794},
+ {"file": "board_cap_taken_2.ogg", "text": "Somebody's been demoted.", "secs": 2.311},
+ {"file": "board_cap_taken_3.ogg", "text": "That's off my bottle, that cap. I want it back after.", "secs": 4.613}
+],
+"board_finale": [
+ {"file": "board_finale_1.ogg", "text": "That's my cup. That's my actual cup. One evening. And both hands.", "secs": 6.613},
+ {"file": "board_finale_2.ogg", "text": "Nineteen ninety-four, that was. There were three of us. One had a flat.", "secs": 6.207},
+ {"file": "board_finale_3.ogg", "text": "Not by the handles. The handles are glue.", "secs": 4.258},
+ {"file": "board_finale_4.ogg", "text": "Enjoy it. I'm having it back in a minute.", "secs": 3.735}
+],
+"board_finale_alone": [
+ {"file": "board_finale_alone_1.ogg", "text": "Nobody to give it to. I'll keep it warm, then.", "secs": 4.154},
+ {"file": "board_finale_alone_2.ogg", "text": "Best driver. Still me.", "secs": 2.777}
 ]
 }
