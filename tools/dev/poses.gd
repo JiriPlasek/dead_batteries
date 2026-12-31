@@ -1,7 +1,7 @@
 extends Node
 ## A row of poses of one crowd model, for finding the right moment of a clip without the graphics card.
 ##   GODOT_ARGS="--headless --fixed-fps 120" bash tools/dev/run.sh -t 120 tools/dev/poses.gd --id=spider [--clips=jump,attack] [--n=8] [--down] [--side]
-## Then: python tools/dev/sketch.py poses_spider_jump ...
+## Then: python tools/dev/pencil.py poses_spider_jump ...
 ## --down: head down, as on a thread. --side: seen from the side.
 
 func _ready() -> void:
@@ -10,7 +10,7 @@ func _ready() -> void:
 	Game.run.start(2)
 	for i in 60:
 		await get_tree().physics_frame
-	var sketch: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/sketch.gd")
+	var pencil: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/pencil.gd")
 	var id := App.opt("id", "spider")
 	var m := CrowdModel.fetch(id)
 	Game.horde.view.models[id] = m
@@ -35,6 +35,6 @@ func _ready() -> void:
 			m.add(Transform3D(b, p), Color(1, 0, 0, 0), Color(a.x + k * a.y, 0, 0, 0), false)
 			secs += " %.2f" % (k * a.z)
 		var eye := mid + Vector3(0.0, 2.6 + gap * 0.4, gap * 2.6)
-		sketch.call("take", "poses_%s_%s" % [id, c], Transform3D(Basis.looking_at(mid + Vector3(0, 0.6, -gap * 0.5) - eye), eye), 55.0)
+		pencil.call("take", "poses_%s_%s" % [id, c], Transform3D(Basis.looking_at(mid + Vector3(0, 0.6, -gap * 0.5) - eye), eye), 55.0)
 		print("%s: seconds%s" % [c, secs])
 	get_tree().quit()

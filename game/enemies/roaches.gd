@@ -5,11 +5,12 @@ extends FloorKind
 ## once. The second time it is cracked already. They are afraid of the light when it goes on, and of nothing while it is off.
 
 const BEAT := 1.75                     ## Seconds from one start to the next...
-const DUTY := 0.6                      ## ...and the share of them in which they run.
+const DUTY := 0.64                     ## ...and the share of them in which they run.
 const BEAT_DARK := 1.9
 const DUTY_DARK := 0.86
 const BOLD := 1.18                     ## In the dark: so much faster.
-const JUMP := 17.0                     ## How fast they are in the air, along the ground.
+const JUMP := 17.0                     ## How fast they are in the air, along the ground...
+const LEAD := 0.88                     ## ...and how well they judge where the car will be by then.
 const FAR_JUMP := 1.4                  ## In the dark they jump from so much further away.
 const OVER := 15.0                     ## A push as hard as this puts it on its back: a car at 14 m/s.
 const HARD := 3                        ## One in so many survives it even if it should not...
@@ -52,7 +53,7 @@ func think(f: Foe, dt: float, now: float) -> bool:
 				var c := Game.cars.get_car(f.target)
 				f.ready_at = now + f.def.cooldown * randf_range(0.8, 1.25) * (0.6 if folk.dark else 1.0)
 				if c and c.alive:
-					spring(f, c, JUMP)
+					spring(f, c, JUMP, LEAD)
 				else:
 					horde._go(f, S.MOVE)
 			return true

@@ -32,6 +32,7 @@ const SOFT := 1.5                      ## What a hit from the left is worth.
 const LIMPS := 1.5                     ## Every third of its life it staggers for so long.
 const FLANK := 1.15                    ## Half as wide as it is.
 const LIES := 15.0
+const EACH := 0.45                     ## So much more of it for everybody beyond the first: they all shoot at the same rat.
 const EYE := Vector3(0.70, 2.36, -3.31)   ## The one it has left, at its own size...
 const LOOKS := Vector3(0.92, 0.18, -0.36) ## ...and where that points.
 
@@ -501,6 +502,10 @@ func _say(p: Vector3, near: float, text: String, col: Color) -> void:
 		Game.hud.word(c.global_position + Vector3.UP * 2.2, text, col)
 
 
+func more() -> float:
+	return 1.0 + EACH * (Net.players.size() - 1)
+
+
 ## A hit from the left it does not see coming.
 func worth(f: Foe, flags: int, dir: Vector3) -> float:
 	if flags & Foe.DOT or flat(dir).length() < 0.05:
@@ -947,3 +952,6 @@ func clear() -> void:
 	_bumped.clear()
 	dead.clear()
 	_drags.quiet()
+	for n in horde.view.get_children() if horde.view else []:
+		if n is RatHole:
+			n.queue_free()                   # The next floor has none.

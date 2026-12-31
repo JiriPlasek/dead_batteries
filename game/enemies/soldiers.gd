@@ -14,7 +14,7 @@ enum Phase { MARCH, FORM, AIM, LOAD }
 const MOST := 6                        ## Rifles in a squad. The one with the tube comes on top of that.
 const TOGETHER := 14.0                 ## Whoever stands this close belongs together...
 const JOIN := 26.0                     ## ...and what is left of a squad looks for another one this near.
-const SIGHT := 34.0                    ## From here on they form a line...
+const SIGHT := 38.0                    ## From here on they form a line...
 const FAR := 48.0                      ## ...and up to here they go on firing.
 const CLOSE := 13.0                    ## No nearer than this do they come of their own accord.
 const ABREAST := 2.1                   ## From man to man in the line...
@@ -22,7 +22,7 @@ const COMB := 2.2                      ## ...and from shot to shot where they ar
 const FORM_SECS := 1.7                 ## Longer than that nobody waits for the last one.
 const AIM_SECS := 1.3                  ## From the shout to the volley...
 const HOLD := 0.6                      ## ...of which for so long the lines stay where they are.
-const LOAD_SECS := 1.9
+const LOAD_SECS := 1.7
 const VOLLEYS := 2                     ## Then they come closer,
 const STEP := 9.0                      ## by so much.
 const SWING := 0.9                     ## Whoever drives round them by this much makes them turn the line.

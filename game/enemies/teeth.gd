@@ -12,9 +12,9 @@ const WIND := 3.4                      ## Seconds they stand there after that...
 const FIRST := 1.6                     ## ...and by so much less the first time.
 const HOP := 0.38                      ## Seconds from one hop to the next...
 const TOUCH := 0.14                    ## ...and the share of them for which it is on the ground.
-const JUMP := 18.0                     ## How fast they are when they go for the bumper...
+const JUMP := 21.0                     ## How fast they are when they go for the bumper...
 const AHEAD := 0.6                     ## ...and it is where that will be so many seconds from now that counts.
-const TURNS := 0.7                     ## One at a time: seconds before the next one goes for the same car.
+const TURNS := 0.5                     ## One at a time: seconds before the next one goes for the same car.
 const SOFT := 2.0                      ## What a hit is worth while they stand there...
 const SHUT := 0.7                      ## ...and what it is worth while they do not.
 
@@ -172,3 +172,4 @@ func fell(f: Foe, _flags: int, dir: Vector3, power: float) -> bool:
 
 func clear() -> void:
 	_next.clear()
+	TeethModel.sweep_up()

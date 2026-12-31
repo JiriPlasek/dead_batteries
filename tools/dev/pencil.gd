@@ -1,12 +1,12 @@
 extends RefCounted
-## Writes down everything that would be in the picture right now, so that sketch.py can draw it on the processor. For looking
+## Writes down everything that would be in the picture right now, so that pencil.py can draw it on the processor. For looking
 ## at poses, distances and lines while the graphics card belongs to somebody else: no fog, no lamps, no smoke.
-##   var sketch: GDScript = load("<folder>/tools/dev/sketch.gd") ... sketch.take("<name>")
-##   python tools/dev/sketch.py <name> [<name> ...]          -> .cache/sketch/out/<name>.png, in the copy this lies in
+##   var pencil: GDScript = load("<folder>/tools/dev/pencil.gd") ... pencil.take("<name>")
+##   python tools/dev/pencil.py <name> [<name> ...]          -> .cache/pencil/out/<name>.png, in the copy this lies in
 
 const WIDE := 70.0
 
-static var folder := ProjectSettings.globalize_path("res://").path_join("../.cache/sketch/").simplify_path() + "/"
+static var folder := ProjectSettings.globalize_path("res://").path_join("../.cache/pencil/").simplify_path() + "/"
 static var _models: Dictionary[String, bool] = {}
 
 

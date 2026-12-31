@@ -2,7 +2,7 @@ extends Node
 ## Those who live on the floor, photographed from the player's camera while they do what they do.
 ##   bash tools/dev/run.sh -t 300 tools/dev/folkshow.gd [--who=roach,spider] [--hud] [--wave=8] [--every=0.25] [--n=12]
 ## The pictures are shots/dev/folk_<who>_<what>_<nn>.jpg. tools/dev/sheet.py puts several of them on one sheet.
-## With GODOT_ARGS="--headless --fixed-fps 120" it writes down what is there instead, and sketch.py draws it.
+## With GODOT_ARGS="--headless --fixed-fps 120" it writes down what is there instead, and pencil.py draws it.
 const OUT := "C:/github/personal/dead_batteries/shots/dev/folk_"
 
 var me: Car
@@ -11,7 +11,7 @@ var horde: Horde
 var at := Vector3.ZERO
 var room := 0.0
 var _k: Dictionary[String, int] = {}
-var sketch: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/sketch.gd")
+var pencil: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/pencil.gd")
 
 
 func _ready() -> void:
@@ -109,7 +109,7 @@ func _shot(what: String) -> void:
 	var k: int = _k.get(what, 0)
 	_k[what] = k + 1
 	if DisplayServer.get_name() == "headless":
-		sketch.call("take", "%s_%02d" % [what, k])
+		pencil.call("take", "%s_%02d" % [what, k])
 		return
 	await App.shot("%s%s_%02d.jpg" % [OUT, what, k])
 

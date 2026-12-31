@@ -49,6 +49,11 @@ func spared(_f: Foe, _flags: int, _dir: Vector3, _knock: float) -> bool:
 	return false
 
 
+## Host: how much more it can take than what stands in its definition, when many people are at the table.
+func more() -> float:
+	return 1.0
+
+
 ## Can a car run it over just now?
 func solid(_f: Foe) -> bool:
 	return true

@@ -250,6 +250,11 @@ func burst(data: MapData, dir: Vector3, power: float) -> void:
 	set_process(true)
 
 
+## The next floor is a clean one.
+static func sweep_up() -> void:
+	for m in _broken:
+		m.queue_free()
+
 
 static func _middle(n: Node3D) -> Vector3:
 	var mi := n as MeshInstance3D

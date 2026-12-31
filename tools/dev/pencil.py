@@ -1,10 +1,10 @@
-"""Draws what sketch.gd has written down, on one processor core.  python sketch.py [--size=1280x720] name [name ...]"""
+"""Draws what pencil.gd has written down, on one processor core.  python pencil.py [--size=1280x720] name [name ...]"""
 import sys, os, json
 import numpy as np
 from numba import njit
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, ".cache", "sketch")
+SRC = os.path.join(ROOT, ".cache", "pencil")
 OUT = os.path.join(SRC, "out")
 CROWD = os.path.join(ROOT, "game", "assets", "characters", "crowd")
 
