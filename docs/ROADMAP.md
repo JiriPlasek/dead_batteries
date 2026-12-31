@@ -26,6 +26,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | The room, eight people to play as, placing the car | done |
 | Fist fight over contested loot, for 2 to 8 people or against Dale, with betting | done |
 | Coming back to one's own car after a lost connection | done |
+| Updates as a small file next to the game, instead of the whole download | done, from 0.4.1 on |
 | Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events, a scoreboard that says who was best | 0.5 |
 | Something to take home from every run: a currency, things to unlock, permanent upgrades; skins, blister packs | 0.6 |
 | Steam: lobby, invites, relay | after that, needs a Steam app id |
@@ -43,6 +44,8 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 - Whoever loses the second act and starts again within a second or two sees the picture stand still for up to two seconds, because Arizona has to be built again. After a few seconds on the results page it is ready.
 - Some of the walking enemies slide a little: how fast their legs go is not set for each kind yet.
 - Starting takes about 11 seconds on the computer this is made on, the very first start 40 (pipelines compiled by the graphics driver). `tools/dev/start.gd` measures it, `tools/dev/profile.sh` says which functions took the time.
+
+- With eight cars and 200 enemies the game runs at 95 to 97 % of real time on the computer this is made on, at 26 to 29 pictures a second. The biggest cost left is how many pieces the map is drawn in; joining them is planned for 0.5.
 
 ## Not checked
 

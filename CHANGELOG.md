@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1: Full Table (2026-12-31)
+
+**A full table no longer plays in slow motion.** With eight cars and the biggest crowds of act two, the computer of whoever hosts could not keep up, and the whole game slowed down for everybody. The same test, eight cars and 200 enemies, everybody shooting, old and new code taking turns: 0.4.0 ran at 92 % and 70 % of real time, 0.4.1 at 97 % and 95 %, with a quarter to a half more pictures a second. Smaller tables gain as well. Nothing was taken out for it: the same enemies do the same things.
+
+**From now on an update is a small file.** This one still has to be downloaded whole. After it, a new version is one file of a few megabytes that you put next to the game. The menu says bottom right which version you have.
+
+**Fixed**
+- An explosion could miss somebody who stood right in it, because somebody else had died in the same moment.
+
 ## 0.4.0: The Rent Is Due (2026-12-31)
 
 A second act. When Big Earl is down and the loot is settled, the table itself changes: everybody takes their car off, Arizona sinks with everything on it, and a military base comes up by night, with its landlord hanging over it.
