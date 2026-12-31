@@ -562,7 +562,7 @@ class Foot:
         t = np.concatenate(hit)
         nrm = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
         nrm /= np.linalg.norm(nrm, axis=1)[:, None] + 1e-12
-        steep = np.abs(nrm[:, 1]) < np.cos(np.radians(steepest))
+        steep = (np.abs(nrm[:, 1]) < np.cos(np.radians(steepest))) | (steepest <= 0.0)        # 0: everything, ceilings too
         t = t[steep & (t[:, :, 1].min(axis=1) < high) & (t[:, :, 1].max(axis=1) > low)]
         self.step = step
         self.map = None
