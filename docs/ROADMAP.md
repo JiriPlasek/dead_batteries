@@ -71,6 +71,8 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026 and
 - The shock ring of a slam stays level on slopes and cuts into them.
 - Whoever loses the second act and starts again within a second or two sees the picture stand still for up to two seconds, because Arizona has to be built again. After a few seconds on the results page it is ready.
 - Some of the walking enemies slide a little: how fast their legs go is not set for each kind yet.
+- Whoever has their car in their hand in the middle of a run hears the fight from the middle of the map, and the boss on the table under it stands still.
+- The extra wasp of a Mk V Wasp Nest is only seen by its owner. What it stings counts for everybody.
 - Starting takes about 11 seconds on the computer this is made on, the very first start 40 (pipelines compiled by the graphics driver). `tools/dev/start.gd` measures it, `tools/dev/profile.sh` says which functions took the time.
 
 - With eight cars and 200 enemies the game runs at 95 to 97 % of real time on the computer this is made on, at 26 to 29 pictures a second. The biggest cost left is how many pieces the map is drawn in; joining them is planned for 0.5.
