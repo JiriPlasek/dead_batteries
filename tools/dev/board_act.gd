@@ -3,6 +3,8 @@ extends Node
 ## who got which title: are the points fair, and does everybody get something that fits?
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/board_act.gd --people=4 [--bots=1] [--acts=1] [--seed=1] [--late=1] [--save=file.json]
 ## --late: the last one only sits down in the third wave. --save keeps the verdicts, for board_shots.gd.
+## --from=4: begins with the last wave of the act, for a look at the boss and the verdict that does not take all evening;
+## --rules=foe_hp:60,dmg:200 helps those who then stand there with nothing.
 
 const NAMES: Array[String] = ["Divorced Brenda", "Off-brand Gary", "Part-time Maureen", "Uninsured Keith", "Nige", "Suspicious Clive", "Regional Sandra", "Banned Linda"]
 var _verdicts: Array = []
@@ -35,6 +37,15 @@ func _ready() -> void:
 	for i in people - int(late):
 		Net.players[i].bot = false
 		Net.players[i].name = NAMES[i]
+	if App.has("from"):
+		while b.lines.size() < Net.players.size():
+			await get_tree().physics_frame           # Or they would all have come late.
+		run.wave = int(App.opt("from")) - 1
+		for s: int in Net.players:
+			run.earned[s] = 900
+		run._dirty = true
+	if App.has("from"):
+		print("since when they are here: ", b.lines.values().map(func(l: ScoreBoard.Line) -> int: return l.since))
 	_wheel()
 	var was := -1
 	var acts := int(App.opt("acts", "1"))
