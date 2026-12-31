@@ -602,7 +602,7 @@ func _squad() -> void:
 	var hot := them[0]
 	var hp := hot.hp
 	horde.hit(hot, 8.0, Foe.IGNITE, Vector3.UP, 0.0, me.slot)
-	var dps := hot.burn_dps
+	var dps := hot.burn_dps / s.burns
 	hot.max_hp = 9999.0
 	hot.hp = 9999.0
 	horde.calm = false

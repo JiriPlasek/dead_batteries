@@ -11,6 +11,7 @@ var mine: Array[Foe] = []              ## All of this kind there are. Fresh in e
 var seats: Array[Array] = []           ## Where these hold on to a car, if it is not where others do: see Riders.
 var own_way := false                   ## Comes into the world in a way of its own, not up through the ground.
 var shakes := 1.0                      ## How much it is thrown about while it holds on to a car.
+var burns := 1.0                       ## How much more a fire does to it than to others.
 
 
 ## Host, twenty times a second. True: that is all for this time. False: the horde carries on with it as with anybody else.

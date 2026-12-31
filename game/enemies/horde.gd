@@ -526,7 +526,7 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 	f.hit_by = slot
 	if flags & Foe.IGNITE:
 		f.burn = maxf(f.burn, 3.5)
-		f.burn_dps = maxf(f.burn_dps * 0.6, 0.0) + maxf(dmg * 0.35, 6.0) * lasting(slot)
+		f.burn_dps = maxf(f.burn_dps * 0.6, 0.0) + maxf(dmg * 0.35, 6.0) * lasting(slot) * (f.kind.burns if f.kind else 1.0)
 		f.burn_by = slot
 	if flags & Foe.BLEED:
 		f.bleed = 3.0

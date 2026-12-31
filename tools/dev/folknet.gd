@@ -279,6 +279,7 @@ func _see_squad(until: float, arg: int) -> Dictionary:
 
 
 func _squad() -> void:
+	var stayed := 0.0
 	for how in 2:
 		await _nobody()
 		horde.calm = false
@@ -291,10 +292,11 @@ func _squad() -> void:
 		var h := said["host"]
 		var g := said["guest"]
 		var good := int(g["n"]) == 6 and int(h["n"]) == 6 and float(g["last"]) - float(g["first"]) < 0.06 and absf(float(g["first"]) - float(g["due"])) < 0.2 and absf(float(g["due"]) - float(h["due"])) < 0.01
-		_tell(good and float(h["hurt"]) <= 0.0 and (float(g["hurt"]) > 20.0 if how == 0 else float(g["hurt"]) < 15.0),
+		_tell(good and float(h["hurt"]) <= 0.0 and (float(g["hurt"]) > 20.0 if how == 0 else float(g["hurt"]) < stayed * 0.35),
 			"squad: the guest hears them %.2f s before they fire, their lines stand still for %.2f s; %d shots within %.0f ms, %.0f ms after the time that was said (host: %d within %.0f ms); a guest who %s loses %.0f health, the host %.0f (bullets %.1f m and rocket %.1f m from the middle of his car)" % [
 			float(g["due"]) - float(g["shout"]), float(g["first"]) - float(g["held"]), g["n"], (float(g["last"]) - float(g["first"])) * 1000.0, (float(g["first"]) - float(g["due"])) * 1000.0,
 			h["n"], (float(h["last"]) - float(h["first"])) * 1000.0, ["stays", "drives off when they do"][how], g["hurt"], h["hurt"], g["close"], g["rocket"]])
+		stayed = float(g["hurt"])
 
 
 # --- Teeth: they hold on to the guest until the spring has run down ----------------------------------------------------------------------

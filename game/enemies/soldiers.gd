@@ -70,6 +70,7 @@ var _muster_t := 0.0
 
 func _init() -> void:
 	own_way = true
+	burns = SOFT
 
 
 static func _tube(f: Foe) -> bool:
@@ -80,7 +81,6 @@ static func _tube(f: Foe) -> bool:
 
 func think(f: Foe, dt: float, now: float) -> bool:
 	if f.burn > 0.0:
-		f.hp = maxf(f.hp - f.burn_dps * dt * (SOFT - 1.0), 0.01)
 		f.slow = maxf(f.slow, 0.2)
 	if f.frost > 0.0 or f.stun > 0.0 or (f.state != S.MOVE and f.state != S.AIM):
 		return false
