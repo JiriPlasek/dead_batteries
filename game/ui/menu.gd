@@ -902,11 +902,11 @@ func _over() -> void:
 	_behind = OverPage.new()
 	add_child(_behind)
 	move_child(_behind, _root.get_index())
+	_add_rules_line()
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(gap)
-	_add_rules_line()
 	if Net.is_host():
 		if r.won:
 			_choice("KEEP GOING", func() -> void: Game.run.go_on(), "", 40)
