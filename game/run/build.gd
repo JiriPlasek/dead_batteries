@@ -296,9 +296,27 @@ func per_second(slot: int) -> int:
 	return worth(guns[slot].id, guns[slot].mk, slot == 0)
 
 
+## Damage a second to one person who gets everything this gun has. tools/dev/cards.gd holds the guns to it.
 func worth(id: String, mk: int, main: bool) -> int:
 	var g := Content.guns[id]
-	return roundi(g.dmg * (1 if g.kind == "chain" else g.count) * g.rate * MK_DMG[mk - 1] * MK_RATE[mk - 1] * dmg * rate * (MAIN_DMG if main else SIDE_DMG * SIDE_RATE))
+	return roundi(g.dmg * full(g, mk) * MK_DMG[mk - 1] * quick(g, mk) * dmg * rate * (MAIN_DMG if main else SIDE_DMG * SIDE_RATE))
+
+
+## Shots a second, for a car with nothing that makes it faster.
+static func quick(g: Content.Gun, mk: int) -> float:
+	return g.rate * MK_RATE[mk - 1] * (1.25 if g.id == "staple_gun" and mk >= 3 else 1.0)
+
+
+## What one shot comes to for whoever gets all of it, in units of the gun's damage. A beam is counted cold.
+static func full(g: Content.Gun, mk: int) -> float:
+	match g.kind:
+		"pellets":
+			# Both barrels: of three waits between two shots one is hardly there.
+			var step := 1.0 / quick(g, mk)
+			return g.at_once(mk) * (3.0 * step / (2.0 * step + Arsenal.AGAIN) if mk >= 5 else 1.0)
+		"finger":
+			return (1.0 + SkyFinger.UNDER) * (SkyFinger.HAND if mk >= 5 else 1.0)
+	return g.at_once(mk)
 
 
 func pack() -> Dictionary:

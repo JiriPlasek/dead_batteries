@@ -349,7 +349,8 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 		return
 	var frozen := f.frost > 0.0 or flags & Foe.FREEZE != 0
 	var burnt := f.burn > 0.0 and flags & Foe.DOT != 0
-	var burst := (power >= 19.0 or frozen) and (flags & (Foe.RAM | Foe.BLAST | Foe.EXECUTE) != 0 or frozen) or f.def.brain == "boom"
+	var home := flags & Foe.HOME != 0        # In one piece, and a long way.
+	var burst := (power >= 19.0 or frozen) and (flags & (Foe.RAM | Foe.BLAST | Foe.EXECUTE) != 0 and not home or frozen) or f.def.brain == "boom"
 	var wet := gore > 0 and not frozen
 	var tint := 0.9 if frozen else (1.6 if burnt else 0.0)
 	var fling := dir * minf(power * 0.55, 24.0) + Vector3.UP * minf(2.0 + power * 0.16, 9.0)
@@ -379,11 +380,11 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	b.size = f.size
 	b.pos = at
 	b.yaw = f.show_yaw
-	b.vel = fling * (0.75 if flags & (Foe.RAM | Foe.BLAST) else 0.32)
+	b.vel = fling * (0.75 if flags & (Foe.RAM | Foe.BLAST | Foe.HOME) else 0.32)
 	b.tint = tint
 	b.wet = wet
 	b.stuff = f.def.stuff
-	if power > 6.5 and flags & (Foe.RAM | Foe.BLAST):
+	if power > 6.5 and flags & (Foe.RAM | Foe.BLAST | Foe.HOME):
 		b.tumble = true
 		b.axis = Vector3.UP.cross(dir).normalized() if absf(dir.y) < 0.95 else Vector3.RIGHT
 		b.axis = (b.axis + Vector3(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))).normalized()

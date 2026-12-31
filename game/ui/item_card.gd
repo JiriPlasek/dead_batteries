@@ -150,10 +150,10 @@ static func _each(g: Content.Gun, mk: int) -> String:
 
 
 const WHAT: Dictionary[String, String] = {
-	"bullet": "Fast and straight.", "pellets": "Huge up close.", "rocket": "Explodes.", "flame": "Short flame, sets things alight.", "glob": "Sticky puddles that slow.",
-	"saw": "Goes through people and bounces.", "beam": "Hotter the longer it touches.", "chain": "Jumps from one to the next. One hit in eight stuns.", "rail": "Charges, then goes through everything.",
+	"bullet": "Fast and straight.", "pellets": "Huge up close.", "rocket": "Explodes.", "flame": "Short flame, sets things alight.", "glob": "Sticky puddles that slow, and hurt whoever stays in them.",
+	"saw": "Goes through people and bounces.", "beam": "Does twice as much once it has been on somebody for a second.", "chain": "Jumps from one to the next. One hit in eight stuns.", "rail": "Charges, then goes through everything.",
 	"mortar": "Lobs a shell with a very large bang.", "finger": "Squashes what you point at.", "lens": "Burns a spot you steer.", "papers": "Homing, and they explode.",
-	"hole": "Opens a drain in the ground. Whoever stands near it does not stand there for long.", "wasps": "Find somebody by themselves.",
+	"hole": "Opens a drain in the ground. Whoever stands near it does not stand there for long.", "wasps": "Find somebody by themselves, and sting more than once.",
 }
 
 

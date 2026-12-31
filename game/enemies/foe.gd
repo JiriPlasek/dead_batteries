@@ -18,6 +18,7 @@ const DOT := 1024
 const PIERCE_SHIELD := 2048
 const LIFT := 4096
 const HALVED := 8192                ## Divorce papers, final version: this one pays double.
+const HOME := 16384                 ## The Rounders Bat's tenth: whoever this hits leaves the ground.
 
 var id := 0
 var def: Content.EnemyDef:

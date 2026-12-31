@@ -24,6 +24,7 @@ func _ready() -> void:
 		var e := Element.of(flags)
 		seen[e] = seen.get(e, 0) + 1)
 	await _guns()
+	await _bat()
 	await _things()
 	await _shields()
 	await _guest()
@@ -107,6 +108,57 @@ func _guns() -> void:
 			await _frames(60)
 			# Fires, puddles and whatever else is left behind are allowed to be made of something of their own; none of today's are.
 			_ok(seen.size() == 1 and seen.has(g.element), "%-22s Mk %d: %s" % [g.name, mk, _names()])
+
+
+## "Every 10th shot hits for triple and, unless it is a flame or a beam, sends them flying."
+func _bat() -> void:
+	print("-- the Rounders Bat")
+	for g: Content.Gun in Content.guns.values():
+		if g.special or g.kind == "hole":
+			continue
+		Game.horde.wipe()
+		Game.shots.shots.clear()
+		Game.shots.zones.clear()
+		_with({"bat": 1}, g.id)
+		var c := Game.my_car()
+		c.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(AT.x, AT.z) + Vector3.UP * 0.6))
+		await _frames(16)
+		c.build.crit = 0.0
+		var here := Game.arena.map.data.on_ground(c.global_position.x, c.global_position.z - (4.5 if g.kind == "pellets" else 9.0))
+		var f := Game.horde.spawn("shambler", here)
+		f.max_hp = 1.0e6
+		f.hp = 1.0e6
+		f.state = Foe.S.MOVE
+		f.t = 9.0
+		await _frames(12)
+		var home: Array[int] = [0]
+		var on := func(o: Foe, _d: float, flags: int, _slot: int) -> void:
+			if o == f and flags & Foe.HOME:
+				home[0] += 1
+		Game.horde.struck.connect(on)
+		c.arsenal.barrels[0].count = 7                        # The third one from here.
+		var flew := 0.0
+		for i in 720:
+			# Big guns push people over with every shot. That is not what this is about.
+			if home[0] > 0 and f.state == Foe.S.THROWN:
+				flew = maxf(flew, f.vel.length())
+			elif home[0] == 0 or f.state != Foe.S.DOWN:
+				f.stun = 1.0
+				f.state = Foe.S.MOVE
+				f.pos = here
+				f.vel = Vector3.ZERO
+			c.control.aim = f.centre()
+			c.control.fire = home[0] == 0
+			c.safe = 99.0
+			await _frames(1)
+		c.control.fire = false
+		Game.horde.struck.disconnect(on)
+		await _frames(30)
+		if g.kind in ["flame", "beam", "lens"]:
+			_ok(home[0] == 0, "%-22s keeps them on the ground" % g.name)
+		else:
+			# Under the Finger there is only one way to go, and that is up.
+			_ok(home[0] > 0 and flew > (9.0 if g.kind == "finger" else 20.0), "%-22s away at %.0f m/s" % [g.name, flew])
 
 
 func _things() -> void:

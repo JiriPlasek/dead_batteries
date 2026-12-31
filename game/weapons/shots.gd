@@ -613,10 +613,12 @@ func _expire(s: Shot, on: Foe = null, n := Vector3.UP) -> void:
 				if on:
 					Arsenal.strike(s.slot, on, s.dmg, s.flags | Foe.BLAST, s.vel.normalized() + Vector3.UP * 0.3, s.knock * 1.4)
 				blast(s.pos, s.aoe, s.dmg * 0.85, s.knock, s.slot, s.flags, on)
-			if s.child > 0:
-				for i in s.child:
-					var a := TAU * i / s.child + randf()
-					launch(s.kind, s.pos + n * 0.4, Vector3(cos(a), 1.1, sin(a)) * 8.0 + n * 3.0, s.slot, s.mine, g, 1, s.dmg * 0.35, {"aoe": s.aoe * 0.55, "grav": 22.0, "life": 0.7, "knock": s.knock * 0.4})
+			for i in s.child:
+				# These are for the people around. Whoever had the big one lets them pass.
+				var a := TAU * i / s.child + randf()
+				var small := launch(s.kind, s.pos + n * 0.4, Vector3(cos(a), 1.1, sin(a)) * 8.0 + n * 3.0, s.slot, s.mine, g, 1, s.dmg * 0.35, {"aoe": s.aoe * 0.55, "grav": 22.0, "life": 0.7, "knock": s.knock * 0.4})
+				if on:
+					small.done[on.id] = true
 		"glob":
 			Sfx.at("gib_splat", s.pos, -6.0)
 			Game.vfx.blood(s.pos, n * 5.0, 12, "glue")

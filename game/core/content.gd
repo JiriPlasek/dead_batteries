@@ -135,6 +135,15 @@ class Gun:
 	func links(mk: int) -> int:
 		return count + (2 if mk >= 3 else 0)
 
+	## How many leave with one shot. A chain is one thing that goes from one to the next.
+	func at_once(mk: int) -> int:
+		if kind == "chain":
+			return 1
+		return count + (int(MORE.get(kind, 0)) if mk >= 3 else 0)
+
+## What Mk III adds to every shot.
+const MORE: Dictionary[String, int] = {"pellets": 3, "rocket": 1, "mortar": 1, "papers": 2, "wasps": 1}
+
 static var guns: Dictionary[String, Gun] = {}
 
 
@@ -164,7 +173,7 @@ static func _build_guns() -> void:
 		"Three more pellets.", "Both barrels: every third shot fires twice.",
 		{"dmg": 9.0, "rate": 1.5, "count": 9, "spread": 5.5, "range_m": 48.0, "knock": 9.0, "sfx": "shot_shotgun", "colour": Color(1.0, 0.7, 0.3)})
 	_gun("bottle_rockets", "Bottle Rockets", Rarity.UNCOMMON, "rocket", "Light the blue touch paper and lose a finger.",
-		"Fires two at once.", "They burst into smaller bursts.",
+		"Fires two at once.", "Each throws four small ones at whoever stands around.",
 		{"dmg": 34.0, "rate": 1.9, "speed": 58.0, "aoe": 5.0, "range_m": 130.0, "knock": 8.0, "sfx": "shot_rocket", "colour": Color(1.0, 0.5, 0.2)})
 	_gun("hairspray_torch", "Hairspray Torch", Rarity.UNCOMMON, "flame", "Extra firm hold.",
 		"Longer flame.", "Burning things spread it to their friends.",
@@ -180,9 +189,9 @@ static func _build_guns() -> void:
 		{"dmg": 17.0, "rate": 3.6, "count": 4, "range_m": 34.0, "knock": 1.0, "sfx": "zap", "colour": Color(0.55, 0.8, 1.0), "element": Element.ELECTRIC})
 	_gun("soldering_beam", "Soldering Beam", Rarity.RARE, "beam", "Smells of burnt dust and regret.",
 		"Heats up faster.", "Cuts through everything in line.",
-		{"dmg": 8.5, "rate": 15.0, "range_m": 70.0, "knock": 0.2, "sfx": "beam_loop", "colour": Color(1.0, 0.35, 0.15), "element": Element.FIRE})
+		{"dmg": 6.5, "rate": 15.0, "range_m": 70.0, "knock": 0.2, "sfx": "beam_loop", "colour": Color(1.0, 0.35, 0.15), "element": Element.FIRE})
 	_gun("firework_mortar", "Firework Mortar", Rarity.EPIC, "mortar", "Legal in some places. Not here, not there.",
-		"Two shells.", "Each shell drops a grand finale.",
+		"Two shells.", "Each shell throws a grand finale of five at whoever stands around.",
 		{"dmg": 78.0, "rate": 0.95, "speed": 40.0, "aoe": 8.5, "range_m": 110.0, "knock": 14.0, "sfx": "mortar_shot", "colour": Color(0.9, 0.4, 1.0)})
 	_gun("coat_hanger_railgun", "Coat Hanger Railgun", Rarity.EPIC, "rail", "Wire hangers, sixteen capacitors, no supervision.",
 		"Charges 30% faster.", "Stuns, and the line stays live for two seconds.",
@@ -306,7 +315,7 @@ static func _build_items() -> void:
 	_item("propane", "Propane", Rarity.UNCOMMON, "propane_tank", "Enemies you kill have a 14% chance to explode.", "And propane accessories.", {"kill_boom": 0.14})
 	_item("plunger", "Plunger", Rarity.UNCOMMON, "plunger", "Ram kills heal 3.", "Do not ask where it has been.", {"ram_heal": 3.0})
 	_item("prybar", "Bolt Cutters", Rarity.UNCOMMON, "bolt_cutters_01", "Crates cost 15% less and get dearer more slowly. +15% luck.", "They were like this when I found them.", {"crate%": -15.0, "luck": 0.15}, 5)
-	_item("bat", "Rounders Bat", Rarity.UNCOMMON, "baseball_bat", "Every 10th shot hits for triple and sends them home.", "It's not baseball, it's rounders.", {"tenth": 2.0})
+	_item("bat", "Rounders Bat", Rarity.UNCOMMON, "baseball_bat", "Every 10th shot hits for triple and, unless it is a flame or a beam, sends them flying.", "It's not baseball, it's rounders.", {"tenth": 2.0})
 	_item("life_jacket", "Life Jacket", Rarity.UNCOMMON, "life_jacket", "Below 35% health, take 30% less damage.", "There is no water here.", {"last_stand": 0.30}, 2)
 	_item("burnt_rubber", "Burnt Rubber", Rarity.UNCOMMON, "old_tyre", "Powerslides leave a trail of fire.", "Tread depth: philosophical.", {"trail": 1.0})
 	_item("duck", "Rubber Duck", Rarity.UNCOMMON, "rubber_duck_toy", "8% chance to ignore a hit completely.", "Quack.", {"dodge": 0.08}, 5)

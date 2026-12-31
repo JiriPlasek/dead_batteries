@@ -438,6 +438,7 @@ func _part_along(from: Vector3, dir: Vector3, reach: float, pad: float) -> Array
 # --- Getting hurt -------------------------------------------------------------------------------------------------------
 
 const HIT_BYTES := 13                ## One hit on the wire: id, damage, flags, what it is made of, direction, push, who.
+const HOME_RUN := 165.0              ## The push of a Rounders Bat. Somebody of ordinary weight leaves at 13 m/s.
 
 
 ## Something of mine hit an enemy. It shows at once here; the host does the sums. True when this should have killed it.
@@ -453,6 +454,8 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 			view.clang(f, dir)
 	if f.boss:
 		dmg *= f.boss.worth(f)
+	if flags & Foe.HOME:
+		knock = maxf(knock, HOME_RUN)
 	if slot >= 0:
 		dmg *= HouseRules.of("dmg")
 	dmg *= _soaked(f, flags)
@@ -549,7 +552,7 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 	if f.def.brain == "burrow":
 		return                              # Pushing it gets nobody anywhere.
 	var push := knock * 0.08 / maxf(f.def.mass, 0.05)
-	if f.rides >= 0 and flags & (Foe.LIFT | Foe.STUN | Foe.FREEZE | Foe.BLAST):
+	if f.rides >= 0 and flags & (Foe.LIFT | Foe.STUN | Foe.FREEZE | Foe.BLAST | Foe.HOME):
 		riders.let_go(f)
 		f.state = S.MOVE
 	if push > 0.4 and not f.def.flies and f.state != S.HELD:
