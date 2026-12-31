@@ -235,7 +235,8 @@ def lander():
                 a51.flat(v, m * 1.004 + Vector((-out.y * 0.62, out.x * 0.62, z - 1.85)), m * 1.004 + Vector((out.y * 0.62, -out.x * 0.62, z - 1.85)), 0.13, "canvas_tan", out)
     v.face([p(1.9, k, 2.6) for k in range(8)], "foil_gold", out=(0, 0, 1))
     v.face([p(1.86, k, 1.1) for k in range(8)], "cardboard", out=(0, 0, -1))
-    v.lathe([(0.78, 0.42), (0.6, 0.62), (0.42, 1.12)], 12, "foil_silver")
+    for L in ([(0.78, 0.42), (0.6, 0.62), (0.42, 1.12)], [(0.42, 1.12), (0.6, 0.62), (0.78, 0.42)]):      # outside and inside
+        v.lathe(L, 12, "foil_silver")
     # upper stage: silver boxes with two three-cornered windows and a hatch
     for k in range(8):
         out = p(1, k + 0.5, 0)
@@ -258,13 +259,16 @@ def lander():
         v.box(0.66, 0.03, 0.66, (0, 0.07, 0.46), "paint_black")
     v.cyl(0.36, 0.3, (0, -0.1, 4.45), 10, "foil_silver", r2=0.42)
     with v.at(0.62, 0.35, 4.5, rx=-38, rz=-20):
-        v.lathe([(0.02, 0.32), (0.24, 0.37), (0.42, 0.52)], 10, "foil_silver")
+        for L in ([(0.02, 0.32), (0.24, 0.37), (0.42, 0.52)], [(0.42, 0.52), (0.24, 0.37), (0.02, 0.32)]):
+            v.lathe(L, 10, "foil_silver")
         v.rod((0, 0, 0), (0, 0, 0.6), 0.02, 4, "steel", caps=False)
     for k in (0.5, 3.5):                                                       # little nozzles: funnels from the kitchen
         q = p(1.42, k, 3.3)
         v.box(0.22, 0.22, 0.22, q, "foil_silver")
         for d in ((0, 0, 1), (0, 0, -1), (p(1, k, 0).x, p(1, k, 0).y, 0)):
             v.cyl(0.03, 0.2, q + Vector(d) * 0.1, 7, "foil_silver", r2=0.11, axis=d, caps=False)
+            with v.at(m=a51.Matrix.Translation(q + Vector(d) * 0.1) @ kit.frame(d, (0, 1, 0) if abs(d[2]) > 0.9 else (0, 0, 1))):
+                v.lathe([(0.11, 0.2), (0.03, 0.0)], 7, "paint_black")
     # legs
     for a in (45, 135, 225, 315):
         x, y = math.cos(rad(a)), math.sin(rad(a))
@@ -283,6 +287,9 @@ def lander():
     for i in range(6):
         m = q0.lerp(q1, (i + 0.5) / 6) + n * 0.3
         v.bar(m - t, m + t, 0.04, 0.04, "foil_silver", caps=False)
+        if i in (0, 5):                                                        # it is held at both ends
+            w = (m.x - 0.15 - 1.2) / 0.85
+            v.bar(Vector((1.2, 1.2, 2.0)).lerp(Vector((2.05, 2.05, 0.15)), clamp(w, 0.02, 0.95)), m, 0.05, 0.05, "foil_silver", caps=False)
     a51.wall_mark(v, "away_camera", 1.42, (0, -1.34, 3.25), (0, -1))
     v.bar((-0.4, -1.25, 0.0), (-0.3, -1.42, 2.4), 0.09, 0.05, "planks_raw")      # it would fall over otherwise
     v.bar((0.5, -1.25, 0.0), (0.42, -1.42, 2.4), 0.09, 0.05, "planks_raw")
@@ -341,7 +348,7 @@ def film_lamp():
     d = Vector((0, 1, -0.36)).normalized()
     with v.at(m=a51.Matrix.Translation((0, 0, 3.85)) @ kit.frame(d, (0, 0, 1))):
         v.lathe([(0.02, -0.62), (0.34, -0.6), (0.44, -0.45), (0.44, 0.22), (0.5, 0.24), (0.5, 0.34), (0.44, 0.34)], 14, "iron_dark")
-        v.lathe([(0.44, 0.31), (0.25, 0.36), (0.02, 0.38)], 14, "lamp_warm")
+        v.lathe([(0.445, 0.34), (0.25, 0.37), (0.02, 0.38)], 14, "lamp_warm")
         for z in (-0.3, -0.12, 0.06):
             v.lathe([(0.445, z - 0.03), (0.475, z), (0.445, z + 0.03)], 14, "metal_grey")
         for k, (x, y) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))):         # barn doors
@@ -351,6 +358,7 @@ def film_lamp():
             a51.sheet2(v, [a - t, a + t, b + t * 1.25, b - t * 1.25], "paint_black", e)
         for sg in (-1, 1):                                                     # fork
             v.bar((sg * 0.52, 0, 0), (sg * 0.52, -0.55, -0.12), 0.04, 0.05, "steel", caps=False)
+            v.cyl(0.05, 0.12, (sg * 0.43, 0, 0), 6, "steel", axis=(sg, 0, 0))
         v.bar((-0.54, -0.55, -0.12), (0.54, -0.55, -0.12), 0.05, 0.04, "steel")
     v.tube([(0.0, -0.45, 3.9), (0.12, -0.5, 2.6), (0.05, -0.16, 1.0), (-0.2, -0.5, 0.05), (-0.8, -0.9, 0.03)], 0.022, 4, "rubber")
     s.lamp(Vector((0, 0, 3.85)) + d * 0.7, d, "spot")
@@ -426,7 +434,8 @@ def director_chair():
     with v.at(0.06, 0.05, 0.71, rz=24):                                        # the script. It is short
         v.box(0.21, 0.29, 0.012, (0, 0, 0.0), "paint_white")
     with v.at(0.46, 0.12, 0.0, rx=0):
-        v.lathe([(0.16, 0.0), (0.045, 0.34), (0.045, 0.4)], 10, "paint_red")
+        for L in ([(0.16, 0.0), (0.045, 0.34), (0.045, 0.4)], [(0.045, 0.4), (0.045, 0.34), (0.16, 0.0)]):
+            v.lathe(L, 10, "paint_red")
     return s
 
 

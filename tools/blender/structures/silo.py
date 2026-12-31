@@ -17,7 +17,7 @@ import pipes
 from a51 import body, curve, linspace, quad, rise, rise_fixed, strip, wallface
 from kit import Vector, clamp, lerp, rad
 
-IDS = ["silo_shaft", "silo_rim", "silo_door_l", "silo_door_r", "crane_ring", "bunker_mouth"]
+IDS = ["silo_shaft", "silo_rim", "silo_door_l", "silo_door_r", "crane_ring", "bunker_mouth", "lift_plate"]
 _set = lambda *no: [(i, (0, 0, 0, 0)) for i in ("silo_shaft", "silo_rim", "silo_door_l", "silo_door_r", "crane_ring") if i not in no]
 _hole = [(14.5 * math.sin(rad(a)), 14.5 * math.cos(rad(a))) for a in range(0, 360, 6)]
 SHOTS = {
@@ -28,6 +28,7 @@ SHOTS = {
     "silo_door_r": dict(night=True, views=[(110, 14, 44, (20, 0, 2), 30), (300, 16, 46, (14, 0, 2), 30)], hole=_hole, also=_set("silo_door_r"), cars=[(24, 1, 2.0, 90, 22, 0)]),
     "crane_ring": dict(night=True, views=[(130, 7, 62, (0, -4, 10), 28), (180, -20, 30, (0, 0, 20), 28)], hole=_hole, also=_set("crane_ring"), cars=[(6, -24, 0, 20)]),
     "bunker_mouth": dict(night=True, views=[(24, 7, 46, (0, 2, 7), 28), (180, 3, 14, (0, 2, 4.6), 18), (205, 24, 44, (0, 0, 8), 32)], cars=[(2.0, 12, 0, 170), (-9.0, 8.5, 1.3, 180, 30, 0)]),
+    "lift_plate": dict(night=True, views=[(200, 34, 10.5, (0, 0, 0.1), 30), (24, 9, 8.6, (0, 0, 0.5), 32)], ground=None, also=[("silo_shaft", (0, 0, 16.0, 0))], masts=(), cars=[(2.5, -2.4, 0.1, 40, 8, 0)]),
 }
 
 RI, FL, RF = 13.0, -16.0, 6.0
@@ -185,6 +186,98 @@ def dress_shaft(s):
     for a in (90, 180, 270):
         s.lamp((8.6 * math.sin(rad(a)), 8.6 * math.cos(rad(a)), -7.3), (-math.sin(rad(a)), -math.cos(rad(a)), -0.4), "cool")
     s.lamp((0, 0, FL + 1.6), (0, 0, 1), "green")
+
+
+# ------------------------------------------------------------------------------------------------- where the beam comes from
+
+def lift_plate():
+    """Steel plate on the floor of the silo, 6.8 m across and 0.2 m high; one drives over it. The lamp in the middle lies under a grating,
+    the collision goes straight across."""
+    s = a51.Thing("lift_plate", seed=537, reach=0.6, rise=0.12, rays=30, grime=0.25)
+    v, c = s.v, s.c
+    N_, T = 40, 0.20
+    foot = [(3.40, -0.02), (2.80, 0.175), (2.72, T)]
+    A = [kit.TAU * i / N_ for i in range(N_)]
+    at = lambda r, a, z: (r * math.sin(a), r * math.cos(a), z)
+    rim = [[at(r, a, z) for a in A] for r, z in foot]
+    c.face(rim[-1], out=(0, 0, 1))
+    c.face(rim[0], out=(0, 0, -1))
+    for lo, hi in zip(rim, rim[1:]):
+        for i in range(N_):
+            k = (i + 1) % N_
+            c.face([lo[i], lo[k], hi[k], hi[i]], out=(lo[i][0] + lo[k][0], lo[i][1] + lo[k][1], 0.5))
+    print("RIDE lift_plate radius %.2f, height %.2f, way up %.1f deg" % (foot[0][0], T, math.degrees(math.atan2(foot[1][1] - foot[0][1], foot[0][0] - foot[1][0]))))
+    if a51.GREY:
+        for i in range(2):
+            for j in range(N_):
+                k = (j + 1) % N_
+                v.face([rim[i][j], rim[i][k], rim[i + 1][k], rim[i + 1][j]], "metal_grey", out=(rim[i][j][0], rim[i][j][1], 0.5))
+        v.face(rim[-1], "metal_grey", out=(0, 0, 1))
+        return s
+    # the way up, striped
+    L = math.hypot(foot[1][0] - foot[0][0], foot[1][1] - foot[0][1])
+    w = 13 * 1.6 / N_                                                          # thirteen repeats of the stripes go round
+    with v.part(b=0.5):
+        for j in range(N_):
+            k = (j + 1) % N_
+            v.face([rim[0][j], rim[0][k], rim[1][k], rim[1][j]], "hazard", [(j * w, 0), ((j + 1) * w, 0), ((j + 1) * w, L), (j * w, L)], out=(rim[0][j][0], rim[0][j][1], 0.5), smooth=True, wear=0.25)
+            v.face([rim[1][j], rim[1][k], rim[2][k], rim[2][j]], "metal_grey", out=(rim[0][j][0], rim[0][j][1], 0.5), smooth=True, wear=1.0)
+    a51.floor_ring(v, "metal_grey", 2.60, 2.72, T, N_)
+    # sixteen green lamps in a black channel
+    a51.floor_ring(v, "iron_dark", 2.18, 2.60, T, N_)
+    for k in range(16):
+        a51.floor_ring(v, "alien_glow", 2.25, 2.53, T + 0.005, 2, 22.5 * k + 2.6, 22.5 * k + 19.9)
+    # tread plate with louvres on two sides, writing on the other two
+    R0, R1 = 1.14, 2.18
+    slots = [(1.32, 1.42), (1.54, 1.64), (1.76, 1.86), (1.98, 2.08)]
+    side = 3                                                                    # steps of the ring to each side of the louvres
+    vent = {q % N_ for m in (N_ // 4, 3 * N_ // 4) for q in range(m - side, m + side)}
+    uv = lambda p: (p[0], p[1])
+    for j in range(N_):
+        a0, a1 = A[j], A[j] + kit.TAU / N_
+        cuts = [(R0, R1)]
+        if j in vent:
+            e = [R0] + [r for q in slots for r in q] + [R1]
+            cuts = list(zip(e[::2], e[1::2]))
+            for r0, r1 in slots:
+                f = lambda r, a, z: at(r, a, z)
+                v.face([f(r0, a0, T - 0.09), f(r0, a1, T - 0.09), f(r1, a1, T - 0.09), f(r1, a0, T - 0.09)], "alien_dim", out=(0, 0, 1))
+                v.face([f(r1, a0, T - 0.09), f(r1, a1, T - 0.09), f(r1, a1, T), f(r1, a0, T)], "iron_dark", out=(-math.sin(a0), -math.cos(a0), 0))
+                v.face([f(r0, a0, T - 0.09), f(r0, a1, T - 0.09), f(r0, a1, T), f(r0, a0, T)], "iron_dark", out=(math.sin(a0), math.cos(a0), 0))
+        for r0, r1 in cuts:
+            q = [at(r0, a0, T), at(r1, a0, T), at(r1, a1, T), at(r0, a1, T)]
+            v.face(q, "metal_plate", [uv(p) for p in q], out=(0, 0, 1), wear=0.5 if j in vent else 0.1)
+    for m in (N_ // 4, 3 * N_ // 4):                                            # ends of the louvres
+        for j, sg in ((m - side, 1), (m + side, -1)):
+            a = A[j]
+            for r0, r1 in slots:
+                v.face([at(r0, a, T - 0.09), at(r1, a, T - 0.09), at(r1, a, T), at(r0, a, T)], "iron_dark", out=(sg * math.cos(a), -sg * math.sin(a), 0))
+    for a in (0, 180):
+        a51.ring_mark(v, "going_up", 1.24, 2.08, T + 0.005, a, 14)
+    # the lamp in the middle, under a grating
+    a51.floor_ring(v, "metal_grey", 0.98, R0, T, N_)
+    with v.part(b=0.4):
+        for j in range(N_):
+            k = (j + 1) % N_
+            v.face([at(0.98, A[j], 0.07), at(0.98, A[k], 0.07), at(0.98, A[k], T), at(0.98, A[j], T)], "iron_dark", out=(-math.sin(A[j]), -math.cos(A[j]), 0), smooth=True)
+    v.face([at(0.98, A[j], 0.07) for j in range(0, N_, 2)], "alien_glow", out=(0, 0, 1))
+    for k in range(10):                                                        # radial bars
+        a = kit.TAU * (k + 0.5) / 10
+        d, q = Vector((math.sin(a), math.cos(a), 0)), Vector((math.cos(a), -math.sin(a), 0)) * 0.028
+        p0, p1 = d * 0.17, d * 1.0
+        up, dn = Vector((0, 0, T - 0.002)), Vector((0, 0, T - 0.07))
+        v.face([p0 - q + up, p1 - q + up, p1 + q + up, p0 + q + up], "metal_grey", out=(0, 0, 1), wear=0.8)
+        for g_ in (-1, 1):
+            v.face([p0 + q * g_ + dn, p1 + q * g_ + dn, p1 + q * g_ + up, p0 + q * g_ + up], "metal_grey", out=q * g_, wear=0.3)
+    for r in (0.42, 0.70):
+        a51.floor_ring(v, "metal_grey", r - 0.025, r + 0.025, T - 0.004, 20)
+    v.cyl(0.2, 0.1, (0, 0, T - 0.1), 10, "iron_dark")
+    a51.floor_mark(v, "emblem_y", 0.30, (0, 0, T), 0.0, 0.004)
+    for k in range(8):                                                         # bolts
+        a = kit.TAU * (k + 0.5) / 8
+        with v.at(*at(2.66, a, T)):
+            v.cyl(0.038, 0.016, (0, 0, 0), 6, "metal_grey", wear=0.9)
+    return s
 
 
 # ------------------------------------------------------------------------------------------------- the rim
@@ -368,6 +461,8 @@ def dress_crane(s):
     v.box(3.12, 0.02, 0.5, (0, MY - 7.56, CH - 1.7), "hazard")
     # somebody is up there and has the kettle on
     z = 15.0
+    for y in (-0.6, 0.7):                                                      # its beams, right through the mast
+        v.bar((-1.22, MY + y, z - 0.11), (1.22, MY + y, z - 0.11), 0.14, 0.12, D)
     v.box(1.9, 1.9, 0.12, (0, MY + 0.06, z), D)
     v.box(1.9, 1.9, 0.12, (0, MY + 0.06, z + 2.5), "mil_green")
     v.box(1.82, 1.82, 0.9, (0, MY + 0.06, z + 0.5), "mil_green")
@@ -379,6 +474,10 @@ def dress_crane(s):
     v.box(0.22, 0.28, 0.24, (-0.3, MY + 0.88, z + 1.55), D)
     parts.ladder(v, (0.0, MY - 1.18, 0.7), (0.0, MY - 1.18, z), 0.42, (0, -1, 0), pitch=0.6, r=0.02, mat="metal_grey", every=6.0)
     # the way out is up
+    for y in (10.1, 11.9):
+        v.bar((-1.2, MY + 1.24, y), (1.2, MY + 1.24, y), 0.12, 0.18, D)
+    for x in (-0.9, 0.9):
+        v.bar((x, MY + 1.38, 9.42), (x, MY + 1.38, 9.80), 0.06, 0.05, D, caps=False)
     v.box(2.5, 0.10, 2.5, (0, MY + 1.36, 11.0), D)
     a51.wall_mark(v, "exit_up", 2.3, (0, MY + 1.42, 11.0), (0, 1))
     with v.facing((0, MY + 1.42, 9.35), (0, 1)):
@@ -393,7 +492,7 @@ def dress_crane(s):
             v.box(0.6, 0.6, 0.14, (x, MY + y, 0.74), D)
     v.rod((0, MY, CH + 0.8), (0, MY, CH + 2.6), 0.07, 6, "metal_grey")
     a51.beacon(v, (0, MY, CH + 2.6), 0.2)
-    a51.beacon(v, (0, MY - 7.2, CH + 1.0), 0.16)
+    a51.beacon(v, (0, MY - 7.2, CH + 0.54), 0.16)
     a51.flood_head(v, (0, -CR - CT - 1.2, CH - 1.15), (0, 0.17, -1), 0.9, 0.7)
     s.lamp((0, -CR - CT - 1.1, CH - 1.7), (0, 0.17, -1), "flood")
     s.lamp((0, MY, CH + 3.6), (0, 0, -1), "red")
@@ -542,4 +641,4 @@ def dress_mouth(s, SO, yo):
 
 
 def BUILD(i):
-    return {"silo_shaft": shaft, "silo_rim": rim, "silo_door_l": lambda: door(False), "silo_door_r": lambda: door(True), "crane_ring": crane, "bunker_mouth": mouth}[i]()
+    return {"silo_shaft": shaft, "silo_rim": rim, "silo_door_l": lambda: door(False), "silo_door_r": lambda: door(True), "crane_ring": crane, "bunker_mouth": mouth, "lift_plate": lift_plate}[i]()

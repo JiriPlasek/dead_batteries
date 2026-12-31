@@ -19,14 +19,36 @@ const KIND_DYNAMITE := 3
 const KIND_ACID := 4
 const KIND_PLASMA := 5
 const KIND_ROCKET := 6
+const KIND_BOULDER := 7
 
-enum Ev { WINDUP, SHOT, LOB, BOOM, DEATH }
+enum Ev { WINDUP, SHOT, LOB, BOOM, DEATH, BLINK, GRIP, RAY, RIDE, WORM }
+## What somebody is winding up for.
+enum How { BLOW, SHOOT, THROW, LEAP, BEAM, RAY, HOWL }
+
+## A saucer's beam: how wide it is, where a car counts as having got away, for how long it holds on, how high it hangs.
+const BEAM_WIDE := 3.1
+const BEAM_OUT := 4.7
+const BEAM_SECS := 4.2
+const BEAM_LOOK := 1.8                 ## Seconds it goes on looking for somebody once the light is on.
+const HOVER := 8.5
+const HOVER_HIGH := 14.0
+## A walker's heat ray: how long it burns, how fast it creeps after somebody, how wide it is where it lands.
+## All or nothing: how close somebody has to be before he tries, for how long he keeps it up, how well he turns while doing it.
+const LUNGE_FROM := 15.0
+const LUNGE_SECS := 1.4
+const LUNGE_TURN := 2.6
+const HOWL_SECS := 2.5
+const RAY_SECS := 2.5
+const RAY_SPEED := 17.0
+const RAY_WIDE := 1.5
 
 var foes: Dictionary[int, Foe] = {}
 var list: Array[Foe] = []
 var parts: Array[Foe] = []             ## What can be hit on the boss. Empty while there is none, or it is asleep.
 var flow := Flow.new()
 var view: HordeView
+var riders: Riders
+var burrow: Burrow
 var data: MapData
 ## Set by the director: later waves and bigger groups are tougher.
 var hp_scale := 1.0
@@ -38,6 +60,8 @@ var _tick := 0
 var _turn := 0
 var _head := PackedInt32Array()
 var _link := PackedInt32Array()
+var _walkers: Array[Foe] = []          ## Those with legs one can run into.
+var worms: Array[Foe] = []             ## Those who are long, and mostly not where they stand.
 var _ev := StreamPeerBuffer.new()
 var _hits := StreamPeerBuffer.new()
 var _flow_t := 0.0
@@ -46,6 +70,9 @@ var _ram_rest: Dictionary[int, float] = {}
 var _ray := PhysicsRayQueryParameters3D.new()
 var _bumped: Dictionary[int, float] = {}  ## Until when a car of mine is not rammed again.
 var _strikes: Array[Array] = []        ## [time, foe id, slot] waiting to land on my cars
+var lunges := 0                        ## How often somebody has tried, for tests.
+var _tries: Dictionary[int, float] = {}   ## Per car: when the next one may throw himself at it.
+var _pounces: Dictionary[int, float] = {} ## ...and when the next of a pack may jump at it.
 
 
 func _init() -> void:
@@ -59,6 +86,12 @@ func _ready() -> void:
 	view = HordeView.new()
 	view.horde = self
 	add_child(view)
+	riders = Riders.new()
+	riders.horde = self
+	add_child(riders)
+	burrow = Burrow.new()
+	burrow.horde = self
+	add_child(burrow)
 
 
 func open(map: GameMap) -> void:
@@ -75,10 +108,14 @@ func clear() -> void:
 			f.node.queue_free()
 	foes.clear()
 	list.clear()
+	worms.clear()
+	burrow.clear()
 	for f in parts:
 		foes[f.id] = f
 	_strikes.clear()
 	_ram_rest.clear()
+	for c: Car in Game.cars.all.values() if Game.cars else []:
+		c.riders.clear()
 	if view:
 		view.clear()
 
@@ -129,13 +166,18 @@ func _make(id: int, d: Content.EnemyDef, elite: bool) -> Foe:
 	view.dress(f)
 	foes[id] = f
 	list.append(f)
+	if d.brain == "burrow":
+		f.under = true
+		worms.append(f)
 	return f
 
 
 func _drop(f: Foe) -> void:
 	f.alive = false
+	_unseat(f)
 	foes.erase(f.id)
 	list.erase(f)
+	worms.erase(f)
 	if f.node:
 		f.node.queue_free()
 		f.node = null
@@ -147,8 +189,13 @@ func _rebuild_grid() -> void:
 	_head.fill(-1)
 	if _link.size() < list.size():
 		_link.resize(list.size() + 32)
+	_walkers.clear()
 	for i in list.size():
 		var p := list[i].show
+		if list[i].def.brain == "burrow":
+			continue
+		if list[i].def.brain == "stride":
+			_walkers.append(list[i])
 		var c := clampi(int((p.z + 224.0) * 0.25), 0, CELLS - 1) * CELLS + clampi(int((p.x + 224.0) * 0.25), 0, CELLS - 1)
 		_link[i] = _head[c]
 		_head[c] = i
@@ -174,6 +221,9 @@ func near(p: Vector3, r: float) -> Array[Foe]:
 						if d.length_squared() < rr * rr:
 							out.append(f)
 				i = _link[i]
+	for f in worms:
+		if f.alive and not f.under and f.doomed <= 0.0 and f.core(p).distance_to(p) < r + f.radius():
+			out.append(f)
 	if not parts.is_empty():
 		var f := _part_near(p, r)
 		if f:
@@ -183,24 +233,28 @@ func near(p: Vector3, r: float) -> Array[Foe]:
 
 ## Of somebody big only the closest piece counts: one bang is one hit, however many pieces it reaches.
 func _part_near(p: Vector3, r: float) -> Foe:
+	var b := parts[0].boss
+	if p.distance_to(b.hub) > r + b.bulk:
+		return null
 	var best: Foe = null
 	var bd := r
 	for f in parts:
-		if not f.alive:
+		if not f.alive or f.broad:
 			continue
 		var d := f.skin(p)
 		if d < bd:
 			bd = d
 			best = f
-	return best
+	var skin := b.surface_near(p, bd)
+	return best if skin.is_empty() else skin[1] as Foe
 
 
 func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
 	var best: Foe = null
 	var bd := r * r
 	for f in list:
-		if f.alive and f.doomed <= 0.0 and f.state != S.RISE and not skip.has(f.id):
-			var d := f.centre().distance_squared_to(p)
+		if f.alive and not f.under and f.doomed <= 0.0 and f.state != S.RISE and not skip.has(f.id):
+			var d := f.core(p).distance_squared_to(p)
 			if d < bd:
 				bd = d
 				best = f
@@ -211,12 +265,13 @@ func nearest(p: Vector3, r: float, skip: Dictionary = {}) -> Foe:
 	return best
 
 
-## The best thing to shoot from here: close, and not behind a wall.
-func target_for(from: Vector3, reach: float, facing := Vector3.ZERO, spread := -1.0) -> Foe:
+## The best thing to shoot from here: close, and not behind a wall. A gun on a roof cannot reach whoever hangs on the car
+## under it: that is `mine`.
+func target_for(from: Vector3, reach: float, facing := Vector3.ZERO, spread := -1.0, mine := -1) -> Foe:
 	var best: Foe = null
 	var bs := 1e9
 	for f in list:
-		if not f.alive or f.doomed > 0.0 or (f.state == S.RISE and f.t < 0.5):
+		if not f.alive or f.under or f.doomed > 0.0 or (f.state == S.RISE and f.t < 0.5) or (mine >= 0 and f.rides == mine):
 			continue
 		var to := f.centre() - from
 		var d := to.length()
@@ -232,7 +287,7 @@ func target_for(from: Vector3, reach: float, facing := Vector3.ZERO, spread := -
 			bs = s
 			best = f
 	for f in parts:
-		if not f.alive:
+		if not f.alive or f.broad:
 			continue
 		var to := f.show - from
 		var d := maxf(to.length() - f.size, 0.1)
@@ -263,17 +318,22 @@ func clear_line(a: Vector3, b: Vector3) -> bool:
 func along(from: Vector3, dir: Vector3, reach: float, pad := 0.0) -> Array[Array]:
 	var out: Array[Array] = []
 	for f in list:
-		if not f.alive or f.doomed > 0.0:
+		if not f.alive or f.under or f.doomed > 0.0:
 			continue
-		var h := f.top()
+		if f.spine.size() > 1:
+			var at := _spine_along(f, from, dir, reach, pad)
+			if at < reach:
+				out.append([at, f])
+			continue
+		var h := f.half()
 		var c := f.show
-		c.y += h * 0.5
+		c.y += f.mid()
 		var t := (c - from).dot(dir)
 		if t < -1.0 or t > reach + 1.0:
 			continue
 		var q := from + dir * t - c
 		var r := f.radius() + pad
-		if q.x * q.x + q.z * q.z < r * r and absf(q.y) < h * 0.5 + pad:
+		if q.x * q.x + q.z * q.z < r * r and absf(q.y) < h + pad:
 			out.append([maxf(t - r * 0.7, 0.0), f])
 	if not parts.is_empty():
 		var got := _part_along(from, dir, reach, pad)
@@ -284,13 +344,29 @@ func along(from: Vector3, dir: Vector3, reach: float, pad := 0.0) -> Array[Array
 	return out
 
 
+## Where a line first touches somebody who is long and bent, in metres from its start. INF: nowhere.
+func _spine_along(f: Foe, from: Vector3, dir: Vector3, reach: float, pad: float) -> float:
+	var to := from + dir * reach
+	var r := f.radius() * 0.8 + pad
+	var best := INF
+	for i in f.spine.size() - 1:
+		var q := Geometry3D.get_closest_points_between_segments(from, to, f.spine[i], f.spine[i + 1])
+		var off := q[0].distance_squared_to(q[1])
+		if off < r * r:
+			best = minf(best, maxf(from.distance_to(q[0]) - sqrt(r * r - off), 0.0))
+	return best
+
+
 ## The first piece of the boss on a line.
 func _part_along(from: Vector3, dir: Vector3, reach: float, pad: float) -> Array:
+	var b := parts[0].boss
+	var to := from + dir * (reach + 1.0)
+	if Geometry3D.get_closest_point_to_segment(b.hub, from, to).distance_to(b.hub) > b.bulk + pad:
+		return []
 	var best: Foe = null
 	var bd := reach + 0.5
-	var to := from + dir * (reach + 1.0)
 	for f in parts:
-		if not f.alive:
+		if not f.alive or f.broad:
 			continue
 		var q := Geometry3D.get_closest_points_between_segments(from, to, f.cap_a, f.cap_b)
 		var r := f.size + pad
@@ -300,6 +376,9 @@ func _part_along(from: Vector3, dir: Vector3, reach: float, pad: float) -> Array
 			if t < bd:
 				bd = t
 				best = f
+	var skin := b.surface_along(from, dir, bd)
+	if not skin.is_empty():
+		return skin
 	return [bd, best] if best else []
 
 
@@ -310,7 +389,7 @@ const HIT_BYTES := 12                ## One hit on the wire: id, damage, flags, 
 
 ## Something of mine hit an enemy. It shows at once here; the host does the sums. True when this should have killed it.
 func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) -> bool:
-	if not f.alive or f.doomed > 0.0:
+	if not f.alive or f.under or f.doomed > 0.0:
 		return false
 	# A riot shield stops whatever comes from the front, except things that go off.
 	if f.def.brain == "shield" and flags & (Foe.BLAST | Foe.DOT | Foe.RAM | Foe.PIERCE_SHIELD) == 0 and f.stun <= 0.0:
@@ -392,13 +471,18 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 	if flags & Foe.STUCK:
 		f.stuck = 3.5
 	if flags & Foe.STUN:
-		f.stun = maxf(f.stun, 1.1 if f.def.mass < 1.0 else 0.5)
+		f.stun = maxf(f.stun, 1.1 if f.def.mass < 1.0 or f.def.brain == "stride" else 0.5)
 	if flags & Foe.FREEZE:
 		f.frost = maxf(f.frost, 3.2 if f.def.mass < 1.0 else 1.4)
-	if f.hp <= 0.0 or (flags & Foe.EXECUTE and f.hp < f.max_hp * 0.3):
+	if f.hp <= 0.0 or (flags & Foe.EXECUTE and f.hp < f.max_hp * _finish_at(slot)):
 		_kill(f, slot, flags, dir, knock)
 		return
+	if f.def.brain == "burrow":
+		return                              # Pushing it gets nobody anywhere.
 	var push := knock * 0.08 / maxf(f.def.mass, 0.05)
+	if f.rides >= 0 and flags & (Foe.LIFT | Foe.STUN | Foe.FREEZE | Foe.BLAST):
+		riders.let_go(f)
+		f.state = S.MOVE
 	if push > 0.4 and not f.def.flies and f.state != S.HELD:
 		if push > 5.5 or flags & Foe.LIFT:
 			throw(f, Vector3(dir.x, 0, dir.z).normalized() * minf(push, 26.0) + Vector3.UP * clampf(push * 0.45, 3.0, 12.0))
@@ -408,7 +492,15 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 		f.vel += dir * minf(push, 14.0)
 
 
+## A katana on the bonnet: below this share of their health, one ram is enough.
+func _finish_at(slot: int) -> float:
+	var b: Build = Game.cars.builds.get(slot)
+	return Build.finish_at(b.fx("execute")) if b else 0.0
+
+
 func throw(f: Foe, v: Vector3) -> void:
+	if f.def.brain == "burrow":
+		return
 	if f.def.mass > 1.2:
 		f.vel += v * 0.15
 		return
@@ -417,6 +509,12 @@ func throw(f: Foe, v: Vector3) -> void:
 	if f.state != S.THROWN:
 		f.state = S.THROWN
 		f.t = 0.0
+
+
+## Thrown off a car. It hurts, and whoever does not survive it goes on the driver's account.
+func shaken_off(f: Foe, slot: int, dir: Vector3) -> void:
+	var b: Build = Game.cars.builds.get(slot)
+	_take(f, 26.0 * (b.flip if b else 1.0), Foe.RAM, dir, 0.0, slot)
 
 
 func _kill(f: Foe, slot: int, flags: int, dir: Vector3, power: float) -> void:
@@ -477,13 +575,79 @@ func _play(d: PackedByteArray) -> void:
 				var id := i.get_u16()
 				var slot := i.get_8()
 				var at := i.get_float()
+				var how := i.get_u8()
 				var f: Foe = foes.get(id)
 				if f == null:
 					continue
-				view.windup(f, at - Net.now())
+				view.windup(f, at - Net.now(), how)
 				var c := Game.cars.get_car(slot)
 				if c and c.mine:
 					_strikes.append([at, id, slot])
+			Ev.BLINK:
+				var id := i.get_u16()
+				var from := _get_pos(i)
+				var to := _get_pos(i)
+				var f: Foe = foes.get(id)
+				if f:
+					view.blinked(f, from, to)
+			Ev.GRIP:
+				var id := i.get_u16()
+				var slot := i.get_8()
+				var till := i.get_float()
+				var f: Foe = foes.get(id)
+				if f == null:
+					continue
+				var had := Game.cars.get_car(f.grip)
+				if had and slot < 0:
+					view.let_go(f, had, Net.now() > f.grip_till - 0.3)
+				f.grip = slot
+				f.grip_till = till
+				var c := Game.cars.get_car(slot)
+				if c:
+					view.took_hold(f, c)
+					if c.mine:
+						c.hauler = f
+			Ev.RIDE:
+				var id := i.get_u16()
+				var slot := i.get_8()
+				var place := i.get_u8()
+				var f: Foe = foes.get(id)
+				if f == null:
+					continue
+				if f.rides >= 0:
+					view.lost(f)
+				_unseat(f)
+				var c := Game.cars.get_car(slot)
+				if c:
+					f.rides = slot
+					f.seat = place
+					f.state = S.HELD
+					f.t = 0.0
+					f.gnaw = Riders.BITE
+					c.riders.append(f)
+					view.grabbed(f, c)
+			Ev.WORM:
+				var id := i.get_u16()
+				var what := i.get_u8()
+				var at := i.get_float()
+				var p := _get_pos(i)
+				var f: Foe = foes.get(id)
+				if f:
+					burrow.told(f, what, at, p)
+			Ev.RAY:
+				var id := i.get_u16()
+				var slot := i.get_8()
+				var at := i.get_float()
+				var p := _get_pos(i)
+				var f: Foe = foes.get(id)
+				if f == null:
+					continue
+				f.ray_slot = slot
+				f.ray_t0 = at
+				f.ray_at = p
+				f.ray_end = p
+				f.ray_tick = 0.0
+				view.took_aim(f, at - Net.now())
 			Ev.SHOT:
 				var id := i.get_u16()
 				var kind := i.get_u8()
@@ -533,6 +697,28 @@ func _play(d: PackedByteArray) -> void:
 				died.emit(f, slot, flags)
 			_:
 				return
+
+
+func tell_ride(f: Foe, slot: int, seat: int) -> void:
+	_ev.put_u8(Ev.RIDE)
+	_ev.put_u16(f.id)
+	_ev.put_8(slot)
+	_ev.put_u8(seat)
+
+
+func tell_worm(f: Foe, what: int, at: float, p: Vector3) -> void:
+	_ev.put_u8(Ev.WORM)
+	_ev.put_u16(f.id)
+	_ev.put_u8(what)
+	_ev.put_float(at)
+	_put_pos(p)
+
+
+func _unseat(f: Foe) -> void:
+	var c := Game.cars.get_car(f.rides) if f.rides >= 0 else null
+	if c:
+		c.riders.erase(f)
+	f.rides = -1
 
 
 # The boss comes and goes, this does not, so its messages always have an address.
@@ -641,6 +827,9 @@ func _physics_process(dt: float) -> void:
 	if _tick % 4 == 0:
 		_rebuild_grid()
 	_land_strikes()
+	_touch()
+	_run_rays(dt)
+	_squeeze(dt)
 	_ram()
 	if multiplayer.is_server():
 		_host_tick(dt)
@@ -663,6 +852,7 @@ func _host_tick(dt: float) -> void:
 		for f in list:
 			_crowd[f.target] = _crowd.get(f.target, 0) + 1
 			f.far = Game.cars.nearest_alive(f.pos, 85.0) == null
+			f.alone = f.alone + 1 if f.far else 0
 	var now := Net.now()
 	# Everybody thinks twenty times a second, those far from any car ten times. The picture runs ahead in between.
 	_turn = (_turn + 1) % 6
@@ -682,14 +872,31 @@ func _think(f: Foe, dt: float, now: float) -> void:
 	_conditions(f, dt)
 	if not f.alive:
 		return
+	if f.def.brain == "burrow":
+		burrow.think(f, dt, now)
+		return
 	if f.pull != Vector3.ZERO:
 		f.vel += f.pull * dt
 		f.pull = Vector3.ZERO
+	if f.grip >= 0 and (f.state != S.STRIKE or f.stun > 0.0 or f.frost > 0.0):
+		_let_go(f, now)
+	if f.rides >= 0:
+		riders.carry(f)
+		return
 	if f.frost > 0.0 or f.stun > 0.0:
 		if f.state != S.THROWN and f.state != S.RISE:
+			if f.def.flies:
+				_sink(f, dt)
+				return
 			f.vel = f.vel.move_toward(Vector3.ZERO, 30.0 * dt)
 			_step(f, dt)
 			return
+	if f.def.brain in ["abduct", "stride"] and (f.state == S.WINDUP or f.state == S.STRIKE):
+		if f.def.brain == "abduct":
+			_beam(f, dt, now)
+		else:
+			_aim_ray(f, dt, now)
+		return
 	match f.state:
 		S.RISE:
 			if f.def.flies:
@@ -697,7 +904,7 @@ func _think(f: Foe, dt: float, now: float) -> void:
 				f.pos.y = data.height(f.pos.x, f.pos.z) + f.alt
 				if f.alt < 12.0:
 					_go(f, S.MOVE)
-			elif f.t > RISE_SECS or f.def.brain == "drive":
+			elif f.t > RISE_SECS or f.def.brain == "drive" or f.def.pack:
 				_go(f, S.MOVE)
 		S.THROWN:
 			_ballistic(f, dt)
@@ -709,16 +916,20 @@ func _think(f: Foe, dt: float, now: float) -> void:
 		S.WINDUP:
 			f.vel = f.vel.move_toward(Vector3.ZERO, 26.0 * dt)
 			_face_target(f, dt)
-			_step(f, dt)
+			_settle(f, dt)
 			if now >= f.ready_at:
 				_strike(f, now)
 		S.STRIKE:
 			f.vel = f.vel.move_toward(Vector3.ZERO, 26.0 * dt)
-			_step(f, dt)
+			_settle(f, dt)
 			if f.t > 0.35:
 				_go(f, S.MOVE)
 		S.LEAP:
 			_ballistic(f, dt)
+		S.LUNGE:
+			_lunge(f, dt, now)
+		S.HELD:
+			_go(f, S.MOVE)                      # Nobody told the others whom it holds on to, so it does not.
 		_:
 			_brain(f, dt, now)
 
@@ -800,10 +1011,15 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 	var lifted := c.global_position.y - data.height(c.global_position.x, c.global_position.z)
 	var ready := now >= f.ready_at and not calm
 	var gap := car_gap(c, f.pos + Vector3(0, minf(f.top() * 0.5, 1.0), 0))
+	if f.def.lunge > 0.0 and ready and now > f.lunge_at and _dares(f, c, to, d, now, dt):
+		return
 	match f.def.brain:
 		"walk", "run", "bite", "boom", "brute":
 			if ready and gap < f.def.reach:
 				_wind(f, c, now)
+				return
+			if ready and f.def.throws and d > 13.0 and d < 44.0 and randf() < 1.1 * dt and clear_line(f.pos + Vector3(0, f.top() * 0.95, 0), c.middle()):
+				_wind(f, c, now, How.THROW)
 				return
 			if ready and f.def.brain != "boom" and d < 32.0 and absf(to.y) > 4.0 and lifted > 3.5 and c.speed_total() < 9.0 and randf() < 0.4 * dt:
 				_throw_rock(f, c, now)
@@ -811,11 +1027,16 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			var weave := 0.0
 			if f.def.brain == "run" and d > 8.0:
 				weave = sin(now * 2.6 + f.id) * 0.55
-			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.0 + 0.12 * sin(f.id * 1.7)), weave)
+			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.0 + 0.12 * sin(f.id * 1.7)) * (1.45 if f.mad else 1.0), weave)
 		"shoot", "shield":
 			var sees := d < f.def.reach and absf(to.y) < 24.0
+			if f.def.blinks and now > f.blink_at and _comes_at(c, flat, d):
+				# Two times out of three it saw that coming.
+				f.blink_at = now + 1.5
+				if randf() < 0.66 and _blink(f, c, now):
+					return
 			if ready and sees and clear_line(f.pos + Vector3(0, f.top() * 0.8, 0), c.middle()):
-				_wind(f, c, now)
+				_wind(f, c, now, How.SHOOT)
 				return
 			if f.def.brain == "shield" and d > 7.0:
 				_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
@@ -833,6 +1054,9 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 				_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
 		"lob", "spit":
 			if ready and d < f.def.reach and d > 8.0:
+				_wind(f, c, now, How.THROW)
+				return
+			if ready and f.def.brain == "spit" and gap < _arm(f):
 				_wind(f, c, now)
 				return
 			if d < 14.0:
@@ -843,18 +1067,100 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			else:
 				_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
 		"leap":
-			if ready and gap < f.def.reach and d > 2.5:
+			if ready and gap < _arm(f):
 				_wind(f, c, now)
 				return
-			_travel(f, dt, c, flat, d, to.y, f.def.speed, sin(now * 3.1 + f.id) * 0.4)
+			if f.def.pack:
+				if _hunt(f, dt, c, flat, d, to.y, gap, ready, now):
+					return
+			elif ready and gap < f.def.reach and d > 3.0 and absf(to.y) < 7.0:
+				_wind(f, c, now, How.LEAP)
+				return
+			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.25 if f.mad else 1.0), sin(now * 3.1 + f.id) * 0.4)
 		"drone":
 			_fly_about(f, dt, c, to, d, now, ready)
 			return
 		"drive":
 			_drive_about(f, dt, c, flat, d, now, ready)
 			return
+		"abduct":
+			_stalk(f, dt, c, now, ready)
+			return
+		"stride":
+			if ready and d < f.def.reach and d > 11.0 and clear_line(f.pos + Vector3(0, f.top() * 0.9, 0), c.middle()):
+				_light_up(f, c, flat, d, now)
+				return
+			_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
 		_:
 			_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
+	_step(f, dt)
+
+
+## A pack does not queue up. It goes round you, runs along when you drive, and the one you are not looking at jumps first.
+## True when that is all for this time.
+func _hunt(f: Foe, dt: float, c: Car, flat: Vector2, d: float, dy: float, gap: float, ready: bool, now: float) -> bool:
+	if f.howls and f.t > 0.6:
+		f.howls = false
+		_wind(f, c, now, How.HOWL, HOWL_SECS)
+		return true
+	var way := flat / maxf(d, 0.1)
+	var seen := Vector2(-c.global_basis.z.x, -c.global_basis.z.z).dot(-way)
+	if ready and gap < f.def.reach and d > 3.0 and absf(dy) < 7.0 and now > _pounces.get(c.slot, -9.0) \
+			and (seen < 0.35 or c.speed_total() < 5.0) and c.riders.size() < Riders.room(c):
+		_pounces[c.slot] = now + randf_range(0.5, 1.0)
+		_wind(f, c, now, How.LEAP)
+		return true
+	if d > 17.0 or absf(dy) > 5.0 or _blocked_between(f.pos, c.global_position):
+		return false
+	if fmod(now + f.id * 1.7, 5.0) < 0.05:
+		f.side = -f.side
+	var v := (Vector2(-way.y, way.x) * f.side + way * clampf((d - 9.0) * 0.22, -0.9, 0.9)).normalized() * f.def.speed * 0.72
+	_wish(f, dt, (v + Vector2(c.linear_velocity.x, c.linear_velocity.z) * 0.55).limit_length(f.def.speed * 1.15))
+	_step(f, dt)
+	return true
+
+
+## Close enough, nothing in between, and not everybody at once: now or never.
+func _dares(f: Foe, c: Car, to: Vector3, d: float, now: float, dt: float) -> bool:
+	var from := LUNGE_FROM * (1.0 + (f.def.lunge - 13.0) * 0.03)
+	if d > from or d < 3.0 or absf(to.y) > 2.2 or now < _tries.get(c.slot, -9.0) or c.riders.size() >= Riders.room(c):
+		return false
+	if randf() > (5.0 if f.mad else 2.4) * dt or _blocked_between(f.pos, c.global_position):
+		return false
+	# The more of them there are, the more often one tries it.
+	_tries[c.slot] = now + randf_range(0.35, 0.8) / (1.0 + 0.12 * minf(_crowd.get(c.slot, 0), 25.0)) * (0.5 if f.mad else 1.0)
+	lunges += 1
+	f.lunge_end = now + LUNGE_SECS
+	f.yaw = atan2(-to.x, -to.z)
+	_go(f, S.LUNGE)
+	return true
+
+
+## He runs for where the car is going to be, faster than he looks, and cannot turn well while he does it.
+func _lunge(f: Foe, dt: float, now: float) -> void:
+	var c := Game.cars.get_car(f.target)
+	var done := c == null or not c.alive or calm or now > f.lunge_end
+	if not done:
+		var to := c.global_position - f.pos
+		var secs := minf(Vector2(to.x, to.z).length() / f.def.lunge, 0.7)
+		var at := to + c.linear_velocity * secs * 0.9
+		var fwd := Vector2(-sin(f.yaw), -cos(f.yaw))
+		f.yaw = rotate_toward(f.yaw, atan2(-at.x, -at.z), LUNGE_TURN * dt)
+		var v := Vector2(f.vel.x, f.vel.z).move_toward(fwd * f.def.lunge * (0.5 if f.slow > 0.0 or f.stuck > 0.0 else 1.0), 70.0 * dt)
+		f.vel.x = v.x
+		f.vel.z = v.y
+		done = f.t > 0.4 and Vector2(to.x, to.z).dot(fwd) < -1.5
+		if f.def.brain == "boom" and car_gap(c, f.pos + Vector3.UP) < 2.6:
+			_wind(f, c, now)
+			f.ready_at = now + 0.22
+			return
+	if done:
+		# Missed. He needs a moment.
+		f.lunge_at = now + randf_range(2.6, 5.5) * (0.5 if f.mad else 1.0)
+		f.ready_at = maxf(f.ready_at, now + 0.7)
+		f.vel *= 0.4
+		_go(f, S.MOVE)
+		return
 	_step(f, dt)
 
 
@@ -901,11 +1207,19 @@ func _travel(f: Foe, dt: float, c: Car, flat: Vector2, d: float, dy: float, spd:
 func _come_up_elsewhere(f: Foe, c: Car) -> void:
 	var p := spot_near(c.global_position, 38.0, 70.0)
 	if p != Vector3.INF:
-		f.pos = p
-		f.show = p
-		f.vel = Vector3.ZERO
-		f.snaps.clear()
-		_go(f, S.RISE)
+		come_up(f, p)
+
+
+## Host: out of the ground somewhere else.
+func come_up(f: Foe, at: Vector3) -> void:
+	f.pos = at
+	f.show = at
+	f.last_try = at
+	f.vel = Vector3.ZERO
+	f.alone = 0
+	f.snaps.clear()
+	f.ready_at = maxf(f.ready_at, Net.now() + RISE_SECS + 0.2)
+	_go(f, S.RISE)
 
 
 ## A place on foot-friendly ground at some distance from a point, from which that point can be walked to.
@@ -1068,14 +1382,26 @@ func _ballistic(f: Foe, dt: float) -> void:
 
 # --- Attacking -------------------------------------------------------------------------------------------------------------
 
-func _wind(f: Foe, c: Car, now: float) -> void:
+## How far from the bodywork its own blows still land. For most `reach` says it; for jumpers that is how far they jump,
+## for the others how far they shoot.
+static func _arm(f: Foe) -> float:
+	return f.def.reach if f.def.brain in ["walk", "run", "bite", "boom", "brute", "drone"] else f.radius() + 1.1
+
+
+func _wind(f: Foe, c: Car, now: float, how := How.BLOW, secs := 0.0) -> void:
 	_go(f, S.WINDUP)
-	f.ready_at = now + f.def.windup
+	f.how = how
+	f.ready_at = now + (secs if secs > 0.0 else f.def.windup)
+	# Only blows that land by touching are judged by the car's owner. The rest arrive as things that fly.
+	_blow(f, c.slot if how == How.BLOW and f.def.brain != "boom" else -1, f.ready_at, how)
+
+
+func _blow(f: Foe, slot: int, at: float, how: int) -> void:
 	_ev.put_u8(Ev.WINDUP)
 	_ev.put_u16(f.id)
-	# Only blows that land by touching are judged by the car's owner. The rest arrive as things that fly.
-	_ev.put_8(c.slot if f.def.brain in ["walk", "run", "bite", "brute"] else -1)
-	_ev.put_float(f.ready_at)
+	_ev.put_8(slot)
+	_ev.put_float(at)
+	_ev.put_u8(how)
 
 
 func _strike(f: Foe, now: float) -> void:
@@ -1084,16 +1410,29 @@ func _strike(f: Foe, now: float) -> void:
 	var c := Game.cars.get_car(f.target)
 	if c == null:
 		return
+	if f.how == How.HOWL:
+		_go(f, S.MOVE)
+		f.ready_at = now + 0.5
+		return
+	if f.how == How.BLOW and f.def.brain != "boom":
+		return
 	var hand := f.pos + Vector3(-sin(f.yaw), 0, -cos(f.yaw)) * (0.6 * f.size) + Vector3(0, f.top() * 0.72, 0)
+	if f.model and f.model.muzzle != Vector3.ZERO:
+		hand = f.pos + Basis(Vector3.UP, f.yaw) * f.model.muzzle * f.size
 	var aim := c.middle()
 	match f.def.brain:
+		"brute":
+			hand = f.pos + Vector3(0, f.top() * 1.05, 0)
+			var secs := clampf(0.75 + hand.distance_to(aim) * 0.026, 0.95, 1.8)
+			_lob(f, KIND_BOULDER, hand, _lead(c, secs, 0.75), secs, f.def.dmg * 0.75, 3.6, now)
 		"shoot":
 			var d := hand.distance_to(aim)
-			aim += c.linear_velocity * minf(d / f.def.shot_speed, 0.9) * randf_range(0.2, 0.75)
+			# Whoever drives straight on gets it. Whoever does not, mostly does not.
+			aim += c.linear_velocity * minf(d / f.def.shot_speed, 0.9) * randf_range(0.45, 1.0)
 			var kind := KIND_BULLET
 			if f.def.stuff == "slime":
 				kind = KIND_PLASMA
-			_shoot(f, kind, hand, aim, 0.03, now)
+			_shoot(f, kind, hand, aim, 0.042, now)
 			if f.strikes % 3 != 2:
 				f.ready_at = now + 0.42
 				f.strikes += 1
@@ -1105,7 +1444,7 @@ func _strike(f: Foe, now: float) -> void:
 		"lob":
 			var d := hand.distance_to(aim)
 			var secs := clampf(0.7 + d * 0.032, 0.9, 1.8)
-			_lob(f, KIND_ROCKET if f.def.stuff == "plastic" else KIND_DYNAMITE, hand, _lead(c, secs, 0.6), secs, f.def.dmg, 6.0, now)
+			_lob(f, KIND_ROCKET if f.def.stuff == "plastic" else KIND_DYNAMITE, hand, _lead(c, secs, randf_range(0.6, 0.95)), secs, f.def.dmg, 6.5, now)
 		"spit":
 			for i in 3:
 				var secs := randf_range(1.0, 1.6)
@@ -1182,12 +1521,47 @@ func _land_strikes() -> void:
 			if now < _bumped.get(c.slot, -9.0):
 				continue
 			_bumped[c.slot] = now + 0.9
-		if car_gap(c, f.show + Vector3(0, minf(f.top() * 0.5, 1.0), 0)) < f.def.reach + 0.7:
-			var dir := (c.global_position - f.show)
-			dir.y = 0.0
-			Game.cars.hurt(c.slot, f.def.dmg * dmg_scale * (1.6 if f.elite and not f.def.elite else 1.0), f.centre(), f.def.id,
-				dir.normalized() * (14.0 if f.def.brain == "brute" else 1.6))
-			view.landed_blow(f, c)
+		if car_gap(c, f.show + Vector3(0, minf(f.top() * 0.5, 1.0), 0)) < _arm(f) + 0.7:
+			_land(f, c, 14.0 if f.def.brain == "brute" else 1.6)
+
+
+func _land(f: Foe, c: Car, push: float) -> void:
+	var dir := c.global_position - f.show
+	dir.y = 0.0
+	Game.cars.hurt(c.slot, f.def.dmg * dmg_scale * (1.6 if f.elite and not f.def.elite else 1.0), f.centre(), f.def.id, dir.normalized() * push)
+	view.landed_blow(f, c)
+
+
+## Whoever throws himself at a car hurts it by touching it on the way, not at an appointed time. If he can, he holds on.
+func _touch() -> void:
+	var now := Net.now()
+	var late := 0.05 if multiplayer.is_server() else LATE + 0.05
+	for f in list:
+		if f.rides >= 0:
+			continue
+		if f.state == S.LEAP or f.state == S.LUNGE and f.def.brain != "boom":
+			if now > f.air_till:
+				f.bit = false
+			f.air_till = now + late
+		elif now > f.air_till:
+			continue
+		if f.bit or not f.alive or f.doomed > 0.0 or f.stun > 0.0 or f.frost > 0.0:
+			continue
+		for c: Car in Game.cars.all.values():
+			if c.mine and c.alive and car_gap(c, f.show + Vector3(0, minf(f.top() * 0.5, 1.0), 0)) < f.radius() + 0.45 and not _runs_over(c, f):
+				f.bit = true
+				# Who gets hold of the car does his harm from there. Who does not has at least hit it.
+				if not riders.grab(f, c):
+					_land(f, c, 3.5)
+				break
+
+
+## Whoever is in front of a car that comes at him has other worries than holding on to it.
+func _runs_over(c: Car, f: Foe) -> bool:
+	if c.flipping > 0.0:
+		return true
+	var l := c.global_transform.affine_inverse() * f.centre()
+	return c.speed > 10.0 and f.def.mass < 0.5 and l.z < -c.def.size.z * 0.5 and absf(l.x) < c.def.size.x * 0.5 + 0.25
 
 
 # --- Being run over ----------------------------------------------------------------------------------------------------------
@@ -1204,14 +1578,17 @@ func _ram() -> void:
 		var inv := c.global_transform.affine_inverse()
 		var half := c.def.size * 0.5
 		for f in near(c.global_position + Vector3(0, half.y, 0), half.z + 0.4):
-			var l := inv * f.centre()
+			if f.boss or f.def.brain == "stride" or f.rides == c.slot and c.flipping <= 0.0:
+				continue                   # Those have their own way of being run into: see below. And nobody runs over his own passengers.
+			var mid := f.core(c.global_position + Vector3(0, half.y, 0))
+			var l := inv * mid
 			var r := f.radius() + 0.3
-			if absf(l.x) > half.x + r or absf(l.z) > half.z + r or absf(l.y - half.y) > half.y + f.top() * 0.5:
+			if absf(l.x) > half.x + r or absf(l.z) > half.z + r or absf(l.y - half.y) > half.y + (f.top() * 0.5 if f.spine.is_empty() else r):
 				continue
 			var key := f.id * 8 + c.slot
 			if float(_ram_rest.get(key, -9.0)) > now:
 				continue
-			var n := f.centre() - (c.global_position + Vector3(0, half.y, 0))
+			var n := mid - (c.global_position + Vector3(0, half.y, 0))
 			n.y *= 0.4
 			n = n.normalized()
 			var rel := v - f.vel
@@ -1235,10 +1612,38 @@ func _ram() -> void:
 				c.shove(-n * closing * 0.55 * minf(heavy, 1.4) * sqrt(c.def.mass) + Vector3.UP * 1.5)
 			else:
 				c.shove(-v * minf(0.028 * (0.6 + heavy * 5.0), 0.2) * sqrt(c.def.mass))
+		for f in _walkers:
+			if f.alive and f.doomed <= 0.0 and f.show.distance_squared_to(c.global_position) < 90.0:
+				_trip(c, f, v, now)
 		if not parts.is_empty():
 			_ram_part(c, v, now)
 	if _tick % 600 == 0:
 		_ram_rest.clear()
+
+
+## A walker is only in the way where its legs are. Hit one hard enough and it has to look where it puts the others.
+func _trip(c: Car, f: Foe, v: Vector3, now: float) -> void:
+	var legs := f.node as StriderModel
+	var key := f.id * 8 + c.slot
+	if legs == null or float(_ram_rest.get(key, -9.0)) > now:
+		return
+	var at := legs.leg_at(c)
+	if at == Vector3.INF:
+		return
+	var n := at - c.middle()
+	n.y *= 0.2
+	n = n.normalized()
+	var closing := maxf(v.dot(n), v.length() * 0.5)
+	if closing < 8.0:
+		return
+	_ram_rest[key] = now + 0.6
+	var flags := Foe.RAM
+	if closing > 19.0 or c.flipping > 0.0:
+		flags |= Foe.STUN
+	var killed := hit(f, 0.13 * closing * closing * c.build.ram * sqrt(c.def.mass) + (40.0 * c.build.flip if c.flipping > 0.0 else 0.0), flags, n, closing, c.slot)
+	view.rammed(f, c, closing, killed, at)
+	Perks.rammed(c, at)
+	c.shove((-n * closing * 0.6 + Vector3.UP * 2.0) * sqrt(c.def.mass))
 
 
 ## Head first into somebody seventeen metres tall. He notices. So do you.
@@ -1248,7 +1653,7 @@ func _ram_part(c: Car, v: Vector3, now: float) -> void:
 	var bd := 0.35
 	var at := Vector3.ZERO
 	for f in parts:
-		if not f.alive:
+		if not f.alive or f.broad:
 			continue
 		var q := Geometry3D.get_closest_point_to_segment(mid, f.cap_a, f.cap_b)
 		var gap := car_gap(c, q) - f.size
@@ -1259,7 +1664,7 @@ func _ram_part(c: Car, v: Vector3, now: float) -> void:
 	if best == null or float(_ram_rest.get(best.id * 8 + c.slot, -9.0)) > now:
 		return
 	var n := (at - mid).normalized()
-	var closing := v.dot(n)
+	var closing := (v - best.boss.pace_at(at)).dot(n)
 	if closing < 8.0:
 		return
 	for f in parts:
@@ -1287,10 +1692,6 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 		spot = c.global_position + Vector3(0, 0.9, 0)
 		if car_gap(c, f.pos) < f.def.reach:
 			_wind(f, c, now)
-			_ev.put_u8(Ev.WINDUP)
-			_ev.put_u16(f.id)
-			_ev.put_8(c.slot)
-			_ev.put_float(f.ready_at)
 			return
 	var want := (spot - f.pos)
 	want = want.limit_length(1.0) * f.def.speed * clampf(want.length() / 9.0, 0.15, 1.0)
@@ -1303,7 +1704,7 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	f.pos.z = clampf(f.pos.z, -212, 212)
 	f.yaw = rotate_toward(f.yaw, atan2(-to.x, -to.z), 5.0 * dt)
 	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.middle()):
-		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.1, 0.8), 0.06, now)
+		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.4, 1.0), 0.05, now)
 		f.strikes += 1
 		f.ready_at = now + (0.12 if f.strikes % 5 != 0 else f.def.cooldown * randf_range(0.9, 1.4))
 
@@ -1357,12 +1758,255 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 	f.climb = f.climb - 22.0 * dt if f.pos.y > g2 + 0.15 else 0.0
 	f.pos.y = maxf(g2, f.pos.y + f.climb * dt)
 	if ready and d < 42.0 and d > 5.0 and clear_line(f.pos + Vector3.UP * 1.9, c.middle()):
-		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, c.middle() + c.linear_velocity * d / 80.0 * randf_range(0.2, 0.9), 0.05, now)
+		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, c.middle() + c.linear_velocity * d / 80.0 * randf_range(0.4, 1.0), 0.05, now)
 		f.wander += 1.0
 		f.ready_at = now + (0.13 if int(f.wander) % 7 != 0 else f.def.cooldown)
 	if now > f.look_at - 0.5 and car_gap(c, f.pos + Vector3.UP * 0.8) < 1.6 and spd > 11.0 and f.climb == 0.0 and now > f.stuck_t:
 		f.stuck_t = now + 1.2
-		_ev.put_u8(Ev.WINDUP)
+		_blow(f, c.slot, now, How.BLOW)
+
+
+## Where it is told to be, on the ground or in the air.
+func _settle(f: Foe, dt: float) -> void:
+	if not f.def.flies:
+		_step(f, dt)
+		return
+	f.pos += f.vel * dt
+	f.pos.y = maxf(f.pos.y, data.height(f.pos.x, f.pos.z) + 1.0)
+
+
+## Out cold and nothing under it.
+func _sink(f: Foe, dt: float) -> void:
+	f.vel.x = move_toward(f.vel.x, 0.0, 9.0 * dt)
+	f.vel.z = move_toward(f.vel.z, 0.0, 9.0 * dt)
+	f.vel.y -= 15.0 * dt
+	f.pos += f.vel * dt
+	var low := data.height(f.pos.x, f.pos.z) + f.radius() * 0.35
+	if f.pos.y < low:
+		f.pos.y = low
+		f.vel = Vector3(f.vel.x * 0.6, 0.0, f.vel.z * 0.6)
+
+
+# --- Visitors --------------------------------------------------------------------------------------------------------------------
+
+## Is this car about to be on top of somebody? `flat` points from him to the car.
+func _comes_at(c: Car, flat: Vector2, d: float) -> bool:
+	if d < 4.5:
+		return true
+	var closing := -Vector2(c.linear_velocity.x, c.linear_velocity.z).dot(flat) / maxf(d, 0.1)
+	return closing > 11.0 and d / closing < 0.5
+
+
+## Here one moment, over there the next.
+func _blink(f: Foe, c: Car, now: float) -> bool:
+	for i in 12:
+		var a := randf() * TAU
+		var r := randf_range(12.0, 19.0)
+		var x := f.pos.x + cos(a) * r
+		var z := f.pos.z + sin(a) * r
+		if not data.inside(x, z, 16.0) or data.is_blocked(x, z) or data.is_hole(x, z) or not flow.can_stand(x, z) or not flow.reachable(x, z):
+			continue
+		if Vector2(x - c.global_position.x, z - c.global_position.z).length() < 10.0:
+			continue
+		var to := data.on_ground(x, z)
+		_ev.put_u8(Ev.BLINK)
 		_ev.put_u16(f.id)
-		_ev.put_8(c.slot)
-		_ev.put_float(now)
+		_put_pos(f.pos)
+		_put_pos(to)
+		f.pos = to
+		f.last_try = to
+		f.vel = Vector3.ZERO
+		f.snaps.clear()
+		f.blink_at = now + randf_range(5.0, 8.0)
+		f.ready_at = maxf(f.ready_at, now + 0.6)
+		_face_target(f, 9.0)
+		return true
+	return false
+
+
+## Anywhere it wants to go, at its own height over whatever is below.
+func _hover(f: Foe, dt: float, want: Vector3, high: float, over := -99.0) -> void:
+	if f.slow > 0.0:
+		want *= 0.5
+	var under := maxf(data.height(f.pos.x, f.pos.z), over)
+	want.y = clampf((under + high - f.pos.y) * 1.8, -8.0, 7.0)
+	f.vel = f.vel.lerp(want, 1.0 - exp(-2.6 * dt))
+	f.pos += f.vel * dt
+	f.pos.x = clampf(f.pos.x, -206.0, 206.0)
+	f.pos.z = clampf(f.pos.z, -206.0, 206.0)
+	f.pos.y = maxf(f.pos.y, under + 3.0)
+	if Vector2(want.x, want.z).length_squared() > 4.0:
+		f.yaw = rotate_toward(f.yaw, atan2(-want.x, -want.z), 2.4 * dt)
+
+
+## How high the thing is that this car stands on, as long as the car stands on it.
+func _roof(c: Car) -> float:
+	return c.global_position.y if c.grounded else -99.0
+
+
+## The saucer: hangs itself over somebody who is not looking up.
+func _stalk(f: Foe, dt: float, c: Car, now: float, ready: bool) -> void:
+	var to := c.global_position - f.pos
+	to.y = 0.0
+	var lead := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z) * clampf(to.length() / 18.0, 0.0, 1.3)
+	if ready:
+		to += lead
+	else:
+		# Between two tries it goes round at a distance.
+		var a := now * 0.45 * f.side + f.id
+		to += Vector3(cos(a), 0.0, sin(a)) * 19.0
+	var away := to.length()
+	_hover(f, dt, to.limit_length(1.0) * clampf(away * 1.6, 0.0, f.def.speed * (1.7 if away > 28.0 else 1.0)), HOVER, _roof(c) if away < 9.0 else -99.0)
+	if ready and away < 4.0 and absf(f.pos.y - c.global_position.y) < 14.0 and c.safe <= 0.0:
+		_wind(f, c, now, How.BEAM)
+
+
+## Its light is on: first it looks for somebody, then it has somebody.
+func _beam(f: Foe, dt: float, now: float) -> void:
+	var c := Game.cars.get_car(f.grip if f.grip >= 0 else f.target)
+	if c == null or not c.alive or calm:
+		_beam_off(f, now)
+		return
+	var to := Vector3(c.global_position.x - f.pos.x, 0.0, c.global_position.z - f.pos.z)
+	if f.state == S.WINDUP or f.grip < 0:
+		_hover(f, dt, (to * 2.4).limit_length(9.5), HOVER, _roof(c) if to.length() < 9.0 else -99.0)
+		if f.state == S.WINDUP:
+			if now >= f.ready_at:
+				_go(f, S.STRIKE)
+				f.ready_at = now + BEAM_LOOK
+			return
+		for o in Game.cars.alive_cars():
+			var off := Vector2(o.global_position.x - f.pos.x, o.global_position.z - f.pos.z).length()
+			var down := f.pos.y - o.global_position.y
+			if off < BEAM_WIDE and down > 0.5 and down < 17.0 and o.safe <= 0.0 and not _held(o.slot):
+				_hold(f, o.slot, now + BEAM_SECS)
+				return
+		if now > f.ready_at:
+			_beam_off(f, now)
+		return
+	if now > f.grip_till or to.length() > BEAM_OUT + 1.6 or f.pos.y - c.global_position.y > 19.0:
+		_beam_off(f, now)
+		return
+	# Off with it, away from its friends.
+	var dir := Vector3(-sin(f.wander), 0.0, -cos(f.wander))
+	for o in Game.cars.alive_cars():
+		if o != c:
+			var from := f.pos - o.global_position
+			from.y = 0.0
+			dir += from.normalized() * 1.5
+	_hover(f, dt, dir.normalized() * 5.0, HOVER_HIGH)
+
+
+## What a lift costs: half a second at a time, on the machine whose car it is.
+func _squeeze(dt: float) -> void:
+	for f in list:
+		if f.grip < 0:
+			continue
+		var c := Game.cars.get_car(f.grip)
+		if c == null or not c.mine or c.hauler != f:
+			continue
+		f.ray_tick -= dt
+		if f.ray_tick <= 0.0:
+			f.ray_tick = 0.5
+			Game.cars.hurt(c.slot, f.def.dmg * 0.5 * dmg_scale, f.show, f.def.id)
+
+
+func _held(slot: int) -> bool:
+	return list.any(func(o: Foe) -> bool: return o.grip == slot)
+
+
+func _hold(f: Foe, slot: int, till: float) -> void:
+	f.grip = slot
+	f.grip_till = till
+	_ev.put_u8(Ev.GRIP)
+	_ev.put_u16(f.id)
+	_ev.put_8(slot)
+	_ev.put_float(till)
+
+
+func _let_go(f: Foe, now: float) -> void:
+	if f.grip >= 0:
+		_hold(f, -1, now)
+		f.ready_at = now + f.def.cooldown * randf_range(0.8, 1.25)
+
+
+func _beam_off(f: Foe, now: float) -> void:
+	_let_go(f, now)
+	f.ready_at = now + f.def.cooldown * randf_range(0.8, 1.25)
+	f.side = -f.side
+	_go(f, S.MOVE)
+
+
+## The walker stops, looks at somebody, and a thin line appears.
+func _light_up(f: Foe, c: Car, flat: Vector2, d: float, now: float) -> void:
+	_go(f, S.WINDUP)
+	f.ready_at = now + f.def.windup
+	var short := flat / maxf(d, 0.1) * minf(d * 0.4, 9.0)
+	_ev.put_u8(Ev.RAY)
+	_ev.put_u16(f.id)
+	_ev.put_8(c.slot)
+	_ev.put_float(f.ready_at)
+	_put_pos(c.global_position - Vector3(short.x, 0.0, short.y))
+
+
+func _aim_ray(f: Foe, dt: float, now: float) -> void:
+	f.vel = f.vel.move_toward(Vector3.ZERO, 14.0 * dt)
+	var c := Game.cars.get_car(f.target)
+	if c:
+		f.yaw = rotate_toward(f.yaw, atan2(-(c.global_position.x - f.pos.x), -(c.global_position.z - f.pos.z)), 0.9 * dt)
+	_step(f, dt)
+	if f.state == S.WINDUP and now >= f.ready_at:
+		_go(f, S.STRIKE)
+	if f.ray_slot < 0 and (f.state == S.STRIKE or now > f.ready_at + 0.1):
+		_go(f, S.MOVE)
+		f.ready_at = now + f.def.cooldown * randf_range(0.8, 1.3)
+
+
+## Heat rays creep after their car on every machine by themselves. Whether it burns is decided where that car is driven.
+func _run_rays(dt: float) -> void:
+	var now := Net.now()
+	for f in list:
+		if f.ray_slot < 0:
+			continue
+		var t := now - f.ray_t0
+		var c := Game.cars.get_car(f.ray_slot)
+		if t > RAY_SECS or not f.alive or f.doomed > 0.0 or f.stun > 0.0 or f.frost > 0.0 or c == null or not c.alive:
+			f.ray_slot = -1
+			continue
+		var goal := c.global_position
+		if t < 0.0:
+			# While it is only a line it stays a few metres short, so that there is something to run away from.
+			var back := f.show - goal
+			back.y = 0.0
+			goal += back.limit_length(7.0)
+		var to := goal - f.ray_at
+		to.y = 0.0
+		f.ray_at += to.limit_length((RAY_SPEED if t >= 0.0 else 30.0) * dt)
+		f.ray_at.y = lerpf(data.height(f.ray_at.x, f.ray_at.z), c.global_position.y, clampf(1.3 - to.length() / 7.0, 0.0, 1.0))
+		var eye := view.eye(f)
+		_ray.from = eye
+		_ray.to = f.ray_at + (f.ray_at - eye).normalized() * 1.5
+		var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
+		f.ray_end = f.ray_at if hit.is_empty() else hit["position"]
+		if t < 0.0:
+			continue
+		f.ray_tick -= dt
+		if f.ray_tick <= 0.0:
+			f.ray_tick = 0.15
+			_burn_along(f, eye)
+
+
+func _burn_along(f: Foe, eye: Vector3) -> void:
+	var back := (eye - f.ray_end).normalized()
+	for c: Car in Game.cars.all.values():
+		if not c.mine or not c.alive:
+			continue
+		var burnt := car_gap(c, f.ray_end) < RAY_WIDE
+		for k in range(1, 5):
+			burnt = burnt or car_gap(c, f.ray_end + back * k * 1.4) < 0.6
+		if burnt:
+			Game.cars.hurt(c.slot, f.def.shot_dmg * dmg_scale, eye, f.def.id, Vector3(-back.x, 0.0, -back.z).normalized() * 1.2 + Vector3.UP * 0.6)
+	if multiplayer.is_server():
+		for o in near(f.ray_end, RAY_WIDE):
+			if o != f and not o.boss and o.def.mass < 2.0:
+				_take(o, 15.0 * hp_scale, Foe.IGNITE, Vector3.UP * 0.3, 0.0, -1)

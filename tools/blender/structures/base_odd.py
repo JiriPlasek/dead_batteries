@@ -150,7 +150,7 @@ def quarantine_tunnel():
             y0 = e * 8.55
             dx, dy = rng.uniform(-0.04, 0.04), rng.uniform(-0.10, 0.10)
             top = QH - max(0.0, abs(x) - 1.2) ** 2 / 5.0
-            a51.sheet2(v, [(x - 0.12 + dx, y0 + dy, z), (x + 0.12 + dx, y0 + dy, z), (x + 0.12, y0, top), (x - 0.12, y0, top)], "tent_lit", (0, 1, 0), dirt=0.3)
+            a51.sheet2(v, [(x - 0.12 + dx, y0 + dy, z), (x + 0.12 + dx, y0 + dy, z), (x + 0.12, y0, top), (x - 0.12, y0, top)], "tent_lit", (0, 1, 0))
         # board over the mouth and its lamps
         v.box(5.16, 0.10, 1.06, (0, e * (QL - 0.02), 6.52), "iron_dark")
         a51.wall_mark(v, "b_again" if e > 0 else "b_decon", 5.0, (0, e * (QL + 0.03), 6.52), (0, e), y=0.01)
@@ -253,6 +253,8 @@ def gift_shop():
             v.lathe([(0.004, -0.1), (r, 0.0), (r * 0.8, r * 0.7), (0.004, r)], 6, "concrete", smooth=False)
     a51.wall_mark(v, "b_rock", 1.9, (4.6, 3.0, 2.0), (0, 1), y=0.01)
     v.box(1.96, 0.04, 0.78, (4.6, 2.985, 2.0), "iron_dark")
+    for x in (3.8, 5.4):
+        v.rod((x, 2.985, 2.38), (x, 2.985, ZC), 0.014, 4, "steel", caps=False)
     # behind the counter somebody who is entirely human
     v.box(2.0, 0.55, 1.0, (0.0, 3.0, 0.5), "planks_blue")
     v.box(2.1, 0.65, 0.05, (0.0, 3.0, 1.02), "planks_raw")

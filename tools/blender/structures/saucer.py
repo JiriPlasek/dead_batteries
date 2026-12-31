@@ -499,8 +499,11 @@ def inside(s, G, sg, rng):
     with v.at(*p):
         for i in range(6):
             z0, z1 = ht * i / 6, ht * (i + 1) / 6
-            v.lathe([(1.0, z0 + 0.04), (1.35, z0 + 0.12), (1.35, z0 + 0.5), (1.0, z0 + 0.58)], 12, "hull_alien")
+            v.lathe([(1.0, z0 + 0.04), (1.35, z0 + 0.12), (1.35, z0 + 0.5), (1.0, z0 + 0.58), (1.0, z0 + 0.04)], 12, "hull_alien")
             v.lathe([(0.72, z0 + 0.5), (0.72, z1 + 0.1)], 10, "alien_glow" if (i in (1, 2, 4) if sg > 0 else i == 1) else "alien_dim")
+        for a in (45, 135, 225, 315):                                          # what holds the rings
+            q = Vector((1.17 * math.cos(rad(a)), 1.17 * math.sin(rad(a)), 0))
+            v.bar(q, q + Vector((0, 0, ht + 0.3)), 0.12, 0.12, "hull_inner", caps=False)
     # torn plates, cables that hang out
     for i in range(34):
         y = -26 + 52 * i / 33 + rng.uniform(-0.4, 0.4)
@@ -639,7 +642,7 @@ def core():
         L = [(2.2, 0.35), (1.98, 1.35), (2.18, 2.4), (2.3, 3.4), (2.12, 4.55), (1.5, 5.45), (0.55, 5.86)]
         v.tube([(r * c, r * q, z) for r, z in L], 0.17, 6, "hull_alien", up=(-q, c, 0), radii=[0.24, 0.17, 0.15, 0.15, 0.15, 0.17, 0.2])
     v.lathe([(0.7, 5.72), (0.62, 5.95), (0.3, 6.02), (0.02, 6.02)], 12, "hull_alien")
-    v.lathe([(0.45, 0.98), (1.2, 0.84), (2.1, 0.80), (2.32, 0.72), (2.72, 0.48)], 24, "hull_inner")
+    v.lathe([(2.72, 0.48), (2.32, 0.72), (2.1, 0.80), (1.2, 0.84), (0.45, 0.98)], 24, "hull_inner")
     # clamped into a steel dish by people who had no manual
     v.lathe([(2.98, -0.3), (2.98, 0.24)], 24, "hazard")
     v.lathe([(2.98, 0.24), (2.74, 0.49), (2.62, 0.49)], 24, "metal_grey")

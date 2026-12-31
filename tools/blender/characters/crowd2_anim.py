@@ -620,8 +620,143 @@ def swing_infected_soldier_b(name, c, sk, d):
     return {"ChestTag": dangle(c, sk, d, "ChestTag", 0.045, (0, 1, 0), name in LOOPS, lean=0.05, damp=4.0, reach=0.07, most=60.0)}
 
 
+PAGE = np.array([0.135, 0.031, 0.030])  # middle of the page as seen from the wrist: along the fingers, out of the palm, towards the thumb
+READING = anim.finger_pose(per_finger={"Index": (8, 12, 8), "Middle": (48, 70, 38), "Ring": (56, 76, 42), "Little": (62, 78, 44)}, spread=0.4, thumb=(20, 34, 30))
+
+
+def page_frame(tilt, yaw=0.0, roll=0.0):
+    """Axes of the clipboard as columns: along the lines, out of the page, up the page. tilt: 90 = it stands upright, 0 = it lies flat."""
+    a, y, r = np.radians([tilt, yaw, roll])
+    nn = np.array([0, -np.sin(a), np.cos(a)])
+    up = np.array([0, np.cos(a), np.sin(a)])
+    x = np.array([1.0, 0, 0])
+    x, up = x * np.cos(r) + up * np.sin(r), up * np.cos(r) - x * np.sin(r)
+    M = np.array([[np.cos(y), -np.sin(y), 0], [np.sin(y), np.cos(y), 0], [0, 0, 1]])
+    return M @ np.stack([x, nn, up], -1)
+
+
+def hold_page(p, c, tilt, yaw=0.0, roll=0.0, pole=(-0.9, -0.5, -0.7)):
+    """Left hand holds the clipboard with the middle of the page at c, a point relative to the head joint."""
+    F = page_frame(tilt, yaw, roll)
+    c = p.at("Head") + c
+    return p.hand("Left", c - F @ PAGE, pole, F[:, 0], F[:, 1], rel="world"), F, c
+
+
+def set_infected_scientist():
+    """Has not looked up from his form since it happened. The board is good for hitting, too."""
+    src = ual("Idle_Loop")
+    st = Pose(src).hips(dx=-0.01, dz=-0.050, pitch=7, roll=-2, yaw=6).spine(27, 2, 3).head(4, -4, 3).jaw(7)
+    st.foot("Left", -0.110, 0.05, yaw=14).foot("Right", 0.105, -0.05, yaw=-22)
+
+    def read(q=None, nod=0.0, turn=0.0, tilt=0.0, c=(-0.005, 0.330, -0.285), a=52, y=0.0, r=3.0):
+        p = Pose(q or st).add(Neck=(nod * 0.4, turn * 0.4, tilt * 0.4), Head=(nod * 0.6, turn * 0.6, tilt * 0.6))
+        o = Pose(q or st)
+        _, F, m = hold_page(o, np.array(c), a, y, r)
+        for b in mv.arm("Left"):
+            p.c.q[0, I[b]] = o.c.q[0, I[b]]
+        return p, F, m
+
+    def write(p, F, m, u, v, off):
+        """Right index finger on the page: u to the right of its middle, v up, off in front of it."""
+        d = norm(np.array([-0.62, 0.62, -0.42]))
+        t = m + F @ np.array([u, off, v])
+        return p.hand("Right", t - d * 0.182, (1, -0.35, -0.75), d, (-0.45, 0.05, -0.9), rel="world").fingers("Right", READING)
+    base_ = write(*read(), 0.055, -0.05, 0.075)
+    f = np.arange(121, dtype=float)
+    idle = additive(base_, loop_len(src, 120), 0.7)
+    K = [(0, base_)]
+    for fr, u, v, off, nod in ((8, -0.055, 0.075, 0.012, 1), (12, -0.055, 0.075, 0.002, 1), (24, 0.060, 0.070, 0.002, 2), (28, 0.070, 0.066, 0.020, 2), (34, -0.060, 0.030, 0.003, 4), (37, -0.050, 0.018, 0.001, 4), (40, -0.022, 0.050, 0.004, 4), (46, 0.020, 0.030, 0.045, 3)):
+        K.append((fr, write(*read(None, nod), u, v, off)))
+    # looks up at you, thinks about it, writes that down as well
+    for fr, nod, turn, tilt in ((54, -30, 3, 0), (59, -33, 4, -8), (76, -33, 5, -9), (80, -30, 4, 7)):
+        K.append((fr, write(*read(None, nod, turn, tilt), 0.045, 0.0, 0.080)))
+    for fr, u, v, off, nod in ((88, -0.055, -0.020, 0.010, 5), (91, -0.055, -0.022, 0.001, 5), (103, 0.055, -0.030, 0.001, 6), (106, 0.060, -0.030, 0.030, 6)):
+        K.append((fr, write(*read(None, nod), u, v, off)))
+    K.append((120, base_))
+    act = keyed(K, lag={"RightHand": 0.4})
+    idle = idle.blend(act, np.ones(121), mv.arm("Right") + mv.arm("Left") + ["Neck", "Head"])
+    idle = mv.keep_feet(sway(sway(idle, "Chest", (1.5, 0, 0.8), 2, 0.1), "Hips", (0, 0, 1.0), 1, 0.6))
+    for at, bone, v, wd in ((0.30, "Head", (3, 0, 9), 1.5), (0.55, "Head", (0, 9, -8), 1.4), (0.60, "Head", (0, -10, 6), 1.4), (0.80, "RightHand", (10, 0, 0), 1.2), (0.97, "Head", (0, 7, 7), 1.5)):
+        idle = mv.jerk(idle, bone, v, at, wd)
+    idle.rot("Jaw", np.stack([3 * np.sin(f / 120 * 2 * np.pi * 5), 0 * f, 0 * f], -1))  # reads it out to himself
+    idle.q[-1], idle.p[-1] = idle.q[0], idle.p[0]
+
+    def errand(n, stride, air, lift, bounce, bend, swing, low):
+        """Small quick steps, the horde plays them three times as fast. He reads on the way."""
+        c = mv.raise_hips(loop_len(mv.stride(ual("Jog_Fwd_Loop"), stride, lift, bounce, air=air), n), low)
+        c = quiet_hips(c, 0.7, 0.7)
+        t = np.arange(len(c)) / n * 2 * np.pi
+        P = c.world()[1]
+        d = P[:, I["RightFoot"], 1] - P[:, I["LeftFoot"], 1]
+        ph = np.angle(np.sum(d[:-1] * np.exp(-1j * t[:-1])))
+        beat = np.cos(t + ph)
+        tr = Pose(st).spine(bend, 2, 3).head(-bend * 0.18, -4, 3)
+        keys = []
+        for k in range(9):
+            b = beat[int(round(k / 8 * n))]
+            u = Pose(tr).add(Spine=(0, 4 * b, 0), Chest=(0, 5 * b, 0), Head=(0, -4 * b, 0))
+            u, _, _ = hold_page(u, np.array([-0.005, 0.300 + 0.012 * b, -0.275 + 0.012 * abs(b)]), 56, 0.0, 3 + 4 * b)
+            u.hand("Right", (0.17 + 0.02 * b, 0.06 - swing * b, -0.46 + 0.10 * abs(b)), (0.8, -0.8, 0.0), (0.05, 0.45 - 0.7 * b, -0.95 + 0.3 * abs(b)), (-0.9, 0.1, 0.0)).fingers("Right", HOOK)
+            keys.append((round(k / 8 * n), u))
+        keys[-1] = (n, keys[0][1])
+        up = keyed(keys)
+        up.q[-1] = up.q[0]
+        c = sway(sway(mix(c, up), "Head", (4, 0, 5), 1, 0.1 + ph / 6.28), "Neck", (2, 0, 0), 2, 0.05)
+        c.rot("Jaw", np.stack([5 + 3 * np.sin(2 * t), 0 * t, 0 * t], -1))
+        c.q[-1], c.p[-1] = c.q[0], c.p[0]
+        return above_floor(c)
+    walk = errand(48, 0.38, 0.85, 0.80, 0.40, 31, 0.13, 0.030)
+    run = errand(18, 0.47, 0.95, 0.95, 0.45, 37, 0.17, 0.028)
+    b = Pose(idle)
+    L, R = b.at("LeftToes"), b.at("RightToes")
+
+    def bt(dy, dz, pitch, yaw, bend, turn, lean, nod, ht, sl=0.0, hl=0, sr=0.0, hr=0, lz=0.0, rz=0.0, jaw=12):
+        p = Pose(idle).hips(dy=dy, dz=dz, pitch=pitch, yaw=yaw).spine(bend, turn, lean).head(nod, ht, 3).jaw(jaw)
+        return p.foot("Left", L[0], L[1] + sl, z=lz, heel=hl, yaw=14).foot("Right", R[0], R[1] + sr, z=rz, heel=hr, yaw=-22)
+    lh = lambda p, v, el, fi, pa: p.hand("Left", v, el, fi, pa, rel="chest")
+    rh = lambda p, v, el=(1, -0.4, -0.3), fi=(0, 0.6, -0.8): p.hand("Right", v, el, fi, (-0.6, -0.3, -0.6), rel="chest").fingers("Right", HOOK)
+    # edge first, like chopping kindling
+    k1 = rh(lh(bt(-0.05, -0.02, 0, 20, 4, 24, -8, -14, -22, jaw=20), (-0.27, -0.06, 0.36), (-1, 0.1, 0.4), (0.10, -0.45, 0.90), (0.95, 0.30, 0.10)), (0.26, 0.30, -0.10))
+    k1b = rh(lh(bt(-0.05, 0.0, -4, 22, -4, 22, -6, -16, -20, 0, 6, 0.10, 0, 0, 0.05, jaw=28), (-0.17, -0.04, 0.47), (-1, 0.3, 0.4), (0.05, -0.65, 0.75), (0.98, 0.10, 0.10)), (0.27, 0.32, -0.04))
+    k2 = rh(lh(bt(0.12, -0.09, 18, -4, 26, -10, 2, -22, 10, 0, 24, 0.27, 0, jaw=30), (-0.03, 0.50, 0.08), (-1, 0.0, 0.3), (0.10, 1, 0.10), (1, -0.05, 0.05)), (0.30, 0.12, -0.20))
+    k3 = rh(lh(bt(0.14, -0.15, 28, -10, 40, -18, 4, -26, 14, 0, 34, 0.28, 0, jaw=18), (0.02, 0.40, -0.32), (-1, 0.1, 0.4), (0.15, 0.85, -0.70), (1, -0.05, -0.05)), (0.32, 0.02, -0.26))
+    k4 = rh(lh(bt(0.08, -0.08, 16, 0, 32, -6, 2, -4, 4, 0, 14, 0.15, 8, jaw=10), (-0.16, 0.36, -0.26), (-1, -0.3, -0.2), (0.75, 0.70, -0.30), (0.45, -0.75, 0.45)), (0.28, 0.10, -0.30))
+    a1 = keyed([(0, b), (8, k1), (10, k1b), (13, k2), (16, k3), (20, k3), (28, k4), (38, b)], lag={"LeftHand": 0.6})
+    # flat side, backhand
+    s1 = rh(lh(bt(-0.03, -0.03, 2, -26, 14, -30, 4, -8, 26, jaw=16), (0.16, 0.24, 0.10), (-0.8, 0.5, -0.4), (0.85, -0.35, 0.25), (0.35, 0.90, 0.10)), (0.30, 0.02, -0.26))
+    s2 = rh(lh(bt(0.09, -0.07, 10, 2, 20, 4, -2, -14, 0, 0.22, 0, 0, 20, jaw=28), (-0.12, 0.50, 0.06), (-1, 0.2, 0.1), (0.30, 1.0, 0.05), (-1.0, 0.30, 0.0)), (0.30, -0.04, -0.30))
+    s3 = rh(lh(bt(0.10, -0.08, 12, 24, 18, 28, -4, -10, -14, 0.24, 0, 0, 24, jaw=20), (-0.50, 0.26, 0.04), (-1, -0.4, -0.2), (-0.80, 0.60, 0.05), (-0.60, -0.80, 0.0)), (0.32, -0.02, -0.30))
+    a2 = keyed([(0, b), (9, s1), (13, s2), (16, s3), (20, s3), (33, b)], lag={"LeftHand": 0.5})
+    hit, eh = mv.flinch(idle, 1.0, 18, 1.0)
+    # on his face: what is on his back wants to be on top. The last thing he does is look at the form
+    db = mv.death_front(idle, 41, 1.05, -1, 9, loose=True)
+    df = mv.death_front(idle, 44, 1.10, 1, -10, loose=True)
+    for c in (hit, db, df):
+        c.rot("Jaw", (6, 0, 0))
+    return {"idle": (idle,), "walk": (walk,), "run": (run,), "attack": (above_floor(a1), 13), "attack2": (above_floor(a2), 13), "hit": (hit, eh), "death_back": (db,), "death_front": (df,)}
+
+
+def post_infected_scientist(name, c, sk, d):
+    return hands_up(c, sk, base.Skin(d, 1), 0.03)
+
+
+def swing_infected_scientist(name, c, sk, d):
+    r = {b: dangle(c, sk, d, b, 0.22, (0, -1, 0), name in LOOPS, lean=0.02, damp=3.5, reach=0.44, most=80.0) for b in ("CoatLeft", "CoatRight")}
+    if name.startswith("death"):  # once he lies there it lies on his legs
+        Q, _ = c.world(sk)
+        up = (mat_from_q(Q[:, I["Hips"]]) @ CR[I["Hips"]].T)[:, 2, 2]
+        w = smoothstep(0.70, 0.25, up)
+        for b in r:
+            k = I[b.replace("Coat", "") + "UpperLeg"]
+            leg = q_from_mat(mat_from_q(Q[:, k]) @ CR[k].T @ mat_from_q(mv.rv([11, 0, 0])))
+            r[b] = mat_from_q(anim.q_slerp(q_from_mat(r[b]), leg, w))
+    return r
+
+
+from plastic_anim import made_plastic_soldier_bazooka, made_plastic_soldier_rifle  # noqa
+
 for _k, _v in list(globals().items()):  # the builder looks its functions up over there
-    if _k.startswith(("set_", "post_", "after_", "tracks_", "swing_")):
+    if _k.startswith(("set_", "post_", "after_", "tracks_", "swing_", "made_")):
         setattr(base, _k, _v)
 
 
@@ -638,21 +773,46 @@ def muzzle(cid, part=None):
     y = q[:, 1].max()
     e = q[q[:, 1] > y - 0.012]
     m = np.array([0.5 * (e[:, 0].min() + e[:, 0].max()), y, 0.5 * (e[:, 2].min() + e[:, 2].max())])
+    way = np.array([0, 1.0, 0])
+    if "tip" in d["extra"]:  # the foremost point is a bayonet
+        m, way = np.asarray(d["extra"]["tip"], float), np.asarray(d["extra"]["tip_dir"], float)
     gd = lambda p: [round(float(x), 4) for x in (p[0], p[2], -p[1])]
     k = I[par]
     out = {"bone": "Weapon", "in_bone": gd(m)}
-    for nm in ("aim", "shoot"):
+    for nm in ("aim", "shoot") + (("throw",) if "tip" in d["extra"] else ()):
         if nm in clips:
             Q, P = clips[nm].world(sk)
             f = int(round(meta[nm].get("event_s", 0) * 30))
             R_ = mat_from_q(Q[f, k]) @ CR[k].T
             out[nm] = gd(P[f, k] + R_ @ (o + Rw @ m - np.asarray(d["J"][par], float)))
-            out[nm + "_dir"] = gd(R_ @ Rw[:, 1])
+            out[nm + "_dir"] = gd(R_ @ Rw @ way)
+    if "throw" in out:  # the game takes the last of throw and shoot: what he fires while leaning back is what counts
+        out["flat"], out["flat_dir"] = out["shoot"], out["shoot_dir"]
+        out["shoot"], out["shoot_dir"] = out["throw"], out["throw_dir"]
     p = OUT_CROWD / (cid + ".json")
     js = json.load(open(p))
     js["muzzle"] = out
     json.dump(js, open(p, "w"), indent=1)
     print("  muzzle", out)
+
+
+def room(cid):
+    """Room every clip needs, in Godot's axes, into the json."""
+    from plastic_anim import Figure
+    clips, _, sk, d = base.fitted(cid)
+    fig = Figure(sk, d)
+    p = OUT_CROWD / (cid + ".json")
+    js = json.load(open(p))
+    al = []
+    for k, c in clips.items():
+        V = fig.points(c)
+        a, b = V.min((0, 1)), V.max((0, 1))
+        a, b = [[round(float(x), 3) for x in v] for v in ((a[0], a[2], -b[1]), (b[0], b[2], -a[1]))]
+        js["clips"][k]["box"] = [a, b]
+        al.append((a, b))
+    js["box"] = [np.min([a for a, _ in al], 0).tolist(), np.max([b for _, b in al], 0).tolist()]
+    json.dump(js, open(p, "w"), indent=1)
+    print("  box", js["box"])
 
 
 if __name__ == "__main__":
@@ -669,3 +829,5 @@ if __name__ == "__main__":
             base.build(i)
             if "Weapon" in [b[0] for b in crowd.load(i)["extra"].get("bones", ())]:
                 muzzle(i)
+            if "made_" + i in globals():
+                room(i)

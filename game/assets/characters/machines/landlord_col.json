@@ -1,0 +1,369 @@
+{
+ "id": "landlord_col",
+ "about": "Collision for landlord.glb: hull_col goes with hull, ring_col turns with ring. Metres, Godot axes. An angle a is the direction (cos a, 0, -sin a): 0 = +x, 90 = his front.",
+ "triangles": 2070,
+ "nodes": [
+  {
+   "name": "hull_col",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1378
+  },
+  {
+   "name": "ring_col",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 692
+  }
+ ],
+ "ring_roof": {
+  "height": 2.42,
+  "inner_radius": 18.95,
+  "outer_radius": 21.75,
+  "note": "flat from 18.95 to 21.28, a slope up the parapet from there, 0.32 high at 21.8, and a wall from 22.3"
+ },
+ "inner_roof": {
+  "height": 5.5,
+  "inner_radius": 13.35,
+  "outer_radius": 16.6,
+  "note": "goes up and down with the houses, 4.6 to 6.4; profile = [angle, height in the middle of the roof], straight in between",
+  "profile": [
+   [
+    0,
+    5.53
+   ],
+   [
+    15,
+    5.53
+   ],
+   [
+    30,
+    5.53
+   ],
+   [
+    37.5,
+    5.16
+   ],
+   [
+    52.5,
+    5.16
+   ],
+   [
+    60,
+    5.67
+   ],
+   [
+    75,
+    5.67
+   ],
+   [
+    90,
+    5.67
+   ],
+   [
+    105,
+    5.67
+   ],
+   [
+    120,
+    5.67
+   ],
+   [
+    134,
+    5.16
+   ],
+   [
+    148,
+    4.64
+   ],
+   [
+    155,
+    4.6
+   ],
+   [
+    167.5,
+    5.46
+   ],
+   [
+    180,
+    6.42
+   ],
+   [
+    195,
+    6.42
+   ],
+   [
+    210,
+    6.42
+   ],
+   [
+    225,
+    6.07
+   ],
+   [
+    240,
+    5.8
+   ],
+   [
+    255,
+    5.8
+   ],
+   [
+    270,
+    5.8
+   ],
+   [
+    285,
+    5.66
+   ],
+   [
+    300,
+    5.53
+   ],
+   [
+    315,
+    5.53
+   ],
+   [
+    330,
+    5.53
+   ],
+   [
+    343,
+    4.58
+   ],
+   [
+    347,
+    4.58
+   ]
+  ]
+ },
+ "street": {
+  "height": 2.02,
+  "inner_radius": 16.85,
+  "outer_radius": 17.2,
+  "note": "from here a kerb up to the ring's roof, over the gap"
+ },
+ "yard": {
+  "height": 2.02,
+  "radius": 13.35
+ },
+ "towers": [
+  {
+   "name": "sea_view",
+   "centre": [
+    -2.6,
+    7.03,
+    1.4
+   ],
+   "half": [
+    4.3,
+    5.03,
+    3.5
+   ],
+   "rotation_y_degrees": 6,
+   "roof": 12.06
+  },
+  {
+   "name": "billboard",
+   "centre": [
+    3.9,
+    5.08,
+    -7.2
+   ],
+   "half": [
+    5.1,
+    3.08,
+    2.1
+   ],
+   "rotation_y_degrees": -8,
+   "roof": 8.16
+  },
+  {
+   "name": "east",
+   "centre": [
+    7.7,
+    5.73,
+    3.4
+   ],
+   "half": [
+    3.0,
+    3.73,
+    3.0
+   ],
+   "rotation_y_degrees": 24,
+   "roof": 9.46
+  },
+  {
+   "name": "west",
+   "centre": [
+    -9.0,
+    5.08,
+    -5.0
+   ],
+   "half": [
+    3.6,
+    3.08,
+    2.2
+   ],
+   "rotation_y_degrees": 58,
+   "roof": 8.16
+  },
+  {
+   "name": "rear",
+   "centre": [
+    1.2,
+    5.08,
+    9.4
+   ],
+   "half": [
+    4.3,
+    3.08,
+    2.1
+   ],
+   "rotation_y_degrees": -5,
+   "roof": 8.16
+  }
+ ],
+ "chimney": {
+  "foot": [
+   -7.4,
+   2.0,
+   8.2
+  ],
+  "height": 9.9,
+  "radius": 1.0
+ },
+ "rim": {
+  "radius": 22.98,
+  "height": -0.46,
+  "note": "the outermost edge: what he stands on when he leans by more than 54 degrees"
+ },
+ "rim_low": {
+  "radius": 22.07,
+  "height": -1.77,
+  "note": "lower edge of the ring: what he stands on between 27 and 54 degrees"
+ },
+ "tipping": {
+  "about": "tilt in degrees, height of his origin above the flat ground, what touches it. Boilers, turrets and barrels are not counted.",
+  "table": [
+   [
+    0,
+    10.25,
+    "eye"
+   ],
+   [
+    5,
+    10.29,
+    "eye"
+   ],
+   [
+    10,
+    10.25,
+    "eye"
+   ],
+   [
+    15,
+    10.14,
+    "eye"
+   ],
+   [
+    20,
+    10.03,
+    "eye"
+   ],
+   [
+    22,
+    10.29,
+    "hull"
+   ],
+   [
+    24,
+    10.72,
+    "hull"
+   ],
+   [
+    25,
+    10.98,
+    "ring"
+   ],
+   [
+    26,
+    11.27,
+    "ring"
+   ],
+   [
+    27,
+    11.57,
+    "ring"
+   ],
+   [
+    28,
+    11.9,
+    "ring"
+   ],
+   [
+    30,
+    12.54,
+    "ring"
+   ],
+   [
+    35,
+    14.08,
+    "ring"
+   ],
+   [
+    40,
+    15.51,
+    "ring"
+   ],
+   [
+    45,
+    16.82,
+    "ring"
+   ],
+   [
+    50,
+    18.0,
+    "ring"
+   ],
+   [
+    55,
+    19.1,
+    "ring"
+   ],
+   [
+    60,
+    20.14,
+    "ring"
+   ],
+   [
+    70,
+    21.78,
+    "ring"
+   ],
+   [
+    80,
+    22.78,
+    "ring"
+   ],
+   [
+    90,
+    23.09,
+    "ring"
+   ]
+  ],
+  "rest_tilt": 26.5,
+  "note": "at 26 to 27 degrees he lies on the ring and on the belly at once: he cannot get flatter than that, and the eye is still clear of the ground. Turrets reach the ground first when he leans by less than 59 degrees, boilers below 57."
+ }
+}

@@ -448,6 +448,21 @@ func _after(dt: float, q: Seat) -> void:
 
 # --- Names -----------------------------------------------------------------------------------------------------------------------
 
+static func tag() -> Label3D:
+	var l := Label3D.new()
+	l.font = Look.bold
+	l.font_size = 44
+	l.outline_size = 14
+	l.outline_modulate = Color(0.02, 0.018, 0.014, 0.85)
+	l.pixel_size = 0.0021
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.shaded = false
+	l.double_sided = false
+	l.no_depth_test = false
+	l.render_priority = 2
+	return l
+
+
 func _name_tags() -> void:
 	for s: int in _tags.keys():
 		if not tags or not seats.has(s) or not Net.players.has(s) or seats[s].eyes:
@@ -459,19 +474,8 @@ func _name_tags() -> void:
 		if not Net.players.has(s) or seats[s].person == null or seats[s].eyes:
 			continue
 		if not _tags.has(s):
-			var l := Label3D.new()
-			l.font = Look.bold
-			l.font_size = 44
-			l.outline_size = 14
-			l.outline_modulate = Color(0.02, 0.018, 0.014, 0.85)
-			l.pixel_size = 0.0021
-			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			l.shaded = false
-			l.double_sided = false
-			l.no_depth_test = false
-			l.render_priority = 2
-			add_child(l)
-			_tags[s] = l
+			_tags[s] = tag()
+			add_child(_tags[s])
 		var t := _tags[s]
 		t.text = Net.players[s].name
 		t.modulate = Net.colour(s)

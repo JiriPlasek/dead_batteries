@@ -139,6 +139,7 @@ h[:] = flatten(h, uv_box(SILO[0], 45, 14, 34), 0.0, 9.0)       # the way from th
 for part in ("silo_shaft", "silo_rim", "silo_door_l", "silo_door_r"):
     put(part, *SILO, LEFT, y=0.0)
 put("crane_ring", *SILO, LEFT, y=0.0)
+put("lift_plate", *SILO, LEFT, y=-16.0)
 put("ski_jump", -3, 0, UP, y=0.0)
 TOWER = (72.3, -22.4)                             # where a car comes past that took the ski jump along LANE at full nitro
 h[:] = flatten(h, np.where(cut_d > edge + 0.5, uv_box(*TOWER, 8, 8), 99.0), 0.0, 5.0)
@@ -147,6 +148,9 @@ put("saucer_wreck", 40, 125, LEFT, y=0.0)
 ground_ = uv_box(40, 125, 40, 34, 20)
 h[:] = np.where(cut_d > 6.6, flatten(h, ground_, 0.0, 9.0), h)
 put("quarantine_tunnel", -21, 125, UP, 5, 11, 6, 0.0)
+put("hull_plate_a", 152, 29, DOWN + 8, 5, 8, 5)                    # What it lost on the way down. Good to jump off.
+put("hull_plate_b", -178, 42, UP + 22, 5, 7, 5)
+put("hull_plate_c", 194, -30, 20, 4, 5, 5)
 TANKS = [(118, 125, -2.0), (150, 108, DOWN), (165, 72, UP)]        # the first where one comes down from the saucer; its ramp points at the second
 for u, v, yaw in TANKS:
     put("tank_v", u, v, yaw, 16, 16, 8, 0.0)
@@ -161,6 +165,11 @@ put("bunker", -100, 150, 60, 16, 14, 8)
 put("gate", -45, 226, LEFT, 8, 4, 6, 0.0)
 put("gift_shop", -14, 222, DOWN, 9, 7, 6, 0.0)
 put("radar_spin", 160, -98, LEFT, 5, 5, 5)
+# Whoever painted the sky on the edge went home here. One runs along the wall, up the stick and over the glowing pot.
+plan.put("paint_pot_blue", -200.0, -46.0, -90.0)
+plan.put("paint_stirrer", -200.0, -46.0, -90.0)
+plan.put("paint_pot_glow", -203.0, -31.0, -78.0)
+plan.put("paint_brush", -186.0, -33.0, 20.0)
 
 # Craters: a big one between the road and the trench, one behind the containers, and small ones on the moon.
 h[:] = crater(h, *W(-6, 62), 15.0, 5.0, 1.5)
@@ -228,6 +237,8 @@ h[:] = hydraulic(h, wild * 0.10, 16000, 9)
 h[:] = lerp(0.0, h, smooth(-1.0, 13.0, inset))    # the foot of the rim is exactly 0 all the way round
 flat_now = np.minimum(run_d, apron_d) <= 0
 h[:] = np.where(flat_now & (cut_d > edge + 0.5), 0.0, h)
+
+put("saucer_core", 45.2, 70, 20)                                    # This is what fell out of it.
 
 # Under the dishes the bowl reaches into the hill.
 for s in plan.things:
@@ -333,9 +344,6 @@ put("forklift", 104, -92, -30)
 put("generator", -128, 116, 0)
 put("generator", 4, 156, 40)
 put("generator", 92, 90, LEFT)
-put("cryo_tank", -14, 140, 10)
-put("cryo_tank", -10, 144, 60)
-put("cryo_tank", -70, 128, 100)
 put("heli_broken", -196, -92, 60)
 for u, v, yaw in [(-37, 203, LEFT + 4), (-37, 211, LEFT - 3), (-53, 30, LEFT + 40), (10, 214, -20)]:
     put("sedan_black", u, v, yaw)
@@ -344,8 +352,6 @@ for u, v, yaw in [(-37, 203, LEFT + 4), (-37, 211, LEFT - 3), (-53, 30, LEFT + 4
 YARD = (118.0, -108.0)
 for i, (du, dv, a, floor) in enumerate([(-15, -8, 0, 0), (-15, -5, 0, 0), (-15, 6, 0, 0), (0, -9, 90, 0), (3.2, -9, 90, 0), (1.6, -9, 90, 1), (4, 8, 0, 0), (4, 5, 0, 0), (4, 6.5, 0, 1), (18, -6, 0, 0), (18, 6, 90, 0), (21, 6, 90, 0)]):
     put("container_" + "abc"[i % 3], YARD[0] + du, YARD[1] + dv, UP + a, **({"lift": floor} if floor else {}))
-for u, v, k in [(108, -98, "a"), (110, -99.5, "b"), (127, -100, "c"), (129, -117, "a"), (101, -118, "b"), (-108, -22, "a"), (-110, -24, "c"), (-72, 116, "b"), (-18, 112, "a"), (-20, 110, "c"), (22, -132, "b")]:
-    put("crate_area_" + k, u, v, float(rng.uniform(0, 360)))
 # Walls against blasts: a gate through them on the way to the pit, and in front of the tanks.
 for k in (-2, -1, 1, 2):
     put("blast_wall", HANG + 3.2 * k + (6.0 if k > 0 else -6.0), 40, LEFT)
@@ -378,6 +384,16 @@ for u, v in [(-130, 84), (4, 98), (90, 86), (-74, -40), (168, -48)]:
     plan.loose("cable_spool", *W(u, v))
 for u, v in [(-34, 206), (-56, 206), (-34, 194), (-56, 194)]:
     plan.loose("barrier_plastic", *W(u, v), UP + 90)
+for u, v, k in [(108, -98, "a"), (110, -99.5, "b"), (127, -100, "c"), (128.4, -101, "a"), (129, -117, "a"), (130.4, -116, "c"), (101, -118, "b"), (-108, -22, "a"), (-109.4, -23.2, "a"), (-110, -25.4, "c"),
+                (-72, 116, "b"), (-18, 112, "a"), (-20, 110, "c"), (22, -132, "b"), (24, -130.6, "a"), (-46, -44, "a"), (-47.5, -43, "b"), (72, 30, "b"), (73.6, 32, "a")]:
+    plan.loose("crate_area_" + k, *W(u, v))
+for u, v in [(-14, 140), (-11.6, 142), (-10, 144), (-13, 145.4), (-70, 128), (-68.4, 129.6), (60, 100), (61.8, 101)]:
+    plan.loose("cryo_tank", *W(u, v))
+# What they want you to know. To be read by somebody who drives that way (they face their own -Z).
+for sign, u, v, yaw in [("not_here", -178, -16.5, UP + 12), ("trespass", -37, 235, LEFT), ("threat", -54, 212, LEFT - 8), ("earth", -30, 215, LEFT + 10), ("badges", -82, -50, LEFT - 10), ("incident", -24, -17, UP + 8),
+                        ("crater", -25, 64, UP - 6), ("queue", -44, 132, UP + 6), ("form12b", -45, 117, UP - 8), ("classified", -83, 60, RIGHT + 8), ("lasers", 62, -98, LEFT + 12), ("kenneth", 134, -40, LEFT), ("lost", -54, 22, RIGHT - 10)]:
+    plan.loose("sign_" + sign, *W(u, v), yaw + 180.0)
+plan.loose("sign_photo", -98, 134, -4)
 # The film set.
 for id_, dx, dz, yaw in [("lander", 2, 1, 20), ("moon_flag", -7, -3, 30), ("film_lamp", -18, -17, 150), ("film_lamp", 19, -16, -150), ("film_lamp", 0, -26, 180), ("camera_crane", -9, -27, 160), ("director_chair", 7, -25, 175)]:
     plan.loose(id_, -81 + dx, 166 + dz, yaw)

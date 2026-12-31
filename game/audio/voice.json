@@ -139,7 +139,10 @@
 "low_health": [
  {"file": "low_health_1.ogg", "text": "You're smoking, pal. The car. The car's smoking.", "secs": 5.208},
  {"file": "low_health_2.ogg", "text": "That car's held together by paint.", "secs": 2.769},
- {"file": "low_health_3.ogg", "text": "I'd stop getting hit, if I were you.", "secs": 2.99}
+ {"file": "low_health_3.ogg", "text": "I'd stop getting hit, if I were you.", "secs": 2.99},
+ {"file": "low_health_4.ogg", "text": "You're smoking, mate. Not in a good way.", "secs": 4.024},
+ {"file": "low_health_5.ogg", "text": "One more knock and I'm selling you for parts.", "secs": 3.357},
+ {"file": "low_health_6.ogg", "text": "That's not a warning light. That's a goodbye light.", "secs": 4.496}
 ],
 "car_down": [
  {"file": "car_down_1.ogg", "text": "Dead battery. Somebody give them a jump.", "secs": 3.915},
@@ -172,6 +175,29 @@
  {"file": "idle_2.ogg", "text": "I can put some music on, if it helps.", "secs": 3.019},
  {"file": "idle_3.ogg", "text": "You're just parked. In a war.", "secs": 3.317}
 ],
+"rush_1": [
+ {"file": "rush_1_1.ogg", "text": "Oh, that's a lot of them. That's all of them.", "secs": 4.115},
+ {"file": "rush_1_2.ogg", "text": "Everyone in the desert would like a word with you.", "secs": 3.709},
+ {"file": "rush_1_3.ogg", "text": "Don't look round. No, do. No, don't.", "secs": 4.72}
+],
+"rush_over": [
+ {"file": "rush_over_1.ogg", "text": "Well. That's most of them.", "secs": 3.311},
+ {"file": "rush_over_2.ogg", "text": "I stopped watching. Is it finished?", "secs": 3.744}
+],
+"coyote_first": [
+ {"file": "coyote_first_1.ogg", "text": "Coyotes. They're more scared of you than... no. No they're not.", "secs": 6.194},
+ {"file": "coyote_first_2.ogg", "text": "Them dogs aren't on the insurance.", "secs": 2.996},
+ {"file": "coyote_first_3.ogg", "text": "Don't feed them. You are feeding them.", "secs": 3.704}
+],
+"worm_first": [
+ {"file": "worm_first_1.ogg", "text": "Something's under the sand. I did have a bucket of bait up there.", "secs": 5.513},
+ {"file": "worm_first_2.ogg", "text": "That's a worm. It's just a worm. It's a very big worm.", "secs": 5.587},
+ {"file": "worm_first_3.ogg", "text": "Whoever left the bait out, this is on you.", "secs": 3.898}
+],
+"worm_dead": [
+ {"file": "worm_dead_1.ogg", "text": "Fishing's cancelled.", "secs": 2.005},
+ {"file": "worm_dead_2.ogg", "text": "Both halves of it are cross now. That's a myth, by the way.", "secs": 5.27}
+],
 "elite_spawn": [
  {"file": "elite_spawn_1.ogg", "text": "Oh, that's the Sheriff. He takes it all very seriously.", "secs": 4.543},
  {"file": "elite_spawn_2.ogg", "text": "Big lad coming through. He's got a shield. I made that shield. It's a good shield.", "secs": 7.227},
@@ -184,6 +210,42 @@
 "bloater_first": [
  {"file": "bloater_first_1.ogg", "text": "The fat one goes pop. I'd not be near it.", "secs": 4.161},
  {"file": "bloater_first_2.ogg", "text": "Don't hug the big one.", "secs": 2.192}
+],
+"saucer_first": [
+ {"file": "saucer_first_1.ogg", "text": "Look up. No, higher. There you go.", "secs": 4.577},
+ {"file": "saucer_first_2.ogg", "text": "That's not a weather balloon. I'd know. I've got the balloon.", "secs": 5.464},
+ {"file": "saucer_first_3.ogg", "text": "Oh good. It's found a parking space.", "secs": 3.653}
+],
+"lifted": [
+ {"file": "lifted_1.ogg", "text": "Put that down. Put it down, it's not paid for.", "secs": 4.221},
+ {"file": "lifted_2.ogg", "text": "That's an abduction, that is. Nitro. Use your nitro.", "secs": 5.463},
+ {"file": "lifted_3.ogg", "text": "Going up. Ladies' wear, haberdashery, probing.", "secs": 4.839}
+],
+"strider_first": [
+ {"file": "strider_first_1.ogg", "text": "That's my good tripod. Who gave it a heat lamp?", "secs": 4.449},
+ {"file": "strider_first_2.ogg", "text": "Three legs, one lamp, no manners.", "secs": 3.094},
+ {"file": "strider_first_3.ogg", "text": "Don't stand still for that one. That lamp's for lizards.", "secs": 4.449}
+],
+"tall_first": [
+ {"file": "tall_first_1.ogg", "text": "Tall lad, that. He used to be two short lads. I had some parts left over.", "secs": 6.503},
+ {"file": "tall_first_2.ogg", "text": "Mind the tall one. He throws things. He gets that from his mother.", "secs": 6.297}
+],
+"grey_first": [
+ {"file": "grey_first_1.ogg", "text": "Little grey fella. Blink and you'll miss him. Well. He'll blink. You'll miss him.", "secs": 7.823},
+ {"file": "grey_first_2.ogg", "text": "Sold by the dozen, those. I've counted them. There's more than a dozen.", "secs": 6.675}
+],
+"paint_tunnel": [
+ {"file": "paint_tunnel_1.ogg", "text": "It's paint, mate.", "secs": 1.751},
+ {"file": "paint_tunnel_2.ogg", "text": "I painted that. Took me a weekend. You're the first one to fall for it today.", "secs": 6.449},
+ {"file": "paint_tunnel_3.ogg", "text": "Lovely bit of brushwork, that. Now it's got a car in it.", "secs": 5.017}
+],
+"tower_glass": [
+ {"file": "tower_glass_1.ogg", "text": "That was the control tower. Was.", "secs": 3.889},
+ {"file": "tower_glass_2.ogg", "text": "Straight through the window. There's a door. There is a door.", "secs": 5.521}
+],
+"lift_ride": [
+ {"file": "lift_ride_1.ogg", "text": "That's a lift, that is. It hasn't been inspected since the missile left.", "secs": 5.753},
+ {"file": "lift_ride_2.ogg", "text": "It goes up. Coming down is your own business.", "secs": 4.352}
 ],
 "boss1_intro": [
  {"file": "boss1_intro_1.ogg", "text": "Hang on. Where's Big Earl? He was right there. He's always right there.", "secs": 6.588},
@@ -212,6 +274,64 @@
  {"file": "boss2_dead_1.ogg", "text": "Well, that's my deposit gone.", "secs": 2.499},
  {"file": "boss2_dead_2.ogg", "text": "Evicted.", "secs": 1.391},
  {"file": "boss2_dead_3.ogg", "text": "That's the first landlord I've ever seen come down.", "secs": 3.942}
+],
+"ll_intro": [
+ {"file": "ll_intro_1.ogg", "text": "Good evening. This is a courtesy visit. It will not be courteous.", "secs": 7.025, "who": "landlord"},
+ {"file": "ll_intro_2.ogg", "text": "Tenants of the table. Your rent is nineteen years overdue.", "secs": 6.124, "who": "landlord"}
+],
+"ll_beam": [
+ {"file": "ll_beam_1.ogg", "text": "Please remain still. You are being repossessed.", "secs": 4.885, "who": "landlord"},
+ {"file": "ll_beam_2.ogg", "text": "The rent is going up. So are you.", "secs": 4.73, "who": "landlord"},
+ {"file": "ll_beam_3.ogg", "text": "Stand in the light for your free inspection.", "secs": 3.723, "who": "landlord"}
+],
+"ll_stamp": [
+ {"file": "ll_stamp_1.ogg", "text": "Sign here. And here. And here.", "secs": 4.82, "who": "landlord"},
+ {"file": "ll_stamp_2.ogg", "text": "I will need that in triplicate.", "secs": 3.171, "who": "landlord"},
+ {"file": "ll_stamp_3.ogg", "text": "Approved. Approved. Approved.", "secs": 4.67, "who": "landlord"}
+],
+"ll_paper": [
+ {"file": "ll_paper_1.ogg", "text": "You should have received a letter. You will now.", "secs": 4.561, "who": "landlord"},
+ {"file": "ll_paper_2.ogg", "text": "Some light reading.", "secs": 2.469, "who": "landlord"}
+],
+"ll_doors": [
+ {"file": "ll_doors_1.ogg", "text": "Meet your new neighbours.", "secs": 2.749, "who": "landlord"},
+ {"file": "ll_doors_2.ogg", "text": "The flat comes furnished. With them.", "secs": 4.707, "who": "landlord"},
+ {"file": "ll_doors_3.ogg", "text": "Noise complaints may be made in person.", "secs": 3.796, "who": "landlord"}
+],
+"ll_guns": [
+ {"file": "ll_guns_1.ogg", "text": "Service charge.", "secs": 2.513, "who": "landlord"},
+ {"file": "ll_guns_2.ogg", "text": "That is coming out of your deposit.", "secs": 3.184, "who": "landlord"}
+],
+"ll_engine": [
+ {"file": "ll_engine_1.ogg", "text": "That was load bearing.", "secs": 2.686, "who": "landlord"},
+ {"file": "ll_engine_2.ogg", "text": "The boiler is not covered.", "secs": 2.908, "who": "landlord"},
+ {"file": "ll_engine_3.ogg", "text": "Who touched the boiler?", "secs": 2.771, "who": "landlord"},
+ {"file": "ll_engine_4.ogg", "text": "I will be deducting that.", "secs": 2.862, "who": "landlord"}
+],
+"ll_spat": [
+ {"file": "ll_spat_1.ogg", "text": "Application denied.", "secs": 2.881, "who": "landlord"},
+ {"file": "ll_spat_2.ogg", "text": "Rejected. Poor references.", "secs": 4.173, "who": "landlord"}
+],
+"ll_half": [
+ {"file": "ll_half_1.ogg", "text": "Your lease has been terminated. You are next.", "secs": 5.069, "who": "landlord"}
+],
+"ll_roof": [
+ {"file": "ll_roof_1.ogg", "text": "No ball games on the roof.", "secs": 3.14, "who": "landlord"},
+ {"file": "ll_roof_2.ogg", "text": "There is a car on the roof. There is a car on the roof.", "secs": 5.105, "who": "landlord"},
+ {"file": "ll_roof_3.ogg", "text": "Get off my flat roof. It leaks.", "secs": 4.841, "who": "landlord"}
+],
+"ll_fall": [
+ {"file": "ll_fall_1.ogg", "text": "The building is now ground floor only.", "secs": 3.773, "who": "landlord"},
+ {"file": "ll_fall_2.ogg", "text": "Please hold the lift. Somebody hold the lift.", "secs": 5.288, "who": "landlord"}
+],
+"ll_down": [
+ {"file": "ll_down_1.ogg", "text": "Open-plan living. Throughout.", "secs": 4.352, "who": "landlord"},
+ {"file": "ll_down_2.ogg", "text": "This is a temporary structural issue.", "secs": 3.873, "who": "landlord"},
+ {"file": "ll_down_3.ogg", "text": "Please do not feed the tenants.", "secs": 3.045, "who": "landlord"}
+],
+"ll_dead": [
+ {"file": "ll_dead_1.ogg", "text": "You will not be getting your deposit back.", "secs": 3.51, "who": "landlord"},
+ {"file": "ll_dead_2.ogg", "text": "I am giving notice.", "secs": 2.731, "who": "landlord"}
 ],
 "boss3_intro": [
  {"file": "boss3_intro_1.ogg", "text": "Dustin's awake. Nobody taped knives to him. They were there when I bought him.", "secs": 6.539},
@@ -317,5 +437,50 @@
 "bot_banter": [
  {"file": "bot_banter_1.ogg", "text": "That one's not even a person. Still a better driver than you.", "secs": 5.408},
  {"file": "bot_banter_2.ogg", "text": "The computer's doing well. I don't like that.", "secs": 3.968}
+],
+"roach_first": [
+ {"file": "roach_first_1.ogg", "text": "Those aren't toys. I never sold you those.", "secs": 3.989},
+ {"file": "roach_first_2.ogg", "text": "They were here before the shop.", "secs": 2.332}
+],
+"spider_first": [
+ {"file": "spider_first_1.ogg", "text": "That's Barbara. She's behind on nothing, so be polite.", "secs": 4.813},
+ {"file": "spider_first_2.ogg", "text": "She's got something wrapped up there. Don't ask whose.", "secs": 4.367}
+],
+"plastic_first": [
+ {"file": "plastic_first_1.ogg", "text": "They've been under the counter since eighty-six. Nobody's told them it's over.", "secs": 5.925},
+ {"file": "plastic_first_2.ogg", "text": "Little green men. The other kind.", "secs": 3.419}
+],
+"teeth_first": [
+ {"file": "teeth_first_1.ogg", "text": "Whose teeth are those? No. Seriously. Whose teeth are those?", "secs": 6.408}
+],
+"fly_first": [
+ {"file": "fly_first_1.ogg", "text": "He's been in that window since August.", "secs": 3.05}
+],
+"rat_first": [
+ {"file": "rat_first_1.ogg", "text": "That's not a rat. That's Gary.", "secs": 3.32},
+ {"file": "rat_first_2.ogg", "text": "He took the trap and kept walking. You have to respect it.", "secs": 4.849}
+],
+"du_charge": [
+ {"file": "du_charge_1.ogg", "text": "He's lining somebody up. Get behind something solid.", "secs": 4.638},
+ {"file": "du_charge_2.ogg", "text": "When it goes quiet, move.", "secs": 2.328}
+],
+"du_ram": [
+ {"file": "du_ram_1.ogg", "text": "He's hit the skirting board. Now. Go now.", "secs": 4.62}
+],
+"du_knives": [
+ {"file": "du_knives_1.ogg", "text": "Knives are out. Mind your ankles.", "secs": 3.633}
+],
+"du_suck": [
+ {"file": "du_suck_1.ogg", "text": "Get away from the front of him. You'll come out as fluff.", "secs": 4.721}
+],
+"du_lid": [
+ {"file": "du_lid_1.ogg", "text": "Lid's open. That's his battery. Be rude to it.", "secs": 5.648},
+ {"file": "du_lid_2.ogg", "text": "He's changing the record. Hit him.", "secs": 3.472}
+],
+"du_faster": [
+ {"file": "du_faster_1.ogg", "text": "He's found the next song. It's worse.", "secs": 3.507}
+],
+"du_last": [
+ {"file": "du_last_1.ogg", "text": "That isn't music any more. That's a complaint.", "secs": 4.289}
 ]
 }

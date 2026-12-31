@@ -78,6 +78,8 @@ if only:
 
 
 def shade(mat, name):
+    if not clay and mat.use_nodes and any(n.type == "TEX_IMAGE" for n in mat.node_tree.nodes):
+        return  # it has brought its own picture
     col, met, rough = kit.PREVIEW.get(name, ((0.5, 0.5, 0.5), 0, 0.5))
     if name == "paint" and opt("--paint"):
         col = tuple(float(q) for q in opt("--paint").split(","))
@@ -131,6 +133,12 @@ def shade(mat, name):
             mx.inputs[6].default_value, mx.inputs[7].default_value = (*col, 1), (0.01, 0.01, 0.02, 1)
             L.new(wi.outputs[0], mx.inputs[0])
             L.new(mx.outputs[2], p.inputs["Base Color"])
+        return
+    if name in kit.OWN_LOOK:
+        p.inputs["Base Color"].default_value = (*col, 1)
+        return
+    if name == "collision":  # no vertex colours
+        p.inputs["Base Color"].default_value = (*col, 1)
         return
     if name in ("paint", "accent"):
         p.inputs["Coat Weight"].default_value = 0.8

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0: The Rent Is Due (2026-12-31)
+
+A second act. When Big Earl is down and the loot is settled, the table itself changes: everybody takes their car off, Arizona sinks with everything on it, and a military base comes up by night, with its landlord hanging over it.
+
+**From your notes on 0.3.0**
+- **Harder, and scarier.** More of them, faster, and they get hold of you: whoever is close enough jumps, and a few of them on the car bite, scratch and drag until you flip, spin or outrun them. Once or twice in a wave they all come at once, from one side, with a horn, a scream and drums. Below a third of your health you hear your car's heart. Alone or with two you still get a smaller crowd, and whoever plays alone has two spare batteries per act instead of one.
+- **The bosses hit harder**, Big Earl included.
+- **The guns that shoot by themselves do less.** Only the main gun fires at full rate; the side mounts fire at half of it, at half damage. The main gun hits half as hard again, so aiming is worth it.
+- **More kinds of enemies.** Two new ones in Arizona: **coyotes**, which come in packs, circle you and jump from all sides, and **Bait**, a worm the size of a lorry that hunts under the ground and comes up where you are about to be. Seven more in Area 51½.
+- **They drop less.** Medkits and batteries are rare, and medkits mostly come when somebody is badly off. Crates are not certain any more.
+- **Tooltips for a second copy.** Cards, crates and prizes say what you get if you already own one, for instance a second legendary, and say so plainly when another one would do nothing.
+- **Controller.** If you have a pad in your hands, there is a drawing of it with every job on it while you put your car down. It follows your own key settings.
+- **Betting works, with any number of people.** There was never a rule about four players. With two people both of them fight, and only onlookers were allowed to bet; with an empty purse nothing happened and nobody said why; and the hint was small and gone in a moment. Now fighters can bet on themselves before the bell, a bet is a fifth of your money (at least $50), there are six seconds for it, and the screen says when you are broke.
+- **Less stutter.** The cause was found: whatever had never been on screen before was prepared by the graphics card in the middle of the game, two to three seconds a piece, and the first fist fight could freeze for more than ten. Now everything is shown to the graphics card once behind the loading screen, and the next act while you settle the loot. Playing both acts through after a cold start, the longest hitch left is under half a second.
+
+**Area 51½**
+- A base by night: runway, hangars, control tower, Radar Hill with dishes to ride in, a missile silo with a light that lifts you out of it, a trench where something crashed, a tunnel, and three places where everything weighs less.
+- **Seven new enemies**: infected soldiers, greys, skitterers, spitters, abductors that pick your car up, the Tall One and the strider.
+- **The Landlord.** A flying saucer with flats on it, here about the rent. He has been hanging there since the first wave. Drive onto him, shoot out his boilers, bring him down, and do not park.
+- Results come after the last act. Going on after that starts again in Arizona, harder.
+
+**Also new**
+- Painted skies round both tables, with a horizon and a sun or moon that stand where the light comes from.
+- Things that look open are open: what used to be an invisible wall between beams and legs can be driven through.
+- The next map is built in the background while you settle the loot, so there is no loading screen between the acts.
+
 ## 0.3.0: Disputes (2026-12-31)
 
 The table now stands somewhere: in the back room of Dale's Hobby Hole. The evening starts there, you put your car down there with your own hand, and when two people want the same piece of loot, that is where it gets settled.

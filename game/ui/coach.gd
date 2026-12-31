@@ -70,7 +70,7 @@ func _process(dt: float) -> void:
 		_meet(c)
 	var run := Game.run
 	var quiet := c == null or not c.alive or run == null or not (run.phase in [Run.P.INTRO, Run.P.WAVE, Run.P.BOSS]) or Game.main.menu.visible \
-		or not Settings.on("game/hints") or not Game.driver.active or Game.driver.car != c
+		or not Settings.on("game/hints") or not Game.driver.active or Game.driver.car != c or not c.riders.is_empty()
 	visible = not quiet and _now != &""
 	if quiet:
 		return
@@ -186,7 +186,7 @@ func _draw() -> void:
 	var a := smoothstep(0.0, 0.16, _t) * (1.0 - smoothstep(STAY - 0.4, STAY, _t))
 	if _done >= 0.0:
 		a *= 1.0 - smoothstep(0.3, 0.55, _done)
-	draw_line_of(self, Vector2(size.x * 0.5, size.y - (150.0 - 14.0 * (1.0 - smoothstep(0.0, 0.2, _t))) * s), keys(_now), words(_now, _car), s, a, _done >= 0.0, true)
+	draw_line_of(self, Vector2(size.x * 0.5, size.y - (150.0 - 14.0 * (1.0 - smoothstep(0.0, 0.2, _t))) * s), keys(_now), words(_now, _car if is_instance_valid(_car) else null), s, a, _done >= 0.0, true)
 
 
 ## The whole list, for the pause menu.

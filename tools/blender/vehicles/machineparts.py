@@ -161,7 +161,14 @@ def bend(g, r0, z0, lean=0.0, a0=0.0):
         r, a = r0 + v[:, 1] * s + v[:, 2] * c, a0 + v[:, 0] / r0
         return np.stack([r * np.cos(a), r * np.sin(a), z0 + v[:, 1] * c - v[:, 2] * s], 1)
 
-    return g.warp(fn)
+    out = g.warp(fn)
+    for i, q in enumerate(g.n):  # shading that was given by hand turns along
+        if q is not None:
+            t = a0 + g.v[list(g.f[i]), 0] / r0
+            e = np.stack([np.cos(t), np.sin(t), 0 * t], 1)
+            q = np.asarray(q, float)
+            out.n[i] = q[:, :1] * np.stack([-np.sin(t), np.cos(t), 0 * t], 1) + (q[:, 1:2] * s + q[:, 2:3] * c) * e + (q[:, 1:2] * c - q[:, 2:3] * s) * (0, 0, 1)
+    return out
 
 
 def quad(x0, x1, y0, y1, z, mat, wear=0.0):

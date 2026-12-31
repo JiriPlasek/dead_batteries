@@ -1,10 +1,16 @@
 extends Node
 ## Drives a car through cones and barrels and sets off an explosion between them.   tools/dev/run.sh tools/dev/litter.gd
+##   --act=1 --only=lander,sign_queue: only these   --glass: through the windows of the control tower
+
+var opt: Dictionary[String, String] = {}
+
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		opt[a.trim_prefix("--").get_slice("=", 0)] = a.get_slice("=", 1) if a.contains("=") else "1"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Net.host(false)
-	Game.run.start(0)
+	Game.run.start(int(opt.get("act", "0")))
 	Game.hud.visible = false
 	Game.horde.calm = true
 	await _secs(1.0)
@@ -19,7 +25,14 @@ func _ready() -> void:
 	get_tree().root.add_child(cam)
 	cam.current = true
 	var n := 0
-	for kind: String in ["traffic_cone", "drum_barrel", "hay_bale", "tyre_stack", "pallet_stack", "barrier_plastic", "cable_spool"]:
+	if opt.has("glass"):
+		await _glass(c, cam)
+		get_tree().quit()
+		return
+	var kinds := PackedStringArray(["traffic_cone", "drum_barrel", "hay_bale", "tyre_stack", "pallet_stack", "barrier_plastic", "cable_spool"])
+	if opt.has("only"):
+		kinds = opt["only"].split(",")
+	for kind in kinds:
 		var t: Litter.Thing = null
 		for x in l.things:
 			if x.kind == kind:
@@ -59,6 +72,9 @@ func _ready() -> void:
 		print("%s: hit %s, flew %.1f m, %.1f m high, lies %.2f over the ground, still moving %s, car %.1f then %.1f m/s" % [kind, hit, was.distance_to(t.p), peak, t.p.y - t.low() - Game.ground(t.p), t.moving, v0, c.speed_total()])
 		c.control.clear()
 		n += 1
+	if opt.has("only"):
+		get_tree().quit()
+		return
 	var b: Litter.Thing = l.things.filter(func(x: Litter.Thing) -> bool: return x.kind == "drum_barrel")[3]
 	var many := l.things.filter(func(x: Litter.Thing) -> bool: return x.p.distance_to(b.p) < 12.0).size()
 	cam.look_at_from_position(b.p + Vector3(11, 5, 11), b.p + Vector3.UP * 2.0)
@@ -76,6 +92,23 @@ func _ready() -> void:
 	await _secs(0.3)
 	await App.shot("C:/github/personal/dead_batteries/shots/dev/litter_%d.jpg" % (n + 1))
 	get_tree().quit()
+
+
+func _glass(c: Car, cam: Camera3D) -> void:
+	var mid: Vector3 = Game.arena.map.glass._panes.keys()[0]
+	print("panes: ", (Game.arena.map.glass._panes[mid] as Array).size(), " round ", mid)
+	var d := Vector3(cos(deg_to_rad(18.5)), 0, -sin(deg_to_rad(18.5))).rotated(Vector3.UP, deg_to_rad(45.0))
+	c.place(Transform3D(Basis.looking_at(d), mid - d * 34.0 + Vector3.UP * 1.0), d * 52.0)
+	cam.look_at_from_position(mid + d.cross(Vector3.UP) * 19.0 + Vector3.UP * 2.0 + d * 4.0, mid + d * 3.0)
+	cam.reset_physics_interpolation()
+	for i in 150:
+		await get_tree().physics_frame
+		if i in [66, 78, 90, 108, 130]:
+			await App.shot("C:/github/personal/dead_batteries/shots/dev/glass_%03d.jpg" % i)
+	var broken := (Game.arena.map.glass._panes[mid] as Array).filter(func(p: Glass.Pane) -> bool: return not p.node.visible).size()
+	print("broken: ", broken, ", car at ", c.global_position, " with ", snappedf(c.speed_total(), 0.1), " m/s, hp ", c.hp, " of ", c.max_hp())
+	Game.arena.map.tidy()
+	print("whole again: ", (Game.arena.map.glass._panes[mid] as Array).all(func(p: Glass.Pane) -> bool: return p.node.visible))
 
 
 func _secs(t: float) -> void:

@@ -46,7 +46,7 @@ func _init() -> void:
 	_page.size = BASE
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page)
-	_put(_bench, Rect2(46, 118, 838, 560))
+	_put(_bench, Rect2(46, 118, 838, 506))
 	_put(_head, Rect2(0, 0, 1920, 110))
 	for i in 5:
 		var c := ItemCard.new()
@@ -62,7 +62,7 @@ func _init() -> void:
 	for i in 4:
 		var s := MountSlot.new()
 		s.index = i
-		_put(s, Rect2(46 + i * 211, 690, 203, 104))
+		_put(s, Rect2(46 + i * 211, 636, 203, 104))
 		s.pressed.connect(_mount_pressed.bind(i))
 		var tell := func() -> void:
 			var b := shop.build() if shop else null
@@ -73,11 +73,11 @@ func _init() -> void:
 		s.focus_exited.connect(_tip.hide_it)
 		s.mouse_exited.connect(_tip.hide_it)
 		_mounts.append(s)
-	_put(_owned, Rect2(46, 806, 838, 90))
+	_put(_owned, Rect2(46, 752, 838, 90))
 	_owned.pointed.connect(func(what: String, r: Rect2) -> void:
 		_tip.show_owned(_owned, what, Rect2(_owned.position + r.position, r.size)))
 	_owned.left.connect(_tip.hide_it)
-	_put(_info, Rect2(46, 904, 838, 130))
+	_put(_info, Rect2(46, 850, 838, 184))
 	_reroll = _button("", _do_reroll, Rect2(926, 936, 300, 62))
 	_repair = _button("", _do_repair, Rect2(1240, 936, 300, 62))
 	_ready_b = _button("", func() -> void: Game.run.say_ready(), Rect2(1554, 936, 320, 62))
@@ -157,6 +157,19 @@ func open() -> void:
 	_cards[0].grab_focus()
 
 
+## Behind the loading screen: the bench with a car and a crate on it.
+func rehearse(on_: bool) -> void:
+	visible = on_
+	if on_:
+		_bench.put_car(Build.start("repo"), {})
+		_bench.put_crate(true)
+		_bench.turn.visible = true
+		_bench.crate.position = Vector3(0, 1.0, 1.5)
+		_bench.thump(0.5)
+	else:
+		_bench.take_crate_away()
+
+
 func shut() -> void:
 	if not _open:
 		return
@@ -216,12 +229,8 @@ func _fill(deal: bool) -> void:
 			continue
 		var o := shop.offers[i]
 		c.visible = true
-		var mk := 0
-		if o.kind == "gun":
-			var at := shop.owned(o.id)
-			mk = shop.build().guns[at].mk + 1 if at >= 0 else 1
 		if not o.sold or c.id != o.id:
-			c.show_thing(o.kind, o.id, mk)
+			c.show_thing(o.kind, o.id, shop.build())
 		c.stamp = "sold" if o.sold else ""
 		if o.sold:
 			c._stamp_t = 9.0
@@ -276,7 +285,7 @@ func _look_at(i: int) -> void:
 		_info.show_words(_crate.title, _crate.line, _crate.joke, _crate.rarity)
 	elif i < shop.offers.size():
 		var c := _cards[i]
-		_info.show_words(c.title, c.line, c.joke, c.rarity)
+		_info.show_words(c.title, c.does if c.kind == "item" else c.line, c.joke, c.rarity, c.more, c.wasted)
 
 
 # --- Buying ------------------------------------------------------------------------------------------------------------------
@@ -650,16 +659,20 @@ class InfoPanel extends Control:
 	var head := ""
 	var text := ""
 	var joke := ""
+	var more := ""                     ## What another one of these would do.
+	var bad := false
 	var rarity := 0
 	var words_t := 100.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func show_words(a: String, b: String, c: String, r: int) -> void:
+	func show_words(a: String, b: String, c: String, r: int, another := "", useless := false) -> void:
 		head = a
 		text = b
 		joke = c
+		more = another
+		bad = useless
 		rarity = r
 		words_t = 0.0
 		queue_redraw()
@@ -671,7 +684,11 @@ class InfoPanel extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.045, 0.038, 0.85))
 		draw_rect(Rect2(0, 0, 5, size.y), Content.RARITY_COLOURS[rarity])
 		draw_string(Look.big, Vector2(24, 42), head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 31, Look.PAPER)
-		draw_multiline_string(Look.semi, Vector2(24, 72), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 44.0, 24, 2, Color(0.86, 0.83, 0.75))
+		var y := 72.0
+		draw_multiline_string(Look.semi, Vector2(24, y), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 44.0, 23, 2, Color(0.86, 0.83, 0.75))
+		if more != "":
+			y += Look.semi.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 44.0, 23, 2).y + 5.0
+			draw_multiline_string(Look.bold, Vector2(24, y), more, HORIZONTAL_ALIGNMENT_LEFT, size.x - 44.0, 22, 2, Look.RED if bad else Look.GREEN)
 		draw_string(Look.hand, Vector2(24, size.y - 11), joke, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0, 19, Look.TAPE)
 
 
@@ -730,8 +747,7 @@ class Tip extends Control:
 			var sum := Build.together(what, n)
 			if sum != "":
 				_lines.append(["%s together: %s." % ["Both" if n == 2 else "All %d" % n, sum], Look.bold, 23, Look.GREEN])
-			if it.cap > 0 and n >= it.cap:
-				_lines.append(["More than %d of these do nothing." % it.cap, Look.semi, 20, Look.DIM])
+		_lines.append([Build.again(what, n).replace("With this one:", "With another one:"), Look.semi, 20, Look.DIM if Build.wasted(what, n) else Look.AMBER])
 		_lines.append([it.joke, Look.hand, 19, Look.TAPE])
 		_lay(over)
 
@@ -743,13 +759,13 @@ class Tip extends Control:
 		_mark = g.rarity
 		_col = Content.RARITY_COLOURS[g.rarity]
 		_sub = "%s   Mk %s" % [Content.RARITY_NAMES[g.rarity], ItemCard.ROMAN[m.mk]]
-		_lines = [["%s %s" % [ItemCard.WHAT.get(g.kind, "Shoots things."), "You aim this one." if i == 0 else "It aims by itself, at half the damage."], Look.semi, 24, Look.PAPER]]
+		_lines = [["%s %s" % [ItemCard.WHAT.get(g.kind, "Shoots things."), "You aim this one." if i == 0 else "It aims by itself: half the damage, half the fire rate."], Look.semi, 24, Look.PAPER]]
 		if g.kind != "hole":
 			_lines.append(["%d damage a second, reaches %d m." % [b.per_second(i), roundi(g.range_m)], Look.bold, 23, Look.GREEN])
 		_lines.append(["Mk III: " + g.mk3, Look.semi, 21, Look.PAPER if m.mk >= 3 else Look.DIM])
 		_lines.append(["Mk V: " + g.mk5, Look.semi, 21, Look.PAPER if m.mk >= 5 else Look.DIM])
 		if m.mk < Build.MAX_MK:
-			_lines.append(["Buy another one to make it Mk %s." % ItemCard.ROMAN[m.mk + 1], Look.semi, 20, Look.AMBER])
+			_lines.append(["Buy another one to make it Mk %s%s." % [ItemCard.ROMAN[m.mk + 1], "" if g.kind == "hole" else ": %d damage a second" % b.worth(m.id, m.mk + 1, i == 0)], Look.semi, 20, Look.AMBER])
 		_lines.append([g.blurb, Look.hand, 19, Look.TAPE])
 		_lay(over)
 
@@ -1052,10 +1068,7 @@ class CrateShow extends Control:
 		ui._bench.crate_burst(c, 0.4 + 0.25 * r)
 		(_rays.material as ShaderMaterial).set_shader_parameter("col", c)
 		_rays.visible = true
-		var at := -1
-		if offer.kind == "gun":
-			at = ui.shop.owned(offer.id)
-		_card.show_thing(offer.kind, offer.id, 0 if offer.kind != "gun" else (ui.shop.build().guns[at].mk + 1 if at >= 0 else 1))
+		_card.show_thing(offer.kind, offer.id, ui.shop.build())
 		_card.stamp = ""
 		_card.price = -1
 		_card._deal = 1.0

@@ -38,7 +38,7 @@ func _init() -> void:
 	near = 0.12
 	far = 1400.0
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_query.collision_mask = 1 | 4
+	_query.collision_mask = 1 | 4 | Boss.DECK
 	process_priority = 50
 
 
@@ -207,6 +207,8 @@ func _find_aim() -> void:
 		var best := 1e9
 		for h: Array in Game.horde.along(from, f, reach, 0.35 + help * 1.5):
 			var fo: Foe = h[1]
+			if fo.broad:
+				break                     # The gun goes for the very spot. Whoever is behind it is safe.
 			var d := float(h[0])
 			var off := (fo.centre() - (from + f * (fo.centre() - from).dot(f))).length()
 			var score := off * 6.0 + d * 0.25

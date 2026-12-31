@@ -190,12 +190,17 @@ def load(cid):
     return pickle.load(open(WORK / ("crowd_%s.pkl" % cid), "rb"))
 
 
-def finish_geometry(cid, low, high, J, T, scales=None, smart=(), size=1024, ao_dist=0.35, notes=None, extra=None, tight=False):
-    """low: decimated parts, high: {low name: [high parts]}. Unwraps, shades, bakes AO and caches."""
+def finish_geometry(cid, low, high, J, T, scales=None, smart=(), size=1024, ao_dist=0.35, notes=None, extra=None, tight=False, folded=None):
+    """low: decimated parts, high: {low name: [high parts]}. Unwraps, shades, bakes AO and caches.
+    folded: fn(atlas part, names) -> vertices for the occlusion alone (wings that are spread in the model but lie flat in the game)."""
     from . import lowpoly, mh
     A = lowpoly.unwrap(low, scales or {}, size, 5, smart, tight=tight)
     no, ta = lowpoly.shading(A)
-    ao = lowpoly.bake_ao(A, size // 2, 32, ao_dist)
+    B = A
+    if folded:
+        B = A.copy()
+        B.co = folded(A, [p.name for p in low])
+    ao = lowpoly.bake_ao(B, size // 2, 32, ao_dist)
     mh.clear()
     print("%s: %d tris, %d verts, %d islands" % (cid, A.ntris(), len(A.co), A.nisl))
     save(cid, atlas=A, no=no, ta=ta, ao=ao, names=[p.name for p in low], high=high, J=J, T=T, size=size, notes=notes, extra=extra or {})

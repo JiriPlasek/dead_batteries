@@ -139,7 +139,10 @@
 "low_health": [
  "You're smoking, pal. The car. The car's smoking.",
  "That car's held together by paint.",
- "I'd stop getting hit, if I were you."
+ "I'd stop getting hit, if I were you.",
+ "You're smoking, mate. Not in a good way.",
+ "One more knock and I'm selling you for parts.",
+ "That's not a warning light. That's a goodbye light."
 ],
 "car_down": [
  "Dead battery. Somebody give them a jump.",
@@ -172,6 +175,29 @@
  "I can put some music on, if it helps.",
  "You're just parked. In a war."
 ],
+"rush_1": [
+ "Oh, that's a lot of them. That's all of them.",
+ "Everyone in the desert would like a word with you.",
+ "Don't look round. No, do. No, don't."
+],
+"rush_over": [
+ "Well. That's most of them.",
+ "I stopped watching. Is it finished?"
+],
+"coyote_first": [
+ "Coyotes. They're more scared of you than... no. No they're not.",
+ "Them dogs aren't on the insurance.",
+ "Don't feed them. You are feeding them."
+],
+"worm_first": [
+ "Something's under the sand. I did have a bucket of bait up there.",
+ "That's a worm. It's just a worm. It's a very big worm.",
+ "Whoever left the bait out, this is on you."
+],
+"worm_dead": [
+ "Fishing's cancelled.",
+ "Both halves of it are cross now. That's a myth, by the way."
+],
 "elite_spawn": [
  "Oh, that's the Sheriff. He takes it all very seriously.",
  "Big lad coming through. He's got a shield. I made that shield. It's a good shield.",
@@ -184,6 +210,42 @@
 "bloater_first": [
  "The fat one goes pop. I'd not be near it.",
  "Don't hug the big one."
+],
+"saucer_first": [
+ "Look up. No, higher. There you go.",
+ "That's not a weather balloon. I'd know. I've got the balloon.",
+ "Oh good. It's found a parking space."
+],
+"lifted": [
+ "Put that down. Put it down, it's not paid for.",
+ "That's an abduction, that is. Nitro. Use your nitro.",
+ "Going up. Ladies' wear, haberdashery, probing."
+],
+"strider_first": [
+ "That's my good tripod. Who gave it a heat lamp?",
+ "Three legs, one lamp, no manners.",
+ "Don't stand still for that one. That lamp's for lizards."
+],
+"tall_first": [
+ "Tall lad, that. He used to be two short lads. I had some parts left over.",
+ "Mind the tall one. He throws things. He gets that from his mother."
+],
+"grey_first": [
+ "Little grey fella. Blink and you'll miss him. Well. He'll blink. You'll miss him.",
+ "Sold by the dozen, those. I've counted them. There's more than a dozen."
+],
+"paint_tunnel": [
+ "It's paint, mate.",
+ "I painted that. Took me a weekend. You're the first one to fall for it today.",
+ "Lovely bit of brushwork, that. Now it's got a car in it."
+],
+"tower_glass": [
+ "That was the control tower. Was.",
+ "Straight through the window. There's a door. There is a door."
+],
+"lift_ride": [
+ "That's a lift, that is. It hasn't been inspected since the missile left.",
+ "It goes up. Coming down is your own business."
 ],
 "boss1_intro": [
  "Hang on. Where's Big Earl? He was right there. He's always right there.",
@@ -212,6 +274,64 @@
  "Well, that's my deposit gone.",
  "Evicted.",
  "That's the first landlord I've ever seen come down."
+],
+"ll_intro": [
+ "Good evening. This is a courtesy visit. It will not be courteous.",
+ "Tenants of the table. Your rent is nineteen years overdue."
+],
+"ll_beam": [
+ "Please remain still. You are being repossessed.",
+ "The rent is going up. So are you.",
+ "Stand in the light for your free inspection."
+],
+"ll_stamp": [
+ "Sign here. And here. And here.",
+ "I will need that in triplicate.",
+ "Approved. Approved. Approved."
+],
+"ll_paper": [
+ "You should have received a letter. You will now.",
+ "Some light reading."
+],
+"ll_doors": [
+ "Meet your new neighbours.",
+ "The flat comes furnished. With them.",
+ "Noise complaints may be made in person."
+],
+"ll_guns": [
+ "Service charge.",
+ "That is coming out of your deposit."
+],
+"ll_engine": [
+ "That was load bearing.",
+ "The boiler is not covered.",
+ "Who touched the boiler?",
+ "I will be deducting that."
+],
+"ll_spat": [
+ "Application denied.",
+ "Rejected. Poor references."
+],
+"ll_half": [
+ "Your lease has been terminated. You are next."
+],
+"ll_roof": [
+ "No ball games on the roof.",
+ "There is a car on the roof. There is a car on the roof.",
+ "Get off my flat roof. It leaks."
+],
+"ll_fall": [
+ "The building is now ground floor only.",
+ "Please hold the lift. Somebody hold the lift."
+],
+"ll_down": [
+ "Open-plan living. Throughout.",
+ "This is a temporary structural issue.",
+ "Please do not feed the tenants."
+],
+"ll_dead": [
+ "You will not be getting your deposit back.",
+ "I am giving notice."
 ],
 "boss3_intro": [
  "Dustin's awake. Nobody taped knives to him. They were there when I bought him.",
@@ -317,5 +437,50 @@
 "bot_banter": [
  "That one's not even a person. Still a better driver than you.",
  "The computer's doing well. I don't like that."
+],
+"roach_first": [
+ "Those aren't toys. I never sold you those.",
+ "They were here before the shop."
+],
+"spider_first": [
+ "That's Barbara. She's behind on nothing, so be polite.",
+ "She's got something wrapped up there. Don't ask whose."
+],
+"plastic_first": [
+ "They've been under the counter since eighty-six. Nobody's told them it's over.",
+ "Little green men. The other kind."
+],
+"teeth_first": [
+ "Whose teeth are those? No. Seriously. Whose teeth are those?"
+],
+"fly_first": [
+ "He's been in that window since August."
+],
+"rat_first": [
+ "That's not a rat. That's Gary.",
+ "He took the trap and kept walking. You have to respect it."
+],
+"du_charge": [
+ "He's lining somebody up. Get behind something solid.",
+ "When it goes quiet, move."
+],
+"du_ram": [
+ "He's hit the skirting board. Now. Go now."
+],
+"du_knives": [
+ "Knives are out. Mind your ankles."
+],
+"du_suck": [
+ "Get away from the front of him. You'll come out as fluff."
+],
+"du_lid": [
+ "Lid's open. That's his battery. Be rude to it.",
+ "He's changing the record. Hit him."
+],
+"du_faster": [
+ "He's found the next song. It's worse."
+],
+"du_last": [
+ "That isn't music any more. That's a complaint."
 ]
 }

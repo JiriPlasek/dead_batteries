@@ -21,6 +21,7 @@ const VIEWS: Dictionary[String, Array] = {
 		["window", Vector3(22, 7, 72), Vector3(8, 0, 56)],
 		["motel", Vector3(52, 9, 140), Vector3(92, 1, 100)],
 		["drive_in", Vector3(-34, 8, -156), Vector3(24, 6, -174)],
+		["painter", Vector3(-22, 6, 190), Vector3(18, 2, 206)],
 	],
 	# Here in the base's own axes: u along the runway, height over the ground, v to the right of it.
 	"area": [
@@ -47,6 +48,12 @@ const VIEWS: Dictionary[String, Array] = {
 		["north", Vector3(80, 9, -80), Vector3(118, 2, -112)],
 		["helipad", Vector3(156, 10, 14), Vector3(190, 2, 42)],
 		["back", Vector3(230, 6, 6), Vector3(120, 3, -4)],
+		["painter", Vector3(-112, 7, -139), Vector3(-116, 2, -174)],
+		["core", Vector3(36, -1, 48), Vector3(44, -3, 72)],
+		["film", Vector3(-152, 6, 22), Vector3(-176, 3, 62)],
+		["tower", Vector3(52, 24, -8), Vector3(72, 20, -22)],
+		["rim_lamps", Vector3(150, 20, 126), Vector3(158, 20, 150)],
+		["signs", Vector3(-196, 2.6, -6), Vector3(-176, 1.5, -16)],
 		["top", Vector3(0, 480, 1), Vector3(0, 0, 0)],
 	],
 }

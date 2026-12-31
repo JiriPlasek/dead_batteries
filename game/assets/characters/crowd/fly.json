@@ -1,0 +1,179 @@
+{
+ "materials": {
+  "body": {
+   "diff": "fly_body_diff.jpg",
+   "nor": "fly_body_nor.png",
+   "arm": "fly_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.297,
+ "notes": "Bluebottle. The wings are nets of veins, three blades a side (bones *Wing1-3) spread over the stroke: no transparency needed. Paper1-3: a strip of fly paper that came along",
+ "clips": {
+  "idle": {
+   "length_s": 2.0,
+   "loop": true,
+   "box": [
+    [
+     -1.022,
+     -0.065,
+     -0.624
+    ],
+    [
+     1.018,
+     1.665,
+     0.554
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 0.8,
+   "loop": true,
+   "speed_mps": 1.5,
+   "box": [
+    [
+     -0.999,
+     0.137,
+     -0.604
+    ],
+    [
+     0.997,
+     1.703,
+     0.753
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 0.5,
+   "loop": true,
+   "speed_mps": 5.0,
+   "box": [
+    [
+     -0.988,
+     0.221,
+     -0.592
+    ],
+    [
+     0.984,
+     1.683,
+     1.021
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 0.9,
+   "loop": false,
+   "event_s": 0.2,
+   "box": [
+    [
+     -0.987,
+     -0.068,
+     -0.923
+    ],
+    [
+     0.981,
+     1.699,
+     0.669
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.5,
+   "loop": false,
+   "event_s": 0.1,
+   "box": [
+    [
+     -1.048,
+     -0.077,
+     -0.6
+    ],
+    [
+     0.957,
+     1.642,
+     0.789
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 1.867,
+   "loop": false,
+   "box": [
+    [
+     -0.972,
+     -0.07,
+     -1.024
+    ],
+    [
+     1.124,
+     1.791,
+     1.041
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 1.867,
+   "loop": false,
+   "box": [
+    [
+     -0.972,
+     -0.07,
+     -1.024
+    ],
+    [
+     1.124,
+     1.791,
+     1.041
+    ]
+   ]
+  }
+ },
+ "bones": 31,
+ "triangles": 4994,
+ "extra_bones": [
+  "Hips",
+  "Abdomen",
+  "Head",
+  "HeadProboscis",
+  "RightWing1",
+  "LeftWing1",
+  "RightWing2",
+  "LeftWing2",
+  "RightWing3",
+  "LeftWing3",
+  "Paper1",
+  "Paper2",
+  "Paper3",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "RightHand",
+  "LeftHand",
+  "RightMidUpper",
+  "LeftMidUpper",
+  "RightMidLower",
+  "LeftMidLower",
+  "RightMidTip",
+  "LeftMidTip",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "RightFoot",
+  "LeftFoot"
+ ],
+ "box": [
+  [
+   -1.048,
+   -0.077,
+   -1.024
+  ],
+  [
+   1.124,
+   1.791,
+   1.041
+  ]
+ ]
+}

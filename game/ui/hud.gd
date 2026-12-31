@@ -36,6 +36,7 @@ var _title_col := Look.PAPER
 var _killer := ""
 var _said := ""
 var _said_t := 0.0
+var _said_by := ""
 var _money := 0.0
 var _money_bump := 0.0
 var _hp := 100.0
@@ -49,6 +50,11 @@ var _ring := 0.0
 var _boss := 1.0
 var _boss_ghost := 1.0
 var _boss_hit := 0.0
+var _held_t := 9.0                     ## Seconds since somebody got hold of my car.
+var _shaken := 0                       ## How many I have thrown off by now.
+var _fear := 0.0
+var _heart: AudioStreamPlayer
+var _warned := false
 var s := 1.0
 
 
@@ -61,6 +67,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_child(Coach.new())
+	add_child(PadScheme.new())
 	Game.horde.struck.connect(_on_struck)
 	Game.cars.hurt_by.connect(_on_hurt)
 	Game.cars.went_down.connect(func(slot: int, cause: String) -> void:
@@ -70,8 +77,9 @@ func _ready() -> void:
 	Game.loot.collected.connect(func(kind: int, slot: int, value: int) -> void:
 		if kind == Loot.Kind.COIN:
 			_money_bump = 1.0)
-	Sfx.said.connect(func(words: String, secs: float) -> void:
+	Sfx.said.connect(func(words: String, secs: float, who: String) -> void:
 		_said = words
+		_said_by = who
 		_said_t = secs + 0.6)
 
 
@@ -140,8 +148,21 @@ func _on_hurt(slot: int, amount: float, from: Vector3) -> void:
 	h.from = from
 	h.amount = amount
 	hurts.append(h)
-	_red = minf(1.0, _red + 0.18 + amount * 0.02)
+	_red = minf(1.0, _red + clampf(amount * 0.045, 0.02, 0.2) + amount * 0.02)
 	Game.cam.shake(clampf(amount * 0.014, 0.05, 0.45))
+
+
+## Somebody has got hold of my car.
+func held_on() -> void:
+	_held_t = 0.0
+
+
+## ...and is off it again.
+func shook_off(n: int) -> void:
+	_shaken += n
+	_streak_word = "SHAKEN OFF"
+	if Game.my_car():
+		word(Game.my_car().global_position + Vector3.UP * 2.0, ["AND STAY OFF", "NO LIFTS", "OUT", "MIND THE GAP"].pick_random(), Look.AMBER)
 
 
 ## One line under the money: interest, crates, that kind of thing.
@@ -177,7 +198,8 @@ func _on_phase(p: int) -> void:
 			_boss = 1.0
 			_boss_ghost = 1.0
 		Run.P.BOSS:
-			title("BRING IT DOWN", "Break the shell. Shoot what's underneath.", Look.RED)
+			if Game.boss:
+				title(Game.boss.brief[0], Game.boss.brief[1], Look.RED)
 		Run.P.SPOILS:
 			title("%s IS DOWN" % str(Content.ACTS[r.act]["boss_name"]).to_upper() if Content.BOSSES_FIGHT else "THAT WAS ALL OF THEM", "Somebody should go through the pockets.", Look.GREEN)
 		Run.P.OVER:
@@ -199,6 +221,8 @@ func _process(dt: float) -> void:
 	_red = maxf(0.0, _red - dt * 1.6)
 	_money_bump = maxf(0.0, _money_bump - dt * 5.0)
 	_ring += dt
+	_held_t += dt
+	_beat(dt)
 	for i in range(pops.size() - 1, -1, -1):
 		pops[i].t += dt
 		if pops[i].t > pops[i].life:
@@ -230,6 +254,27 @@ func _process(dt: float) -> void:
 		Sfx.ui("countdown_tick" if left > 0 else "countdown_go")
 	_last_tick = left
 	queue_redraw()
+
+
+## Not much left: one hears one's own heart, and everything else a little less.
+func _beat(dt: float) -> void:
+	var c := Game.my_car()
+	var bad := 0.0
+	if c and c.alive and Game.run.fighting():
+		bad = 1.0 - smoothstep(0.12, 0.34, c.hp / maxf(c.max_hp(), 1.0))
+	_fear = move_toward(_fear, bad, dt * 1.5)
+	if _fear > 0.0 and _heart == null:
+		_heart = Sfx.loop2d("heart_car_loop" if Sfx.has("heart_car_loop") else "heartbeat_loop", self)
+	if _heart:
+		Sfx.level(_heart, _fear, 0.9 + 0.35 * _fear)
+		if _fear <= 0.0:
+			_heart.queue_free()
+			_heart = null
+	if bad > 0.6 and not _warned:
+		_warned = true
+		Sfx.dale("low_health", 1, 50.0)
+	elif bad <= 0.0:
+		_warned = false
 
 
 func _str(f: Font, p: Vector2, words: String, size_: int, col: Color, align := 0, shadow := 0.7) -> void:
@@ -289,6 +334,8 @@ func _draw() -> void:
 			_draw_guns(c, m, W, H)
 	_draw_team(m)
 	_draw_wave(run, W)
+	if c and c.alive and not c.riders.is_empty() and run.phase != Run.P.OVER:
+		_draw_riders(c, W, H)
 	# Money
 	var bump := 1.0 + _money_bump * 0.10
 	_str(Look.big, Vector2(W - m, m + 48.0 * s), "$%d" % roundi(_money), roundi(58 * bump), Look.AMBER, 2)
@@ -307,6 +354,41 @@ func _draw() -> void:
 	_draw_said(W, H, 262.0)
 	if Input.is_action_pressed(&"team") and Game.driver.active and run.phase != Run.P.SHOP:
 		_draw_builds(W, H)
+
+
+## Somebody is hanging on to it, and what helps against that. Whoever has done it a few times only gets the warning.
+func _draw_riders(c: Car, W: float, H: float) -> void:
+	var n := c.riders.size()
+	var beat := 1.0 + 0.07 * maxf(0.0, sin(_ring * 11.0)) + 0.5 * maxf(0.0, 1.0 - _held_t * 6.0)
+	var y := H - 128.0 * s
+	_str(Look.big, Vector2(W * 0.5, y), "GET THEM OFF" if n > 1 else "GET IT OFF", roundi(54.0 * beat), Look.RED if fmod(_ring, 0.36) < 0.24 else Look.PAPER, 1, 0.9)
+	if _shaken < 6:
+		var j := Inputs.label(&"jump")
+		Coach.draw_line_of(self, Vector2(W * 0.5, y + 50.0 * s), [j, j, "+", "LS" if Inputs.using_pad else Inputs.label(&"throttle")] as Array[String], "Flip. Spinning or slamming down helps too", s, 1.0, false, true)
+
+
+## Where they all come from, for as long as it matters.
+func _draw_rush() -> void:
+	var r := Game.run.rush
+	var t := Net.now() - r.since
+	if not r.on() or t > Rush.WARN + 6.0:
+		return
+	var a := smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(Rush.WARN + 4.5, Rush.WARN + 6.0, t))
+	var at := r.at + Vector3.UP * 7.0
+	var q := _on_screen(at)
+	var n := _to_edge(at, q)
+	if n != Vector2.ZERO:
+		q = _edge_at
+	else:
+		n = Vector2.DOWN
+	var side := n.orthogonal()
+	# Three arrows, one behind the other, running towards it.
+	for i in 3:
+		var k := fmod(_ring * 2.2 + i / 3.0, 1.0)
+		var p := q - n * (62.0 - 62.0 * k) * s
+		var col := Color(Look.RED, a * sin(k * PI))
+		draw_polyline(PackedVector2Array([p - n * 20.0 * s + side * 30.0 * s, p, p - n * 20.0 * s - side * 30.0 * s]), Color(0, 0, 0, col.a * 0.6), 16.0 * s)
+		draw_polyline(PackedVector2Array([p - n * 20.0 * s + side * 30.0 * s, p, p - n * 20.0 * s - side * 30.0 * s]), col, 9.0 * s)
 
 
 ## I have my car in my hand.
@@ -330,12 +412,31 @@ func words_now() -> String:
 func _draw_said(W: float, H: float, up: float) -> void:
 	if _said_t <= 0.0 or not Settings.on("access/subtitles"):
 		return
+	if _said_by == "landlord":
+		_draw_notice(W, H - up * s)
+		return
 	var fs := roundi(30 * s)
 	var w := Look.hand.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * s
 	w = minf(w, W * 0.72)
 	var r := Rect2(W * 0.5 - w * 0.5, H - up * s, w, 52.0 * s)
 	Look.draw_tape(self, r, Color(Look.TAPE, 0.94))
 	draw_string(Look.hand, r.position + Vector2(30.0 * s, 36.0 * s), _said, HORIZONTAL_ALIGNMENT_CENTER, w - 60.0 * s, fs, Look.INK)
+
+
+## The Landlord does not talk to people. He gives notice.
+func _draw_notice(W: float, y: float) -> void:
+	var fs := roundi(31 * s)
+	var head := "THE LANDLORD"
+	var hs := roundi(23 * s)
+	var hw := Look.big.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x + 26.0 * s
+	var w := Look.semi.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 44.0 * s + hw
+	w = minf(w, W * 0.8)
+	var r := Rect2(W * 0.5 - w * 0.5, y, w, 52.0 * s)
+	draw_rect(r, Color(0.93, 0.93, 0.90, 0.95))
+	draw_rect(Rect2(r.position, Vector2(hw, r.size.y)), Color(0.62, 0.06, 0.03, 0.97))
+	draw_rect(r.grow(-3.0 * s), Color(Look.INK, 0.55), false, maxf(1.0, 1.5 * s))
+	draw_string(Look.big, r.position + Vector2(13.0 * s, 35.0 * s), head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.96, 0.95, 0.9))
+	draw_string(Look.semi, r.position + Vector2(hw + 20.0 * s, 37.0 * s), _said, HORIZONTAL_ALIGNMENT_LEFT, w - hw - 30.0 * s, fs, Look.INK)
 
 
 ## Somebody large gets up: black bars, a name, and a way out for people who have seen it.
@@ -394,7 +495,7 @@ func _draw_world(me: Car) -> void:
 		var far := clampf(1.25 - eye.distance_to(p.at) / 130.0, 0.55, 1.0)
 		_str(Look.big, q, p.text, roundi(p.size * grow * far), Color(p.col, 1.0 - smoothstep(0.55, 1.0, k)), 1, 0.85)
 	for f in Game.horde.list:
-		if f.elite and not cam.is_position_behind(f.show):
+		if f.elite and not f.under and not cam.is_position_behind(f.show):
 			var top := f.show + Vector3.UP * (f.top() + 0.7)
 			var d := eye.distance_to(top)
 			if d < 120.0:
@@ -405,6 +506,7 @@ func _draw_world(me: Car) -> void:
 					_str(Look.bold, Vector2(q.x, q.y - 9.0 * s), f.def.name.to_upper(), 20, Look.PAPER, 1)
 	if me and me.alive and me.hp < me.max_hp() * 0.6:
 		_draw_medkits(me)
+	_draw_rush()
 	for slot: int in Game.cars.all:
 		var o := Game.cars.all[slot]
 		if o == me:
@@ -511,7 +613,7 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		if _killer != "":
 			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
 		if Game.cars.all.size() == 1:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), "Fitting the spare. There is only one." if Game.run.spares > 0 else "That was the spare.", 30, Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:

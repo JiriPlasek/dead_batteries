@@ -1,7 +1,7 @@
 """Pictures for the second map: what is stencilled on the concrete of Area 51½, its boards, its screens, the painted sky of the moon and the
 boards in front of the named jumps.
 
-usage: python -I signs_area.py [name ...] [--sheet out.jpg]      name = area_stencil, area_board, area_yard, area_odd, area_lit, moon_sky, jump_<id>
+usage: python -I signs_area.py [name ...] [--sheet out.jpg]      name = area_stencil, area_board, area_yard, area_odd, paint, area_lit, moon_sky, jump_<id>
 
 Everything that shares a picture is packed into one sheet; signs_area.json next to this file says where each thing is:
 {"exit_roof": {"sheet": "area_stencil", "uv": [u0, v0, u1, v1], "size": [w, h] in pixels}}
@@ -64,6 +64,36 @@ def pack(sheet, items, size=2048, alpha=True, gap=6):
     with open(MARKS, "w", newline="\n") as f:
         json.dump(marks, f, indent=1, sort_keys=True)
     print("SHEET", sheet, im.shape, "%d things, filled to %d" % (len(items), y))
+
+
+def more(sheet, items, gap=6):
+    """Puts late things into the free places of a sheet without moving what is there: models that use it stay as they are."""
+    f = os.path.join(OUT, sheet + ".png")
+    im = np.array(Image.open(f))
+    H, W = im.shape[:2]
+    old = json.load(open(MARKS))
+    marks = {k: v for k, v in old.items() if k not in items}
+    for n, s in items.items():
+        s.soften(0.4)
+        s.grain(0.025)
+        a = (np.clip(s.im, 0.012, 0.95) * 255).astype(np.uint8)
+        if im.shape[2] == 4:
+            a = np.dstack([a, (np.clip(getattr(s, "alpha", np.ones((s.h, s.w))), 0, 1) * 255).astype(np.uint8)])
+        used = [(u0 * W - gap, (1 - v1) * H - gap, u1 * W + gap, (1 - v0) * H + gap) for u0, v0, u1, v1 in (m["uv"] for m in marks.values() if m["sheet"] == sheet)]
+        o = old.get(n)
+        if o and o["sheet"] == sheet and o["size"] == [s.w, s.h]:       # drawn again: stays where it is, the models need not be built again
+            spot = (round(o["uv"][0] * W), round((1 - o["uv"][3]) * H))
+        else:
+            spot = next(((x, y) for y in range(gap, H - s.h - gap, 4) for x in range(gap, W - s.w - gap, 4) if all(x >= r[2] or x + s.w <= r[0] or y >= r[3] or y + s.h <= r[1] for r in used)), None)
+        if spot is None:
+            raise SystemExit("no room for %s in %s" % (n, sheet))
+        x0, y0 = spot
+        im[y0:y0 + s.h, x0:x0 + s.w] = a
+        marks[n] = {"sheet": sheet, "uv": [round(v, 5) for v in (x0 / W, 1 - (y0 + s.h) / H, (x0 + s.w) / W, 1 - y0 / H)], "size": [s.w, s.h]}
+        print("SHEET", sheet, n, "at", spot)
+    Image.fromarray(im).save(f, optimize=True)
+    with open(MARKS, "w", newline="\n") as f:
+        json.dump(marks, f, indent=1, sort_keys=True)
 
 
 def stencil(w, h, lines, col=BONE, seed=1, flake=0.13, draw=None):
@@ -173,6 +203,7 @@ def area_stencil():
         smaller(I[n], k)
     pack("area_stencil", {k: v for k, v in I.items() if k in big})
     pack("area_marks", {k: v for k, v in I.items() if k not in big})
+    more("area_stencil", {"going_up": stencil(1024, 272, [("GOING UP", 512, 92, 960, 158), ("1ST FLOOR: HATS.  2ND FLOOR: SKY.", 512, 226, 940, 56, "stencil", YELLOW)], seed=60, flake=0.10)})
 
 
 # ------------------------------------------------------------------------------------------------- boards

@@ -27,9 +27,9 @@ def functions(path):
 def used():
     """(pack, asset) -> set of characters"""
     u = {}
-    for f in sorted(HERE.glob("*_geo.py")) + sorted(HERE.glob("*_paint.py")) + [HERE / "earl_base.py", HERE / "lib/look.py"]:
+    for f in sorted(HERE.glob("*_geo.py")) + sorted(HERE.glob("*_paint.py")) + [HERE / "earl_base.py", HERE / "plastic_dress.py", HERE / "lib/look.py"]:
         F = functions(f)
-        all_ = {"hero": "all players", "look": "all players", "earl": "big_earl"}.get(f.stem.split("_")[0], "several")
+        all_ = {"hero": "all players", "look": "all players", "earl": "big_earl", "plastic": "plastic_soldier_rifle, plastic_soldier_bazooka"}.get(f.stem.split("_")[0], "several")
         shared = [k for k in F if not re.match(r"(geo|paint)_", k)]
         for n, b in F.items():
             m = re.match(r"(?:geo|paint)_(\w+)", n)
@@ -73,12 +73,16 @@ Third-party work inside the character files of `game/assets/characters/`. Everyt
 cut, torn, decimated, re-coloured and baked into new textures, so no file ships in its original form.
 
 Faces are invented (MakeHuman sliders). Everything that is not listed (weapons, hats, shields, dynamite, wounds, blood,
-dirt, hair locks, props, plastic and fibreglass figures, hand-keyed animation) was made for this game by the scripts in
-`tools/blender/characters/`.
+dirt, hair locks, fur, props, the creatures, the shapes and moulds of the plastic and fibreglass figures, hand-keyed animation)
+was made for this game by the scripts in `tools/blender/characters/`.
 
 ## Must be credited in the game
 
 """
+
+
+# found in no MakeHuman pack; creatures use nothing else
+OTHER = "| Street Rat | Sean Buckley (Poly Haven) | https://polyhaven.com/a/street_rat | CC0 1.0 | rat (trunk and head stretched and re-sculpted; legs, tail, teeth and coat are ours, with its textures under the coat) |\n"
 
 
 def main():
@@ -110,6 +114,7 @@ for this sentence:
 |---|---|---|---|---|
 | MakeHuman base mesh, targets, rig weights | MakeHuman team | https://github.com/makehumancommunity/mpfb2 | CC0 1.0 (assets) | all people |
 """
+    s += OTHER
     for a, au, src, lic, who in R:
         if lic.startswith("CC0"):
             s += "| %s | %s | %s | %s | %s |\n" % (a, au, src, lic, ", ".join(sorted(who)))

@@ -25,6 +25,7 @@ from ride import Fr          # noqa: E402,F401
 OUT = os.environ.get("FLOOR_OUT") or os.path.join(kit.ROOT, "game", "assets", "structures", "floor")
 SHOTS = os.path.join(kit.ROOT, "shots", "floor")
 kit.OUT, kit.SHOTS = OUT, SHOTS
+kit.MATERIALS.update(mats.STANDIN)
 kit.MATERIALS.update(mats.FLOOR)
 GREY = os.environ.get("GREY") == "1"
 TAU = math.tau
@@ -43,6 +44,11 @@ class Piece(kit.Structure):
         o = dict(dict(reach=4.0, rays=32, rise=0.7, grime=0.45), **o)
         super().__init__(name, seed, **o)
         s.joints = {}
+        s.empties = []
+
+    def mark(s, name, at, d=None):
+        """A place the game can ask for: an empty node. "lamp_<n>_<kind>" is a lamp for maps/lamps.gd; d = where its -Z looks in the game."""
+        s.empties.append((name, Vector(at), Vector(d) if d else None))
 
     def moving(s, name, origin, seed=3):
         """A part that moves about its own origin, with its own collision. Build both in world coordinates."""
@@ -58,17 +64,19 @@ class Piece(kit.Structure):
     def finish(s):
         s.extra = [(g, o) for g, o in s.extra if g.F]
         seen = [s.v] + [g for g, _ in s.extra if not g.iscol]
-        bv = kit._bvh(seen)
+        bv = daylight(seen)
         obs = [kit.mesh_object(s.v, blockers=bv, **s.opts)] if s.v.F else []
         for g, o in s.extra:
             obs.append(kit.mesh_object(g, origin=o) if g.iscol else kit.mesh_object(g, origin=o, blockers=bv, **s.opts))
         if s.c.F:
             obs.append(kit.mesh_object(s.c))
-        path = kit.export(s.name, obs)
+        path = kit.export(s.name, obs + [empty(*e) for e in s.empties])
         P = kit.np.array([q for g in seen for q in g.P])
         rep = {"id": s.name, "tris": {o.name: kit.tris(o) for o in obs}, "min": [round(float(q), 2) for q in P.min(0)], "max": [round(float(q), 2) for q in P.max(0)],
                "materials": sorted({m for g in seen for m in g.mats}), "col_open_edges": {o.name: kit.open_edges(o) for o in obs if o.name.endswith("_col")},
                "kb": os.path.getsize(path) // 1024}
+        if s.empties:
+            rep["marks"] = {n: kit.godot(q) for n, q, _ in s.empties}
         print("BUILT", json.dumps(rep))
         if os.environ.get("KIT_PROFILE"):
             from collections import Counter
@@ -79,12 +87,33 @@ class Piece(kit.Structure):
             print("PROFILE", dict(n.most_common(14)))
         if s.joints:
             p = os.path.join(OUT, "joints.json")
-            d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {
-                "_about": "Where pieces of the toy track join: point in the middle of the running surface and direction out of the piece, "
-                          "Godot axes, metres. Two joints fit when the points meet and the directions are opposite."}
+            d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+            d["_about"] = ("Where pieces of the toy track join: point in the middle of the running surface and direction out of the piece, Godot axes, metres. "
+                           "Two joints fit when the points meet and the directions are opposite. Leads (cable_*, plug, dock, socket_strip) in the same way: "
+                           "the point is the middle of the lead, 0.3 m above the floor.")
             d[s.name] = s.joints
             kit.write_json("joints", {k: d[k] for k in sorted(d)})
         return rep
+
+
+def daylight(geos):
+    """What keeps the light away for the dirt in the corners: everything but glass."""
+    P, F = [], []
+    for g in geos:
+        k = len(P)
+        P += g.P
+        F += [tuple(i + k for i in f) for f, m in zip(g.F, g.FM) if "glass" not in g.mats[m]]
+    return kit.BVHTree.FromPolygons([Vector(p) for p in P], F, epsilon=0.0) if F else kit._bvh(geos)
+
+
+def empty(name, at, d=None):
+    e = kit.bpy.data.objects.new(name, None)
+    kit.bpy.context.scene.collection.objects.link(e)
+    m = kit.Matrix.Translation(at)
+    if d is not None:          # exported with Y up, a node's -Z in the game is its +Y here
+        m = m @ d.to_track_quat("Y", "Z" if abs(d.normalized().z) < 0.99 else "X").to_matrix().to_4x4()
+    e.matrix_world = m
+    return e
 
 
 # ---------------------------------------------------------------- frames and lofts
@@ -285,6 +314,20 @@ def tablet(g, outline, z0, z1, r=0.3, rb=None, seg=3, mat="floor_grey", top=None
     return O
 
 
+def planar(g, i0, m=None, least=0.5):
+    """Round things seen from the front: what looks along the axis from face i0 on gets its place on the surface in metres instead of being
+    wound round the middle. m = where the axis is local Z, inside the space the faces were built in."""
+    if g.iscol:
+        return
+    inv = (g.M @ m if m is not None else g.M).inverted()
+    for f in range(i0, len(g.F)):
+        q = [inv @ Vector(g.P[i]) for i in g.F[f]]
+        n = kit.newell(q)
+        if abs(n[2]) > least * Vector(n).length:
+            a, b = g._uvo
+            g.FU[f] = tuple((p.x + a, p.y + b) for p in q)
+
+
 def disc(g, r, z0, z1, at=(0, 0), n=48, bev=0.1, mat="floor_grey", top=None, seg=2, bottom=True, rings=(), wear=0.8):
     """Round flat body: lathe with rounded edges."""
     q = [rad(90 * i / seg) for i in range(seg + 1)]
@@ -364,6 +407,26 @@ def grained(g, i0, axis, lo, hi, top="face", side="side", low="raw", end="raw", 
         g.FU[f] = tuple(uv)
 
 
+def turned(g, i0, a, b, r, band="raw", off=0.0):
+    """The same for something round between a and b: grain along it, the seam below."""
+    if g.iscol:
+        return
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    s = d.cross(UP).normalized()
+    u = s.cross(d)
+    for f in range(i0, len(g.F)):
+        q = [Vector(g.P[v]) - a for v in g.F[f]]
+        n = kit.newell([g.P[v] for v in g.F[f]]).normalized()
+        if abs(n.dot(d)) > 0.8:
+            g.FU[f] = tuple(wood(band, p.dot(s) * 0.4 + off, 1.0 + p.dot(u) * 1.7 + 0.1 * p.dot(s) ** 2) for p in q)
+            continue
+        w = [math.atan2(p.dot(s), p.dot(u)) + math.pi for p in q]
+        if max(w) - min(w) > math.pi:
+            w = [k + TAU if k < math.pi else k for k in w]
+        g.FU[f] = tuple(wood(band, p.dot(d) + off, 0.05 + k * r) for p, k in zip(q, w))
+
+
 def patch(g, mat, box, w, h, t=0.02, nx=1, ny=1, wear=0.5, W=2048, H=2048, bend=None, inset=1.0, dirt=1.0):
     """Printed plate or sticker in the local XY plane, middle in the origin, looking up +Z, its writing upright toward +Y.
     box = its place on the sheet in pixels. bend(x, y) lifts it."""
@@ -400,8 +463,23 @@ def screw(g, at, r=0.3, h=0.10, mat="floor_steel", turn=30.0, cross=False, d=(0,
                 g.box(r * (1.1 if cross else 1.7), r * 0.20, h * 0.30, (0, 0, h * 0.86), dark, faces="xXyYZ", wear=0.0)
 
 
-def ribbed(g, r, z0, z1, n=28, depth=0.05, mat="floor_black", top=None, bev=0.06, cap=True):
-    """Knob with a milled edge, upright round the local origin."""
+def hole(g, at, d=(0, 0, 1), r=0.27, torn=False, dark="black"):
+    """Where a screw has been, or something to hang things up by: a dark disc, round it a rim (of torn wood when asked for)."""
+    if g.iscol:
+        return
+    n = 12
+    with g.at(m=kit.Matrix.Translation(at) @ kit.frame(d)), g.part():
+        c = lambda i, q, z: (q * math.cos(TAU * (i % n) / n), q * math.sin(TAU * (i % n) / n), z)          # noqa: E731
+        g.face([c(i, r, 0.012) for i in range(n)], M(dark), out=UP)
+        if torn:
+            R = [r * g.rng.uniform(1.15, 1.9) for _ in range(n)]
+            for i in range(n):
+                q = [c(i, r, 0.05), c(i, R[i], 0.004), c(i + 1, R[(i + 1) % n], 0.004), c(i + 1, r, 0.05)]
+                g.face(q, M("wood"), [wood("torn", p[1] + 3, 1.0 + p[0]) for p in q], out=UP, wear=0.5)
+
+
+def ribbed(g, r, z0, z1, n=28, depth=0.05, mat="floor_black", top=None, bev=0.06, cap=True, foot=False):
+    """Knob with a milled edge, upright round the local origin. foot = closed below as well."""
     ang = [TAU * i / (2 * n) for i in range(2 * n)]
     R = [r if i % 2 else r - depth for i in range(2 * n)]
     with g.part():
@@ -413,6 +491,8 @@ def ribbed(g, r, z0, z1, n=28, depth=0.05, mat="floor_black", top=None, bev=0.06
                        wear=0.8 if ka == 0 and i % 2 else 0.25)
         if cap:
             g.face([((R[i] - bev) * math.cos(ang[i]), (R[i] - bev) * math.sin(ang[i]), z1) for i in range(2 * n)], top or mat)
+        if foot:
+            g.face([(R[i] * math.cos(ang[i]), R[i] * math.sin(ang[i]), z0) for i in reversed(range(2 * n))], mat)
 
 
 def cable(g, pts, r=0.16, mat="floor_black", n=7, step=0.8):

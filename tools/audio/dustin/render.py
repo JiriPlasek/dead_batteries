@@ -40,7 +40,7 @@ def second(s, z, ending):
         desk.hole(t(d + 15, 3.0) + 0.33, t(d + 16) - 0.004, 0.01, -30),
     ]
     s.loud = (t(d + 16), t(d + 32))
-    s.trim = [(0, -3.5), (t(a), -4.5), (t(a + 3), -4.5), (t(a + 12), -4.0), (t(a + 15, 3.9), -3.2), (t(a + 16), -2.6), (t(a + 24), -2.6), (t(a + 30), -1.8), (t(a + 30, 3), -1.5), (t(d) - 0.01, -1.5), (t(d), 0.0)]
+    s.trim = [(0, -2.5), (t(a), -3.0), (t(a + 3), -3.0), (t(a + 12), -2.8), (t(a + 15, 3.9), -2.3), (t(a + 16), -1.9), (t(a + 24), -2.0), (t(a + 30), -1.5), (t(a + 30, 3), -1.5), (t(d) - 0.01, -1.5), (t(d), 0.0)]
     return a, d
 
 
@@ -68,7 +68,7 @@ def m1():
         desk.stop(t(47, 2.55), 0.52, t(48) - 0.002, 1.3),
     ]
     s.loud = (t(16 + 20), t(16 + 28))
-    s.trim = [(0, -5.0), (t(4), -7.0), (t(10), -4.5), (t(12), -4.0), (t(15), -1.5), (t(16) - 0.01, -1.0), (t(16), 0.0)]
+    s.trim = [(0, -3.5), (t(4), -4.8), (t(10), -3.2), (t(12), -3.5), (t(15), -1.2), (t(16) - 0.01, -1.0), (t(16), 0.0)]
     return s
 
 
@@ -108,7 +108,7 @@ def m4():
     return s
 
 
-MOVES = {"m1": (m1, -0.9), "m2": (m2, 0.0), "m3": (m3, -1.2), "m4": (m4, 0.6)}                # and how loud the loud part of each is against the second drop, dB
+MOVES = {"m1": (m1, -0.5), "m2": (m2, 0.0), "m3": (m3, -1.2), "m4": (m4, 0.6)}                # and how loud the loud part of each is against the second drop, dB
 
 
 def build(what, make, stems):
@@ -184,29 +184,38 @@ def join():
     return y, dict(bars=bars, beats=beats, bpm=bpm, sections=sections, kicks=sorted(kicks), said=sorted(said), tunes=tunes, loud=where, at=at, recs=sorted({q for w in MOVES for q in I[w]["recs"]}), layers=sorted({q for w in MOVES for q in I[w]["channels"]}))
 
 
-def write_json(path, d, length):
+def write_json(path, d, y):
     """What the game needs to know: where every bar, beat and kick is, what kind of music plays when, what is said, and where it can go round."""
     sec = lambda b: d["bars"][b]  # noqa: E731
     name = {a: (x, z) for a, x, z, k in d["sections"]}
-    keys = {"m1": "G minor", "m2": "A minor", "m3": "A minor", "m4": "B minor"}
+    length = len(y) / SR
+    keys = lambda a, x: "G minor" if x < name["drop 1"][0] + 32 else "A minor, rising to B minor" if a == "spin-up" else "A minor" if x < name["finale"][0] else "B minor" if x < name["finale, half a tone up"][0] else "C minor"  # noqa: E731
+    loud = lambda x, z: round(float(lufs(y[int(sec(x) * SR): int(sec(z) * SR)])), 1)  # noqa: E731
+    grid = np.array(d["beats"])
     loops = []
     for n, kind, a, b, note in LOOPS(name):
-        loops.append(dict(name=n, type=kind, from_bar=a + 1, to_bar=b, start=sec(a), end=sec(b), bars=b - a, bpm=d["bpm"][a], note=note))
+        loops.append(dict(name=n, type=kind, from_bar=a + 1, to_bar=b, start=sec(a), end=sec(b), bars=b - a, bpm=d["bpm"][a], key=keys(n, a), crossfade=0.02, note=note))
     out = dict(
         file=os.path.basename(path).replace(".json", ".mp3"), length=round(length, 3), beats_per_bar=4,
-        note="All times in seconds from the beginning of the decoded file. Bars are counted from 1; the end of a section is the bar line at which the next one begins. An mp3 player adds a few ms of silence in front if it ignores the gapless header: convert to ogg or wav from the mp3 with ffmpeg, which removes them.",
+        note="All times in seconds from the beginning of the decoded file. Bars are counted from 1; the end of a section is the bar line at which the next one begins. An mp3 player adds a few ms of silence in front if it ignores the gapless header: convert to ogg or wav from the mp3 with ffmpeg, which removes them. Loops: jump from `end` back to `start`. Lay the crossfade before the jump: the last `crossfade` s before `end` fade into the last `crossfade` s before `start`, so that the first kick keeps its attack. Kicks: note is a midi number (33 = A1 = 55 Hz), on_beat is false for rolls, triplets and pushes. After the last bar line the music box, the last word and a switch follow without a beat until the end of the file.",
         tempo=[dict(from_bar=b + 1, time=sec(b), bpm=d["bpm"][b]) for b in range(len(d["bpm"])) if b == 0 or d["bpm"][b] != d["bpm"][b - 1]],
-        sections=[dict(name=a, type=k, from_bar=x + 1, to_bar=z, start=sec(x), end=sec(z), bpm=d["bpm"][x], bpm_end=d["bpm"][z - 1] if a != "spin-up" else 200.0) for a, x, z, k in d["sections"]],
+        sections=[dict(name=a, type=k, from_bar=x + 1, to_bar=z, start=sec(x), end=sec(z), bpm=d["bpm"][x], bpm_end=d["bpm"][z - 1] if a != "spin-up" else 200.0, key=keys(a, x), lufs=loud(x, z)) for a, x, z, k in d["sections"]],
         loops=loops,
         voice=[dict(time=a, text=b, who=c, how=e) for a, b, c, e in d["said"]],
         bars=[dict(bar=i + 1, time=v, bpm=d["bpm"][i]) for i, v in enumerate(d["bars"][:-1])], end_of_last_bar=d["bars"][-1],
         beats=d["beats"],
-        kicks=[dict(time=max(0.0, a), kind=k, note=m, length=l) for a, k, m, l in d["kicks"]],
+        kicks=[dict(time=max(0.0, a), kind=k, note=m, length=l, on_beat=bool(np.abs(grid - a).min() < 0.004)) for a, k, m, l in d["kicks"]],
     )
-    s = json.dumps(out, ensure_ascii=False, indent=1)
-    import re
-    s = re.sub(r"\n\s{3,}", " ", s).replace("{ ", "{").replace("[ ", "[")                     # one object per line
-    open(path, "w", encoding="utf-8", newline="\n").write(s + "\n")
+    j = lambda v: json.dumps(v, ensure_ascii=False)  # noqa: E731
+    rows = []
+    for k, v in out.items():
+        if isinstance(v, list) and v and isinstance(v[0], dict):                                # one object per line
+            rows.append("%s: [\n  %s\n ]" % (j(k), ",\n  ".join(j(q) for q in v)))
+        elif isinstance(v, list):                                                               # one bar per line
+            rows.append("%s: [\n  %s\n ]" % (j(k), ",\n  ".join(", ".join(j(q) for q in v[i: i + 4]) for i in range(0, len(v), 4))))
+        else:
+            rows.append("%s: %s" % (j(k), j(v)))
+    open(path, "w", encoding="utf-8", newline="\n").write("{\n " + ",\n ".join(rows) + "\n}\n")
 
 
 def LOOPS(name):
@@ -225,7 +234,7 @@ def finish():
     z, _ = desk.master(y, -7.5, d["loud"], bands=BANDS)
     a = os.path.join(OUT, "dustin_full.mp3")
     desk.save(a, z)
-    write_json(a.replace(".mp3", ".json"), d, len(z) / SR)
+    write_json(a.replace(".mp3", ".json"), d, z)
     json.dump(d, open(os.path.join(core.WORK, "info_full.json"), "w"))
     np.save(os.path.join(core.WORK, "premaster_full.npy"), y.astype(np.float32))
     print("%s, %.1f s, recordings: %s" % (a, len(z) / SR, ", ".join(d["recs"])))

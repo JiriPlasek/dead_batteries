@@ -725,9 +725,18 @@ func _pause() -> void:
 	Sticky.look()
 
 
+## 1 minute and 22 seconds.
+static func _in_words(secs: int) -> String:
+	var parts: Array[String] = []
+	for p: Array in [[secs / 3600, "hour"], [secs / 60 % 60, "minute"], [secs % 60, "second"]]:
+		if int(p[0]) > 0:
+			parts.append("%d %s%s" % [p[0], p[1], "" if int(p[0]) == 1 else "s"])
+	return "no time at all" if parts.is_empty() else (parts[0] if parts.size() == 1 else ", ".join(parts.slice(0, -1)) + " and " + parts[-1])
+
+
 func _over() -> void:
 	var r := Game.run
-	var took := "%d minutes and %d seconds" % [int(r.lasted) / 60, int(r.lasted) % 60]
+	var took := _in_words(int(r.lasted))
 	if r.won:
 		_heading("STILL RUNNING", "%s is face down in the car park. That took %s." % [Content.ACTS[r.act]["boss_name"], took] if Content.BOSSES_FIGHT else "%s is still standing there, watching. That took %s." % [Content.ACTS[r.act]["boss_name"], took])
 	else:

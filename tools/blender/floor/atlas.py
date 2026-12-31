@@ -27,7 +27,7 @@ BITS = dict(flute=(8, 72), pages=(88, 408), pages2=(424, 680), ply=(696, 792),
 POSTER = dict(w=420 * 0.064, h=594 * 0.064)
 PIZZA2 = dict(px=81, lid=(0, 0, 1701, 2033), wall=(1716, 0, 1927, 1701))
 FOOD = dict(top=(8, 8, 1100, 1100), slice=(1120, 8, 2040, 700), crumb=(1120, 716, 2040, 780),
-            bristle=(8, 1120, 520, 1632))          # hair of a broom, runs up the sheet, dusty at its upper end
+            bristle=(8, 1120, 520, 1632), cheddar=(540, 1120, 700, 1280), tips=(720, 1120, 880, 1280))          # hair of a broom, runs up the sheet, dusty at its upper end
 
 # skateboard, 70 pixels per metre, 13 m = 910 pixels across; along the sheet runs the way from the broken end (tail) or to it (nose):
 # tail = 12.2 to 41.2 m from the break, mid = 0 to 12.2 m, nose = its 10.14 m, round end on the left; crack = what one sees above where it
@@ -50,6 +50,53 @@ CLOTH = dict(green="528064", red="b44c43", blue="466088", black="4e4a47")
 # toy track: one column is the whole section unrolled, 133 pixels to a metre across, middle of the lane at `mid`; the other is the plain
 # underside (each half squeezed into it). It runs up the sheet and repeats every 16 m
 TRACK = dict(px=133, mid=868, half=6.43, under=(1748, 2040), run=16.0)
+
+
+# what fell off the table and off the shelves, the same goods as in the room. 1 = round things: can = print once round a tin (13.3 x 9 m), label, back,
+# neck = of the beer bottle, mug = once round, tin = front of a tin of paint; strips across the whole sheet that repeat: band = outside of the
+# ashtray (15.1 m long, 1.9 m high), tray = its inside (rim above, 5.2 m of the way down to the middle), stitch = a seam (16 m, 0.5 m), break = broken
+# glazed ware (16 m; glaze above and below, 0.4 m)
+GOODS1 = dict(can=(8, 8, 1124, 762), label=(1140, 8, 1783, 483), back=(1140, 492, 1538, 798), neck=(1548, 492, 1900, 645), mug=(8, 812, 1296, 1222),
+              tin=(1310, 812, 2040, 1222), band=(1236, 1494), tray=(1508, 1908), stitch=(1922, 1980), snap=(1990, 2040), drab=(1795, 8, 2040, 483))
+# drab = small bottle of model paint, once round (5 m) up the sheet x 2.6 m high (its foot on the right)
+# 2 = flat things: front and top of the car battery (12.8 x 7.7 and 13 x 3.2 m), name plate, warning and a note on the dock (9.9 x 2.3, 4 x 3,
+# 9.9 x 2.2 m), plate under the stool (8 x 4 m), insole (4.6 x 6 m, toe above), labels of the video (5 x 3.1, 9.4 x 1.25 m) and the cassette (5.7 x 2.6 m),
+# matchbox (3.4 x 2.3 m and its striking side), five bits of tape on the sockets, rating plate, core of the tape roll (once round, 3.1 m wide), its layers
+GOODS2 = dict(cell=(8, 8, 1032, 624), cell_top=(8, 638, 1048, 894), name=(1048, 8, 2040, 236), warn=(1048, 248, 1448, 548), note=(1048, 638, 2040, 858), seat=(8, 908, 648, 1228),
+              insole=(660, 908, 1074, 1448), video=(1088, 908, 1638, 1248), video_side=(1088, 1400, 2028, 1525), cassette=(8, 1240, 635, 1526), matchbox=(1650, 908, 2040, 1172),
+              strike=(1650, 1184, 2040, 1293), tapes=[(8 + 308 * i, 1540, 308 + 308 * i, 1660) for i in range(5)], rating=(1550, 1540, 2040, 1790), core=(8, 1680, 1544, 1990),
+              layers=(1550, 1800, 2040, 1900), pat=(1550, 1912, 1800, 2040))
+# the small stuff, one surface for all of it. Discs: middle x, middle y, radius. Otherwise corners. Metres they stand for: coins 2 and 1.6, cap 1.7, biscuit
+# (upper half of it) 4.5 x 2.3, dice 1, halves of dominoes 1.5, battery labels once round 2.9 x 3.1 and 2.1 x 2.7 (plus above), cork once round 4.8 x 2.9 (wine below),
+# receipt 3.6 x 6.3, cigarette 1.9 along (filter on the left) x 1.6 round, teabag 3.8, fly = hind part above, chest and an eye below, ash 3.75 and dust 3.4 (both
+# repeat within their boxes), pencil 11.2 along (point on the right) x 1.4 round, lead = its cone 1.4 (point on the right), match 2.6, thread, mill 7
+LITTER = dict(coins=[(1828, 1272, 130), (814, 1192, 130), (446, 1206, 130), (138, 1216, 130)], cap=(1086, 1248, 130), cap_in=(116, 1832, 108),
+              pill=(1292, 1182, 64), filter=(1033, 405, 61), burnt=(1283, 1529, 61), cork_end=(527, 1965, 63),
+              dice=[(1062, 1388, 1212, 1538), (970, 184, 1120, 334), (1860, 174, 2010, 324), (1850, 1412, 2000, 1562), (1850, 1570, 2000, 1720), (1314, 1728, 1464, 1878)],
+              domino=[(1434, 1258, 1634, 1458), (854, 1388, 1054, 1588), (1642, 1412, 1842, 1612), (690, 1620, 890, 1820), (690, 1828, 890, 2028), (898, 1620, 1098, 1820), (898, 1828, 1098, 2028)],
+              pencil=(6, 6, 1126, 176), mill=(6, 184, 946, 224), ash=(1134, 6, 1614, 486), match=(6, 232, 486, 322), biscuit=(494, 232, 962, 472),
+              dust=(6, 330, 446, 770), receipt=(1622, 6, 1852, 406), domino_back=(1622, 414, 2002, 604), teabag=(454, 480, 814, 840), cork=(6, 778, 366, 1008),
+              cig=(822, 494, 1172, 784), ticket=(1180, 494, 1510, 664), aa=(1518, 612, 1818, 934), marble=(1180, 672, 1500, 832), crisp=(822, 792, 1122, 1052),
+              lead=(1130, 840, 1430, 1010), tin=(374, 848, 674, 968), rust=(374, 976, 674, 1066), nylon=(6, 1016, 306, 1076), aaa=(1826, 612, 2038, 892),
+              thread=(1438, 942, 1718, 1052), char=(1130, 1018, 1410, 1108), rubber=(1726, 942, 1996, 1132), tooth=(1418, 1060, 1688, 1250),
+              peanut=(586, 1332, 846, 1532), gum=(278, 1346, 538, 1526), brass=(6, 1356, 266, 1456), fly=(6, 1464, 256, 1714), wing=(264, 1534, 514, 1664),
+              popcorn=(234, 1722, 454, 1942), crumb=(462, 1672, 682, 1892), puzzle=(1226, 1258, 1426, 1458), tea=(1106, 1620, 1306, 1820),
+              crust=(1106, 1828, 1306, 1988), rubber_body=(1860, 6, 2020, 166), raisin=(1314, 1886, 1464, 2036), hull=(682, 848, 802, 998),
+              puzzle_back=(1314, 1600, 1434, 1720), ivory=(522, 1540, 642, 1660), kernel=(1442, 1620, 1562, 1720), head=(6, 1950, 116, 2040),
+              wires=[(1480 + 70 * i, 1736, 1542 + 70 * i, 1886) for i in range(3)], strands=(1692, 1736, 1842, 1796), tag=(1692, 1804, 1872, 1960), lint=(1480, 1894, 1684, 2044),
+              fibre=[(1882 + 40 * i, 1970, 1914 + 40 * i, 2042) for i in range(4)])
+# added by hand after packing: insulation of three wires (0.66 m round x 1.6 along, live, neutral, earth), their copper (1.2 along x 0.5), label on
+# the string of a teabag 1.45 x 1.25 m, fluff, and what it is made of: a pale thread, a red one, a blue one, somebody's hair
+
+
+# the last finds. rule = steel rule, 20.48 x 1.92 m, nought on the left; label = of the warped record (3.2 m); cards 4.03 x 5.63 m: back, ace, king, seven, nine,
+# joker; tort = tortoiseshell, 2.1 x 4.2 m; torch = label round its barrel 1.9 x 4.36 m; tab = moulded on a sprue 2.03 x 0.75 m; reflector 1.6 m; warn = tape on the
+# torch 4.2 x 1.35 m; rear = back of the big poster, runs across the whole sheet and repeats after 32 m, 8.75 m high, its rim above
+FINDS = dict(rule=(0, 8, 2048, 200), label=(412, 616, 400), cards=[(832 + 332 * (i % 3), 216 + 460 * (i // 3), 1154 + 332 * (i % 3), 666 + 460 * (i // 3)) for i in range(6)],
+             tort=(1830, 216, 2040, 636), torch=(1830, 646, 2040, 1126), tab=(8, 1030, 268, 1126), reflector=(140, 1300, 124), warn=(290, 1030, 750, 1178),
+             price=(290, 1190, 490, 1314), rear=(1480, 2040))
+# magazines, A4 = 13.44 x 19 m: two covers, a back cover (its head on the left), a page out of one, a card that fell out of it (9.47 x 6.7 m)
+MAGS = dict(a=(8, 8, 1016, 1433), b=(1032, 8, 2040, 1433), rear=(8, 1450, 808, 2016), page=(822, 1450, 1622, 2016), card=(1636, 1450, 2036, 1733))
 
 
 def uv(x, y, W=2048, H=2048):

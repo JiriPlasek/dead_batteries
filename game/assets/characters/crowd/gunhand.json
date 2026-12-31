@@ -19,7 +19,7 @@
   "walk": {
    "length_s": 1.133,
    "loop": true,
-   "speed_mps": 1.39
+   "speed_mps": 1.42
   },
   "run": {
    "length_s": 0.733,

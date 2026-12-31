@@ -67,6 +67,11 @@ var gadgets: Gadgets
 var steer_now := 0.0
 var in_pipe := false
 var beamed := 0.0                   ## Seconds since a shaft of light last had it, counted down.
+var hauler: Foe                     ## The saucer whose beam has hold of it.
+var riders: Array[Foe] = []         ## Who has got hold of it and will not let go.
+var light_at := Vector3.INF         ## The middle of the light that is carrying it off, and there is a way out of. INF: none.
+var deck: Deck                      ## What it stands on, when that is going somewhere by itself.
+var clamped := 0.0                  ## Seconds until the clamp on its wheel comes off.
 
 var wheels: Array[Wheel] = []
 var cols := CollisionShape3D.new()
@@ -100,11 +105,12 @@ var _last_ground := Vector3.ZERO
 var _free_ground := Vector3.INF
 var _last_ground_t := 0.0
 var _net: Array[Dictionary] = []
+var _off_deck := 0.0
 
 
 func _init() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 2 | 4 | Boss.SOLID
+	collision_mask = 1 | 2 | 4 | Boss.SOLID | Boss.DECK
 	custom_integrator = true
 	continuous_cd = true
 	can_sleep = false
@@ -139,7 +145,7 @@ func setup(slot_: int, build_: Build, mine_: bool) -> void:
 	cols.shape = CarModels.hull(build.car)
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = not mine
-	_query.collision_mask = 1 | 4
+	_query.collision_mask = 1 | 4 | Boss.DECK
 	_query.exclude = [get_rid()]
 	_query.hit_back_faces = true
 	refresh(true)
@@ -214,13 +220,32 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 
 	v.y -= T.GRAVITY * dt * _gravity_scale(v)
 	v = _lifted(v, xf.origin, dt)
+	light_at = Vector3.INF
+	if hauler:
+		v = _hauled(v, xf.origin, dt)
+	elif Game.boss:
+		v = Game.boss.pull(self, v, xf.origin, dt)
 	v += _push
 	av += _spin_push
 	_push = Vector3.ZERO
 	_spin_push = Vector3.ZERO
 	stunned = maxf(0.0, stunned - dt)
 	slowed = maxf(0.0, slowed - dt * 1.2)
+	clamped = maxf(0.0, clamped - dt)
 	_since_jump += dt
+
+	# On something that moves, everything from here on is as seen from there.
+	var ride := Vector3.ZERO
+	var turning := Vector3.ZERO
+	if deck:
+		_off_deck += dt
+		if not is_instance_valid(deck) or not deck.is_inside_tree() or _off_deck > 0.12:
+			deck = null
+		else:
+			ride = deck.pace(xf.origin)
+			turning = deck.turning()
+			v -= ride
+			av -= turning
 
 	var c := control
 	if not alive or stunned > 0.0:
@@ -259,6 +284,9 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		if w.squash > -T.DROOP * 0.35:
 			w.hit = true
 			wheels_down += 1
+			if hit["collider"] is Deck:
+				deck = hit["collider"]
+				_off_deck = 0.0
 			nsum += n
 			psum += p
 		if w.squash > 0.0:
@@ -286,7 +314,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		if _since_jump > 0.12:
 			_air_jumps = air_jumps()
 		flipping = 0.0
-		if ground_normal.y > 0.75 and speed_total() > 1.0:
+		if ground_normal.y > 0.75 and speed_total() > 1.0 and deck == null:
 			_last_ground = xf.origin
 			if speed_total() > 9.0 and Engine.get_physics_frames() % 30 == slot and Game.horde and Game.horde.flow.on_land(xf.origin.x, xf.origin.z) \
 					and absf(xf.origin.y - Game.ground(xf.origin)) < 1.5:
@@ -340,6 +368,8 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		if v.y > 0.0 and _since_jump > 0.2:
 			v.y *= 0.55
 
+	v += ride
+	av += turning
 	if v.length() > T.HARD_SPEED:
 		v = v.normalized() * T.HARD_SPEED
 	if av.length() > 14.0:
@@ -384,10 +414,31 @@ func _lifted(v: Vector3, at: Vector3, dt: float) -> Vector3:
 	return Vector3(side.x, move_toward(v.y, BEAM_SPEED, BEAM_PULL * dt), side.z)
 
 
+const HAUL := 13.0                  ## How hard a saucer pulls towards the middle of its light. Nitro is stronger and a flip is quicker.
+const BREAK_OUT := 24.0             ## What nitro is worth on top in there.
+
+
+## Off the ground, whether it likes it or not. Whoever gets out of the middle is rid of it.
+func _hauled(v: Vector3, at: Vector3, dt: float) -> Vector3:
+	var to := hauler.show - at
+	var side := Vector3(to.x, 0.0, to.z)
+	light_at = hauler.show
+	if not alive or not hauler.alive or hauler.doomed > 0.0 or hauler.grip != slot or hauler.stun > 0.0 or hauler.frost > 0.0 \
+			or Net.now() > hauler.grip_till or side.length() > Horde.BEAM_OUT or slamming:
+		hauler = null
+		light_at = Vector3.INF
+		return v
+	beamed = 0.25
+	var along := Vector3(v.x, 0.0, v.z).move_toward(Vector3(hauler.vel.x, 0.0, hauler.vel.z) + side * 1.7, HAUL * dt)
+	return Vector3(along.x, move_toward(v.y, clampf((to.y - 4.2) * 1.8, -5.0, 9.0), 52.0 * dt), along.z)
+
+
 func _gravity_scale(v: Vector3) -> float:
 	var w := 1.0
 	if Game.arena and Game.arena.map:
 		w = Game.arena.map.data.weight(global_position)
+		if Game.boss:
+			w *= Game.boss.weight(global_position)
 	if slamming:
 		w = 1.0
 	if flipping > 0.0 and _flip_t < 0.22:
@@ -456,6 +507,9 @@ func _drive(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 	if sliding:
 		k *= T.SLIDE_TURN
 	var want := -steer_now * vf * k
+	if clamped > 0.0:
+		slowed = maxf(slowed, 0.85)
+		want -= 0.045 * vf              # It drags on that side: the clamp is on the front right wheel.
 	if build.fx("tipsy") > 0.0 and absf(vf) > 8.0:
 		want += sin(Time.get_ticks_msec() * 0.0011 + slot) * 0.16 * minf(build.fx("tipsy"), 3.0)
 	var yaw := av.dot(n)
@@ -482,6 +536,12 @@ func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> v
 		if nv.length() > cap and nv.length() > v.length():
 			nv = nv.normalized() * maxf(v.length(), cap)
 		v = nv
+		if light_at != Vector3.INF:
+			# The light carries it, so nitro has nothing else to do than to get it out: along the ground, where the nose points.
+			var out := Vector3(fwd.x, 0.0, fwd.z)
+			if out.length() < 0.35:
+				out = Vector3(xf.origin.x - light_at.x, 0.0, xf.origin.z - light_at.z)
+			v += out.normalized() * BREAK_OUT * dt
 	v += fwd * c.throttle * T.AIR_THROTTLE * dt
 
 	if flipping > 0.0:
@@ -500,13 +560,14 @@ func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> v
 		var y := av.dot(b.y)
 		var r := av.dot(b.z)
 		var A := build.air
-		p += (c.pitch * T.PITCH * A - p * T.PITCH_DAMP * (1.0 - absf(c.pitch))) * dt
+		var pitch := 0.0 if light_at != Vector3.INF and boosting else c.pitch
+		p += (pitch * T.PITCH * A - p * T.PITCH_DAMP * (1.0 - absf(pitch))) * dt
 		y += (-c.yaw * T.YAW * A - y * T.YAW_DAMP * (1.0 - absf(c.yaw))) * dt
 		r += (-c.roll * T.ROLL * A - r * T.ROLL_DAMP) * dt
 		av = b.x * p + b.y * y + b.z * r
 		if av.length() > T.MAX_SPIN * maxf(1.0, A):
 			av = av.normalized() * T.MAX_SPIN * maxf(1.0, A)
-		_rot_idle = _rot_idle + dt if absf(c.pitch) + absf(c.yaw) + absf(c.roll) < 0.12 else 0.0
+		_rot_idle = _rot_idle + dt if absf(pitch) + absf(c.yaw) + absf(c.roll) < 0.12 else 0.0
 		if (Settings.on("game/air_assist") or slot != Net.my_slot) and _rot_idle > 0.12 and alive:
 			_level_t -= dt
 			if _level_t <= 0.0:
@@ -565,7 +626,7 @@ func _jumps(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 				v = _v
 			else:
 				v.y = maxf(v.y, v.y * 0.35)
-				v += up * T.SECOND_JUMP * sqrt(build.jump)
+				v += up * T.SECOND_JUMP * sqrt(build.jump) * (1.0 + 0.2 * maxf(build.count("antigrav") - 1.0, 0.0))
 				_since_jump = 0.0
 				jumped.emit("double")
 	if c.use_pressed and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 1.8:
@@ -732,6 +793,7 @@ func _play_back(_dt: float) -> void:
 	top_height = pos.y if grounded else maxf(top_height, pos.y)
 	slamming = f & 16 != 0
 	in_pipe = f & 32 != 0
+	clamped = 0.3 if f & 64 != 0 else maxf(0.0, clamped - _dt)
 	steer_now = float(b["s"])
 	if alive:
 		hp = maxf(float(b["hp"]), 1.0)
@@ -745,4 +807,5 @@ func _play_back(_dt: float) -> void:
 
 
 func flags() -> int:
-	return (1 if grounded else 0) | (2 if boosting else 0) | (4 if sliding else 0) | (8 if alive else 0) | (16 if slamming else 0) | (32 if in_pipe else 0)
+	return (1 if grounded else 0) | (2 if boosting else 0) | (4 if sliding else 0) | (8 if alive else 0) | (16 if slamming else 0) | (32 if in_pipe else 0) \
+		| (64 if clamped > 0.0 else 0)

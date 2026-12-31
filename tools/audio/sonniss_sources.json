@@ -2585,6 +2585,12 @@
   "file": "SoundFxwizard - Closets Small Doors/CST_Chest_Ancient_Close2_SFXWiz.wav",
   "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
  },
+ "h_cupboard": {
+  "bundle": "GDC 2024",
+  "library": "The Soundcatcher - Seismic Activities",
+  "file": "The Soundcatcher - Seismic Activities/Kitchen_Cupboard_Impact_Rattle_Vibrate_Rumble_Mkh8040Seismic_Activities_2.Wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
  "h_dishes": {
   "bundle": "GDC 2018",
   "library": "SoundBits - Rummage",
@@ -3051,6 +3057,252 @@
   "bundle": "GDC 2015",
   "library": "Soundopolis - Blades",
   "file": "Soundopolis - Blades/Knife_Sword_Shing_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "l_boiler_near": {
+  "bundle": "GDC 2023",
+  "library": "Ivo Vicic - Industrial gas boiler room",
+  "file": "Ivo Vicic - Industrial gas boiler room/23 Industrial Gas  Boiler room_room tone_boiler near_PAN C.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "l_cable": {
+  "bundle": "GDC 2017",
+  "library": "Byron Abadía - 365 SFX",
+  "file": "Byron Abadía - 365 SFX/068_Cable_Whoosh.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_china": {
+  "bundle": "GDC 2016",
+  "library": "3maze -  The Kitchen",
+  "file": "3maze -  The Kitchen/moving_china_plates_002.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "l_collapse8": {
+  "bundle": "GDC 2023",
+  "library": "BluezoneCorp - Building Collapse",
+  "file": "BluezoneCorp - Building Collapse/Bluezone_BC0275_building_collapse_debris_falling_rock_008.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "l_concrete": {
+  "bundle": "GDC 2016",
+  "library": "SoundMorph - RUPTURE",
+  "file": "SoundMorph - RUPTURE/Rupture - Concrete_Impact_B02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "l_cork": {
+  "bundle": "GDC 2018",
+  "library": "Airborne Sound - Variety 2 Sound Effects",
+  "file": "Airborne Sound - Variety 2 Sound Effects/Cork,Pop,Strong,Classic.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "l_corkpop": {
+  "bundle": "GDC 2015",
+  "library": "Soundopolis - Foley Plus_Full",
+  "file": "Soundopolis - Foley Plus_Full/Champagne_Cork_Pop_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "l_crt": {
+  "bundle": "GDC 2020",
+  "library": "Eiravaein Works - 48Kilos",
+  "file": "Eiravaein Works - 48Kilos/PaverTV,side,CRTTV,concretepaver,drop,impact,obliterate,glass,plastic,metal,shatter,crush,contained,dense.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_crystal": {
+  "bundle": "GDC 2017",
+  "library": "Raconteur Sound - Crystal Glasses- Tones and Drones",
+  "file": "Raconteur Sound - Crystal Glasses- Tones and Drones\t/Crystal, Glass, Huge, Tone, Rubbing, Musical_04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_crystal1": {
+  "bundle": "GDC 2017",
+  "library": "Raconteur Sound - Crystal Glasses- Tones and Drones",
+  "file": "Raconteur Sound - Crystal Glasses- Tones and Drones\t/Crystal, Glass, Tall Narrow, Tone, Rubbing, Musical_01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_cutlery": {
+  "bundle": "GDC 2019",
+  "library": "SoundBits - Antiques",
+  "file": "SoundBits - Antiques/Rummage_Antique-Cutlery_09.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "l_dog_far": {
+  "bundle": "GDC 2019",
+  "library": "Bart Kamski - Dogs - game ready",
+  "file": "Bart Kamski - Dogs - game ready/Dog_small_far_barking_echo-017.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "l_dogs_in": {
+  "bundle": "GDC 2026",
+  "library": "344 Audio - Dog Vocalisations Vol. 1",
+  "file": "344 Audio - Dog Vocalisations Vol. 1/ANMLDog_Dog Barks, Multiple, Indoors, Perspective,_344 Audio_Dog Vocalisations_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "l_euler": {
+  "bundle": "GDC 2020",
+  "library": "Eiravaein Works - Eulerian",
+  "file": "Eiravaein Works - Eulerian/Eulerian,spinning,crescendo,stonesurface,coin,xlarge,dense,classic,bright,ringing,1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_garage2": {
+  "bundle": "GDC 2020",
+  "library": "Wav Junction Sound Effects - Doors",
+  "file": "Wav Junction Sound Effects - Doors/0016_Garage_Door_Following_Door_Interior.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_gasburner": {
+  "bundle": "GDC 2017",
+  "library": "Digital Rain Lab - Driving Forces",
+  "file": "Digital Rain Lab - Driving Forces/Gas Burner Stereo 4.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_glassfall": {
+  "bundle": "GDC 2024",
+  "library": "BluezoneCorp - Alien Tripod",
+  "file": "BluezoneCorp - Alien Tripod/Bluezone_BC0292_alien_tripod_debris_glass_falling_003.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_magtear": {
+  "bundle": "GDC 2020",
+  "library": "SpillAudio - Paper",
+  "file": "SpillAudio - Paper/magazine_tearing_006.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_mine": {
+  "bundle": "GDC 2019",
+  "library": "Rock The Speakerbox - Broken",
+  "file": "Rock The Speakerbox - Broken/BROKEN - DESIGNED - MINE SHAFT Wood Metal Stress Very Long 06.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "l_newslight": {
+  "bundle": "GDC 2017",
+  "library": "The Soundcatcher - Paperlife",
+  "file": "The Soundcatcher - Paperlife/Paper_Newspaper_Light_Movement_01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_newsrum": {
+  "bundle": "GDC 2026",
+  "library": "Cinematic Sound Design - Paper Foley",
+  "file": "Cinematic Sound Design - Paper Foley/Newspaper Static Foley Rummage.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "l_pane4": {
+  "bundle": "GDC 2017",
+  "library": "Soundopolis - Halloween 101",
+  "file": "Soundopolis - Halloween 101/SH101_Glass_Break_Pane_702T_Fienup_004.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_pane5": {
+  "bundle": "GDC 2015",
+  "library": "Soundopolis - Glass Smash Full",
+  "file": "Soundopolis - Glass Smash Full/Glass_Break_Pane_702T_Fienup_005.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "l_pianobar": {
+  "bundle": "GDC 2018",
+  "library": "Alexander Kopeikin - Prepared Piano",
+  "file": "Alexander Kopeikin - Prepared Piano/piano 1805 gesture strings impact heavy metal bar 02 mk-50.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "l_plates": {
+  "bundle": "GDC 2020",
+  "library": "Nikko Barrera-Amaya - Cooking night",
+  "file": "Nikko Barrera-Amaya - Cooking night/Lyd_SFX_401_Plates_2.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_quake5": {
+  "bundle": "GDC 2024",
+  "library": "BluezoneCorp - Alien Tripod",
+  "file": "BluezoneCorp - Alien Tripod/Bluezone_BC0292_alien_tripod_debris_rock_collapse_earthquake_rumble_large_005.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_rubble8": {
+  "bundle": "GDC 2023",
+  "library": "BluezoneCorp - Building Collapse",
+  "file": "BluezoneCorp - Building Collapse/Bluezone_BC0275_building_collapse_debris_falling_rock_rubble_008.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "l_shimmer": {
+  "bundle": "GDC 2019",
+  "library": "2496SoundEffects - Sound Design FX Super Pack 1",
+  "file": "2496SoundEffects - Sound Design FX Super Pack 1/Drone shimmer 3.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "l_shuffle": {
+  "bundle": "GDC 2018",
+  "library": "Hear and Now Sound - Office Equipment and Supplies",
+  "file": "Hear and Now Sound - Office Equipment and Supplies/Shuffling Paper 4.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "l_sinkplates": {
+  "bundle": "GDC 2024",
+  "library": "UberDuo - The Kitchen Sink Audio Playset",
+  "file": "UberDuo - The Kitchen Sink Audio Playset/FOODKware_Kitchen, Sink, Plates Stack In Drainer_UberDuo_SINK.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_skinpeel": {
+  "bundle": "GDC 2023",
+  "library": "344 Audio - Flesh, Bones & Gore",
+  "file": "344 Audio - Flesh, Bones & Gore/Skin Peel 04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "l_stays": {
+  "bundle": "GDC 2024",
+  "library": "Rogue Waves - Yacht & Marina",
+  "file": "Rogue Waves - Yacht & Marina/METLTonl_Contact Mic, Cable Rope Stays, Percussive_RogueWaves_YachtMarina_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_tape_duct": {
+  "bundle": "GDC 2020",
+  "library": "Hear and Now Sound - Tape Tape Tape!! The Essential Sound Library for Tape Sounds",
+  "file": "Hear and Now Sound - Tape Tape Tape!! The Essential Sound Library for Tape Sounds/Duct Tape_stereo_pulling 5.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_tape_rips": {
+  "bundle": "GDC 2015",
+  "library": "SoundMorph - Sinematic",
+  "file": "SoundMorph - Sinematic/Sinematic - Source Recordings - Tape Duct Rips.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "l_tape_short": {
+  "bundle": "GDC 2020",
+  "library": "Hear and Now Sound - Tape Tape Tape!! The Essential Sound Library for Tape Sounds",
+  "file": "Hear and Now Sound - Tape Tape Tape!! The Essential Sound Library for Tape Sounds/Duct Tape_mono_short rip 1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "l_tension": {
+  "bundle": "GDC 2024",
+  "library": "InMotionAudio - Broken Hair Dryer",
+  "file": "InMotionAudio - Broken Hair Dryer/OBJMisc_HairDryerFoleyCableTension01_InMotionAudio_BrokenHairDryer.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_tiles": {
+  "bundle": "GDC 2023",
+  "library": "Justsoundeffects - Stones and Debris",
+  "file": "Justsoundeffects - Stones and Debris/CERMCrsh_Debris Falling On Ceramic Roof Tile With Metal Trash_JSE_SD.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "l_transformer": {
+  "bundle": "GDC 2024",
+  "library": "BluezoneCorp - High Voltage",
+  "file": "BluezoneCorp - High Voltage/Bluezone_BC0299_electricity_transformer_hum_low_003.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "l_whipcrack": {
+  "bundle": "GDC 2026",
+  "library": "David Dumais Audio - Melee Weapons Sound Effects Pack 2",
+  "file": "David Dumais Audio - Melee Weapons Sound Effects Pack 2/WEAPWhip_WHIP Snap Crack 05_DDUMAIS_MWP2.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "l_winsmall": {
+  "bundle": "GDC 2017",
+  "library": "Chris Skyes - Shards Broken Glass",
+  "file": "Chris Skyes - Shards Broken Glass/Window,Small,Break,Medium Impact,Large Amount of Clinking Pieces.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "l_zither1": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX009 - Twisted Zither",
+  "file": "RDGSFX009 - Twisted Zither/ZITHER String Plucks 01 CNTCT.wav",
   "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
  },
  "lads_downit": {
@@ -5219,6 +5471,252 @@
   "file": "Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav",
   "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
  },
+ "y_agony": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Battle Crowd",
+  "file": "Coll Anderson - Battle Crowd/EFX EXT GROUP Agony Scream 02 A.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_barrel": {
+  "bundle": "GDC 2024",
+  "library": "Pole Position - The Metal Hit Sweeteners Library",
+  "file": "Pole Position - The Metal Hit Sweeteners Library/Oil Barrel - HIT - Hammer - Take 2.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "y_battle": {
+  "bundle": "GDC 2020",
+  "library": "344 Audio - Medieval Battle",
+  "file": "344 Audio - Medieval Battle/Battle Cry, Charge, Screams, Army Attacking, Running 1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "y_bigdrum": {
+  "bundle": "GDC 2019",
+  "library": "Baxter Audio - IMPACT",
+  "file": "Baxter Audio - IMPACT/03 Hit Big Drum.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_camel7": {
+  "bundle": "GDC 2020",
+  "library": "Articulated Sounds - Camel Growl Vocalizations",
+  "file": "Articulated Sounds - Camel Growl Vocalizations/ANIMAL WILD Camel D, Grunt, Groan, Roar, Gargle x10.wav 07.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "y_cans3": {
+  "bundle": "GDC 2017",
+  "library": "Double Trouble Audio - Junk and Debris",
+  "file": "Double Trouble Audio - Junk and Debris/Cans and Small Containers - Aluminum Cans, Rustle, Drop 03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "y_collie": {
+  "bundle": "GDC 2020",
+  "library": "Soundopolis - Dogs",
+  "file": "Soundopolis - Dogs/Dog_Border Collie Mix_Whining and Bark_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "y_combo13": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX002 - Creatures",
+  "file": "RDGSFX002 - Creatures/Creature Combo 13.M.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_coy_fall": {
+  "bundle": "GDC 2018",
+  "library": "Discover Oregon - Coyotes",
+  "file": "Discover Oregon - Coyotes/Coyotes 2016 Medlock Fall Gusts and Creaks Coyotes  .wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_coy_loud": {
+  "bundle": "GDC 2018",
+  "library": "Discover Oregon - Coyotes",
+  "file": "Discover Oregon - Coyotes/Coyotes 2015 Medlock Loudest Quiet Coyotes 1.WAV",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_coy_sutton": {
+  "bundle": "GDC 2018",
+  "library": "Discover Oregon - Coyotes",
+  "file": "Discover Oregon - Coyotes/Coyotes 2015.13.28_Sutton_CloseCoyoteNR1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_crush06": {
+  "bundle": "GDC 2024",
+  "library": "Mechanical Wave - Torturing Metal",
+  "file": "Mechanical Wave - Torturing Metal/METLCrsh_Drop Fall Metal Rattle Scrap Debris_06_MWSFX_TM.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "y_crushed": {
+  "bundle": "GDC 2023",
+  "library": "Pole Position Production - The Stone & Sand Library",
+  "file": "Pole Position Production - The Stone & Sand Library/Crushed Rock - DROP - Thick - Mono.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "y_crushrattle": {
+  "bundle": "GDC 2015",
+  "library": "Mechanical Wave - Undoing-Computer",
+  "file": "Mechanical Wave - Undoing-Computer/Crush Rattle Metal Scrap Debris_UC 04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_dog24": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Dog",
+  "file": "Coll Anderson - Dog/EFX INT Dog Snarling 24 C.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_dog33": {
+  "bundle": "GDC 2015",
+  "library": "Coll Anderson - Dog",
+  "file": "Coll Anderson - Dog/EFX INT Dog Growl 33 A.M.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_dropscrap": {
+  "bundle": "GDC 2015",
+  "library": "Mechanical Wave - Undoing-Computer",
+  "file": "Mechanical Wave - Undoing-Computer/Drop Fall Metal Rattle Scrap Debris_UC 10.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_fleshdrop": {
+  "bundle": "GDC 2024",
+  "library": "Justsoundeffects - Gore Mini Pack",
+  "file": "Justsoundeffects - Gore Mini Pack/GOREFlsh_Flesh Drops on Floor 03_JSE_GMP.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "y_gush": {
+  "bundle": "GDC 2019",
+  "library": "PMSFX - BLOODBATH",
+  "file": "PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_TEXTURE_FLESH_GUSH_1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_hitscrap": {
+  "bundle": "GDC 2015",
+  "library": "Mechanical Wave - Undoing-Computer",
+  "file": "Mechanical Wave - Undoing-Computer/Hit Impact Hard Metal Scrap Debris_UC 01.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_hudson": {
+  "bundle": "GDC 2019",
+  "library": "Airborne Sound - Steam Train",
+  "file": "Airborne Sound - Steam Train/Train,Steam,4-6-4,Royal Hudson,H1e Class,No 2860,Whistle,Engine POV,Tired - While moving.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_metalrub": {
+  "bundle": "GDC 2024",
+  "library": "Mechanical Wave - Torturing Metal",
+  "file": "Mechanical Wave - Torturing Metal/METLFric_Screeching Metal Rub-11_MWSFX_TM.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "y_mutation": {
+  "bundle": "GDC 2019",
+  "library": "MatiasMacSD - Mutation",
+  "file": "MatiasMacSD - Mutation/Fx_Mutation_Small Creature_Blood_Flesh-03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_nailsmetal": {
+  "bundle": "GDC 2016",
+  "library": "3maze -  Scratch - Multi-Surface Fingernail Scratches",
+  "file": "3maze -  Scratch - Multi-Surface Fingernail Scratches/nails_on_metal_single_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "y_pantnose": {
+  "bundle": "GDC 2024",
+  "library": "UberDuo - Inhale – Tanja – Character Playset",
+  "file": "UberDuo - Inhale – Tanja – Character Playset/HMNBrth_Human, Adult, Female, Panting, Nose, Loop_UberDuo_INHL.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized"
+ },
+ "y_pebbles": {
+  "bundle": "GDC 2023",
+  "library": "Pole Position Production - The Stone & Sand Library",
+  "file": "Pole Position Production - The Stone & Sand Library/Pebbles - DROP - Dense - Mono.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "y_pointer": {
+  "bundle": "GDC 2020",
+  "library": "Soundopolis - Dogs",
+  "file": "Soundopolis - Dogs/Dog_German Short-Haired Pointer_Bark and Whimper_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "y_raptor": {
+  "bundle": "GDC 2018",
+  "library": "Fox Audio Post-Production - Dino - Roars & Growls",
+  "file": "Fox Audio Post-Production - Dino - Roars & Growls/DRY_Raptor_roar_08.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_rising": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX001 - Drones",
+  "file": "RDGSFX001 - Drones/Drone Rising Skys.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_roar13": {
+  "bundle": "GDC 2015",
+  "library": "RDGSFX002 - Creatures",
+  "file": "RDGSFX002 - Creatures/Creature Roar 13.M.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_rockdrop": {
+  "bundle": "GDC 2015",
+  "library": "Mechanical Wave - Rock Brick and Dirt",
+  "file": "Mechanical Wave - Rock Brick and Dirt/Drop Rock On Rock Debris_RBD 03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
+ },
+ "y_rumblef": {
+  "bundle": "GDC 2019",
+  "library": "3maze - DRONEA",
+  "file": "3maze - DRONEA/rumble_f_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_sandwood": {
+  "bundle": "GDC 2023",
+  "library": "Eneas Mentzel - Debris & Rubble",
+  "file": "Eneas Mentzel - Debris & Rubble/DESTRCrsh_sand falling on scrapwood  exterior perspective_Eneas Mentzel_Debris & Rubble_06.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "y_scrappile": {
+  "bundle": "GDC 2017",
+  "library": "Double Trouble Audio - Junk and Debris",
+  "file": "Double Trouble Audio - Junk and Debris/Pile of Scrap Metal - Metal Scrap Pile, Rustle, Drop, Long Tail 03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "y_sheet20": {
+  "bundle": "GDC 2019",
+  "library": "Airborne Sound - Elements Metal",
+  "file": "Airborne Sound - Elements Metal/Metal,Crash,Concrete,Sheet Metal,20 Gauge,Slow,Complex.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized"
+ },
+ "y_snake": {
+  "bundle": "GDC 2018",
+  "library": "Gamemaster Audio - Animal Sounds",
+  "file": "Gamemaster Audio - Animal Sounds/snake_hiss_03.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_squeeze": {
+  "bundle": "GDC 2018",
+  "library": "Articulated Sounds - Bones & Blood - Gore Elements",
+  "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Squeeze flesh with squealing air pressure.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_treestones": {
+  "bundle": "GDC 2016",
+  "library": "Mattia Cellotto - Rocks Momentum",
+  "file": "Mattia Cellotto - Rocks Momentum/Eradicated Tree - Stones Large Impacts Debris - 1 Meter. Debris,Stones,Soil,Impact,Rock,Impact,Fall,Various_04.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "y_whistle1": {
+  "bundle": "GDC 2026",
+  "library": "InMotionAudio - The Death Whistle",
+  "file": "InMotionAudio - The Death Whistle/CREAEthr_Aztec Death Whistle Distortion_02_IMA_Death Whistle Samples.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "y_wriggle": {
+  "bundle": "GDC 2018",
+  "library": "Articulated Sounds - Bones & Blood - Gore Elements",
+  "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Wriggle tortured squishy slime.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "y_yorkie": {
+  "bundle": "GDC 2020",
+  "library": "Soundopolis - Dogs",
+  "file": "Soundopolis - Dogs/Dog_Yorkshire Terrier_Growl_Fienup_001.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
  "yeti_breathe5": {
   "bundle": "GDC 2018",
   "library": "Articulated Sounds - Yeti Monster",
@@ -5260,6 +5758,30 @@
   "library": "344 Audio - Zombie Specimens Vol. 2",
   "file": "344 Audio - Zombie Specimens Vol. 2/CREAHmn_Test Subject 6 09_344 Audio_Zombie Specimens Vol 2.wav",
   "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "z_bowed": {
+  "bundle": "GDC 2026",
+  "library": "The Noisery - Moaning Metal",
+  "file": "The Noisery - Moaning Metal/DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7_The Noisery_Moaning Metal.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "z_cargo": {
+  "bundle": "GDC 2023",
+  "library": "FLYSOUND - ZIL 494250 Garbage Truck",
+  "file": "FLYSOUND - ZIL 494250 Garbage Truck/ZIL1604 ZIL Garbage Truck EXTERIOR SPOT B Foley Cargo Single Hits.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized"
+ },
+ "z_depths": {
+  "bundle": "GDC 2020",
+  "library": "Sound Spark LLC - Metal Souls",
+  "file": "Sound Spark LLC - Metal Souls/Metal_Souls_Ambient_Drone_Groaning_Depths.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "z_hold": {
+  "bundle": "GDC 2015",
+  "library": "Original Sounds - Docks",
+  "file": "Original Sounds - Docks/Container Ship Being Loaded In The Hold Impacts With Nice Reverb.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
  },
  "zap14": {
   "bundle": "GDC 2024",

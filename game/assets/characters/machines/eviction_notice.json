@@ -1,0 +1,39 @@
+{
+ "id": "eviction_notice",
+ "size": [
+  1.5027,
+  0.3429,
+  2.1038
+ ],
+ "aabb": {
+  "min": [
+   -0.7512,
+   0.0,
+   -1.0522
+  ],
+  "max": [
+   0.7514,
+   0.3429,
+   1.0515
+  ]
+ },
+ "triangles": 60,
+ "nodes": [
+  {
+   "name": "sheet",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 60
+  }
+ ],
+ "materials": [
+  "eviction_notice"
+ ],
+ "texture": "eviction_notice.jpg",
+ "note": "lies in XZ, printed side up, top of the page towards -z; each side has its own triangles, so the material needs no back faces. Lowest point y = 0, the corners stand up to 0.34"
+}

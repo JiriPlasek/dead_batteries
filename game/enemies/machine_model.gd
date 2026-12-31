@@ -11,12 +11,15 @@ var wheels: Array[Node3D] = []
 var turret: Node3D
 var tip: Node3D
 var car: CarVisual
+var beam: BeamCone                     ## Saucers have a light that lifts.
 var loop: AudioStreamPlayer3D
+var over := false                      ## Shot down. It only falls now.
 var _spin := 0.0
 var _lean := Vector3.ZERO
 var _v := Vector3.ZERO
 var _smoke := 0.0
 var _up := Vector3.UP
+var _hold: AudioStreamPlayer3D
 
 
 static func path(id_: String) -> String:
@@ -34,9 +37,11 @@ static func make(id_: String) -> MachineModel:
 	var p := path(id_)
 	if p == "":
 		return null
-	var m := MachineModel.new()
+	var m: MachineModel = StriderModel.new() if id_ == "strider" else (BaitModel.new() if id_ == "bait" else MachineModel.new())
 	m.id = id_
-	if CarVisual.FACTORY.has(id_):
+	if id_ == "bait":
+		m.body = BodyModel.make("res://assets/characters/machines/", id_)
+	elif CarVisual.FACTORY.has(id_):
 		m.car = CarVisual.make(id_)
 		m.body = m.car
 	else:
@@ -61,12 +66,35 @@ static func make(id_: String) -> MachineModel:
 			m.turret = n
 		elif s == "muzzle":
 			m.tip = n
+		elif s == "beam":
+			m.beam = BeamCone.make(Color(0.32, 1.0, 0.24), 0.55, Horde.BEAM_WIDE, 46.0)
+			m.beam.position = n.position
+			m.add_child(m.beam)
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	m.fit()
 	return m
 
 
+## For those with more moving parts than most.
+func fit() -> void:
+	pass
+
+
 func _ready() -> void:
-	loop = Sfx.loop3d("enemy_car_loop" if car else "drone_loop", self)
+	loop = Sfx.loop3d("enemy_car_loop" if car else ("saucer_loop" if beam else "drone_loop"), self)
+	if beam:
+		_hold = Sfx.loop3d("tractor_beam_loop", self)
+
+
+## Out of order: no sound, no light, and no line round it any more.
+func dead() -> void:
+	over = true
+	for l: AudioStreamPlayer3D in [loop, _hold]:
+		if l:
+			Sfx.level(l, 0.0)
+	if beam:
+		beam.reach(1.0, 0.0)
+	Outline.around(body, null)
 
 
 func muzzle(fallback: Vector3) -> Vector3:
@@ -82,7 +110,7 @@ func pose(f: Foe, data: MapData, dt: float) -> void:
 		basis = Basis(Vector3.UP, f.show_yaw) * Basis.from_euler(_lean)
 		position = f.show
 		for r in rotors:
-			r.rotate_y(48.0 * dt)
+			r.rotate_y((3.6 if beam else 48.0) * dt)
 	else:
 		var g := data.height(f.show.x, f.show.z)
 		var want := data.normal(f.show.x, f.show.z) if f.show.y < g + 0.4 else Vector3.UP
@@ -100,6 +128,13 @@ func pose(f: Foe, data: MapData, dt: float) -> void:
 			car._shade(&"damage", clampf(1.0 - f.hp / f.max_hp, 0.0, 1.0))
 			car._shade(&"dirt", 0.7)
 	scale = Vector3.ONE * f.size
+	if beam:
+		var on := f.state == Foe.S.WINDUP or f.state == Foe.S.STRIKE
+		var want := (0.5 + 0.5 * clampf(f.t / f.def.windup, 0.0, 1.0) if f.state == Foe.S.WINDUP else (1.35 if f.grip >= 0 else 1.0)) if on else 0.0
+		var k := move_toward(beam.power, want, dt * (2.4 if on else 5.0))
+		beam.global_basis = Basis.IDENTITY
+		beam.reach(maxf(beam.global_position.y - data.height(f.show.x, f.show.z) + 0.6, 1.5), k)
+		Sfx.level(_hold, k * 0.8, 0.9 + (0.25 if f.grip >= 0 else 0.0))
 	if loop:
 		Sfx.level(loop, 0.9, 0.75 + _v.length() * 0.025)
 	_smoke -= dt

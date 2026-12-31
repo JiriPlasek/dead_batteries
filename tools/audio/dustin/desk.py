@@ -355,7 +355,7 @@ def tame(x, f=3300.0, q=0.75, thr=-15.5, ratio=3.0, att=4.0, rel=70.0, top=7.0):
     return x - b * (1 - out)[:, None], out
 
 
-def master(x, loud, where, ceiling=-1.5, bands=(), push=None, verbose=True, steps=5, density=0.15):
+def master(x, loud, where, ceiling=-1.9, bands=(), push=None, verbose=True, steps=5, density=0.15):
     """where: (from s, to s), the part that should have the loudness `loud`. push: fixed input gain in dB instead."""
     x = core.mono_below(np.asarray(x, dtype=np.float64), 115.0)
     x = eq(x, ("hp", 27, 2), *bands)

@@ -549,9 +549,11 @@ def look(d, path, views=None, cols=5, size=(420, 620)):
     print("look", path, s.size)
 
 
+GRID = {"tall_one": 4.0}      # mm, what the finished ones were cut out of; all others 3
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    h = 0.003
+    h = None
     if "--h" in a:
         i = a.index("--h")
         h = float(a[i + 1]) / 1000
@@ -566,7 +568,7 @@ if __name__ == "__main__":
     a = [x for x in a if not x.startswith("--")]
     for i in a:
         t = time.time()
-        d = globals()[i](h)
+        d = globals()[i](h or GRID.get(i, 3.0) / 1000)
         pickle.dump(d, open(WORK / ("sculpt_%s.pkl" % i), "wb"), protocol=4)
         print(i, "sculpted in %.0fs" % (time.time() - t))
         if lk:

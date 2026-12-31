@@ -2,7 +2,7 @@ class_name Foe
 extends RefCounted
 ## One enemy. The host thinks for it; everybody shows it.
 
-enum S { RISE, MOVE, WINDUP, STRIKE, THROWN, DOWN, FROZEN, LEAP, HELD }
+enum S { RISE, MOVE, WINDUP, STRIKE, THROWN, DOWN, FROZEN, LEAP, HELD, LUNGE }
 
 const CRIT := 1
 const IGNITE := 2
@@ -24,6 +24,7 @@ var def: Content.EnemyDef
 var model: CrowdModel
 var thought := 0.0                 ## Host clock when it last moved.
 var far := false
+var alone := 0                     ## Seconds without a car anywhere near.
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
 var yaw := 0.0
@@ -56,12 +57,41 @@ var look_at := 0.0
 var strikes := 0
 var side := 1.0
 var wander := 0.0
+var howls := false                 ## The first of a pack: it still has to tell the others.
 var last_try := Vector3.ZERO
 var stuck_t := 0.0
 var alt := 0.0                     ## Height above ground for things that fly.
 var pull := Vector3.ZERO           ## Black holes, coffins, tractor beams. Cleared every step.
 var climb := 0.0
 var goal := Vector3.ZERO
+var how := 0                       ## What it is winding up for: Horde.How.
+var blink_at := 0.0                ## Not before then does it step out of somebody's way again.
+
+# All or nothing over the last few metres, and what comes of it. Whose car it hangs on is the same on every machine.
+var lunge_at := 0.0                ## Not before then does it try again.
+var lunge_end := 0.0
+var mad := false                   ## Part of a rush: faster, and does not think twice.
+var rides := -1                    ## Whose car it is holding on to.
+var seat := 0                      ## ...and where on it.
+var hang := Transform3D.IDENTITY   ## How that looks.
+var gnaw := 0.0                    ## Seconds until it bites again.
+
+# Lights it works with. The same on every machine.
+var grip := -1                     ## Whose car its beam has got hold of.
+var grip_till := 0.0
+var ray_slot := -1                 ## Whom its heat ray is after.
+var ray_t0 := 0.0                  ## When the ray comes on. Until then it is only a thin line.
+var ray_at := Vector3.ZERO         ## Where it touches the ground.
+var ray_end := Vector3.ZERO        ## Where it really ends: there may be something in between.
+var ray_tick := 0.0
+
+# A jump that hurts whoever it touches
+var air_till := -9.0               ## Counts as in the air until then.
+var bit := false                   ## It has had its bite on this one.
+
+# Under the ground, and out of it
+var under := false                 ## Nobody can do anything to it at present, or see it.
+var spine: PackedVector3Array = [] ## Somebody who is long and bends: points along its middle, as far as they can be seen.
 
 # Showing
 var show := Vector3.ZERO
@@ -88,6 +118,8 @@ var boss: Boss
 var part := -1
 var cap_a := Vector3.ZERO
 var cap_b := Vector3.ZERO
+var broad := false                 ## Too big to have a middle: it is hit where it is hit, and nobody aims at it by himself.
+var touched := Vector3.ZERO        ## ...which was here, the last time.
 
 
 func flying() -> bool:
@@ -95,7 +127,23 @@ func flying() -> bool:
 
 
 func centre() -> Vector3:
-	return show + Vector3(0, def.height * size * 0.55, 0)
+	if broad:
+		return touched
+	if spine.size() > 1:
+		return spine[spine.size() / 2]
+	return show + Vector3(0, top() * (0.76 if def.brain == "stride" else 0.55), 0)
+
+
+## The part of it that is closest to a point. For most that is their middle.
+func core(p: Vector3) -> Vector3:
+	if spine.size() < 2:
+		return centre()
+	var best := spine[0]
+	for i in spine.size() - 1:
+		var q := Geometry3D.get_closest_point_to_segment(p, spine[i], spine[i + 1])
+		if q.distance_squared_to(p) < best.distance_squared_to(p):
+			best = q
+	return best
 
 
 func radius() -> float:
@@ -104,6 +152,15 @@ func radius() -> float:
 
 func top() -> float:
 	return def.height * size
+
+
+## The middle of what can be shot, and how far that goes up and down from there. A walker's legs are too thin to count.
+func mid() -> float:
+	return top() * (0.76 if def.brain == "stride" else 0.5)
+
+
+func half() -> float:
+	return top() * (0.25 if def.brain == "stride" else 0.5)
 
 
 ## From a point to the surface of this piece.

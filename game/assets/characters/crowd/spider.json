@@ -1,0 +1,196 @@
+{
+ "materials": {
+  "body": {
+   "diff": "spider_body_diff.jpg",
+   "nor": "spider_body_nor.png",
+   "arm": "spider_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.185,
+ "notes": "Spider. The bone Bundle (a pendulum) carries what it has caught: a plastic soldier of the next smaller scale, wrapped up to the shins",
+ "clips": {
+  "idle": {
+   "length_s": 4.0,
+   "loop": true,
+   "box": [
+    [
+     -1.328,
+     -0.004,
+     -1.579
+    ],
+    [
+     1.328,
+     1.222,
+     1.458
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 0.6,
+   "loop": true,
+   "speed_mps": 1.5,
+   "box": [
+    [
+     -1.33,
+     -0.003,
+     -1.64
+    ],
+    [
+     1.33,
+     1.269,
+     1.436
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 0.4,
+   "loop": true,
+   "speed_mps": 5.0,
+   "box": [
+    [
+     -1.28,
+     -0.003,
+     -1.742
+    ],
+    [
+     1.28,
+     1.297,
+     1.495
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 1.333,
+   "loop": false,
+   "event_s": 0.5,
+   "box": [
+    [
+     -1.329,
+     -0.027,
+     -1.919
+    ],
+    [
+     1.329,
+     1.473,
+     1.707
+    ]
+   ]
+  },
+  "jump": {
+   "length_s": 1.6,
+   "loop": false,
+   "box": [
+    [
+     -1.366,
+     -0.323,
+     -1.765
+    ],
+    [
+     1.365,
+     1.565,
+     1.378
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.533,
+   "loop": false,
+   "event_s": 0.1,
+   "box": [
+    [
+     -1.33,
+     -0.002,
+     -1.37
+    ],
+    [
+     1.328,
+     1.221,
+     1.662
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 2.1,
+   "loop": false,
+   "box": [
+    [
+     -1.381,
+     -0.003,
+     -1.396
+    ],
+    [
+     2.079,
+     2.958,
+     1.524
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 2.1,
+   "loop": false,
+   "box": [
+    [
+     -1.381,
+     -0.003,
+     -1.396
+    ],
+    [
+     2.079,
+     2.958,
+     1.524
+    ]
+   ]
+  }
+ },
+ "bones": 32,
+ "triangles": 4989,
+ "extra_bones": [
+  "Hips",
+  "Abdomen",
+  "Head",
+  "RightHeadJaw",
+  "LeftHeadJaw",
+  "RightHeadPalp",
+  "LeftHeadPalp",
+  "Bundle",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "RightHand",
+  "LeftHand",
+  "RightMidUpper",
+  "LeftMidUpper",
+  "RightMidLower",
+  "LeftMidLower",
+  "RightMidTip",
+  "LeftMidTip",
+  "RightRearUpper",
+  "LeftRearUpper",
+  "RightRearLower",
+  "LeftRearLower",
+  "RightRearTip",
+  "LeftRearTip",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "RightFoot",
+  "LeftFoot"
+ ],
+ "box": [
+  [
+   -1.381,
+   -0.323,
+   -1.919
+  ],
+  [
+   2.079,
+   2.958,
+   1.707
+  ]
+ ]
+}

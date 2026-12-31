@@ -88,11 +88,13 @@ func _on_told(what: String, slot: int, by: int) -> void:
 	var by_me := by == me
 	if what.begins_with("bet:"):
 		var much := int(what.trim_prefix("bet:"))
+		var on_me := f.all.has(me)
 		if much > 0:
-			_say("+$%d" % much, ["You always believed in them", "Dale pays out in small coins", "Friendship is one thing"].pick_random(), Look.GREEN, 4.0, 0.78, 64)
+			_say("+$%d" % much, (["Never in doubt", "You backed the right idiot", "Confidence. It worked once"] if on_me else ["You always believed in them", "Dale pays out in small coins", "Friendship is one thing"]).pick_random(), Look.GREEN, 4.0, 0.80, 72)
 			Sfx.ui("cash_big")
 		else:
-			_say("-$%d" % -much, ["They looked bigger on the way in", "That was the petrol money", "It is only money. It was yours"].pick_random(), Look.RED, 4.0, 0.78, 64)
+			_say("-$%d" % -much, (["You backed the wrong person. It was you", "Pride: not refundable", "Dale says thanks"] if on_me else ["They looked bigger on the way in", "That was the petrol money", "It is only money. It was yours"]).pick_random(), Look.RED, 4.0, 0.80, 72)
+			Sfx.ui("bet_lost")
 		return
 	if what.begins_with("snap:"):
 		var part: String = Moves.NAMES.get(what.trim_prefix("snap:"), "SOMETHING")
@@ -313,12 +315,20 @@ func _draw_bets(x: Fighter, right: bool, mid: float, y: float) -> void:
 		draw_string(Look.big, Vector2(-tw * 0.5, 11.0 * s), label, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28 * s), Color(0.10, 0.09, 0.08))
 		draw_set_transform(Vector2.ZERO)
 		y += 40.0 * s
-	elif f.betting():
-		var caps: Array[String] = [Inputs.label(&"steer_right" if right else &"steer_left")]
-		Coach.draw_line_of(self, Vector2(mid, y), caps, "$%d on %s" % [mini(Fight.STAKE, Game.run.money_of(Net.my_slot)), x.title], s * 0.92, 1.0, false, true)
-		y += 40.0 * s
+	elif f.betting() and (x.slot == Net.my_slot or f.lookers.has(Net.my_slot)):
+		var own := x.slot == Net.my_slot
+		var caps: Array[String] = [Inputs.label(&"ping" if own else (&"steer_right" if right else &"steer_left"))]
+		var big := s * (1.45 + 0.05 * sin(_t * 7.0))
+		var pays := f.stake(Net.my_slot) * (f.quarrels[x.group].slots.size() - 1)
+		Coach.draw_line_of(self, Vector2(mid, y + 14.0 * s), caps, "$%d ON %s" % [f.stake(Net.my_slot), "YOURSELF" if own else x.title.to_upper()], big, 1.0, false, true)
+		_str(Look.semi, Vector2(mid, y + 62.0 * s), "Win and get $%d on top" % pays, 24, Look.AMBER, 1)
+		y += 98.0 * s
+	if x.slot in f.bets and x.slot != Net.my_slot:
+		_str(Look.bold, Vector2(mid, y + 4.0 * s), "$%d ON THEMSELVES" % int(f.bets[x.slot][2]), 28, Look.AMBER, 1)
+		names.erase(f.title_of(x.slot))
+		y += 36.0 * s
 	if not names.is_empty():
-		_str(Look.semi, Vector2(mid, y), "Money on %s: %s" % ["you" if x.slot == Net.my_slot else "them", ", ".join(names)], 22, Color(Look.AMBER, 0.9), 1)
+		_str(Look.semi, Vector2(mid, y), "Money on %s: %s" % ["you" if x.slot == Net.my_slot else "them", ", ".join(names)], 24, Color(Look.AMBER, 0.9), 1)
 
 
 ## Runs out towards the middle of the screen.
@@ -437,8 +447,13 @@ func _draw_middle(W: float, me: Fighter) -> void:
 		var icon := ItemCard.icon_for(p.id)
 		if icon:
 			draw_texture_rect(icon, Rect2(o - Vector2.ONE * 40.0 * s, Vector2.ONE * 80.0 * s), false)
-	if f.betting():
-		_str(Look.bold, Vector2(W * 0.5, 202.0 * s), "BETS CLOSE IN %d" % ceili(Fight.BETS_UNTIL - f.clock()), 22, Look.AMBER, 1)
+	var close := f.bets_close()
+	if close > 0.0 and not f.bets.has(Net.my_slot):
+		var broke := Game.run.money_of(Net.my_slot) <= 0
+		var y := (302.0 if f.phase == Fight.F.GO else 196.0) * s
+		_str(Look.big, Vector2(W * 0.5, y), "NO MONEY, NO BET" if broke else "PLACE YOUR BETS", 46, Look.DIM if broke else Look.AMBER, 1)
+		if not broke:
+			_str(Look.bold, Vector2(W * 0.5, y + 34.0 * s), "Closed in %d" % ceili(close), 26, Look.PAPER if close > 3.0 else Look.RED, 1)
 	if f.phase != Fight.F.GO:
 		return
 	if f.overtime():

@@ -6,8 +6,10 @@
            --render     only the pictures
            --out=FOLDER trial build into another folder instead of game/assets, no pictures
 
-Needs Blender 5.2 (set BLENDER to its path if it is somewhere else) and, for the
-contact sheets, a python with pillow.
+Needs Blender 5.2 (set BLENDER to its path if it is somewhere else) and a python with
+numpy, scipy and pillow for the contact sheets and for what is painted rather than built:
+.cache/venv/Scripts/python.exe. Blender runs on a desktop of its own (tools/win), so that
+nothing shows on the screen of whoever is working at the machine.
 """
 import os
 import subprocess
@@ -16,12 +18,16 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe")
+HIDDEN = os.path.join(ROOT, ".cache", "bin", "hidden_run.exe")
 SHOTS = os.path.join(ROOT, "shots", "vehicles")
 WORK = os.path.join(ROOT, ".cache", "veh", "render")
 
-# id: (script, folder, preview options; "--then" starts a second set of pictures, for another pose)
+# id: (script, or several one after the other, folder, preview options; "--then" starts a second set of pictures, for another pose)
+# A script in PAINTED does not need Blender. None instead of the options: no pictures, or the ones this file makes itself.
 CAR = ["--views", "front34,rear34,side,top,close"]
 MACHINES = "characters/machines"
+PAINTED = ("notice_page.py", "eviction_notice.py", "stamp_prints.py", "bait.py", "bait_ground.py")
+SHIP = os.path.join(ROOT, "game", "assets", "characters", "machines", "landlord.glb")
 MODELS = {
     "repo": ("car_repo.py", "vehicles", CAR + ["--paint", "0.36,0.09,0.02", "--accent", "0.75,0.68,0.52",
                                                "--close", "0.45,1.15,0.72,3.2,38,14"]),
@@ -45,6 +51,24 @@ MODELS = {
     "landlord": ("machine_landlord.py", MACHINES, ["--size", "1300x800", "--views", "none", "--solid", "--low", "1.0", "--cam", "front34:32,-24,0.62",
                                                     "--cam", "high:35,28,0.60", "--cam", "side:0,2,0.72", "--cam", "under:0,-80,0.80",
                                                     "--at", "neon:0,20,3,26,0,-8", "--at", "belly:0,0,-7,24,40,-38"]),
+    "landlord_col": ("landlord_col.py", MACHINES, ["--size", "1200x760", "--views", "none", "--low", "1.0", "--cam", "high:35,30,0.62", "--cam", "side:0,2,0.72",
+                                                    "--cam", "top:0,88,0.80", "--cam", "under:0,-80,0.80"]),
+    "landlord_ramps": ("landlord_ramps.py", MACHINES, ["--size", "1200x760", "--views", "none", "--cam", "alone:135,30,0.8",
+                                                        "--then", "--size", "1200x760", "--views", "none", "--solid", "--put", SHIP + "@ramps", "--at", "left:-13,7,5,17,-62,30",
+                                                        "--at", "sign:-12,11.2,4.5,8,-47,10", "--at", "right:14.5,-3,5,15,95,32"]),
+    "landlord_stamp": ("landlord_stamp.py", MACHINES, ["--size", "1200x760", "--views", "none", "--low", "1.0", "--cam", "front34:-28,14,0.74", "--cam", "sole:0,-89.5,0.95",
+                                                        "--at", "close:4.6,2.5,0.8,8,50,18",
+                                                        "--then", "--size", "1200x760", "--views", "none", "--turn", "rod:0,1,0,42", "--turn", "rod_outer:0,1,0,42", "--turn", "gland:0,1,0,42",
+                                                        "--stretch", "rod:1,1,9", "--stretch", "rod_outer:1,1,5", "--shift", "rod_outer:3.011,0,2.344", "--shift", "gland:3.011,0,2.344",
+                                                        "--at", "leaning:1.5,0,3.6,22,160,12"]),
+    "eviction_notice": (("notice_page.py", "eviction_notice.py"), MACHINES, ["--size", "1100x760", "--views", "none", "--cam", "front34:156,34,0.95", "--cam", "top:180,88,0.95",
+                                                                              "--cam", "low:150,13,0.95", "--low", "1.0", "--cam", "under:160,-50,0.95"]),
+    "wheel_clamp": ("wheel_clamp.py", MACHINES, ["--size", "1000x760", "--views", "none", "--at", "out:0.2,0,-0.1,4.6,75,8", "--at", "front34:0.2,0,-0.1,4.6,35,18",
+                                                  "--at", "inside:0,0,-0.1,4.6,-60,10", "--at", "plate:0.6,0,0.0,2.4,70,12"]),
+    "wire_reel": ("wire_reel.py", MACHINES, ["--size", "900x900", "--views", "none", "--at", "left:0,0,-0.6,3.6,35,15", "--at", "right:0,0,-0.6,3.6,130,8"]),
+    "stamp_prints": ("stamp_prints.py", "fx", None),
+    "bait": (("bait.py", "bait_ground.py"), MACHINES, None),                          # worm, stump and piece; mound and hole. Its pictures are taken in the game
+    "tenants_furniture": ("tenants_furniture.py", MACHINES, None),                    # six things on top of each other; pictures from the game as well
     "dustin": ("machine_dustin.py", MACHINES, ["--size", "1300x800", "--views", "none", "--solid", "--cam", "front34:32,11,0.70", "--cam", "left34:-34,9,0.70",
                                                 "--cam", "rear34:208,18,0.70", "--cam", "front:0,4,0.66", "--at", "speaker:0,3,6.3,17,-8,8", "--cam", "top:0,72,0.86",
                                                 "--then", "--size", "1300x800", "--views", "none", "--solid", "--turn", "lid:1,0,0,57", "--shift", "battery:0,0,2.2",
@@ -60,8 +84,23 @@ def run(args):
     r = subprocess.run(args, capture_output=True, text=True, errors="replace")
     keep = [l for l in (r.stdout + r.stderr).splitlines()
             if l.startswith(("CAR", "MACHINE", "GUN", "PICKUP", "EXPORT", "  CHECK", "Traceback", "Error")) or "Error" in l or " line " in l]
-    print("\n".join(keep), flush=True)
+    print("\n".join(l for l in keep if "HIP dynamic" not in l), flush=True)
     return r.returncode
+
+
+def blender(script, *args):
+    away = [HIDDEN, "-t", "3600"] if os.path.exists(HIDDEN) else []
+    return run(away + [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(HERE, script), "--", *args])
+
+
+def prints_sheet(folder):
+    """The four ink prints as they look on something grey."""
+    from PIL import Image
+    s = Image.new("RGB", (2054, 1030), (84, 82, 79))
+    for i, n in enumerate(("evicted", "overdue", "final", "denied")):
+        im = Image.open(os.path.join(folder, "stamp_%s.png" % n))
+        s.paste(im, (i % 2 * 1030, i // 2 * 518), im)
+    s.save(os.path.join(SHOTS, "stamp_prints.png"))
 
 
 def main():
@@ -73,14 +112,25 @@ def main():
     if out:
         os.environ["ASSETS_OUT"] = os.path.abspath(out)
         flags.add("--no-render")
-    done = set()
+        for q in {MODELS[i][1] for i in ids}:
+            os.makedirs(os.path.join(os.path.abspath(out), q), exist_ok=True)
+    failed = []
     for i in ids:
-        script, folder, opts = MODELS[i]
-        if "--render" not in flags and (script, i) not in done:
+        scripts, folder, opts = MODELS[i]
+        if "--render" not in flags:
             print("==", i, flush=True)
-            run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, script), "--", i])
-            done.add((script, i))
+            for script in [scripts] if isinstance(scripts, str) else scripts:
+                if script in PAINTED:
+                    ok = run([sys.executable, os.path.join(HERE, script)] + (["--out=" + os.path.join(os.environ["ASSETS_OUT"], folder)] if out else []))
+                else:
+                    ok = blender(script, i)
+                if ok != 0:
+                    failed.append(i)
         if "--no-render" in flags:
+            continue
+        if opts is None:
+            if i == "stamp_prints":
+                prints_sheet(os.path.join(ROOT, "game", "assets", folder))
             continue
         glb = os.path.join(ROOT, "game", "assets", folder, i + ".glb")
         pre = os.path.join(WORK, i)
@@ -91,12 +141,16 @@ def main():
             else:
                 sets[-1].append(o)
         for s in sets:
-            run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, "preview.py"), "--", glb, pre, "--size", "1000x640", "--samples", "64"] + s)
+            if blender("preview.py", glb, pre, "--size", "1000x640", "--samples", "64", *s) != 0:
+                failed.append(i)
             named = [s[n + 1].split(":")[0] for n, o in enumerate(s) if o in ("--cam", "--at")]
             views += [v for v in s[s.index("--views") + 1].split(",") if v not in named + ["none"]] + named
         subprocess.run([sys.executable, os.path.join(HERE, "sheet.py"), os.path.join(SHOTS, i + ".png"), i]
                        + ["%s_%s.png" % (pre, v) for v in views])
+    if failed:
+        print("FAILED:", *dict.fromkeys(failed))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

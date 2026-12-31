@@ -7,6 +7,7 @@ signal money_changed(slot: int)
 
 enum P { IDLE, INTRO, WAVE, SHOP, RISE, BOSS, SPOILS, OVER, PLACE, CHANGE }
 
+const DustinScore := preload("res://audio/dustin_score.gd")
 const INTRO_SECS := 3.0
 const WAVES := 4                       ## Per act.
 const SHOP_OPENS := 2.6                ## The dead fall over and the coins come in first.
@@ -36,6 +37,8 @@ var spares := 0                        ## Spare batteries. One set per act, for 
 var began := 0.0
 var lasted := 0.0
 var director := Director.new()
+var dustin: DustinScore
+var rush := Rush.new()                 ## When they all come at once.
 var bots: Array[BotDriver] = []
 var _purse_t := 0.0
 var ready_slots: Dictionary[int, bool] = {}
@@ -54,6 +57,7 @@ func _init() -> void:
 	Game.run = self
 	spoils.name = "Spoils"
 	add_child(spoils)
+	add_child(rush)
 
 
 func _ready() -> void:
@@ -76,6 +80,7 @@ func _ready() -> void:
 ## Back to nobody at the table.
 func stop() -> void:
 	phase = P.IDLE
+	_stop_dustin()
 	Game.fight.wipe()
 	Game.placing.clear()
 	Game.change.stop()
@@ -183,7 +188,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Game.change.stop()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
-	spares = 1
+	spares = _set_of_spares()
 	began = Net.now()
 	if by_hand():
 		_set_phase(P.PLACE, 0, Net.now(), Net.now() + Placing.SECS)
@@ -302,7 +307,7 @@ func catch_up(peer: int, slot: int) -> void:
 		if coat["score"]:
 			scores[slot] = coat["score"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began], earned, spent, packs, _kept)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else []], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -348,7 +353,7 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	spares = int(where[5])
 	won = bool(where[6])
 	began = float(where[7])
-	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]))
+	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]), where[8] as Array)
 	if phase == P.CHANGE:
 		Game.change.join(act)
 
@@ -381,12 +386,14 @@ func _phase(p: int, w: int, t0: float, t1: float) -> void:
 	_set_phase(p, w, t0, t1)
 
 
-func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
+func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -> void:
+	_stop_dustin()
 	phase = p as P
 	wave = w
 	ready_slots.clear()
 	starts = t0
 	ends = t1
+	rush.stop()
 	if phase != P.SPOILS:
 		spoils.state = Spoils.S.NONE
 	var host := multiplayer.is_server()
@@ -415,7 +422,7 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 			if host:
 				Game.loot.gather()
 			if Game.arena.map:
-				Game.arena.map.litter.tidy()
+				Game.arena.map.tidy()
 			_open_shops()
 		P.RISE:
 			Sfx.music("", 1.2)
@@ -423,7 +430,11 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 			if Game.boss:
 				Game.boss.wake(t0)
 		P.BOSS:
-			Sfx.music("boss%d" % (act + 1), 0.6)
+			if Content.ACTS[act]["boss"] == "dustin" and DustinScore.available():
+				dustin = DustinScore.new()
+				dustin.begin(t0, Net.now(), music_state)
+			else:
+				Sfx.music("boss%d" % (act + 1), 0.6)
 			if host:
 				director.begin_boss(act, wave, Net.players.size())
 			if Game.boss:
@@ -446,8 +457,9 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 			if not won:
 				Sfx.dale("defeat", 3, 5.0)
 			Game.horde.calm = true
-			# What the table will have to show next, whatever they decide now.
-			Game.arena.prepare(next_act() if won else 0)
+			# What the table will have to show next, whatever they decide now. Nobody is driving, so it may take its time out of
+			# every picture: whoever wants to go again at once should not have to wait for it.
+			Game.arena.prepare(next_act() if won else 0, 12.0)
 	phase_changed.emit(phase)
 
 
@@ -481,9 +493,31 @@ func _open_shops() -> void:
 					shops[s].shop_like_a_bot())
 
 
+func _stop_dustin() -> void:
+	if dustin:
+		dustin = null
+		Sfx.music("", 0.4)
+
+
+@rpc("authority", "call_local", "reliable")
+func _dustin_phase(target: int, at: float) -> void:
+	if dustin:
+		dustin.queue(target, at)
+
+
 func _physics_process(dt: float) -> void:
 	if phase == P.IDLE:
 		return
+	if dustin and Game.boss:
+		if Game.boss.dead:
+			_stop_dustin()
+		else:
+			var now := Net.now()
+			dustin.tick(now)
+			if multiplayer.is_server():
+				var target := dustin.request(Game.boss.share(), now)
+				if target:
+					_dustin_phase.rpc(target, dustin.downbeat(now))
 	if _streak_t > 0.0:
 		_streak_t -= dt
 		if _streak_t <= 0.0:
@@ -532,11 +566,17 @@ func _physics_process(dt: float) -> void:
 		_dead_t = 0.0
 
 
+## Whoever plays alone has nobody to pick them up, so there are two.
+func _set_of_spares() -> int:
+	return 2 if Net.players.size() == 1 else 1
+
+
 @rpc("authority", "call_local", "reliable")
 func _use_spares() -> void:
 	spares -= 1
 	if Game.hud:
-		Game.hud.note("That was the spare battery." if Game.cars.all.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
+		var alone := "That was the spare battery." if spares <= 0 else "A spare battery. There is one more."
+		Game.hud.note(alone if Game.cars.all.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
 
 
 ## Host: what comes after what.
@@ -622,7 +662,7 @@ func _on_we_go(act_: int, stage_: int, t0: float) -> void:
 	act = act_
 	stage = stage_
 	won = false
-	spares = 1
+	spares = _set_of_spares()
 	_dead_t = 0.0
 	Game.fight.wipe()
 	Game.main.menu.close()
@@ -765,6 +805,8 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 				Sfx.dale("kill_streak", 1, 45.0)
 			elif flags & Foe.RAM and randf() < 0.05:
 				Sfx.dale("roadkill", 1, 40.0)
+	if f.def.brain == "burrow":
+		Sfx.dale("worm_dead", 1, 60.0)
 	if multiplayer.is_server() and slot != -1 and fighting():
 		var worth := f.def.cash * (3.0 if f.elite and not f.def.elite else 1.0) * share_of(Net.players.size()) * (0.5 if phase == P.BOSS else 1.0)
 		var by: Build = Game.cars.builds.get(slot)
@@ -778,14 +820,14 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 		var cash := _whole(worth)
 		if cash > 0:
 			Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / 5)
-		if f.elite and randf() < (0.85 if f.def.elite else 0.4):
+		if f.elite and randf() < (0.7 if f.def.elite else 0.25):
 			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
-		if randf() < 0.045 or f.elite:
+		if randf() < (0.35 if f.elite else 0.016):
 			Game.loot.drop(Loot.Kind.AA, f.pos + Vector3.UP)
 		# The worse off somebody is, the likelier what they shoot has a wrench on it.
 		var who := Game.cars.get_car(slot)
 		var need := 1.0 - clampf(who.hp / who.max_hp(), 0.0, 1.0) if who and who.alive else 0.0
-		if randf() < 0.02 + 0.055 * need or (f.elite and randf() < 0.6):
+		if randf() < (0.3 if f.elite else 0.005 + 0.045 * need):
 			Game.loot.drop(Loot.Kind.HEAL, f.pos + Vector3.UP)
 
 

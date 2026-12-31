@@ -900,3 +900,88 @@ z_bowed|2026|DSGNTonl_Designed Metal Bowed Screech Tonal Reverb 7
 z_cargo|2023|ZIL1604 ZIL Garbage Truck EXTERIOR SPOT B Foley Cargo Single Hits
 z_depths|2020|Metal_Souls_Ambient_Drone_Groaning_Depths
 z_hold|2015|Container Ship Being Loaded In The Hold Impacts With Nice Reverb
+# --- 0.4: the Landlord, a flying council estate ---||
+l_zither1|2015|ZITHER String Plucks 01 CNTCT
+l_cable|2017|068_Cable_Whoosh
+l_stays|2024|METLTonl_Contact Mic, Cable Rope Stays, Percussive
+l_whipcrack|2026|WEAPWhip_WHIP Snap Crack 05
+l_tension|2024|OBJMisc_HairDryerFoleyCableTension01
+l_pianobar|2018|piano 1805 gesture strings impact heavy metal bar 02
+l_tape_duct|2020|Duct Tape_stereo_pulling 5
+l_tape_short|2020|Duct Tape_mono_short rip 1
+l_tape_rips|2015|Source Recordings - Tape Duct Rips
+l_skinpeel|2023|Skin Peel 04
+l_newsrum|2026|Newspaper Static Foley Rummage
+l_shuffle|2018|Shuffling Paper 4
+l_magtear|2020|magazine_tearing_006
+l_newslight|2017|Paper_Newspaper_Light_Movement_01
+l_boiler_near|2023|23 Industrial Gas  Boiler room_room tone_boiler near_PAN C
+l_gasburner|2017|Gas Burner Stereo 4
+l_transformer|2024|electricity_transformer_hum_low_003
+l_china|2016|moving_china_plates_002
+l_plates|2020|Lyd_SFX_401_Plates_2
+l_sinkplates|2024|Kitchen, Sink, Plates Stack In Drainer
+l_cutlery|2019|Rummage_Antique-Cutlery_09
+l_crt|2020|PaverTV,side,CRTTV
+l_dog_far|2019|Dog_small_far_barking_echo-017
+l_dogs_in|2026|Dog Barks, Multiple, Indoors
+h_cupboard|2024|Kitchen_Cupboard_Impact_Rattle_Vibrate
+l_rubble8|2023|building_collapse_debris_falling_rock_rubble_008
+l_collapse8|2023|building_collapse_debris_falling_rock_008
+l_mine|2019|MINE SHAFT Wood Metal Stress Very Long 06
+l_tiles|2023|Debris Falling On Ceramic Roof Tile With Metal Trash
+l_concrete|2016|Rupture - Concrete_Impact_B02
+l_quake5|2024|alien_tripod_debris_rock_collapse_earthquake_rumble_large_005
+l_euler|2020|Eulerian,spinning,crescendo,stonesurface,coin,xlarge
+l_garage2|2020|0016_Garage_Door_Following_Door_Interior
+l_pane5|2015|Glass_Break_Pane_702T_Fienup_005
+l_pane4|2017|SH101_Glass_Break_Pane_702T_Fienup_004
+l_glassfall|2024|alien_tripod_debris_glass_falling_003
+l_winsmall|2017|Window,Small,Break,Medium Impact,Large Amount
+l_cork|2018|Cork,Pop,Strong,Classic
+l_corkpop|2015|Champagne_Cork_Pop_Fienup_001
+l_crystal|2017|Crystal, Glass, Huge, Tone, Rubbing, Musical_04
+l_crystal1|2017|Crystal, Glass, Tall Narrow, Tone, Rubbing, Musical_01
+l_shimmer|2019|Drone shimmer 3
+# --- 0.4: fear (coyotes, the worm, the rush) ---
+y_coy_loud|2018|Coyotes 2015 Medlock Loudest Quiet Coyotes 1
+y_coy_sutton|2018|2015.13.28_Sutton_CloseCoyoteNR1
+y_coy_fall|2018|Coyotes 2016 Medlock Fall Gusts and Creaks Coyotes
+y_dog33|2015|EFX INT Dog Growl 33 A.M
+y_dog24|2015|EFX INT Dog Snarling 24 C
+y_collie|2020|Dog_Border Collie Mix_Whining and Bark_Fienup_001
+y_pointer|2020|Dog_German Short-Haired Pointer_Bark and Whimper_Fienup_001
+y_yorkie|2020|Dog_Yorkshire Terrier_Growl_Fienup_001
+y_agony|2015|EFX EXT GROUP Agony Scream 02 A
+y_battle|2020|Battle Cry, Charge, Screams, Army Attacking, Running 1
+y_whistle1|2026|Aztec Death Whistle Distortion_02
+y_hudson|2019|Royal Hudson,H1e Class,No 2860,Whistle,Engine POV,Tired
+y_wriggle|2018|GORE Wriggle tortured squishy slime
+y_squeeze|2018|GORE Squeeze flesh with squealing air pressure
+y_mutation|2019|Fx_Mutation_Small Creature_Blood_Flesh-03
+y_gush|2019|PM_BB_DESIGNED_CINEMATIC_TEXTURE_FLESH_GUSH_1
+y_roar13|2015|Creature Roar 13.M
+y_combo13|2015|Creature Combo 13.M
+y_raptor|2018|DRY_Raptor_roar_08
+y_camel7|2020|Camel D, Grunt, Groan, Roar, Gargle x10
+y_fleshdrop|2024|Flesh Drops on Floor 03
+y_sandwood|2023|sand falling on scrapwood
+y_crushed|2023|Crushed Rock - DROP - Thick - Mono
+y_pebbles|2023|Pebbles - DROP - Dense
+y_treestones|2016|Eradicated Tree - Stones Large Impacts Debris
+y_rockdrop|2015|Drop Rock On Rock Debris_RBD 03
+y_rumblef|2019|rumble_f_001
+y_metalrub|2024|Screeching Metal Rub-11
+y_crushrattle|2015|Crush Rattle Metal Scrap Debris_UC 04
+y_hitscrap|2015|Hit Impact Hard Metal Scrap Debris_UC 01
+y_dropscrap|2015|Drop Fall Metal Rattle Scrap Debris_UC 10
+y_scrappile|2017|Metal Scrap Pile, Rustle, Drop, Long Tail 03
+y_sheet20|2019|Metal,Crash,Concrete,Sheet Metal,20 Gauge,Slow,Complex
+y_nailsmetal|2016|nails_on_metal_single_001
+y_rising|2015|Drone Rising Skys
+y_snake|2018|snake_hiss_03
+y_bigdrum|2019|03 Hit Big Drum
+y_barrel|2024|Oil Barrel - HIT - Hammer - Take 2
+y_pantnose|2024|HMNBrth_Human, Adult, Female, Panting, Nose, Loop
+y_crush06|2024|METLCrsh_Drop Fall Metal Rattle Scrap Debris_06
+y_cans3|2017|Aluminum Cans, Rustle, Drop 03

@@ -47,6 +47,13 @@ AREAS = {
     "rail_track": [("track", -1.2, 1.2, -5.9, 5.9, 3)],
     "tank_car": [("top", -0.4, 0.4, -4.4, 4.4, 9)],
     "car_transporter": [("ride", -1.62, 1.62, -6.0, 6.95, 9)],
+    "table_under": [("cat ramp", -5.4, 5.4, -75.5, -38.7, 20), ("plank", 6.6, 12.6, -75.5, -14.2, 25), ("hammock", 6.2, 13.0, -11.0, 30.0, 25), ("long bar", -2.2, 2.2, -38, 38, 12)],
+    "bar_stool": [("seat", -7.5, 7.5, -30.4, -15.5, 20)],
+    "counter_kick": [("ramp", -54.6, -40.1, -34.2, 0.2, 14), ("rail", -60.5, 65.5, 5.05, 5.95, 14)],
+    "radiator": [("gutter, outer wheels", -44.0, 44.0, -19.62, -19.44, 9.0), ("gutter, inner wheels", -44.0, 44.0, -18.56, -18.38, 9.0), ("tin", 60.0, 77.0, -21.4, -18.4, 9.0), ("tin left", -77.0, -60.0, -21.4, -18.4, 9.0)],
+    "box_fort": [("upper", -16.4, -2.8, -49.5, 0.1, 14), ("lower", 3.2, 16.8, -34.5, 18.0, 6.5), ("third box", 4.2, 15.8, 20.0, 43.4, 7.2), ("roof", 2.8, 17.2, -26.5, -3.5, 20), ("roof 3", 4.0, 16.0, 30.5, 40.0, 30)],
+    "door_wedge": [("ramp", -3.3, 3.3, -7.2, 7.2, 8)],
+    "lamp_foot": [("foot", -9.6, 9.6, -9.6, 9.6, 12)],
     "flyover_break": [("road", -4.9, 4.9, -0.29, 0.45, 3)],
     "flyover_break_b": [("road", -4.9, 4.9, -0.29, 0.45, 3)],
 }
@@ -54,7 +61,8 @@ AREAS = {
 
 def drive(sid):
     js, b = check.load(os.path.join(check.OUT, sid + ".glb"))
-    nodes = {n["name"]: n for n in js["nodes"]}
+    check.place(js)
+    nodes = {n["name"]: n for n in js["nodes"] if "mesh" in n}
     vis = [check.mesh(js, b, n) for k, n in nodes.items() if not k.endswith("_col")]
     P = np.concatenate([p for p, _, _ in vis])
     off = np.cumsum([0] + [len(p) for p, _, _ in vis])

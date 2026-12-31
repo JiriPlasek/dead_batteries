@@ -200,6 +200,9 @@ def dress_v(s, corner):
         v.tube([(-RT + 0.1, y, 1.1), (-RT - 0.9, y, 1.1), (-RT - 0.9, y, -0.3)], 0.16, 8, "metal_green")
     v.torus(0.3, 0.035, (-RT - 0.95, -1.4, 1.5), 12, 4, "paint_red", axis=(0, 0, 1))
     v.rod((-RT - 0.95, -1.4, 1.1), (-RT - 0.95, -1.4, 1.5), 0.03, 5, "metal_dark_rust")
+    for a in (15, 75, 135):
+        d = Vector((0.3 * math.cos(rad(a)), 0.3 * math.sin(rad(a)), 0))
+        v.bar(Vector((-RT - 0.95, -1.4, 1.5)) - d, Vector((-RT - 0.95, -1.4, 1.5)) + d, 0.04, 0.03, "paint_red", caps=False)
     # light
     a51.beacon(v, (-R0 + 0.35, 0.0, HT), 0.17)
     s.lamp((-R0 + 0.3, 0, HT + 0.9), (0, 0, -1), "red")

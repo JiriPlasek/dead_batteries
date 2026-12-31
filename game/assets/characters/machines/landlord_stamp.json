@@ -1,0 +1,109 @@
+{
+ "id": "landlord_stamp",
+ "size": [
+  11.314,
+  5.9,
+  5.314
+ ],
+ "aabb": {
+  "min": [
+   -5.657,
+   0.0,
+   -2.657
+  ],
+  "max": [
+   5.657,
+   5.9,
+   2.657
+  ]
+ },
+ "triangles": 5954,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "head",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 5150
+  },
+  {
+   "name": "rod",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    3.9,
+    0.0
+   ],
+   "triangles": 92
+  },
+  {
+   "name": "rod_outer",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    4.9,
+    0.0
+   ],
+   "triangles": 144
+  },
+  {
+   "name": "gland",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    4.9,
+    0.0
+   ],
+   "triangles": 568
+  }
+ ],
+ "materials": [
+  "brass",
+  "chrome",
+  "ink_wet",
+  "metal",
+  "paper",
+  "red",
+  "rubber",
+  "trim",
+  "wood"
+ ],
+ "material_hints": {
+  "ink_wet": [
+   "9c0f0a",
+   0.0,
+   0.07,
+   0.0
+  ]
+ },
+ "sole": {
+  "size": [
+   11.0,
+   5.0
+  ],
+  "print": "game/assets/fx/stamp_evicted.png is 12 x 6 m of ground with a print of this size in it, its top towards -z"
+ },
+ "rod": {
+  "from": 3.9,
+  "diameter": 0.9,
+  "outer_diameter": 1.32,
+  "ball": {
+   "at": [
+    0,
+    3.9,
+    0
+   ],
+   "radius": 0.78,
+   "leans": 50
+  },
+  "note": "rod starts in the middle of a ball, 3.9 above the ground side of the sole: keep the head level and lean the rod, up to 50 degrees any way. rod and rod_outer: stretch scale.y, their length is 1. gland sits at the lower end of rod_outer (same position) and is not stretched"
+ }
+}

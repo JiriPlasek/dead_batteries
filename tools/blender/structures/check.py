@@ -1,6 +1,6 @@
 """Look over the finished GLBs: names, materials, pictures, attributes, lettering that is mirrored or upside down, parts that
-hang in the air, closed collision, where the visible surface and the collision disagree, and surfaces that show their back (the
-game does not draw those). Reads the files as they are, so it also catches what the exporter did.
+hang in the air, closed collision, where the visible surface and the collision disagree, and surfaces that show their back, seen
+(the game does not draw those) or hit. Reads the files as they are, so it also catches what the exporter did.
 
 blender -b --factory-startup -P check.py -- [ids ...] [--only-backs]"""
 import glob
@@ -24,7 +24,9 @@ NUM = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4
 DIM = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # pictures that may face any way: tyre marks, road paint, tar, straw, door numbers hanging by one screw, and THIS SIDE UP, which is not
 LAMP = re.compile(r"lamp_\d+_(flood|spot|warm|cool|green|red)$")
-NO_COL = {"rim_lamp"}                           # drawn many times and out of reach
+MARK = re.compile(r"(spark|stomp)_\d+$")        # where the game lets sparks fly, where a foot comes down
+NO_COL = {"rim_lamp", "tower_shards"}           # drawn many times and out of reach, and what flies about
+NO_MAIN = {"tower_shards"}                      # only a bag of nodes
 NO_TEXT = {"skid", "skid_dark", "road", "tar", "straw", "motel_numbers", "this_side"}
 
 
@@ -212,41 +214,31 @@ def clusters(pts, step, least=0.6):
     return sorted(out, reverse=True)
 
 
-def backs(A, B, mats, lo, hi, n=40000, seed=1):
-    """Look around from random places a car could be at. A hit on the back of a face is fine if the front of another one lies
-    right behind it; otherwise the player would look through the thing. Returns the share of bad looks and where they are."""
+def backs(A, names, lo, hi, high=6.0, n=60000, seed=5):
+    """Look at it from places under the open sky, 0.5 m to `high` up: that is where cars and their cameras get to. A hit on the back
+    of a face means that one looks through the thing (the game draws no backs), unless a front lies right on it, as with sheets that
+    have a face on either side. Returns the share of such looks and where they are: (how many, name, from where, what)."""
     rng = random.Random(seed)
-    m = 7.0
-    up = Vector((0, 0, 1))
-    bad, seen, tries = {}, 0, 0
-    while seen < n and tries < n * 6:
-        tries += 1
-        o = Vector((rng.uniform(lo[0] - m, hi[0] + m), rng.uniform(lo[1] - m, hi[1] + m), rng.uniform(0.5, max(hi[2], 3) + 5) if rng.random() < 0.6 else rng.uniform(0.5, 3.0)))
-        if A.find_nearest(o, 0.5)[0] is not None:
+    m, up = 9.0, Vector((0, 0, 1))
+    seen, got = 0, {}
+    for _ in range(n):
+        o = Vector((rng.uniform(lo[0] - m, hi[0] + m), rng.uniform(lo[1] - m, hi[1] + m), rng.uniform(0.5, high)))
+        if A.find_nearest(o, 0.5)[0] is not None or A.ray_cast(o, up)[0] is not None:
             continue
-        k, p = 0, o.copy()                       # inside the collision?
-        while k < 60:
-            h = B.ray_cast(p, up)
-            if h[0] is None:
-                break
-            k, p = k + 1, h[0] + up * 0.001
-        if k % 2:
+        t = Vector((rng.uniform(lo[0], hi[0]), rng.uniform(lo[1], hi[1]), rng.uniform(max(lo[2], 0.0), max(hi[2], 0.1))))
+        d = (t - o).normalized()
+        h = A.ray_cast(o, d)
+        if h[0] is None or h[0].z < 0.02:
             continue
-        for _ in range(6):
-            t = Vector((rng.uniform(lo[0], hi[0]), rng.uniform(lo[1], hi[1]), rng.uniform(max(lo[2], 0.0), hi[2])))
-            d = (t - o).normalized()
-            h = A.ray_cast(o, d)
-            if h[0] is None or h[0].z < 0.02:
-                continue
-            seen += 1
-            if h[1].dot(d) <= 0 or mats[h[2]].startswith("sign_"):
-                continue
-            q = A.ray_cast(h[0] + d * 0.0005, d)
-            if q[0] is not None and q[1].dot(d) < 0 and (q[0] - h[0]).length * abs(h[1].dot(d)) < 0.03:
-                continue
-            c = (round(h[0].x / 1.0), round(h[0].y / 1.0), round(h[0].z / 1.0), mats[h[2]])
-            bad.setdefault(c, []).append(h[0])
-    out = sorted(((len(v), k[3], tuple(round(q, 1) for q in sum(v, Vector()) / len(v))) for k, v in bad.items()), reverse=True)
+        seen += 1
+        name = names[h[2]] if names else "collision"
+        if h[1].dot(d) <= 0 or name.startswith("sign_") or any(q[1].dot(d) < 0 for q in A.find_nearest_range(h[0], 0.006)):
+            continue
+        got.setdefault((name, *(round(q / 3) for q in h[0])), []).append((o, h[0]))
+    out = []
+    for k, v in sorted(got.items(), key=lambda q: -len(q[1])):
+        o, h = min(v, key=lambda q: (q[0] - q[1]).length)
+        out.append((len(v), k[0], tuple(round(q, 1) for q in o), tuple(round(q, 1) for q in h)))
     return 100 * sum(q[0] for q in out) / max(seen, 1), out
 
 
@@ -260,13 +252,16 @@ def check(sid, step=0.25, only_backs=False):
         bad.append("has lights")
     place(js)
     nodes = {n["name"]: n for n in js["nodes"] if "mesh" in n}
-    if sid not in nodes or (sid + "_col" not in nodes and sid not in NO_COL):
+    if (sid not in nodes and sid not in NO_MAIN) or (sid + "_col" not in nodes and sid not in NO_COL):
         bad.append(f"nodes {sorted(nodes)}")
     lamps = [n["name"] for n in js["nodes"] if "mesh" not in n]
-    bad += [f"empty {q}" for q in lamps if not LAMP.match(q)]
+    bad += [f"empty {q}" for q in lamps if not (LAMP.match(q) or MARK.match(q))]
     if sum(bool(LAMP.match(q)) for q in lamps) > (6 if sid == "hangar_a" else 4):
         bad.append(f"{len(lamps)} lamps")
-    bad += [f"{k} has no {k}_col: the game makes its collision from what one sees" for k in nodes if not k.endswith("_col") and k + "_col" not in nodes and sid not in NO_COL]
+    if sid + "_col" in nodes:                   # the game stops cars only by what is called _col
+        soft = sorted({re.sub(r"_\d+$", "_*", k) for k in nodes if not k.endswith("_col") and k + "_col" not in nodes})
+        if soft:
+            print("CHECK", sid, "| nodes one drives through:", *soft)
     for n in nodes.values():
         if "scale" in n or "matrix" in n or (("translation" in n or "rotation" in n) and n["name"] in (sid, sid + "_col")):
             bad.append(f"transform on {n['name']}")
@@ -300,8 +295,11 @@ def check(sid, step=0.25, only_backs=False):
     e = e[e[:, 0] != e[:, 1]]
     odd = int((np.unique(e, axis=0, return_counts=True)[1] % 2).sum())
     A, B = tree(P, T), tree(p2, t2)
-    share, where = backs(A, B, [k for _, _, m in vis for k in m], P.min(0), P.max(0))
-    print("CHECK", sid, "| backs", f"{share:.2f}%", where[:9])
+    share, where = backs(A, [k for _, _, m in vis for k in m], P.min(0), P.max(0))
+    print("CHECK", sid, "| looks through", f"{share:.2f}%", where[:6])
+    share, where = backs(B, None, p2.min(0), p2.max(0), high=p2[:, 2].max() + 6.0, n=30000)
+    if share > 0.05:
+        print("CHECK", sid, "| collision that faces away from the car", f"{share:.2f}%", where[:4])
     print("CHECK", sid, "| in the air", floating(P, T, [k for _, _, m in vis for k in m], A)[:12])
     if only_backs:
         print("CHECK", sid, "|", "; ".join(bad) or "ok")

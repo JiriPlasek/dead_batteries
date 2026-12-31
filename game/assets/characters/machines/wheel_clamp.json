@@ -1,0 +1,61 @@
+{
+ "id": "wheel_clamp",
+ "size": [
+  1.6095,
+  1.3395,
+  2.1227
+ ],
+ "aabb": {
+  "min": [
+   -0.732,
+   -0.8045,
+   -1.0708
+  ],
+  "max": [
+   0.8775,
+   0.535,
+   1.0519
+  ]
+ },
+ "triangles": 869,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "clamp",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 869
+  }
+ ],
+ "materials": [
+  "brass",
+  "chrome",
+  "metal",
+  "rust",
+  "trim",
+  "white",
+  "yellow"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ },
+ "fits": {
+  "wheel_radius": 1.0,
+  "tyre_half_width_up_to": 0.6,
+  "jaws_degrees_from_front": [
+   -32.0,
+   212.0
+  ]
+ },
+ "note": "scale it by the wheel's radius and hang it where the wheel steers but does not spin; outside at +x, so turn it by 180 degrees about y for a wheel on the left"
+}

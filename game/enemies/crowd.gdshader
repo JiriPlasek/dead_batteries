@@ -11,6 +11,7 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 gut : source_color = vec3(0.33, 0.012, 0.008);
 uniform float gore = 1.0;
 uniform float rim_light = 1.0;
+uniform float neon = 0.0;               // How strongly what is painted bright green glows by itself.
 
 // INSTANCE_CUSTOM: x frame, y frame of the animation we come from, z how much of that is left, w parts gone (+64 = only this part)
 // COLOR from the instance: g flash, b heat (1..2) or frost (0..1), a how hurt (+2 special, +4 dead). From the mesh: r part.
@@ -78,5 +79,7 @@ void fragment() {
 	SPECULAR = 0.4;
 	float ember = smoothstep(0.55, 0.75, texture(noise, lp.xy * 2.1 + vec2(0.0, -TIME * 0.4)).g);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_light;
-	EMISSION = (c + 0.04) * rim * vec3(1.5, 1.3, 1.15) + vec3(1.0, 0.72, 0.5) * inst.g * 0.42 + vec3(1.0, 0.25, 0.04) * heat * (0.25 + ember * 2.2);
+	vec3 q = sqrt(d.rgb);
+	float glows = smoothstep(0.22, 0.36, q.g - max(q.r, q.b)) * neon * (1.0 - bl) * (1.0 - heat);
+	EMISSION = d.rgb * glows + (c + 0.04) * rim * vec3(1.5, 1.3, 1.15) + vec3(1.0, 0.72, 0.5) * inst.g * 0.42 + vec3(1.0, 0.25, 0.04) * heat * (0.25 + ember * 2.2);
 }

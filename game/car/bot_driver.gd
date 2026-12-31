@@ -21,6 +21,11 @@ var _tries := 0
 var _mark := Vector3.INF
 var _out := 0.0                       ## Which way it gets out of a corner, and for how long it keeps going that way.
 var _out_t := 0.0
+var _itch := 0.0                      ## For how long somebody has been hanging on to the car.
+var _off_t := 0.0                     ## It has had enough of this place and is on its way somewhere quieter...
+var _climbs := false                  ## ...which means out of a hole.
+
+const LOW := -6.5                     ## Deeper than this one is in a hole, and gets cornered.
 
 
 func _init() -> void:
@@ -36,6 +41,7 @@ func _physics_process(dt: float) -> void:
 		c.clear()
 		return
 	mood -= dt
+	_off_t -= dt
 	if mood <= 0.0:
 		mood = randf_range(0.25, 0.5)
 		_awake = randf() < 0.85
@@ -51,6 +57,7 @@ func _think() -> void:
 		if not o.alive and o.down_t > 0.5 and _my_turn(o):
 			goal = o.global_position
 			_hold = 4.0
+			foe = Game.horde.nearest(p, 60.0)
 			return
 	_hold = 0.0
 	foe = Game.horde.nearest(p, 90.0)
@@ -80,16 +87,39 @@ func _think() -> void:
 	if Game.boss and Game.boss.awake and not Game.boss.dead and (foe == null or foe.boss or foe.show.distance_to(p) > 9.0 or randf() < 0.6):
 		_circle(Game.boss)
 		return
-	if foe:
-		var to := foe.show - p
+	# Nobody with any sense stays at the bottom of a hole, or in the thick of it when the car is falling apart.
+	var low := _low(p) and not car.in_pipe
+	if _off_t > 0.0 and goal.distance_to(p) > 12.0 and (low or not _climbs):
+		return
+	_off_t = 0.0
+	if low or hurt > 0.6 and Game.horde.near(p, 22.0).size() > 1:
+		var q := _quiet_spot(p)
+		if q != Vector3.INF:
+			# Out of a hole there is only one good way, so it had better stick to it.
+			goal = q
+			_climbs = low
+			_off_t = 14.0 if low else 3.5
+			return
+	# It shoots at the nearest, but does not go down into a hole after it.
+	var after := foe
+	if foe and _low(foe.show):
+		after = null
+		for f in Game.horde.near(p, 70.0):
+			if not _low(f.show) and (after == null or f.show.distance_squared_to(p) < after.show.distance_squared_to(p)):
+				after = f
+	if after:
+		var to := after.show - p
 		to.y = 0.0
 		var d := to.length()
-		if foe.def.mass < 0.5 and car.hp > car.max_hp() * 0.45 and foe.def.brain != "boom":
+		if after.def.mass < 0.5 and car.hp > car.max_hp() * 0.45 and after.def.brain != "boom":
 			# Straight through, then out the other side.
-			goal = foe.show + to.normalized() * 22.0
+			goal = after.show + to.normalized() * 22.0
 		else:
 			var side := to.normalized().cross(Vector3.UP) * _side
-			goal = foe.show + side * 22.0 - to.normalized() * (12.0 if d < 25.0 else 0.0)
+			goal = after.show + side * 22.0 - to.normalized() * (12.0 if d < 25.0 else 0.0)
+		if _low(goal):
+			_side = -_side
+			goal = p - to.normalized() * 24.0
 		goal.y = Game.ground(goal)
 		if randf() < 0.08:
 			_side = -_side
@@ -100,6 +130,25 @@ func _think() -> void:
 		var q := Game.horde.spot_near(around, 25.0, 60.0)
 		if q != Vector3.INF:
 			goal = q
+
+
+func _low(p: Vector3) -> bool:
+	return Game.horde.data.height(p.x, p.z) < LOW
+
+
+## Somewhere not too far off with as few of them about as possible.
+func _quiet_spot(p: Vector3) -> Vector3:
+	var best := Vector3.INF
+	var least := 1e9
+	for i in 7:
+		var q := Game.horde.spot_near(p, 34.0, 85.0)
+		if q == Vector3.INF or _low(q):
+			continue
+		var v := Game.horde.near(q, 26.0).size() + q.distance_to(p) * 0.03
+		if v < least:
+			least = v
+			best = q
+	return best
 
 
 ## Two go and fetch a dead friend, the others keep the crowd busy.
@@ -117,7 +166,7 @@ func _circle(boss: Boss) -> void:
 	var p := car.global_position
 	var best := 0.0
 	for q in boss.parts:
-		if not q.foe.alive:
+		if not q.foe.alive or q.foe.broad:
 			continue
 		var v := (2.4 if q.broken else (1.0 if q.plate else 0.4)) / (1.0 + q.foe.show.distance_to(p) / 40.0) * (1.5 if q.foe == foe else 1.0)
 		if q.id.begins_with("shin"):
@@ -161,16 +210,40 @@ func _drive(dt: float) -> void:
 	c.pitch = 0.0
 	c.yaw = 0.0
 	c.roll = 0.0
-	if _hold > 0.0 and d < Cars.REVIVE_REACH * 0.62:
-		# Small circles around the friend: close enough for the cables, and nobody gets a good swing.
-		c.throttle = 0.6 if car.speed < 7.0 else (-0.6 if car.speed > 10.0 else 0.0)
-		c.steer = _side
+	if car.light_at != Vector3.INF:
+		# Up in somebody's light. After a moment of panic it remembers the nitro.
+		c.throttle = 1.0
+		c.steer = 0.0
+		c.boost = car.air_time > 0.9 + fmod(_seed, 1.6)
+		return
+	# Somebody is hanging on to it. After a moment it remembers how one gets rid of that.
+	_itch = _itch + dt if not car.riders.is_empty() else 0.0
+	if _itch > 0.7 + fmod(_seed, 1.1):
+		c.throttle = 1.0
+		c.steer = 0.0
+		if car.grounded:
+			c.jump = true
+			c.jump_pressed = true
+		elif car.air_time > 0.12:
+			c.jump_pressed = true
+			c.pitch = -1.0
+			_itch = 0.3
 		return
 	var dir := to / maxf(d, 0.1)
+	if _hold > 0.0 and d < Cars.REVIVE_REACH * 0.9 and absf(goal.y - p.y) < 5.0:
+		# Small circles around the friend: close enough for the cables, and nobody gets a good swing.
+		var round_it := (dir.orthogonal() * _side + dir * clampf((d - 5.0) * 0.5, -1.0, 1.5)).normalized()
+		var nose := -car.global_basis.z
+		c.steer = clampf(-angle_difference(atan2(-nose.x, -nose.z), atan2(-round_it.x, -round_it.y)) * 2.0, -1.0, 1.0)
+		c.throttle = 0.7 if car.speed < 7.0 else (-1.0 if car.speed > 10.0 else 0.0)
+		_stuck = 0.0
+		return
 	var data := Game.horde.data
 	if _awake:
 		# Red rings are for everybody.
 		var away := Game.vfx.danger(p)
+		if away == Vector2.ZERO and Game.boss and Game.boss.awake:
+			away = Game.boss.keep_off(car)
 		if away != Vector2.ZERO:
 			dir = away
 			d = 30.0
@@ -206,7 +279,10 @@ func _drive(dt: float) -> void:
 	c.steer = clampf(-err * 2.0, -1.0, 1.0)
 	c.throttle = 1.0 if absf(err) < 1.9 else 0.55
 	c.slide = absf(err) > 1.0 and car.speed > 13.0
-	c.boost = absf(err) < 0.22 and d > 28.0 and car.battery > 45.0 and car.grounded
+	c.boost = absf(err) < 0.22 and d > (70.0 if _hold > 0.0 else 28.0) and car.battery > 45.0 and car.grounded
+	# Three seconds with the cables on are three seconds. Whoever arrives at full speed is gone again before that.
+	if _hold > 0.0 and d < 60.0 and car.speed > 7.0 + sqrt(28.0 * maxf(d - 6.0, 0.0)):
+		c.throttle = -1.0
 	if _back > 0.0:
 		# Backing up turns the nose the way it wants to go next, like anybody getting out of a parking space.
 		_back -= dt
@@ -221,14 +297,14 @@ func _drive(dt: float) -> void:
 		c.steer = clampf(-err * 2.0, -1.0, 1.0)
 		c.throttle = 1.0
 		c.slide = false
-		c.boost = false
-	# Has it got anywhere lately? Rolling to and fro in a corner does not count.
+		c.boost = absf(err) < 0.35 and car.battery > 8.0
+	# Has it got anywhere lately? Rolling to and fro in a corner does not count, and with company it is in more of a hurry.
 	if p.distance_to(_mark) > 5.0:
 		_mark = p
 		_stuck = 0.0
 		_tries = 0
 	else:
-		_stuck += dt
+		_stuck += dt * (1.9 if car.speed_total() < 5.0 and Game.horde.near(p, 9.0).size() > 0 else 1.0)
 		if _stuck > 1.1 and _out_t <= 0.0:
 			_stuck = 0.0
 			_tries += 1

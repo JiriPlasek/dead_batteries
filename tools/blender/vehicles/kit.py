@@ -1928,6 +1928,8 @@ LOOK = {
     "bone": ("cbbf9f", 0.0, 0.7, 0.0),
     # driven by their own shaders in the game; the file carries a plain glowing version
     "led_strip": ("ff1f7a", 0.0, 0.3, 3.0), "strobe_glass": ("8fc8ff", 0.0, 0.08, 1.2), "battery_glow": ("54ff4a", 0.0, 0.3, 3.0),
+    "collision": ("c8481c", 0.0, 0.7, 0.0),  # never seen in the game
+    "ink_wet": ("9c0f0a", 0.0, 0.07, 0.0),  # keeps the look it has in the file
     # not in the game's table when this was written
     "rust": ("5a2c17", 0.15, 0.88, 0.0), "flesh": ("8f2f2b", 0.0, 0.22, 0.0), "plastic_green": ("39461f", 0.0, 0.5, 0.0), "glass_clear": ("5a6460", 0.0, 0.05, 0.0),
     "gun_metal": ("9c9c9e", 1.0, 0.4, 0.0), "gun_dark": ("454547", 0.8, 0.45, 0.0), "gun_painted": ("ce843a", 0.0, 0.4, 0.0), "label": ("cb504e", 0.0, 0.5, 0.0),
@@ -1939,6 +1941,8 @@ PREVIEW = {n: (srgb(c), m, r) for n, (c, m, r, _) in LOOK.items()}
 SEE_THROUGH = {"glass_clear": 0.20}
 # lamps with a material of their own: emission goes into the file and the vertex colour stays neutral (its brightness is the wear given to the faces)
 OWN_LIGHT = ("led_strip", "strobe_glass", "battery_glow")
+# other materials that keep the look they have in the file: their vertex colour is plain grey shade
+OWN_LOOK = ("ink_wet",)
 
 
 def get_material(name):
@@ -2178,6 +2182,8 @@ def finish(name, geo, ao_rays=40, reach=0.7, blockers=None, ao=True, origin=None
     for q, m, w in zip(geo.f, geo.m, geo.w):
         if m in OWN_LIGHT:
             rgb[list(q), :3] = w
+        elif m in OWN_LOOK:
+            rgb[list(q), :3] = openness[list(q), None]
     ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", rgb.reshape(-1))
     me.color_attributes.active_color = ca

@@ -468,6 +468,13 @@ static func chase(c: Car) -> Transform3D:
 	return Transform3D(t.basis, Room.on_table(t.origin))
 
 
+## Behind the loading screen.
+func rehearse(on_: bool) -> void:
+	_make_ring()
+	_ring.visible = on_
+	_ring.position = Vector3(0.0, Room.RIM_Y + 0.1, 0.0)
+
+
 func _make_ring() -> void:
 	if _ring == null:
 		_ring = MeshInstance3D.new()

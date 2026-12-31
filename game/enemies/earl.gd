@@ -792,7 +792,7 @@ func _play(dt: float) -> void:
 			if beat(hit * 0.72):
 				Sfx.at("whoosh_heavy", body.spot("foot_r"), 4.0, 0.7)
 			if beat(hit):
-				_land(_hits_where("stomp", Vector3(0.12, 0, -0.4)), 7.5, 30.0, m.t0 + hit / m.tempo, 44.0)
+				_land(_hits_where("stomp", Vector3(0.12, 0, -0.4)), 7.5, 62.0, m.t0 + hit / m.tempo, 44.0)
 		"kick":
 			_clip("sweep_kick", 0.15)
 			var hit := _hits_at("sweep_kick", 0.6)
@@ -810,10 +810,10 @@ func _play(dt: float) -> void:
 				Game.vfx.warn(at, 6.5, hit / m.tempo)
 				Sfx.at("giant_groan", body.spot("chest"), 1.0, 1.15)
 			if beat(hit):
-				_land(at, 6.5, 32.0, -1.0, 0.0)
+				_land(at, 6.5, 62.0, -1.0, 0.0)
 				for i in m.pts.size():
 					var secs := 0.95 + 0.09 * i
-					Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, m.pts[i], secs, 13.0 * Game.horde.dmg_scale, 3.2, Net.now() - (m.t0 + hit / m.tempo), randf_range(3.5, 5.5), "earl")
+					Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, m.pts[i], secs, 24.0 * Game.horde.dmg_scale, 3.4, Net.now() - (m.t0 + hit / m.tempo), randf_range(3.5, 5.5), "earl")
 					Game.vfx.warn(m.pts[i], 3.2, secs)
 		"gun":
 			_gun(dt)
@@ -851,7 +851,7 @@ func _play(dt: float) -> void:
 				_knees()
 			if beat(_hits_at("kneel_fall", 1.2)):
 				var at := _hits_where("kneel_fall", Vector3(0, 0, -0.58))
-				squash(at, 6.0, 20.0, 16.0, 10.0, "earl")
+				squash(at, 6.0, 42.0, 16.0, 10.0, "earl")
 				Game.vfx.explosion(at, 6.0, false, true)
 				Sfx.at("giant_step", at, 6.0, 0.8)
 				Game.cam.shake(0.7, at)
@@ -865,7 +865,7 @@ func _play(dt: float) -> void:
 			if beat(hit * 0.75):
 				Sfx.at("whoosh_heavy", at + Vector3.UP * 5.0, 2.0, 0.8)
 			if beat(hit):
-				_land(at, 6.5, 27.0, m.t0 + hit / m.tempo, 34.0)
+				_land(at, 6.5, 55.0, m.t0 + hit / m.tempo, 34.0)
 	# Done with it: stand about until the next message.
 	if not _resting and _t >= m.secs and m.kind != "idle":
 		_resting = true
@@ -892,7 +892,7 @@ func _land(at: Vector3, radius: float, dmg: float, wave_t0: float, reach: float)
 	Sfx.at("slam_impact", at, 3.0, 0.7)
 	Game.cam.shake(1.0, at)
 	if wave_t0 > 0.0:
-		ripple(at, wave_t0, 24.0, reach, 14.0)
+		ripple(at, wave_t0, 24.0, reach, 22.0)
 
 
 ## Plastic only bends so often.
@@ -914,7 +914,7 @@ func _lose_legs() -> void:
 
 func _knees() -> void:
 	var at := Game.arena.map.data.on_ground(pos.x, pos.z)
-	squash(at, 8.0, 20.0, 16.0, 10.0, "earl")
+	squash(at, 8.0, 42.0, 16.0, 10.0, "earl")
 	Game.vfx.explosion(at, 8.0, false, true)
 	for i in 20:
 		var a := TAU * i / 20.0
@@ -941,7 +941,7 @@ func _kick() -> void:
 		d.y = 0.0
 		if d.length() > 15.5 or d.length() > 3.0 and d.normalized().dot(f) < 0.35:
 			continue
-		Game.cars.hurt(c.slot, 15.0 * Game.horde.dmg_scale, move.at + f * 4.0, "kick", (d.normalized() + f).normalized() * 30.0 + Vector3.UP * 17.0)
+		Game.cars.hurt(c.slot, 34.0 * Game.horde.dmg_scale, move.at + f * 4.0, "kick", (d.normalized() + f).normalized() * 30.0 + Vector3.UP * 17.0)
 		c.shove(Vector3.ZERO, Vector3(randf_range(-6, 6), randf_range(-4, 4), randf_range(-6, 6)))
 		Sfx.at("punch_heavy", c.global_position, 4.0, 0.7)
 		if c.slot == Net.my_slot:
@@ -1008,7 +1008,7 @@ func _gun(dt: float) -> void:
 	_aims.pop_front()
 	Game.vfx.explosion(a.at, 4.2, false)
 	Game.arena.scorch(a.at, 2.0)
-	squash(a.at, 4.0, 20.0, 14.0, 8.0, "earl")
+	squash(a.at, 4.0, 36.0, 14.0, 8.0, "earl")
 	Game.cam.shake(0.35, a.at)
 
 
@@ -1029,6 +1029,16 @@ func _make_rope() -> void:
 	_rope.material_override = m
 	_rope.visible = false
 	add_child(_rope)
+
+
+func rehearse(at: Vector3) -> void:
+	_rope.visible = true
+	_rope.global_transform = Transform3D.IDENTITY
+	_tube(PackedVector3Array([at, at + Vector3(2, 1, 0), at + Vector3(4, 0, 0)]), 0.17)
+
+
+func rehearsed() -> void:
+	_rope.visible = false
 
 
 func _rope_angle(t: float) -> float:
@@ -1158,7 +1168,7 @@ func _trip(ang: float) -> void:
 			continue
 		_rope_rest[c.slot] = now + 0.5
 		var along := Vector3(-cos(ang), 0, sin(ang))
-		Game.cars.hurt(c.slot, 12.0 * Game.horde.dmg_scale, c.global_position - along * 3.0, "rope", along * 9.0 + Vector3.UP * 7.0)
+		Game.cars.hurt(c.slot, 26.0 * Game.horde.dmg_scale, c.global_position - along * 3.0, "rope", along * 9.0 + Vector3.UP * 7.0)
 		c.shove(Vector3.ZERO, Vector3(randf_range(-3, 3), 4.0, randf_range(-3, 3)))
 		Sfx.at("punch_light", c.global_position, 4.0, 0.7)
 		Game.vfx.dust(c.global_position, Vector3.UP * 2.0, 2.0, 0.6)
@@ -1200,7 +1210,7 @@ func _fly_butt(now: float, dt: float) -> void:
 	if k >= 1.0:
 		_butt.visible = false
 		Game.vfx.explosion(_butt_to, 5.0)
-		squash(_butt_to, 6.0, 18.0, 10.0, 6.0, "fire")
+		squash(_butt_to, 6.0, 30.0, 10.0, 6.0, "fire")
 		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0, -1, true)
 		return
 	k = maxf(k, 0.0)
@@ -1268,7 +1278,7 @@ func _fly_hat(now: float, _dt: float) -> void:
 		var d := c.global_position - q
 		if absf(d.y) < 2.2 and Vector2(d.x, d.z).length() < 3.6:
 			_hat_rest[c.slot] = now + 0.8
-			Game.cars.hurt(c.slot, 19.0 * Game.horde.dmg_scale, q, "hat", Vector3(d.x, 0, d.z).normalized() * 15.0 + Vector3.UP * 8.0)
+			Game.cars.hurt(c.slot, 34.0 * Game.horde.dmg_scale, q, "hat", Vector3(d.x, 0, d.z).normalized() * 15.0 + Vector3.UP * 8.0)
 			Sfx.at("punch_heavy", q, 3.0, 0.9)
 
 
@@ -1339,7 +1349,7 @@ func _step(p: Vector3) -> void:
 		Game.vfx.dust(p + Vector3(cos(a), 0.15, sin(a)) * 1.6, Vector3(cos(a), 0.25, sin(a)) * 6.0, 2.0, 0.6, 0.8)
 	Game.vfx.chunks("rock", p, Vector3.UP * 3.0, 4)
 	if awake and not dead:
-		squash(p, 3.3, 15.0, 13.0, 7.0, "earl")
+		squash(p, 3.3, 28.0, 13.0, 7.0, "earl")
 
 
 ## What is inside does not like the light.
@@ -1408,7 +1418,7 @@ func _play_dead() -> void:
 		var at := _hits_where(c, Vector3(0, 0, -1.2 if not down else -0.3))
 		Sfx.at("giant_fall", at, 8.0)
 		Game.cam.shake(1.0, at)
-		squash(at, 9.0, 14.0, 18.0, 12.0, "earl")
+		squash(at, 9.0, 30.0, 18.0, 12.0, "earl")
 		ripple(at, Net.now(), 26.0, 60.0, 0.0)
 		for k in 3:
 			Game.vfx.explosion(pos + f * (3.0 + k * 5.0), 7.0, false, k > 0)

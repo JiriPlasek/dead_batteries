@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fk          # noqa: E402
 import kit          # noqa: E402
 
-MODULES = ["track", "player", "fan", "books", "card", "ply", "wood", "pan"]
+MODULES = ["track", "player", "fan", "books", "card", "ply", "wood", "pan", "shoe", "crock", "power", "tools", "media", "litter", "finds"]
 
 
 def modules():

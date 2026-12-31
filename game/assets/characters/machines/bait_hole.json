@@ -1,0 +1,30 @@
+{
+ "id": "bait_hole",
+ "node": "bait_hole",
+ "materials": [
+  "bait_soil",
+  "bait_dark"
+ ],
+ "triangles": 572,
+ "parts": {
+  "soil": 240,
+  "dark": 20,
+  "slabs": 240,
+  "clods": 72
+ },
+ "aabb": {
+  "min": [
+   -3.141,
+   -0.229,
+   -3.35
+  ],
+  "max": [
+   3.364,
+   0.756,
+   3.095
+  ]
+ },
+ "inner_radius": 1.3,
+ "outer_radius": 3.2,
+ "notes": "Rim 0.12 below y 0. The black disc lies at y 0.035, since the ground would hide it any lower."
+}

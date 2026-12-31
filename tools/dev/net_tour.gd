@@ -94,6 +94,8 @@ func _on_fight() -> void:
 		Fight.F.COUNT, Fight.F.GO:
 			if f.me() and f.me().bot == null:
 				f.me().bot = FightBot.new(f.me(), 0.6, 0.5)
+			if f.phase == Fight.F.COUNT:
+				_bet()
 			if f.phase == Fight.F.GO:
 				_tell("fight")
 				if App.opt("leaves", "") == "fight":
@@ -109,7 +111,17 @@ func _on_fight() -> void:
 			for s: int in _keys(f.all):
 				var x := f.all[s]
 				line.append("%d:%d:%s:%d" % [s, roundi(x.hp), "+".join(_keys(x.broken)), int(x.alive())])
-			print("%s FOUGHT %s | %s" % [who, ",".join(f.quarrels.map(func(q: Fight.Quarrel) -> String: return "%d>%d" % [q.prize, q.winner])), " ".join(line)])
+			var bets := ",".join(_keys(f.bets).map(func(s: int) -> String: return "%d:%s" % [s, "/".join((f.bets[s] as Array).map(func(v: Variant) -> String: return str(v)))]))
+			print("%s FOUGHT %s | %s | bets %s" % [who, ",".join(f.quarrels.map(func(q: Fight.Quarrel) -> String: return "%d>%d" % [q.prize, q.winner])), " ".join(line), bets])
+
+
+## Everybody puts money on somebody: those who fight on themselves, the others on whoever comes first.
+func _bet() -> void:
+	var f := Game.fight
+	await get_tree().create_timer(1.0 + Net.my_slot * 0.25).timeout
+	print("%s may bet: %s, %d s left, purse %d" % [who, f.betting(), roundi(f.bets_close()), Game.run.money_of(Net.my_slot)])
+	if f.betting():
+		f.bet(Net.my_slot if f.all.has(Net.my_slot) else int(_keys(f.all)[0]))
 
 
 ## What is on my car, or what was put aside for it while no car is on the table.

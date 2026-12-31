@@ -144,7 +144,7 @@ def bunker_body(g, mats=None, rows=None):
         for a, b in zip(P[0], P[0][1:] + P[0][:1]):
             g.face([a, b, Vector((b.x, b.y, -0.6)), Vector((a.x, a.y, -0.6))])
         g.face([Vector((p.x, p.y, -0.6)) for p in P[0]])
-        g.face(P[-1])
+        g.face(P[-1], out=(0, 0, 1))
     return P
 
 

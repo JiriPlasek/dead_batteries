@@ -1,0 +1,69 @@
+{
+ "id": "landlord_ramps",
+ "size": [
+  33.4881,
+  4.4482,
+  31.2541
+ ],
+ "aabb": {
+  "min": [
+   -16.6221,
+   1.9937,
+   -14.4148
+  ],
+  "max": [
+   16.866,
+   6.4419,
+   16.8392
+  ]
+ },
+ "triangles": 3243,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "ramps",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 3243
+  }
+ ],
+ "materials": [
+  "metal",
+  "red",
+  "rust",
+  "white",
+  "wood"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ },
+ "note": "child of hull, same origin and axes; to look at only. Lies on the inner roof of landlord_col.glb at the angles (0 = +x, 90 = front) in `spans`, where landlord.glb has no roof at that height",
+ "spans": [
+  [
+   119,
+   180
+  ],
+  [
+   210,
+   241
+  ],
+  [
+   269,
+   301
+  ],
+  [
+   329,
+   361
+  ]
+ ]
+}

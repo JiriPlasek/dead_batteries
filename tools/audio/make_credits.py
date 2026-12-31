@@ -66,6 +66,10 @@ def main():
         elif lic == "CC0" or lic.startswith("Public domain"):
             r[3] = "CC0 1.0" if lic == "CC0" else "Public domain"
             free.append(r)
+        elif lic == "own work" and v == ["boss3"]:
+            free.append([title, author, "tools/audio/locked_rotor.py", lic, "music: boss3"])
+        elif lic == "own work" and v[0].startswith("dustin_"):
+            free.append([title, author, "tools/audio/build_lockjaw.py", lic, "music: " + ", ".join(v)])
         elif lic == "own work":
             free.append([title, author, "tools/audio/dies_irae.py", "own work; the tunes are in the public domain", "music: " + ", ".join(v)])
             used.setdefault("soundfont:MuseScore_General", []).extend(v)       # organ, strings, harpsichord, choir
@@ -87,7 +91,7 @@ def main():
         files["%s, %s (CC0 1.0, %s)" % (a, t, u)] = sorted(n for n, _ in v)
     voice = load(os.path.join(ROOT, "game", "audio", "voice.json"), {})
     if voice:
-        free.append(["Kokoro-82M, voice of Dale, of the robot vacuum and of its monks (speech model; the recordings were made with it)", "hexgrad; ONNX version by thewh1teagle and taylorchu", "https://huggingface.co/hexgrad/Kokoro-82M", "Apache 2.0", "all announcements, the robot and the choir in boss3 and boss3_fast"])
+        free.append(["Kokoro-82M, voice of Dale, of the Landlord, of the robot vacuum and of its monks (speech model; the recordings were made with it)", "hexgrad; ONNX version by thewh1teagle and taylorchu", "https://huggingface.co/hexgrad/Kokoro-82M", "Apache 2.0", "all announcements, the robot and the choir in boss3_fast"])
     n_lib = 0
     for (lib, bundle, url), v in sorted(libs.items(), key=lambda i: i[0][0].lower()):
         q = re.split(r"\s+[-–—]\s+", lib.strip(), maxsplit=1)
@@ -123,7 +127,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 %s
 ## Every file that was used
 
-""" % ("- The voices of Dale, of the robot vacuum and of its choir are synthetic (Kokoro-82M, Apache 2.0).\n" if voice else "", "- Bogart VGM asks for this link as well: https://www.facebook.com/BogartVGM/\n" if any("Bogart" in m["author"] for m in music.values()) else "")
+""" % ("- The voices of Dale, of the Landlord, of the robot vacuum and of its choir are synthetic (Kokoro-82M, Apache 2.0).\n" if voice else "", "- Bogart VGM asks for this link as well: https://www.facebook.com/BogartVGM/\n" if any("Bogart" in m["author"] for m in music.values()) else "")
     for k in sorted(files, key=str.lower):
         t += "- **%s**: %s\n" % (k, "; ".join(files[k]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

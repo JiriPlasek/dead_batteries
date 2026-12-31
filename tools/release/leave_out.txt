@@ -2,27 +2,45 @@
 # export filter and prints them, so that this list cannot be forgotten. Take a line out as soon as something needs it.
 addons/*                                             only for exporting
 assets/characters/crowd/*.glb                        never: the game uses the baked ones
-assets/audio/music/act2*                             0.4
-assets/audio/music/act3*                             0.4
-assets/audio/music/boss2*                            0.4
-assets/audio/music/boss3*                            0.4
-assets/characters/machines/landlord*                 0.4
-assets/characters/machines/dustin*                   0.4
-assets/characters/machines/strider*                  0.4
-assets/characters/machines/abductor*                 0.4
-assets/characters/machines/teeth*                    0.4
-assets/skies/rogland_clear_night*                    0.4
+assets/audio/music/act3*                             0.5
+assets/audio/music/boss3*                            0.5
+assets/audio/music/dustin_*                          0.5
+assets/characters/machines/dustin*                   0.5
+assets/characters/machines/teeth*                    0.5
+assets/skies/rogland_clear_night*                    never: area_night.hdr is made from it
 assets/skies/wasteland_clouds_puresky*               not used
-assets/characters/crowd/grey*                        0.4
-assets/characters/baked/grey*                        0.4
-assets/packed/landlord*                              0.4
-assets/packed/dustin*                                0.4
-assets/packed/strider*                               0.4
-assets/packed/abductor*                              0.4
-assets/packed/teeth*                                 0.4
-assets/characters/crowd/tall_one*                    0.4
-assets/characters/baked/tall_one*                    0.4
-assets/characters/crowd/infected_soldier*            0.4
-assets/characters/baked/infected_soldier*            0.4
-assets/characters/crowd/plastic*                     0.4
-assets/characters/baked/plastic*                     0.4
+assets/packed/dustin*                                0.5
+assets/packed/teeth*                                 0.5
+assets/characters/crowd/plastic*                     0.5
+assets/characters/baked/plastic*                     0.5
+assets/characters/crowd/roach*                       0.5
+assets/characters/crowd/spider*                      0.5
+assets/characters/crowd/fly*                         0.5
+assets/characters/crowd/rat*                         0.5
+assets/characters/baked/roach*                       0.5
+assets/characters/baked/spider*                      0.5
+assets/characters/baked/fly*                         0.5
+assets/characters/baked/rat*                         0.5
+assets/structures/floor/*                            0.5
+assets/structures/signs/under*                       0.5
+assets/textures/under_cord/*                         0.5
+assets/structures/table_under*                       0.5
+assets/structures/bar_stool*                         0.5
+assets/structures/counter_kick*                      0.5
+assets/structures/dale_feet*                         0.5
+assets/structures/radiator*                          0.5
+assets/structures/box_fort*                          0.5
+assets/structures/wall_socket*                       0.5
+assets/structures/door_wedge*                        0.5
+assets/structures/lamp_foot*                         0.5
+assets/props/exterior_aircon_unit/*                  no map uses it
+assets/props/modular_chainlink_fence/*               no map uses it
+assets/props/modular_electricity_poles/*             no map uses it
+assets/props/namaqualand_boulders_01/*               no map uses it
+assets/props/namaqualand_cliff_01/*                  no map uses it
+assets/props/namaqualand_cliff_02/*                  no map uses it
+assets/props/portable_generator/*                    no map uses it
+assets/props/trashbag/*                              no map uses it
+assets/props/utility_box_01/*                        no map uses it
+assets/props/utility_box_02/*                        no map uses it
+assets/textures/dry_mud_field_001/*                  no map uses it

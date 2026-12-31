@@ -233,7 +233,7 @@ void fragment() {
 	// The scans come from many places. Pull them towards one sunburnt palette.
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(c, lum * wash * 1.28, desat);
-	c = mix(c, c * vec3(0.12, 0.10, 0.09), mk.b * 0.9);
+	c = mix(c, c * mix(vec3(0.12, 0.10, 0.09), vec3(0.24, 0.20, 0.18), min(ember, 1.0)), mk.b * 0.9);
 	c *= mix(0.84, 1.14, mk.a);
 	float rough = clamp(arm.g, 0.35, 1.0);
 	float shine = 0.35;

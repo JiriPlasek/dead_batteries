@@ -36,6 +36,14 @@ MATS = {
     "burnt_earth": {"set": "burned_ground_01", "tile": 5.0, "dust": 0.3},
     "plastic_clear": {"flat": "dfeee6", "rough": 0.12, "glass": True},
     "plastic_blue": {"flat": "1d3f63", "rough": 0.42},
+    "car_black": {"flat": "07080a", "rough": 0.10, "dust": 0.1},
+    "tent_lit": {"flat": "dce9ee", "rough": 0.35, "glow": 0.3},
+    "liquid_green": {"flat": "2f6e14", "glow": 0.35},
+    # edges of panes and shards: catches a little light even at night
+    "glass_edge": {"flat": "9fdcc0", "glow": 0.25},
+    # what the painter of the sky left lying about
+    "glow_paint": {"flat": "96f680", "glow": 1.5},
+    "paint_sky": {"flat": "2f68a6", "rough": 0.45, "dust": 0.3},
     # light
     "lamp_cool": {"flat": "d6efff", "glow": 5.0},
     "lamp_flood": {"flat": "f4f8ff", "glow": 9.0},
@@ -46,6 +54,9 @@ MATS = {
     "sign_area_stencil": {"lit": 0.10},
     "sign_area_marks": {"lit": 0.10},
     "sign_area_board": {"lit": 0.16},
+    "sign_area_yard": {"lit": 0.10},
+    "sign_area_odd": {"lit": 0.10},
+    "sign_paint": {"lit": 0.12},
     "sign_area_lit": {"lit": 1.3},
     "sign_moon_sky": {"lit": 0.22},
 }

@@ -38,7 +38,9 @@ var _voice_q: Array[Dictionary] = []
 var _voice_last: Dictionary[String, int] = {}
 var _voice_cool: Dictionary[String, float] = {}
 var _voice_until := 0.0
-signal said(text: String, secs: float)
+signal said(text: String, secs: float, who: String)       ## who: "" is Dale.
+## The music makes room for something else that has a beat. Nothing to do with how loud somebody has set it.
+static var step_back: AudioEffectAmplify
 
 
 func _ready() -> void:
@@ -166,6 +168,10 @@ func quiet_for(secs: float) -> void:
 	_hold_until = Time.get_ticks_msec() * 0.001 + secs
 
 
+func has(id: String) -> bool:
+	return defs.has(id)
+
+
 func at(id: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 	if Time.get_ticks_msec() * 0.001 < _hold_until:
 		return
@@ -280,7 +286,10 @@ func loop3d(id: String, parent: Node, db := 0.0) -> AudioStreamPlayer3D:
 	p.max_distance = d.range_m * 1.5
 	p.attenuation_filter_cutoff_hz = 12000.0
 	p.set_meta("base_db", d.db + db)
-	p.play(randf() * s.get_length())
+	if p.is_inside_tree():
+		p.play(randf() * s.get_length())
+	else:
+		p.autoplay = true                    # A map that is still being built.
 	return p
 
 
@@ -313,11 +322,40 @@ static func level(p: Node, amount: float, pitch := 1.0) -> void:
 
 # --- Music ---------------------------------------------------------------------------------------------------------
 
+## 0: as always. 1: right in the background.
+static func behind(k: float) -> void:
+	if step_back:
+		step_back.volume_db = -11.0 * clampf(k, 0.0, 1.0)
+
+
+func music_info(id: String) -> Dictionary:
+	return _music_defs.get(id, {})
+
+
+static func loop_position(j: Dictionary, seconds: float) -> float:
+	var end := float(j["loop_end"])
+	if seconds < end:
+		return maxf(seconds, 0.0)
+	var start := float(j["loop_start"])
+	return start + fposmod(seconds - end, end - start)
+
+
+func _music_path(j: Dictionary) -> String:
+	return "res://assets/audio/music/" + str(j.get("file", "")).get_file()
+
+
+func prepare_music(id: String, keep: Array[Resource]) -> void:
+	var path := _music_path(music_info(id))
+	if not _quiet and ResourceLoader.exists(path):
+		Early.fetch(path, func(st: Resource) -> void: keep.append(st))
+
+
 ## Crossfades to a track. Variants ("act1_b") are picked at random. `from`: so many seconds into it.
-func music(id: String, fade := 1.6, from := 0.0) -> void:
-	if id == _music_id:
+func music(id: String, fade := 1.6, from := 0.0, on_beat := false) -> void:
+	if id == _music_id and not on_beat:
 		return
 	_music_id = id
+	_music_n += 1
 	_fade_out(_music_i, fade)
 	_music_i = 1 - _music_i
 	if _music_fade[_music_i]:
@@ -333,27 +371,33 @@ func music(id: String, fade := 1.6, from := 0.0) -> void:
 	if pool.is_empty():
 		return
 	var j: Dictionary = _music_defs[pool.pick_random()]
-	var path := "res://assets/audio/music/" + str(j.get("file", "")).get_file()
+	var path := _music_path(j)
 	if not ResourceLoader.exists(path):
 		return
-	_music_n += 1
-	Early.fetch(path, _music_there.bind(_music_n, j, fade, from, Time.get_ticks_msec()))
+	Early.fetch(path, _music_there.bind(_music_n, j, fade, from, Time.get_ticks_msec(), on_beat))
 
 
 ## A track has come from the disk. Unless something else is wanted by now, it begins, as far in as it would be if it had come
 ## at once.
-func _music_there(st: AudioStream, n: int, j: Dictionary, fade: float, from: float, asked: int) -> void:
+func _music_there(st: AudioStream, n: int, j: Dictionary, fade: float, from: float, asked: int, on_beat: bool) -> void:
 	if n != _music_n or _music_id == "":
 		return
 	if st is AudioStreamOggVorbis:
 		(st as AudioStreamOggVorbis).loop = bool(j.get("loop", true))
 		(st as AudioStreamOggVorbis).loop_offset = float(j.get("loop_start", 0.0))
 	var p := _music[_music_i]
+	p.process_mode = Node.PROCESS_MODE_PAUSABLE if on_beat else Node.PROCESS_MODE_INHERIT
 	p.stream = st
+	var db := float(j.get("db", 0.0)) - 6.0
+	var elapsed := (Time.get_ticks_msec() - asked) * 0.001
+	if on_beat:
+		p.volume_db = db
+		p.play(loop_position(j, from + elapsed))
+		return
 	p.volume_db = -40.0
-	p.play(from + (Time.get_ticks_msec() - asked) * 0.001 if from > 0.0 else 0.0)
+	p.play(from + elapsed if from > 0.0 else 0.0)
 	_music_fade[_music_i] = create_tween()
-	_music_fade[_music_i].tween_property(p, "volume_db", float(j.get("db", 0.0)) - 6.0, fade * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_music_fade[_music_i].tween_property(p, "volume_db", db, fade * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _fade_out(i: int, fade: float) -> void:
@@ -413,6 +457,17 @@ func dale(event: String, priority := 1, cooldown := 20.0, not_this := PackedStri
 	_voice_q.append(pool[i])
 
 
+## One line in particular, and at once: for what has to happen on the word.
+func say(event: String, which: int) -> void:
+	var pool: Array = _voice_defs.get(event, [])
+	if which >= pool.size():
+		return
+	hush()
+	_voice_cool[event] = Time.get_ticks_msec() * 0.001 + 8.0
+	_voice_last[event] = which
+	_voice_q.append(pool[which])
+
+
 func talking() -> bool:
 	return _voice.playing or Time.get_ticks_msec() * 0.001 < _voice_until
 
@@ -428,7 +483,7 @@ func _process(_dt: float) -> void:
 		var j: Dictionary = _voice_q.pop_front()
 		_voice_until = Time.get_ticks_msec() * 0.001 + float(j.get("secs", 2.5))
 		var path := "res://assets/audio/voice/" + str(j.get("file", "")).get_file()
-		said.emit(str(j.get("text", "")), float(j.get("secs", 2.5)))
+		said.emit(str(j.get("text", "")), float(j.get("secs", 2.5)), str(j.get("who", "")))
 		if not _quiet and ResourceLoader.exists(path):
 			_voice.stream = load(path)
 			_voice.play()

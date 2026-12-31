@@ -456,7 +456,11 @@ class Skin:
         if only:
             t = t[np.isin(A.pid, [d["names"].index(n) for n in only if n in d["names"]])]
         self.v = np.unique(t)
-        self.co, self.W, self.rig = A.co[self.v], A.W[self.v], rig
+        self.co, self.W, self.rig, self.d = A.co[self.v], A.W[self.v], rig, d
+
+    def without(self, *names):
+        """The same without some parts (hair may go through the floor)."""
+        return Skin(self.d, self.rig, [n for n in self.d["names"] if n not in names])
 
     def at(self, c):
         return skinned(self.co, self.W, c)[0]

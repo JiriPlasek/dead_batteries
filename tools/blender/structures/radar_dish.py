@@ -240,8 +240,8 @@ def dress(s):
             d0, d1 = (lerp(0.75, 0.22, (B[i + e] - 14) / (BETA - 14)) for e in (0, 1))
             a, b = on(B[i], f, RS + T - 0.02), on(B[i + 1], f, RS + T - 0.02)
             c, d = on(B[i + 1], f, RS + T + d1), on(B[i], f, RS + T + d0)
-            v.face([a, b, c, d], "metal_grey", out=side, wear=0.3)
-            v.face([d - side * 0.13, c - side * 0.13, c + side * 0.13, d + side * 0.13], "metal_grey", out=-look(B[i], f), wear=0.5)
+            a51.sheet2(v, [a, b, c, d], "metal_grey", side, wear=0.3)
+            a51.sheet2(v, [d - side * 0.13, c - side * 0.13, c + side * 0.13, d + side * 0.13], "metal_grey", -look(B[i], f), wear=0.5)
     for q in (BETA - 5.0,):
         F = [f for f in range(60, 301, 15)]
         for f0, f1 in zip(F, F[1:]):

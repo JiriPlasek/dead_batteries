@@ -62,7 +62,7 @@ def spike(c, w0, w1, z0, z1):
 
 
 def lamp_box(g, p, d, w, h, t, mat="lamp_flood", body="metal_grey", visor=True):
-    """Floodlight for many copies: 14 triangles."""
+    """Floodlight for many copies: 18 triangles."""
     d = Vector(d).normalized()
     with g.at(m=kit.Matrix.Translation(Vector(p)) @ kit.frame(d, (0, 0, 1))):
         F = [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)]
@@ -75,8 +75,9 @@ def lamp_box(g, p, d, w, h, t, mat="lamp_flood", body="metal_grey", visor=True):
         k = 0.88
         g.face([(x * k, y * k, 0.006) for x, y, _ in F], mat, out=(0, 0, 1))
         g.face(F, body, out=(0, 0, 1))
-        if visor:
-            g.face([F[2], F[3], (-w / 2, h / 2 - 0.05, t * 0.7), (w / 2, h / 2 - 0.05, t * 0.7)], body, out=(0, 1, 0))
+        for o in (1, -1) if visor else ():
+            with g.part():
+                g.face([F[2], F[3], (-w / 2, h / 2 - 0.05, t * 0.7), (w / 2, h / 2 - 0.05, t * 0.7)], body, out=(0, o, 0))
 
 
 def climb(g, p0, p1, w=0.42, n=(0, -1, 0), pitch=0.42, mat="metal_grey"):
@@ -210,13 +211,14 @@ def guard_tower():
         for i in range(4):
             c.face([q[i], q[(i + 1) % 4], (0, 0, z1)], out=(q[i][0] + q[(i + 1) % 4][0], q[i][1] + q[(i + 1) % 4][1], 3))
         c.face(q, out=(0, 0, -1))
+    v.face(q, "mil_sheet_dark", out=(0, 0, -1))                                # the eaves, from below
     v.box(1.3, 0.34, 0.06, (0, 0, RF - 0.10), "lamp_warm")
     v.box(0.9, 0.9, 0.05, (0, 0, FL - 0.02), "lamp_warm")
     a51.beacon(v, (0, 0, RF + 0.58), 0.13)
     cutout(v, (0.0, 1.55, CZ + 0.15), 6.0)
     v.box(0.7, 0.8, 0.15, (0, 1.4, CZ + 0.075), "planks_raw")
     # his lamp, his chair, his sign
-    with v.at(-1.2, 1.9, CZ + 1.2):
+    with v.at(-1.2, 2.22, CZ + 1.18):
         v.rod((0, 0, 0), (0, 0, 0.32), 0.04, 5, "metal_grey", caps=False)
         lamp_box(v, (0, 0.34, 0.45), (-0.25, 1, -0.32), 0.62, 0.62, 0.42)
     climb(v, leg(-1, -1, 0.9) + Vector((0.42, 0.42, 0)), (-1.35, -1.35, FL), 0.42, (1, 1, 0))
@@ -402,6 +404,8 @@ def antenna_mast():
             for i in range(9):
                 j = (i + 1) % 9
                 v.face([a[i], a[j], b[j], b[i]], "foil_silver", out=(a[i][0] - 0.75, a[i][1] - 0.65, 0), smooth=True)
+        for r, z in ((G[0], 1), (G[-1], -1)):
+            v.face(r, "foil_silver", out=(0, 0, z))
     v.cable((0.75, 0.65, 18.3), (0.9, 1.1, 14.6), 0.2, 0.012, 4, 3, "steel")
     v.box(0.32, 0.24, 0.3, (0.9, 1.1, 14.45), "cardboard")
     for sg in (1, -1):                                                          # board
@@ -411,7 +415,8 @@ def antenna_mast():
     s.lamp((0, 0, 38.4), (0, 0, -1), "red")
     s.lamp((0, 1.5, 21.9), (0, 0, -1), "red")
     s.lamp((0, 2.2, T + 2.4), (0, 0, -1), "warm")
-    a51.caged_lamp(v, (0, W0 / 2 + 0.05, T + 2.15), (0, 1), "lamp_warm", 0.12)
+    v.bar((-1.04, W0 / 2 - 0.03, T + 2.15), (1.04, W0 / 2 - 0.03, T + 2.15), 0.10, 0.12, "metal_grey", caps=False)
+    a51.caged_lamp(v, (0, W0 / 2 + 0.03, T + 2.15), (0, 1), "lamp_warm", 0.12)
     return s
 
 

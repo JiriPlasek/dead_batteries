@@ -589,10 +589,11 @@ def ghost(p, bar, beat, line, d=0.0, sec=1.3, part=0.55, ahead=0.0, seed=91):
     p.put("ghost", bar, beat, keep("ghost", (1, k), make).astype(np.float64), d, ahead=ahead + sec)
 
 
-def throw(p, bar, beat, x, a=0.0, b=None, d=0.0, ahead=0.0):
-    """Only the echo and the hall hear this: a piece of a sound, from a to b (s), at the place where it sounds in the dry line."""
-    y = x[int(a * SR): None if b is None else int(b * SR)]
-    p.put("throw", bar, beat, ends(np.asarray(y, dtype=np.float64), 4, 25), d, ahead=ahead - a)
+def throw(p, bar, beat, x, last=0.28, d=0.0, ahead=0.0):
+    """Only the echo and the hall hear this: the last bit of a word (s), at the place where it sounds in the dry line. Not more of it, otherwise the echo
+    talks while the word is still being said, and nobody understands either of them."""
+    n = max(0, len(x) - int(last * SR))
+    p.put("throw", bar, beat, ends(np.asarray(x[n:], dtype=np.float64), 12, 25), d, ahead=ahead - n / SR)
 
 
 def broken(p, bars, d=0.0, seed=0, pats=("..g...xg..x..g..", "..xg..g...x.g.xg")):
@@ -620,7 +621,7 @@ def order(p, bar, d=0.0, pitch=0.0, last=True, ch="vox", **k):
         if w != "trash":
             x = ends(x[: int((e + l * p.b * 0.97) * SR)], 1, 14)
         p.put(ch, bar, a, x, d + q, ahead=e)
-    p.s.said.append((p.t0 + p.t(bar), "Take out the trash." if last else "Take out the", "Dustin", "alone" if ch == "voice" else "in the noise"))
+    p.s.said.append((p.t0 + p.t(bar), "Take out the trash.", "Dustin", "alone" if ch == "voice" else "in the noise"))
 
 
 def drop2(song, bar, up=0, ending=True, seed=None):
@@ -657,12 +658,15 @@ def drop2(song, bar, up=0, ending=True, seed=None):
     for i in range(4, 7):
         for j, ((a, l), m) in enumerate(zip(Th.RH, KM[i])):
             K(i, a, kinds[i - 4][j], m, min(l, 1.0), 0 if j in (0, 3) else -0.7)
-    ev = [(m - 12, a, (0.90 if l > 1 else l * 0.86), i) for m, a, l, i in Th.melody(range(4, 8)) if i == 5]     # it answers: in between, the tails speak alone
+    ev = [(m - 12, a, (0.90 if l > 1 else l * 0.86), i) for m, a, l, i in Th.melody(range(4, 8)) if i < 7]
     whole("raw", raw_lead(p, ev, 4, p.t(4) + 0.1, 7), 0, 4)
-    p.tune("kicks and raw lead 5-7", Th.melody(range(4, 7)), 4)
-    for i, kd in ((4, "yoi"), (6, "eyow")):
-        for j, ((a, l), m) in enumerate(zip(Th.RH, Th.MEL[i])):
-            put("scr2", i, a, S(kd, m + up, min(l, 1.0) * b * 0.84, ((0, -2 if j in (0, 3) else 0), (0.12, 0), (0.75, 0), (1, 0 if j < 3 else (3 if i == 4 else -4))), 40 + i, 18.0, path=((0, "o"), (0.45, "a"), (1, "e")) if i == 4 else ((0, "e"), (0.5, "a"), (1, "o"))), 0 if j in (0, 3) else -1.5)
+    p.tune("kicks and raw lead 5-7", ev, 4)
+    ch = []                                                                       # first only the men, then all of them, on one vowel
+    for i in range(7):
+        for h, q_ in ((0, 0), (2, 3)):
+            n4 = [t[i][q_] for t in (Th.MEL, Th.ALTO, Th.TENOR, Th.BASSV)]
+            ch.append((i * 4 + h, 1.93, dict(zip("SATB", n4)) if i > 3 else dict(zip("TB", n4[2:]))))
+    p.s.put("choir2", p.t0 - KEEP_MOUTH, vowels(p, ch, 0, "a", 0.5, seed=161, **CHOIR), 0)
     put("scr", 4, 3, S("yoi", 64 + up, q, ((0, 0), (0.3, 5), (1, -7)), 5, trem=(9, 26, 0.8)))
     chant(p, "scr", 5, 3, [89, 88, 86, 84], 0.25, "siren", 0, 5)
     put("scr", 6, 3, S("metal", 70 + up, q, ((0, 0), (0.6, 0), (1, 12)), 6, gate="x-xx"))
@@ -680,11 +684,11 @@ def drop2(song, bar, up=0, ending=True, seed=None):
     K(7, 3.75, "short", 32, 0.25, -1)
     groove(p, range(4, 7), "8.5.6.75", claps=(1, 3), open_=True, metal=3, d=0)
     put("riser", 6, 0, rise(round(p.t(8) - p.t(6), 3), 400, 9000, 12, 2.0, 0.4, 1.5), -7)
-    # ---- bars 9-12: on all four, the tails cut into slices, the theme leans against the beat (3 3 2) on a screech, the choir throws single syllables
+    # ---- bars 9-12: on all four, the theme leans against the beat (3 3 2) on the raw lead, the choir throws single syllables between
     put("hit", 8, 0, impact(1, 1.6, False), -7)
     put("crash", 8, 0, D.crash("big", 1, 3.0), -1)
     put("fx", 8, 0, fall(2.4, 7000, 200, 11), -4)
-    gates = [("x=", "x=", "x=", "x-x-xx"), ("x=", "x=", "x=", "x-xx"), ("x=", "x=", "x=", "xx-x"), ("x=", "x-xx", "xxx", "xxx")]
+    gates = [("x=", "x=", "x=", "x="), ("x=", "x=", "x=", "x-xx"), ("x=", "x=", "x=", "x="), ("x=", "x=", "xxx", "xxx")]
     for i in range(4):
         r0 = (33, 29, 38, 28)[i]
         for a in range(4):
@@ -693,25 +697,16 @@ def drop2(song, bar, up=0, ending=True, seed=None):
                 for t3 in range(3):
                     K(11, a + t3 / 3.0, "french", r0 + (0, 0, 1, 1, 4, 4)[(a - 2) * 3 + t3], 1 / 3.0, -0.6)
                 continue
-            K(8 + i, a, ("hammer", "hammer", "hammer2", "hammer")[a], r0, 1.0 if not (i == 1 and a == 3) else 0.5, 0, 1.0, None if gt == "x=" else gt, hollow=(-10.0, 0.075, 0.135))
+            K(8 + i, a, ("hammer", "short", "hammer", "growl" if i != 1 else "hammer2")[a], r0, 1.0 if not (i == 1 and a == 3) else 0.5, 0, 1.0, None if gt == "x=" else gt, hollow=(-10.0, 0.075, 0.135))
         if i == 1:
             K(9, 3.5, "short", r0 + 12, 0.5, -1)
     tre = [0, 0.75, 1.5, 2.0, 2.75, 3.5]
-    for i in range(4):
-        m = Th.MEL[i] if len(Th.MEL[i]) == 6 else [Th.MEL[i][0], Th.MEL[i][1], Th.MEL[i][2], Th.MEL[i][3], Th.MEL[i][0], Th.MEL[i][3]]
-        for j, (a, q_) in enumerate(zip(tre, m)):
-            if i % 2 and j < 5:                                       # bars 10 and 12 belong to the voice
-                continue
-            l = (tre[j + 1] if j < 5 else 4.0) - a
-            put("scr2", 8 + i, a, S("beep", q_ + up, l * b * 0.80, ((0, -2 if j % 2 else 0), (0.15, 0), (1, 0 if j != 5 else -3)), 10 + i), -1.0 if j % 2 else 0)
-    p.tune("beeps in threes", [((Th.MEL[i] if len(Th.MEL[i]) == 6 else Th.MEL[i] + [Th.MEL[i][0], Th.MEL[i][3]])[j], i * 4 + tre[j], (tre[j + 1] if j < 5 else 4.0) - tre[j], i) for i in (0, 2) for j in range(6)], 8)
     riff = []
     for i in range(4):
         m = Th.MEL[i] if len(Th.MEL[i]) == 6 else [Th.MEL[i][0], Th.MEL[i][1], Th.MEL[i][2], Th.MEL[i][3], Th.MEL[i][0], Th.MEL[i][3]]
-        riff += [(q_ - 12, i * 4 + a, ((tre[j + 1] if j < 5 else 4.0) - a) * 0.70, i) for j, (a, q_) in enumerate(zip(tre, m)) if i == 2 or (i == 0 and j > 2)]
-    whole("raw", raw_lead(p, riff, 8, p.t(4) + 0.1, 8), 1, 8)
-    order(p, 9, 0)
-    word(p, 10, 3, "say_w_take", 0.25, [0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0], -2)
+        riff += [(q_ - 12, i * 4 + a, ((tre[j + 1] if j < 5 else 4.0) - a) * 0.95, i) for j, (a, q_) in enumerate(zip(tre, m))]
+    whole("raw", raw_lead(p, riff, 8, p.t(4) + 0.1, 8), 1.0, 8)
+    p.tune("raw lead in threes", riff, 8)
     order(p, 11, 1, -3.0, last=False)
     put("crowd", 11, 2.0, choir.crowd("crowdhey", seed=21), 0, ahead=0.35)
     for i in range(4):
@@ -739,7 +734,7 @@ def drop2(song, bar, up=0, ending=True, seed=None):
     x = him("say_obstacle", speed=1.15)
     a = p.t(14, 2.0) - 0.90                                                       # OB-stacle on three
     s_.put("voice", p.t0 + a, x, 0.5)
-    s_.put("throw", p.t0 + p.t(14, 2.0), ends(x[int(0.90 * SR):], 4, 25), 0)
+    throw(p, 14, 2.0, x, ahead=0.90)
     s_.said.append((p.t0 + a, "You are the obstacle.", "Dustin", "alone"))
     climb = (0, 1, 2, 2.5, 3, 3.25, 3.5, 3.75)
     for k, a in enumerate(climb):
@@ -767,15 +762,27 @@ def climax(p, z, ending=True):
                 kd = "hammer" if a % 2 == 0 else "hammer2"
                 if rep and i in (3, 7) and a == 2:
                     kd = "growl"
+                if rep and i in (4, 5) and a % 2:                          # then a harder nut on two and four
+                    kd = "french2"
+                if rep and i == 6:                                         # and in the last bar but one the feet say it too. TAKE out the TRASH
+                    if a == 1:
+                        K(bar, 1, "short", r0, 0.5, -0.8)
+                        K(bar, 1.5, "short", r0, 0.5, -0.8)
+                    else:
+                        K(bar, a, kd if a == 2 else "hammer", r0, 1.0, 0, hollow=(-10.0, 0.075, 0.135))
+                    continue
+                if rep and i < 3:                                          # before that: a push into the third beat, then one into the next bar
+                    e = a == (1 if i % 2 == 0 else 3)
+                    K(bar, a, kd, r0, 0.75 if e else 1.0, 0, hollow=(-10.0, 0.075, 0.135))
+                    if e:
+                        K(bar, a + 0.75, "short", r0 + (12 if a == 3 and r0 < 30 else 0), 0.25, -1.5)
+                    continue
                 half = i % 2 == 1 and a == 3
                 K(bar, a, kd, r0, 0.5 if half else 1.0, 0, hollow=(-10.0, 0.075, 0.135))
                 if half:
                     K(bar, a + 0.5, "short", r0 + (12 if a == 3 and r0 < 30 else 0), 0.5, -1)
             if i == 3:
                 fill(p, bar, 1.0, r0, steps=(0.25,) if not rep else (1 / 3.0 / 1.0 * 0.5,), rise_=5)
-    # bar 24 (8th): the tune is played by the kicks as well
-    for (a, l), m in zip(Th.RH, (28, 26, 35, 32)):
-        pass
     fill(p, z + 7, 1.0, 28, steps=(0.25, 0.125), rise_=8)
     # ---- the lead
     m1 = Th.melody(range(8), legato=0.90)

@@ -56,6 +56,9 @@ def timber(p, tops, half, bev, splits, band="face", low="raw", side="side", crac
     A, B = tops[0][0], tops[-1][0]
     n = max(12, int(round(2 * (half - bev) / 0.42)))
     ws = linspace(-half + bev, half - bev, n + 1)
+    for sg, _ in splits:            # a line runs exactly where the crack is
+        k = min(range(1, n), key=lambda q: abs(ws[q] - crack * sg))
+        ws[k] = crack * sg
     ends = {sg: L for sg, L in splits}
     # where each line across changes from split to old surface
     jag = {}
@@ -72,7 +75,15 @@ def timber(p, tops, half, bev, splits, band="face", low="raw", side="side", crac
         s = w - crack * sg
         return fk.wood("torn", y + off + (0 if s > 0 else 6.7), 0.05 + abs(s) * (0.92 if s > 0 else 2.95 / (half + crack)))
 
-    def old(w, y, h=None):
+    def fold(i, m):
+        """0 1 2 … m … 2 1 0: a narrow band of the sheet laid to and fro over something wide; its grain runs along the folds."""
+        q = i % (2 * m)
+        return q if q <= m else 2 * m - q
+
+    def old(w, y, k=None):
+        if band == "side":          # no cup has ever stood here
+            i = min(range(n + 1), key=lambda q: abs(ws[q] - w))
+            return fk.wood("side", y + off, 0.12 + fold(i, 5) * 2 * (half - bev) / n)
         return fk.wood(band, y + off, 0.05 + (w + half) * min(1.0, 6.7 / (2 * half)))
     with v.part(b=0.5):
         for k in range(n):
@@ -112,23 +123,53 @@ def timber(p, tops, half, bev, splits, band="face", low="raw", side="side", crac
             q = min(bev, h * 0.45)
             a = [(half - q + q * math.sin(rad(90 * i / 2)), q * (1 - math.cos(rad(90 * i / 2)))) for i in range(3)]
             return a + [(x, h - z) for x, z in reversed(a)]
+        # the ragged edge goes on round the corner and down the side: one distance for each line along
+        side_ = {}
+        for sg, L in splits:
+            for sx in (1, -1):
+                q = jag[sg][n if sx > 0 else 0]
+                side_[sg, sx] = [q + r.uniform(-1.3, 1.3) + (r.uniform(-1.6, 1.6) if j in (2, 4) else 0) for j in range(7)][:6] + [q]
+        zs = [0.0, 0.25, 0.5, 0.75, 1.0]
+        for sx in (1, -1):
+            # lines along: bottom of the side, three between, top, middle of the edge, edge of the top
+            def line(j, y):
+                q = section(y)
+                if j <= 4:
+                    (xa, za), (xb, zb) = q[2], q[3]
+                    return (sx * lerp(xa, xb, zs[j]), y, lerp(za, zb, zs[j]))
+                return (sx * q[j - 1][0], y, q[j - 1][1])
+
+            wide = H((A + B) / 2) > 3.0
+
+            def place(p_, bare, j):
+                """j = number of the line along"""
+                x, y, z = p_
+                d = 0.05 + H(y) - z
+                if wide and j < 5:
+                    d = 0.15 + 1.35 * (fold(j, 1) if bare else fold(j + 1, 1))
+                if bare:
+                    return fk.wood("torn", y + off + 3.1 * sx, 0.1 + d * 0.9)
+                if j >= 5:
+                    return old(sx * (half - bev), y)
+                return fk.wood(side, y + off + 3.1 * sx, d)
+            for j in range(6):
+                lo = [A + side_[-1, sx][i] if -1 in ends else A for i in (j, j + 1)]
+                hi = [B - side_[1, sx][i] if 1 in ends else B for i in (j, j + 1)]
+                runs = [((A, A), lo, True)] if -1 in ends else []
+                runs += [(lo, hi, False)] + ([(hi, (B, B), True)] if 1 in ends else [])
+                for u, w, bare in runs:
+                    m = max(2, int(abs(w[0] - u[0]) / (1.2 if bare else 3.0)))
+                    for i in range(m):
+                        f = [line(j, lerp(u[0], w[0], i / m)), line(j + 1, lerp(u[1], w[1], i / m)), line(j + 1, lerp(u[1], w[1], (i + 1) / m)), line(j, lerp(u[0], w[0], (i + 1) / m))]
+                        for t in ((0, 1, 2), (0, 2, 3)):
+                            v.face([f[e] for e in t], M("wood"), [place(f[e], bare, j + (e in (1, 2))) for e in t], smooth=True, out=(sx, 0, 0.4 if j > 3 else 0), wear=0.7 if j == 5 else 0.35 if j == 4 else 0.05,
+                                   dirt=0.35 if bare else 1.0)
         for y0, y1 in zip(ys, ys[1:]):
             a, b = section(y0), section(y1)
-            bare = any((y0 + y1) / 2 < A + L * 0.9 if sg < 0 else (y0 + y1) / 2 > B - L * 0.9 for sg, L in splits)
-            for sx in (1, -1):
-                for j in range(5):
-                    q = [(a[j], y0), (b[j], y1), (b[j + 1], y1), (a[j + 1], y0)]
-                    f = [(sx * x, y, z) for (x, z), y in q]
-
-                    def place(x, y, z):
-                        d = 0.05 + H(y) - z
-                        if bare:
-                            return fk.wood("torn", y + off + 3.1 * sx, 0.1 + d * 0.9)
-                        if j == 4:
-                            return old(sx * half, y)
-                        return fk.wood(side, y + off + 3.1 * sx, d * (1.0 if side == "side" else 0.98))
-                    for t in ((0, 1, 2), (0, 2, 3)):
-                        v.face([f[e] for e in t], M("wood"), [place(*f[e]) for e in t], smooth=True, out=(sx, 0, 0.3 if j == 4 else -0.3 if j == 0 else 0), wear=0.7 if j == 4 else 0.35 if j in (3, 0) else 0.05)
+            for sx in (1, -1):          # lower edge, near the floor
+                for j in range(2):
+                    f = [(sx * x, y, z) for (x, z), y in ((a[j], y0), (b[j], y1), (b[j + 1], y1), (a[j + 1], y0))]
+                    v.face(f, M("wood"), [place(q, False, 0) if not splits or A + 9 < q[1] < B - 9 else place(q, True, 0) for q in f], smooth=True, out=(sx, 0, -0.3), dirt=0.6)
             for x0, x1 in ((-half + bev, 0.0), (0.0, half - bev)):
                 q = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
                 v.face([(x, y, 0.0) for x, y in q], M("wood"), [fk.wood(low, y + off + 5, 0.05 + (x + half) * min(1.0, 5.8 / (2 * half))) for x, y in q], out=(0, 0, -1))
@@ -195,27 +236,12 @@ def plank(p, L, both, half=3.2, h=1.6):
         with v.at(0.7, 5.5, top, rz=84):
             fk.patch(v, M("bits"), atlas.BITS["tape"], 11.0, 3.17, 0.03, 6, 2, bend=lambda x, y: 0.05 * kit.smooth(4.6, 5.5, x) + 0.03 * kit.smooth(1.2, 1.6, -y))
         for x, y in ((-2.2, -12.0), (2.1, -12.6), (-2.0, 14.5), (2.3, 14.1)):
-            hole(v, x, y, top)
+            fk.hole(v, (x, y, top), torn=True)
     else:                           # varnished side up; two screws still in it
         timber(p, t, half, 0.12, [(-1, 9.5)], "face", "raw", "side", -0.7, 1.5)
         for x, y, q in ((-2.1, 45.6, 20), (2.0, 45.2, 75), (-2.0, 20.4, 130)):
             fk.screw(v, (x, y, top - 0.02), 0.34, 0.07, M("steel"), q, True, (0, 0, 1), M("black"), 14)
-        hole(v, 2.1, 20.7, top)
-
-
-def hole(g, x, y, z, r=0.27):
-    """Where a screw has been: a dark hole with a torn rim."""
-    n = 10
-    with g.part():
-        P = [(x + r * math.cos(kit.TAU * i / n), y + r * math.sin(kit.TAU * i / n)) for i in range(n)]
-        g.face([(a, b, z + 0.012) for a, b in P], M("black"), out=UP)
-        R = [r * g.rng.uniform(1.15, 1.9) for _ in range(n)]
-        for i in range(n):
-            j = (i + 1) % n
-            a, b = kit.TAU * i / n, kit.TAU * j / n
-            q = [(x + r * math.cos(a), y + r * math.sin(a), z + 0.05), (x + R[i] * math.cos(a), y + R[i] * math.sin(a), z + 0.004),
-                 (x + R[j] * math.cos(b), y + R[j] * math.sin(b), z + 0.004), (x + r * math.cos(b), y + r * math.sin(b), z + 0.05)]
-            g.face(q, M("wood"), [fk.wood("torn", c[1], 1.0 + c[0] - x) for c in q], out=UP, wear=0.5)
+        fk.hole(v, (2.1, 20.7, top), torn=True)
 
 
 def leg(p):
@@ -225,7 +251,7 @@ def leg(p):
     beam(p, t, 3.0, 0.5)
     fk.wedge(p.c, Fr((0, -18.0, 0.03), (0, 1, 0), UP), 3.0, 0.03, 0.4)
     fk.check_foot(p.name, ln)
-    timber(p, t, 3.0, 0.5, [(-1, 19.5)], "face", "raw", "face", 0.5, 9.0, 0.16)
+    timber(p, t, 3.0, 0.5, [(-1, 19.5)], "side", "raw", "side", 0.5, 9.0, 0.16)
     v = p.v
     # foot: a steel glide with its nail, and what the shop knew about it
     with v.at(0, 18.0, 3.0, rx=-90):
@@ -313,10 +339,11 @@ def cheese(g, x, y, z):
             for k in range(m):
                 g.face([L[i][k], L[i][(k + 1) % m], L[i + 1][(k + 1) % m], L[i + 1][k]], M("food"), smooth=i in (1, 2), wear=0.5 if i == 3 else 0.1)
         g.region([(a, b) for a, b, _ in L[-1]], [], M("food"), 0.22, height=lambda a, b: 0.56 + 0.02 * math.sin(a * 9) * math.cos(b * 8))
-    x0, y0, _, _ = atlas.FOOD["slice"]
+    x0, y0, x1, y1 = atlas.FOOD["cheddar"]
+    P0 = g.M @ Vector((x, y, z))
     for f in range(n0, len(g.F)):
-        P = [g.P[k] for k in g.F[f]]
-        g.FU[f] = tuple(atlas.uv(x0 + 70 + 100 * (q[0] - x + 0.7), y0 + 330 + 100 * (q[1] - y + q[2] * 0.8)) for q in P)
+        P = [Vector(g.P[k]) - P0 for k in g.F[f]]
+        g.FU[f] = tuple(atlas.uv(kit.clamp((x0 + x1) / 2 + 95 * (q.x + 0.3 * q.z), x0, x1), kit.clamp((y0 + y1) / 2 + 95 * (q.y - q.z * 0.6), y0, y1)) for q in P)
 
 
 def BUILD(sid):

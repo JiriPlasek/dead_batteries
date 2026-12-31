@@ -44,16 +44,16 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 | Shop | up to 45 s |
 | Wave 4 | 120 s |
 | Shop | up to 50 s |
-| Boss | about 2 to 2.5 min |
+| Boss | about 2 to 4 min |
 
 4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight.
-5. **The table changes** into the next act.
-6. **Results** pay out bottle caps and blister packs (cosmetics only, never real money).
+5. **The table changes** into the next act. Everybody takes their car off, the old world sinks into the table with everything on it, two shutters close over the hole, and the next one comes up from under them. It was built in the background while you were fighting over the loot, so nobody waits for a loading bar. Then you put your car down again.
+6. **Results** come after the last act, or when it is over sooner. They pay out bottle caps and blister packs (cosmetics only, never real money).
 
 A run ends when every car's batteries are dead at the same time.
 
 ### Going down
-At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for three seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. When every car is dead, the table's one **spare battery** per act brings them all back once, also when you play alone.
+At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for three seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. When every car is dead, the table's one **spare battery** per act brings them all back once. Whoever plays alone has two, because there is nobody to come and help.
 
 ## 3. Driving
 
@@ -88,9 +88,13 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 | Horn and ping | Q | D-pad up |
 | Build and team | Tab | View |
 
+Whoever has a controller in their hands sees a drawing of it with every job written next to its button while they put their car down. It follows whatever they have changed in the settings.
+
 ## 4. Fighting
 
-**Loadout.** One **main gun** on the roof that you aim. Up to three **side mounts** that shoot by themselves at 50% damage. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V).
+**Loadout.** One **main gun** on the roof that you aim, and that hits half as hard again as it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V).
+
+**A second one of the same.** Before you pay, the card says what two of it do together, and when another one would do nothing at all.
 
 **Cars.**
 
@@ -117,6 +121,20 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 
 **You can see it.** Everything that is fired is an object with a size, a speed and a trail, not a flash. What wants to hurt you has a red edge, what you want to have a gold or green one and a glow that shows over a hill. Both can be made stronger, weaker or another colour.
 
+### Being afraid
+
+The crowd is a crowd: up to two hundred of them. That alone frightens nobody who drives in circles, so there is more to it.
+
+- **They get hold of you.** Whoever is close enough jumps. A few of them on the car bite, scratch and slow it down until you shake them off: a flip, a spin, or simply driving faster than they can hold on.
+- **They all come at once.** Once or twice in a wave there is a horn, then a scream from one side, then drums, and three seconds later everything that can run comes from there. Arrows at the edge of the picture say where from. Whoever holds out gets a bonus.
+- **Something is under the ground.** Bait, a worm the size of a lorry, hunts the car that drives in a straight line. You hear it and see the mound coming; stop dead or turn hard.
+- **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many.
+- **Nothing is given away.** Medkits are rare and come mostly when somebody is really badly off. Crates are not certain either.
+- **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you.
+- Below a third of its health one hears the car's own heart.
+
+**The director** (`game/run/director.gd`) decides who comes. It has a purse that fills faster with every wave and every player, saves up for the dear ones instead of always buying the cheapest, and introduces each new kind early in the wave in which it first appears.
+
 **Sizes.** Cars are 57% and enemies 110% of the size they were first built at (`CarModels.SIZE`, `Content.FOE_SIZE`), which makes the map larger and the crowd more of a crowd.
 
 ## 5. Acts
@@ -126,14 +144,18 @@ Every map is 448 by 448 metres inside a drivable rim, and is laid out as linked 
 ### Act 1: Nowhere, Arizona
 Dale has never been to America. Late sun, dust, a road through the middle.
 *Lines:* dry canyon half-pipe, broken bridge jump, motel swimming pool bowl, quarry terraces, storm drains, fallen drive-in screen, the Loop of Regret.
-*Enemies:* Shambler, Sprinter, Bloater, Gunhand, Dynamite Dan, Rustler (a raider buggy), Buzzard (a drone), Sheriff (elite).
+*Enemies:* Shambler, Sprinter, Coyote (comes in packs, circles, jumps from all sides), Bloater, Gunhand, Dynamite Dan, Rustler (a raider buggy), Buzzard (a drone), Sheriff (elite), Bait (elite, the worm).
 *Boss:* **Big Earl**, the 17 metre fibreglass cowboy from the petrol station. He has been standing there the whole act.
 
 ### Act 2: Area 51½
-The desert folds itself into a military base at night. Something has crashed in it.
-*Lines:* crash trench, hangar roofs, radar dish bowls, missile silo with a lift beam, low gravity patches, runway.
+A military base at night, lit by its own lamps and by a moon Dale has hung on a wire. Something has crashed in it.
+*Lines:* a runway from corner to corner with a ski jump, the trench the wreck has ploughed, hangar roofs, Radar Hill with dishes for bowls, a missile silo with a light that lifts cars out of it, a sloping tunnel, and three places where things weigh less.
 *Enemies:* Grey, Skitterer, Spitter, Abductor (a saucer that picks cars up), Tall One, Infected soldier, Strider (elite).
-*Boss:* **The Landlord**, the mothership, here about the rent.
+*Boss:* **The Landlord**, a flying saucer with flats on it, here about the rent. He hangs over the base from the first wave on, a little lower after each, and one can see him from everywhere.
+
+- **In the air** he stamps the ground (OVERDUE, FINAL NOTICE, EVICTED), sprays the place in a circle, sends letters that explode, lets tenants out of the back door and lifts cars with his light. One can drive onto him, over gangways that hang down from his rim, and shoot his boilers out from above.
+- **NOT YOUR CAR.** Whoever parks on him too long gets a wheel clamp and drives in circles until it is shot off.
+- **Without boilers he comes down**, and that is the second half: he lies there, his tenants throw their furniture out of the windows, and now and then he gets up on his edge and rolls over whoever is in the way.
 
 ### Act 3: The Floor
 The table gives way. Everybody falls off.
@@ -141,11 +163,11 @@ The table gives way. Everybody falls off.
 *Enemies:* Cockroach, Spider, plastic soldiers, Chatterteeth, Fly, Rat (elite).
 *Boss, and the last one of the evening:* **Dustin**, a robot vacuum with kitchen knives, a battered party speaker and a strip of LEDs taped to it. He plays hardstyle: fast, distorted, far too loud, and it comes out of *him*. The fight is on the beat:
 
-- The kick drum pumps the speaker cones, the lights and the knives. Shock waves leave him on the kick, so you jump in time.
-- The build-up is the warning, the drop is the charge. You can hear what is coming before you see it. (With the sound off you can see it: the lights count the bars.)
-- The quiet bars are the breather: he stops to find his next song, his lid opens and his battery is showing. That is the weak spot.
-- Every third of his life the tempo goes up. The last third is gabber.
-- Everybody at the table hears the same beat at the same moment, because it runs on the shared clock.
+- **The score is *Lockjaw*,** three tracks that follow his health: *Lockjaw* at 172 beats a minute, *Redline* at 184 from two thirds, *Hunger* at 198 for the last third. A new one always comes in on a bar, on the shared clock, so everybody at the table hears the same beat at the same moment. It is finished and stays as it is; [DUSTIN_MUSIC.md](DUSTIN_MUSIC.md) says how to hook into it. **The fight is built around it, not the other way round.**
+- The kick drum pumps the speaker cones, the lights and the knives, every kick, all the time. Shock waves leave him on *some* kicks, so you jump in time.
+- The build-up is the warning, the drop is the charge. You can hear what is coming before you see it. (With the sound off you can see it: the lights count the beats down.)
+- The breaks are the breather, three or four bars long: he stops to find his next song, his lid opens and his battery is showing. That is the weak spot.
+- **More chaos, not less warning.** Each track adds something on top of what you already know instead of cutting the time you have to react. A jump lasts 0.84 seconds, which is two and a half beats of *Lockjaw* and nearly three of *Hunger*. So the waves come singly at first, one every other bar; then one every bar while he drives; and at last in twos and threes, a beat apart, that one jump clears together. Nothing that hurts comes with less than a second of warning, and two things that need opposite answers never land on the same beat.
 
 ### Table events
 Between and during waves the room interferes: a sneeze, a bumped table, falling ash, a spilt beer, a power cut, happy hour (double money). Always announced, always fair, and they hurt the enemies too.
@@ -162,7 +184,8 @@ Between and during waves the room interferes: a sneeze, a bumped table, falling 
 - A boss drops one item fewer than there are players (never fewer than three, never more than six), at least one of them legendary.
 - Everyone sees everyone's vote live and can change it until the clock runs out. There is time to threaten people.
 - **Contested items are fought over, and any number can fight.** The camera rises out of the table into the room, the people who want the same thing say so ("MINE." "NO. MINE."), and everybody walks over to the open floor. All contested groups fight at the same time, so nobody waits. You win your item by being the last one standing among those who wanted it. Hitting someone who is not your rival only shoves them.
-- **Nobody just waits.** Whoever does not fight can put 50 dollars on somebody until eight seconds after the bell, throw bottles, and choose which fight to watch.
+- **Nobody just waits.** Whoever does not fight can throw bottles and choose which fight to watch, and
+- **there is betting,** however few you are. Whoever looks on can put money on somebody until eight seconds after the bell. Whoever fights can put money on themselves before it. The stake is a fifth of the purse and at least 50 dollars; the more people fight for a thing, the more a right bet pays. No money, no bet, and the screen says so.
 - **Solo:** Dale wants one of the items too, and you can see which. Pick that one and you fight Dale. Pick another one and you don't.
 - Losers get a consolation item, so losing stings but does not ruin the run.
 - **House rule:** the host can have a coin settle it instead, for people who do not want to hit their friends.
@@ -188,6 +211,7 @@ A gore setting can reduce blood or leave it out, and the x-rays can be turned of
 ## 9. Look and sound
 
 - Scanned real-world materials, low light, dirt in the corners. Nothing pure white, nothing clean.
+- The sky over each map is one Dale has painted on the wall round the table, with a horizon, a sun or a moon in the right place, and one or two things his ex-wife should not read.
 - Interface as shop ephemera: price stickers, masking tape with marker, blister cards, receipts. Accents: battery green `#B8F12B`, money amber `#F2B632`, danger red `#E2401B`, paper `#E8DFC8`, ink `#1B1A18`.
 - Fonts: Anton for shouting, Barlow Condensed for reading, Permanent Marker for Dale.
 - **No lessons.** Nobody has to read anything before driving. A key you have not used gets one short line when it would help, and it goes the moment you press it.
@@ -211,6 +235,8 @@ A gore setting can reduce blood or leave it out, and the x-rays can be turned of
 | Authority | Own car local, enemies on the host | Driving must feel instant; it is co-op, so cheating matters less |
 | Skins and boxes | Cosmetic, earned only | Adults hate being fleeced |
 | Assets | CC0 scans plus models built by script | Realistic, legal to sell, reproducible |
+| How a side gun compares with the same gun on the roof | A sixth: half the damage, half the rate, and the roof hits 1.5 times as hard | Playtest of 0.3.0: guns that shoot by themselves did all the work |
+| Act 2 while act 1 is played | Built in the background during the loot vote | No loading screen between acts |
 | Announcer voice | Synthetic (Kokoro, Apache 2.0) | No voice actor available. Steam requires disclosing this; re-recording with an actor is a drop-in replacement |
 
 ## 11. Asset contract

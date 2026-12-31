@@ -1,0 +1,34 @@
+{
+ "id": "bait_cut",
+ "node": "bait_cut",
+ "materials": {
+  "body": {
+   "diff": "bait_body_diff.jpg",
+   "nor": "bait_body_nor.png",
+   "arm": "bait_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": false,
+   "kind": "skin"
+  }
+ },
+ "triangles": 1043,
+ "parts": {
+  "skin": 300,
+  "cut": 325,
+  "gut": 362,
+  "soil": 56
+ },
+ "aabb": {
+  "min": [
+   -0.9482,
+   -0.12,
+   -0.9372
+  ],
+  "max": [
+   0.9812,
+   0.8852,
+   0.9664
+  ]
+ },
+ "notes": "The stump that stays in the hole, foot 0.12 below y 0. Uses the pictures of bait.glb. No bones."
+}

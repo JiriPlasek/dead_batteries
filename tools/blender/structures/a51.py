@@ -286,6 +286,7 @@ class Thing(kit.Structure):
         s.empties = []
         s.under = {}            # node name: name of the node it hangs on
         s.turned = {}           # node name: degrees it is tipped back about its X axis at rest
+        s.many = []             # (name, drawing, {number: matrix}): one mesh, many nodes
         s.n_lamp = 0
 
     def joint(s, name, origin, hide=(0.0, 0.0, -0.4), on=None, tip=0.0):
@@ -300,6 +301,11 @@ class Thing(kit.Structure):
         if tip:
             s.turned[name] = tip
         return g
+
+    def copies(s, name, geo, places):
+        """Nodes name_<number> that share one mesh, places = {number: matrix}. geo is drawn in the axes of the node: its +Y is the
+        node's -Z in the game. They have no <name>_col, so nobody is stopped by them."""
+        s.many.append((name, geo, places))
 
     def lamp(s, p, d=(0, 0, -1), kind="warm"):
         """Where light comes from: an empty "lamp_<n>_<kind>". d = the way it shines (the node's -Z looks there in the game).
@@ -316,7 +322,7 @@ class Thing(kit.Structure):
         opts = dict(s.opts)
         if GREY:
             opts["rays"] = 12
-        obs = [kit.mesh_object(s.v, blockers=bv, **opts)]
+        obs = [kit.mesh_object(s.v, blockers=bv, **opts)] if s.v.F else []
         for g, o in s.extra:
             obs.append(kit.mesh_object(g, origin=o) if g.iscol else kit.mesh_object(g, origin=o, blockers=bv, **opts))
         if s.c.F:
@@ -341,10 +347,22 @@ class Thing(kit.Structure):
             by[a].matrix_world = w
         for n, q in s.turned.items():
             by[n].matrix_basis = by[n].matrix_basis @ kit.mat_rot(rx=q)
+        copies = {}
+        for name, g, places in s.many:
+            me = None
+            for k, m in places.items():
+                o = bpy.data.objects.new("%s_%d" % (name, k), me) if me else kit.mesh_object(g, name="%s_%d" % (name, k), ground=None, grime=0.0, rays=12)
+                if me:
+                    bpy.context.scene.collection.objects.link(o)
+                me = o.data
+                o.matrix_world = m
+                extra.append(o)
+            copies[me.name] = "%d x %d" % (len(places), len(me.loops) - 2 * len(me.polygons))
+        bpy.context.view_layer.update()
         one_kind()
         path = kit.export(s.name, obs + extra)
-        P = kit.np.array(s.v.P)
-        rep = {"id": s.name, "tris": {o.name: kit.tris(o) for o in obs}, "min": [round(float(q), 2) for q in P.min(0)], "max": [round(float(q), 2) for q in P.max(0)],
+        P = kit.np.array(s.v.P or [m @ Vector(q) for _, g, places in s.many for m in places.values() for q in g.P])
+        rep = {"id": s.name, "tris": {**{o.name: kit.tris(o) for o in obs}, **copies}, "min": [round(float(q), 2) for q in P.min(0)], "max": [round(float(q), 2) for q in P.max(0)],
                "materials": sorted({m for g in geos for m in g.mats}), "lamps": s.n_lamp, "col_open_edges": sum(kit.open_edges(o) for o in obs if o.name.endswith("_col")),
                "kb": os.path.getsize(path) // 1024}
         print("BUILT", json.dumps(rep))

@@ -10,7 +10,7 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"vol_density": 0.0022, "vol_albedo": Color(0.95, 0.80, 0.63), "exposure": 1.02, "white": 6.0, "contrast": 1.16, "saturation": 1.10,
 		"dust": Color(0.56, 0.41, 0.27), "dust_amount": 0.75, "lamps": 0.7},
 	"area": {
-		"sky": "res://assets/skies/rogland_clear_night.hdr", "sky_yaw": 0.0, "sky_energy": 0.30, "ambient": 1.1, "night": true,
+		"sky": "res://assets/skies/area_night.hdr", "sky_yaw": 0.0, "sky_energy": 0.32, "ambient": 1.7, "night": true,
 		"sun": Color(0.66, 0.79, 1.0), "sun_energy": 1.9, "sun_size": 0.6, "sun_haze": 0.14,
 		"fog": Color(0.045, 0.062, 0.080), "fog_density": 0.0011, "fog_sun": 0.10, "fog_sky": 0.15, "aerial": 0.15, "fog_height": 2.0, "fog_height_density": 0.012,
 		"vol_density": 0.0045, "vol_albedo": Color(0.72, 0.82, 0.88), "exposure": 1.25, "white": 5.0, "contrast": 1.10, "saturation": 1.1,

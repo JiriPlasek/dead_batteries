@@ -30,7 +30,7 @@ Elvaerwyn: elvs_male_trouser, elvs_hooded_sweat_jacket1, elvs_male_shirt_tie_tuc
 Mindfront: mindfront_tactical_vest_male, mindfront_knitted_hat_01, mindfront_male_trousers_1, mindfront_male_trousers_2, mindfront_lusekofta, mindfront_shoes_oxford_male, mindfront_shoes_biker_boots_male, mindfront_m_suit_01 (CC BY 4.0, modified)
 The Database Center for Life Science (DBCLS), Japan: BodyParts3D, release 4.0 (CC BY 4.0, modified)
 culturalibre: culturalibre_bandana_mask, culturalibre_sneakers (CC BY 4.0, modified)
-punkduck: punkduck_male_classic_jeans, punkduck_running_shoes_01 (CC BY 4.0, modified)
+punkduck: punkduck_glasses_modern_form, punkduck_male_classic_jeans, punkduck_running_shoes_01 (CC BY 4.0, modified)
 
 MOTION CAPTURE
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

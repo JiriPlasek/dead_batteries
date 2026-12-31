@@ -5,6 +5,10 @@ const MK_DMG: Array[float] = [1.0, 1.38, 1.85, 2.4, 3.1]
 const MK_RATE: Array[float] = [1.0, 1.05, 1.1, 1.15, 1.22]
 const MAX_MK := 5
 const SIDE_MOUNTS := 3
+## The gun you aim yourself does the work. The others help: they never miss, never blink and never stop.
+const MAIN_DMG := 1.5
+const SIDE_DMG := 0.5
+const SIDE_RATE := 0.5
 
 class Mount:
 	var id := ""
@@ -78,10 +82,25 @@ func add_item(id: String) -> void:
 
 ## Where a newly bought gun would go: an upgrade of one you have, a free mount, or -1 when something must be replaced.
 func slot_for_gun(id: String) -> int:
+	var at := upgrade_at(id)
+	if at >= 0:
+		return at
+	return guns.size() if guns.size() < 1 + SIDE_MOUNTS else -1
+
+
+## The mount that already carries this gun and could still be improved, or -1.
+func upgrade_at(id: String) -> int:
 	for i in guns.size():
 		if guns[i].id == id and guns[i].mk < MAX_MK:
 			return i
-	return guns.size() if guns.size() < 1 + SIDE_MOUNTS else -1
+	return -1
+
+
+func has_gun(id: String) -> bool:
+	for m in guns:
+		if m.id == id:
+			return true
+	return false
 
 
 func add_gun(id: String, slot: int) -> void:
@@ -164,28 +183,97 @@ const SUMS: Dictionary[String, Array] = {
 	"auto_missiles": ["%d rockets at a time", 1.0, 1e9], "stun_wave": ["%d%% chance to stun", 100.0, 100.0], "special_charges": ["%d more charges", 1.0, 1e9], "air_dmg": ["%+d%% damage in the air", 100.0, 1e9],
 	"lives": ["%d times per act", 1.0, 1e9], "airbag": ["%d times per wave", 1.0, 1e9], "headlight": ["%+d%% damage in your headlights", 100.0, 1e9], "price%": ["everything costs %d%% less", -1.0, 60.0],
 	"free_rerolls": ["%d free rerolls per shop", 1.0, 1e9], "hoard": ["%+d%% damage for every $100", 100.0, 1e9], "echo": ["the second shot does %d%%", 100.0, 1e9], "rent": ["$%d extra for each kill", 1.0, 1e9],
-	"orbit": ["%d blades", 1.0, 1e9], "boost_cost%": ["nitro costs %d%% less", -1.0, 75.0]}
+	"orbit": ["%d blades", 1.0, 1e9], "boost_cost%": ["nitro costs %d%% less", -1.0, 75.0], "slam%": ["slams hit %d%% harder", 1.0, 1e9], "luck": ["%+d%% luck", 100.0, 1e9],
+	"trail": ["the fire does %d damage a second", 17.0, 1e9], "traps": ["%d damage for each trap", 62.0, 1e9], "blade_flip": ["the blade wave does %d damage", 75.0, 1e9],
+	"aura_burn": ["%d damage a second to everybody near you", 1.0, 1e9], "ram_boom": ["explosions of %d damage", 1.0, 1e9], "batt_regen": ["%d battery a second", 1.0, 1e9],
+	"dot%": ["fire and bleeding do %d%% more", 1.0, 1e9], "share_heal": ["friends near you heal %d for each kill", 2.0, 1e9]}
 
 
+## What `n` copies of a thing do, in numbers. Empty for things that only work once.
 static func together(id: String, n: int) -> String:
 	var it := Content.items[id]
 	var copies := n if it.cap == 0 else mini(n, it.cap)
 	var parts: Array[String] = []
 	for k: String in it.mods:
-		if not SUMS.has(k):
-			continue
-		var sum := float(it.mods[k]) * copies * float(SUMS[k][1])
-		if k == "armour":
-			sum = (1.0 - pow(1.0 - float(it.mods[k]), copies)) * 100.0
-		parts.append(str(SUMS[k][0]) % roundi(clampf(sum, -float(SUMS[k][2]), float(SUMS[k][2]))))
+		var words := _says(k, float(it.mods[k]), copies)
+		if words != "":
+			parts.append(words)
 	return ", ".join(parts)
+
+
+static func _says(k: String, each: float, n: int) -> String:
+	# Whatever does not simply add up.
+	match k:
+		"armour":
+			return "take %d%% less damage" % roundi(minf(1.0 - pow(1.0 - each, n), 0.65) * 100.0)
+		"execute":
+			return "ramming finishes anything below %d%% health" % roundi(finish_at(each * n) * 100.0)
+		"bull":
+			return "at nitro speed, ram for %d%% more and take %d%% less damage" % [60 * n, roundi((1.0 - bull_hide(n)) * 100.0)]
+		"tenth":
+			return "every 10th shot hits %d times as hard" % (1 + roundi(each * n))
+		"gnome":
+			return "he throws something every %.1f seconds" % (Gadgets.GNOME_EVERY / n)
+		"landing":
+			return "a shock wave%s when you land" % _times(n)
+		"bowling":
+			return "knocked enemies hurt each other%s" % _times(n)
+		"tipsy":
+			return "the car pulls to one side%s" % _times(mini(n, 3))
+		"drag":
+			return "nitro drags in everybody within %d m" % roundi(tow_reach(n))
+		"air_jumps":
+			return "jump as often as you like" + (", each jump %d%% harder" % (20 * (n - 1)) if n > 1 else "")
+		"hazmat":
+			return "immune to gas, acid and fire"
+		"float":
+			return "fall slower while holding jump"
+		"contagion":
+			return "both jump to others on death"
+	if not SUMS.has(k):
+		return ""
+	return str(SUMS[k][0]) % roundi(clampf(each * n * float(SUMS[k][1]), -float(SUMS[k][2]), float(SUMS[k][2])))
+
+
+static func _times(n: int) -> String:
+	return "" if n <= 1 else (" twice as hard" if n == 2 else " %d times as hard" % n)
+
+
+## True when one more of these would do nothing for somebody who already has `have`.
+static func wasted(id: String, have: int) -> bool:
+	var it := Content.items[id]
+	return (it.cap > 0 and have >= it.cap) or (id != "receipt" and have > 0 and together(id, have + 1) == together(id, have))
+
+
+## What one more of these comes to for somebody who already has `have`.
+static func again(id: String, have: int) -> String:
+	if wasted(id, have):
+		return "Another one does nothing: %d is all a car can use." % have
+	return ("With this one: " if have > 0 else "A second one: ") + ("another copy of every common item you own" if id == "receipt" else together(id, have + 1)) + "."
+
+
+## Below which share of their health a ram finishes them: 30% with one katana, 45% with two.
+static func finish_at(sum: float) -> float:
+	return minf(0.15 + sum * 0.5, 0.6)
+
+
+## What is left of a hit at nitro speed.
+static func bull_hide(n: float) -> float:
+	return pow(0.7, n)
+
+
+static func tow_reach(n: float) -> float:
+	return 11.0 + 5.0 * (n - 1.0)
 
 
 ## What a gun does to one target in a second on this car, luck aside.
 func per_second(slot: int) -> int:
-	var m := guns[slot]
-	var g := m.def()
-	return roundi(g.dmg * g.count * g.rate * MK_DMG[m.mk - 1] * MK_RATE[m.mk - 1] * dmg * rate * (1.0 if slot == 0 else 0.5))
+	return worth(guns[slot].id, guns[slot].mk, slot == 0)
+
+
+func worth(id: String, mk: int, main: bool) -> int:
+	var g := Content.guns[id]
+	return roundi(g.dmg * g.count * g.rate * MK_DMG[mk - 1] * MK_RATE[mk - 1] * dmg * rate * (MAIN_DMG if main else SIDE_DMG * SIDE_RATE))
 
 
 func pack() -> Dictionary:

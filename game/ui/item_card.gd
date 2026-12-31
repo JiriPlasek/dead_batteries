@@ -19,6 +19,9 @@ var kept := false
 var stamp := ""
 var tag := ""                          ## Green strip over the picture: "MK II > MK III", "FITS ON THE LEFT".
 var note := ""                         ## Replaces the description.
+var does := ""                         ## What it does, whether you have one or not.
+var more := ""                         ## What happens with the next one after this.
+var wasted := false                    ## Another one would do nothing.
 var rarity := Content.Rarity.COMMON
 var title := ""
 var line := ""
@@ -71,44 +74,74 @@ static func card_back(r: int) -> Texture2D:
 	return _cards[clampi(r, 0, 5)]
 
 
-## `mk`: the mark it will be once bought, 0 for things that have none.
-func show_thing(kind_: String, id_: String, mk := 0) -> void:
+## `b`: the car it would go on. With one of these already on it, the card says what changes, not what everybody knows.
+func show_thing(kind_: String, id_: String, b: Build = null) -> void:
 	kind = kind_
 	id = id_
 	tag = ""
+	wasted = false
 	if kind == "gun":
 		var g := Content.guns[id]
 		title = g.name
 		rarity = g.rarity
 		joke = g.blurb
-		line = describe_gun(g, mk)
-		if mk > 1:
-			tag = "MK %s  >  MK %s" % [ROMAN[mk - 1], ROMAN[mk]]
+		does = WHAT.get(g.kind, "Shoots things.")
+		line = describe_gun(g, b)
+		more = ""
+		var at := b.upgrade_at(id) if b else -1
+		if at >= 0:
+			var mk := b.guns[at].mk
+			tag = "MK %s  >  MK %s" % [ROMAN[mk], ROMAN[mk + 1]]
+			more = "" if mk + 1 >= Build.MAX_MK else "Buy it again for Mk %s." % ROMAN[mk + 2]
+		elif b and b.has_gun(id):
+			tag = "A SECOND ONE"
+			more = "Yours is as good as it gets. This one goes on a mount of its own."
+		else:
+			more = "Buy it again to make it Mk II, up to Mk V: more damage every time, and tricks at III and V."
 	else:
 		var it := Content.items[id]
+		var have := b.count(id) if b else 0
 		title = it.name
 		rarity = it.rarity
 		joke = it.joke
+		does = it.text
 		line = it.text
+		more = Build.again(id, have)
+		if have > 0:
+			tag = "YOU HAVE ONE" if have == 1 else "YOU HAVE %d" % have
+			wasted = Build.wasted(id, have)
+			line = more
+			var now := "Now: %s." % Build.together(id, have)
+			if not wasted and id != "receipt":
+				if line.length() + now.length() < 92:
+					line += " " + now
+				if have > 1:
+					more = now + " " + more
 	queue_redraw()
 
 
 const ROMAN: Array[String] = ["", "I", "II", "III", "IV", "V"]
 
 
-static func describe_gun(g: Content.Gun, mk: int) -> String:
-	match mk:
-		2:
-			return "+38%% damage. Next: %s" % g.mk3
-		3:
-			return "%s More damage." % g.mk3
-		4:
-			return "+30%% damage. Next: %s" % g.mk5
-		5:
-			return "%s More damage." % g.mk5
+## What buying it does to this car: numbers for the mount it ends up on, or for both kinds of mount when it is new.
+static func describe_gun(g: Content.Gun, b: Build = null) -> String:
+	if b == null:
+		b = Build.start("repo")
+	var at := b.upgrade_at(g.id)
+	if at >= 0:
+		var mk := b.guns[at].mk + 1
+		var gain := "" if g.kind == "hole" else "Damage a second: %d > %d. " % [b.worth(g.id, mk - 1, at == 0), b.worth(g.id, mk, at == 0)]
+		match mk:
+			2:
+				return gain + "Next, Mk III: " + g.mk3
+			3:
+				return gain + "New: " + g.mk3
+			4:
+				return gain + "Next, Mk V: " + g.mk5
+		return gain + "New: " + g.mk5
 	if g.kind == "hole":
 		return WHAT["hole"]
-	return "%s %d damage a second." % [WHAT.get(g.kind, "Shoots things."), roundi(g.dmg * g.count * g.rate)]
+	return "%s %d damage a second if you aim it, %d on the side." % [WHAT.get(g.kind, "Shoots things."), b.worth(g.id, 1, true), b.worth(g.id, 1, false)]
 
 
 const WHAT: Dictionary[String, String] = {
@@ -192,8 +225,8 @@ func _draw() -> void:
 	draw_texture_rect(_blister, well, false)
 	if tag != "":
 		var tw := Look.bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 22.0
-		draw_rect(Rect2(o + Vector2(22, 202), Vector2(tw, 27)), Color("1d5f13"))
-		_words(Look.bold, o + Vector2(33, 222), tag, 19, Color("dcffc4"))
+		draw_rect(Rect2(o + Vector2(22, 202), Vector2(tw, 27)), Color("7d1408") if wasted else Color("1d5f13"))
+		_words(Look.bold, o + Vector2(33, 222), tag, 19, Color("ffd9cf") if wasted else Color("dcffc4"))
 	# The words
 	var name_ := title.to_upper()
 	var fs := 30

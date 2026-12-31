@@ -12,6 +12,12 @@ if "--tile" in sys.argv:
     k = sys.argv.index("--tile")
     tile = tuple(int(x) for x in sys.argv[k + 1].split(","))
     del sys.argv[k:k + 2]
+look = {"--at": None, "--high": None}  # --at x,y,z: what the frames look at, --high m: height of the camera
+for k in look:
+    if k in sys.argv:
+        i = sys.argv.index(k)
+        look[k] = [float(x) for x in sys.argv[i + 1].split(",")]
+        del sys.argv[i:i + 2]
 cid = sys.argv[1]
 out = next((x for x in sys.argv[2:] if x.endswith(".png")), "tex_%s.png" % cid)
 views = [x for x in sys.argv[2:] if not x.endswith(".png")]
@@ -37,7 +43,8 @@ if frames:
             V, Mv = texview.posed(M, c, k, sk, own)
             a = np.radians(float(an or 40))
             q = 3.1 * H
-            ims.append(texview.shot(M, (np.sin(a) * q, np.cos(a) * q, H * .62), (0, 0, H * .47), tile[2], tile[:2], 2, V, Mv))
+            at = look["--at"] or [0, 0, H * .47]
+            ims.append(texview.shot(M, (at[0] + np.sin(a) * q, at[1] + np.cos(a) * q, (look["--high"] or [H * .62])[0]), tuple(at), tile[2], tile[:2], 2, V, Mv))
             lab.append("%s %d/%d" % (nm, k, len(c) - 1))
     n = max(len(v.split("@")[1].split(":")[0].split(",")) for v in frames)
     soft.sheet(ims, n, lab).save(WORK / out)

@@ -14,6 +14,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(int(App.opt("seed", "5")))
 	Net.by_steps = DisplayServer.get_name() == "headless"
+	if App.has("full"):
+		while not Game.main.menu.visible:
+			await get_tree().process_frame
+		var stalls := (load("C:/github/personal/dead_batteries/tools/dev/stalls.gd") as GDScript).new() as Node
+		stalls.set(&"note", func() -> String:
+			var q := Game.fight
+			return "phase %d, clock %.1f, xray %s, on %s, faded %s" % [q.phase, q.clock(), q.xray._mesh if q.xray else "-", q.xray._on.who if q.xray and q.xray._on else "-", q.all.values().map(func(x: Fighter) -> String: return "%s %.1f" % [x.who, x.person.faded])])
+		add_child(stalls)
 	var who := App.opt("who", "ron,kev,svetlana,father_mike,denise,marcus,terry,pat").split(",")
 	Profile.data["human"] = who[0]
 	Game.arena.open(0)

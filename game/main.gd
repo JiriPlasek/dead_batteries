@@ -94,6 +94,7 @@ func _ready() -> void:
 
 # --- Loading ----------------------------------------------------------------------------------------------------------------
 
+const LAST_SEAT := 7
 static var _kept: Array[Resource] = []
 
 
@@ -112,9 +113,15 @@ func warm_up(act: int) -> void:
 	at.y = arena.map.data.height(at.x, at.z)
 	arena.cam.look_at_from_position(at + Vector3(0, 6, 22), at + Vector3(0, 1, 0))
 	var i := 0
+	var guns: Array = Content.guns.keys().filter(func(g: String) -> bool: return not Content.guns[g].special)
 	for id in Content.car_ids():
 		var v := CarVisual.make(id)
-		v.bolt(Build.start(id))
+		var b := Build.start(id)
+		# Between them they carry every gun there is.
+		for k in Build.SIDE_MOUNTS:
+			if not guns.is_empty():
+				b.add_gun(guns.pop_back(), k + 1)
+		v.bolt(b)
 		arena.add_child(v)
 		v.global_position = at + Vector3(i * 4.0 - 10.0, 1.0, -4.0)
 		show.append(v)
@@ -128,8 +135,22 @@ func warm_up(act: int) -> void:
 			for k in e.models.size():
 				arena.horde.spawn(e.id, at + Vector3(i % 9 * 2.0 - 8.0, 0, i / 9 * 2.0), false)
 				i += 1
+	for f in arena.horde.worms:
+		f.state = Foe.S.STRIKE
+		(f.node as BaitModel).rehearse(f.show)
+	if Game.boss:
+		Game.boss.rehearse(at + Vector3(0, 2, 6))
 	await load_.step("Testing the explosives", 0.8)
-	Sfx.quiet_for(0.5)
+	Sfx.quiet_for(1.5)
+	# A whole car, with all that belongs to one: engine, nitro, the circle round a dead one.
+	var real := arena.cars.spawn(LAST_SEAT, Build.start("repo"), Transform3D(Basis.IDENTITY, at + Vector3(8, 1.5, 4)))
+	real.boosting = true
+	var ring := ReviveRing.make(real)
+	arena.add_child(ring)
+	var sun := SunSpot.new()
+	arena.add_child(sun)
+	Drain.open(at + Vector3(-9, 0, 2), 6.0, 0.0, real, false)
+	show.append_array([ring, sun] as Array[Node])
 	arena.vfx.explosion(at, 4.0)
 	arena.vfx.explosion(at + Vector3(6, 0, 0), 3.0, false, true)
 	for stuff: String in ["flesh", "slime", "metal"]:
@@ -154,8 +175,18 @@ func warm_up(act: int) -> void:
 	var wave := GroundWave.new()
 	wave.setup(at, Net.now(), 10.0, 7.0)
 	arena.add_child(wave)
+	shop.rehearse(true)
 	for f in 14:
-		await load_.step("Testing the explosives", 0.8 + f * 0.014)
+		sun.feed(at + Vector3(3, 0, 2), 3.0, 1.0)
+		real.boosting = true
+		await load_.step("Testing the explosives", 0.8 + f * 0.01)
+	shop.rehearse(false)
+	arena.cars.remove(LAST_SEAT)
+	if Game.boss:
+		Game.boss.rehearsed()
+	for n in arena.shots.get_children():
+		if n is Drain:
+			show.append(n)
 	for n in show:
 		n.queue_free()
 	if is_instance_valid(wave):
@@ -174,9 +205,31 @@ func warm_up(act: int) -> void:
 		await load_.step("Letting people in", 0.94 + i * 0.006)
 	room.enter()
 	room.cam.go(room.view("menu"), 0.0)
+	# The same people the way they look from the table: as big as houses, and drawn with less. And see-through, because
+	# somebody always stands in front of the camera.
+	for s: int in crew.seats:
+		crew.seats[s].person.distant(true)
+	for f in 2:
+		await load_.step("Hiding the evidence", 1.0)
+	for s: int in crew.seats:
+		crew.seats[s].person.distant(false)
+		crew.seats[s].person.fade(0.5)
+	for f in 2:
+		await load_.step("Hiding the evidence", 1.0)
+	for s: int in crew.seats:
+		crew.seats[s].person.fade(0.0)
 	fight.rehearse()
+	var tag := Crew.tag()
+	tag.text = "Dale"
+	room.add_child(tag)
+	tag.global_position = room.cam.global_transform * Vector3(0.0, 0.3, -2.0)
+	Game.change.rehearse(true)
+	placing.rehearse(true)
 	for f in 6:
 		await load_.step("Hiding the evidence", 1.0)
+	tag.queue_free()
+	Game.change.rehearse(false)
+	placing.rehearse(false)
 	fight.wipe()
 	crew.empty()
 	Early.let_go()

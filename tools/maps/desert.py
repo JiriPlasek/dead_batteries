@@ -381,6 +381,9 @@ put("wreck_car_a", -11, 90.5, 35)                 # they tried
 put("wreck_car_b", 68, 101.5, -60)
 put("wreck_car_b", -207, -48, 112)
 put("wreck_car_a", 176, 84, 200)
+put("paint_pot_blue", 14, 202.5, 0, 9, 7, 5, 0.0)       # Whoever painted the sky on the edge went home here
+put("paint_stirrer", 14, 202.5, 0, y=0.0)
+put("paint_brush", 33, 206, 97)
 
 # Things that exist to be driven through. They stand in nobody's way: the game lets them fly, and the car notices nothing.
 LITTER = []
@@ -472,6 +475,7 @@ jump("lastcall", "LAST CALL", 5, [ahead(65, 19, 6.2, 8)[:1] + (5.4,) + ahead(65,
      through=(58, 24.4, -46, 5.5), sign=beside(65, 19, 6.2, 22, -10) + ("jump_lastcall",), lane=ahead(65, 19, 6.2, -66) + (64, 10))
 jump("matinee", "MATINEE", 3, [ahead(131, -157, 80, 5)[:1] + (top + 2.6,) + ahead(131, -157, 80, 5)[1:] + (9,)], [(33, 5, -174, 18), (17, 0.4, -176, 18)],
      ahead(131, -157, 80, -36), 42, "roll", sign=beside(131, -157, 80, 8, 8) + ("jump_matinee",))
+jump("coat", "SECOND COAT", 2, [(13.4, 4.6, 204.2, 7)], [(56, -0.5, 204, 17)], (-46, 204.1), 31, "roll", lane=(-50, 204, 70, 204))
 b0 = np.array([138.4, -24.9]) - bd * 9.0
 b1 = np.array([138.4, -24.9]) + bd * 9.0
 jump("ring", "RING OF FIRE", 2, [(b0[0], 2.2, b0[1], 14)], [(b1[0], 2.2, b1[1], 24)],

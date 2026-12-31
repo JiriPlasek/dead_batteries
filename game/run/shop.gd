@@ -88,11 +88,7 @@ func quality() -> float:
 
 ## Which mount already carries this gun and could still be improved, or -1.
 func owned(id: String) -> int:
-	var b := build()
-	for i in b.guns.size():
-		if b.guns[i].id == id and b.guns[i].mk < Build.MAX_MK:
-			return i
-	return -1
+	return build().upgrade_at(id)
 
 
 ## A new visit: what was kept stays, the rest is new.

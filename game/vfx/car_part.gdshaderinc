@@ -15,6 +15,7 @@ uniform float rough = 0.5;
 uniform float glow = 0.0;
 #endif
 uniform float grime_amount = 1.0;
+uniform float lamps = 1.0;               // Turns down whatever shines by itself.
 uniform float detail = 1.0;              // Higher for the big ones, whose noise would show its pattern.
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 
@@ -72,5 +73,5 @@ void fragment() {
 	METALLIC = m;
 	ROUGHNESS = clamp(r + (g - 0.5) * 0.12, 0.03, 1.0);
 	AO = mix(0.35, 1.0, COLOR.r);
-	EMISSION = tint * glow + vec3(1.0, 0.12, 0.05) * hurt * 0.7 + vec3(1.0, 0.22, 0.03) * heat * heat * 4.0;
+	EMISSION = tint * glow * lamps + vec3(1.0, 0.12, 0.05) * hurt * 0.7 + vec3(1.0, 0.22, 0.03) * heat * heat * 4.0;
 }

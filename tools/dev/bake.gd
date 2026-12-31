@@ -3,7 +3,7 @@ extends Node
 ## --force=1 bakes all, --only=a,b picks.
 
 const MODELS: Array[String] = ["res://assets/vehicles/", "res://assets/guns/", "res://assets/characters/machines/", "res://assets/pickups/transmitter.glb"]
-const APART: Array[String] = ["projectiles", "giant_hands"]          ## These are taken to pieces by whoever uses them.
+const APART: Array[String] = ["projectiles", "giant_hands", "landlord_col", "landlord_ramps", "eviction_notice", "bait", "bait_mound", "bait_hole", "bait_cut", "bait_piece"]          ## These are taken to pieces by whoever uses them.
 
 
 func _models() -> void:

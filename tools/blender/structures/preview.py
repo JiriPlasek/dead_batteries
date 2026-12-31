@@ -20,6 +20,17 @@ TEX = os.path.join(kit.ROOT, "game", "assets", "textures")
 SKY = os.path.join(kit.ROOT, "game", "assets", "skies", "kloppenheim_06_puresky.hdr")
 PY = os.path.join(kit.ROOT, ".cache", "venv", "Scripts", "python.exe")
 W, H = 1120, 630
+SETS = [os.path.join(TEX, "{0}", "{0}_{1}.jpg"), os.path.join(kit.ROOT, "game", "assets", "room", "textures", "{0}", "{0}_{1}.jpg"),
+        os.path.join(kit.ROOT, "game", "assets", "structures", "floor", "{0}_{1}.jpg")]
+
+
+def find(set_, kind):
+    """File of a texture set, wherever it lives: the world's, the room's or the things on the floor."""
+    for t in SETS:
+        if os.path.exists(t.format(set_, kind)):
+            return t.format(set_, kind)
+    print("MISSING SET", set_, kind)
+    return None
 
 
 def lin(h):
@@ -132,20 +143,17 @@ def shade(mat, clay=False):
         mp = N.new("ShaderNodeMapping", Vector=tc.outputs["UV"])
         k = 1.0 / spec["tile"]
         mp.inputs["Scale"].default_value = (k, k, k)
-        st = os.path.join(TEX, spec["set"], spec["set"])
-        if not os.path.exists(st + "_diff.jpg"):
-            st = os.path.join(kit.ROOT, "game", "assets", "room", "textures", spec["set"], spec["set"])
-        base = N.image(st + "_diff.jpg", mp.outputs[0])
+        base = N.image(find(spec["set"], "diff"), mp.outputs[0])
         if spec.get("desaturate"):
             hs = N.new("ShaderNodeHueSaturation", Color=base)
             hs.inputs["Saturation"].default_value = 1 - spec["desaturate"]
             base = hs.outputs[0]
         if spec.get("tint"):
             base = N.mix(1.0, base, lin(spec["tint"]), "MULTIPLY")
-        arm = N.new("ShaderNodeSeparateColor", Color=N.image(st + "_arm.jpg", mp.outputs[0], True))
+        arm = N.new("ShaderNodeSeparateColor", Color=N.image(find(spec["set"], "arm"), mp.outputs[0], True))
         N.put(p.inputs["Roughness"], arm.outputs[1])
         N.put(p.inputs["Metallic"], arm.outputs[2])
-        nm = N.new("ShaderNodeNormalMap", Color=N.image(st + "_nor.jpg", mp.outputs[0], True))
+        nm = N.new("ShaderNodeNormalMap", Color=N.image(find(spec["set"], "nor"), mp.outputs[0], True))
         N.put(p.inputs["Normal"], nm.outputs[0])
     else:
         base = lin(spec.get("flat", "808080"))
@@ -350,6 +358,108 @@ def night(shots):
         lamp(kind, m, k * (r / 24.0) ** 2)
 
 
+def surface(mat, dust=(0.106, 0.084, 0.064), amount=0.5):
+    """surface.gdshader and surface_flat.gdshader of the game, line for line as far as nodes go. For the third map, where dust is grey."""
+    name = mat.name.split(".")[0]
+    d = kit.MATERIALS.get(name, {})
+    if name.startswith("sign_") or "glow" in d or d.get("glass"):
+        return shade(mat)
+    N = Nodes(mat)
+    out, p = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeBsdfPrincipled")
+    N.t.links.new(p.outputs[0], out.inputs[0])
+    vc = N.new("ShaderNodeVertexColor")
+    vc.layer_name = "Color"
+    R, G, B = N.new("ShaderNodeSeparateColor", Color=vc.outputs[0]).outputs
+    geo = N.new("ShaderNodeNewGeometry")
+    up = N.new("ShaderNodeSeparateXYZ", Vector=geo.outputs["Normal"]).outputs[2]
+    mat.use_backface_culling = True
+
+    def step(a, b, x):
+        t = N.math("DIVIDE", N.math("SUBTRACT", x, a), b - a, cl=True)
+        return N.math("MULTIPLY", N.math("MULTIPLY", t, t), N.math("SUBTRACT", 3.0, N.math("MULTIPLY", t, 2.0)))
+    grey = lambda v: N.new("ShaderNodeCombineColor", Red=v, Green=v, Blue=v).outputs[0]
+    nor = None
+    if "set" in d:
+        m = N.new("ShaderNodeMapping", Vector=N.new("ShaderNodeTexCoord").outputs["UV"])
+        m.inputs["Scale"].default_value = (1.0 / d.get("tile", 2.0),) * 3
+        c = N.image(find(d["set"], "diff"), m.outputs[0])
+        ao, rough, metal = N.new("ShaderNodeSeparateColor", Color=N.image(find(d["set"], "arm"), m.outputs[0], True)).outputs
+        nor = N.image(find(d["set"], "nor"), m.outputs[0], True)
+        l = N.new("ShaderNodeRGBToBW", Color=c).outputs[0]
+        if d.get("desaturate"):
+            c = N.mix(d["desaturate"], c, grey(l))
+        if d.get("tint"):
+            c = N.mix(1.0, c, lin(d["tint"]), "MULTIPLY")
+    else:
+        c, ao, metal, l = lin(d.get("flat", "ff00ff")), 1.0, d.get("metal", 0.0), 0.4
+        nz = N.new("ShaderNodeTexNoise", Vector=geo.outputs["Position"], Scale=1.2, Detail=7.0).outputs[0]
+        rough = N.math("ADD", d.get("rough", 0.6), N.math("MULTIPLY", N.math("SUBTRACT", nz, 0.5), 0.3), cl=True)
+    c = N.mix(1.0, c, grey(N.math("ADD", 0.9, N.math("MULTIPLY", B, 0.2))), "MULTIPLY")
+    broken = step(0.15, 0.85, N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", 1.0, R), 1.25), N.math("MULTIPLY", N.math("SUBTRACT", 0.5, l), 0.5)))
+    c = N.mix(N.math("MULTIPLY", broken, 0.75), c, N.mix(1.0, c, (0.36, 0.29, 0.22), "MULTIPLY"))
+    wear = step(0.55, 0.9, N.math("MULTIPLY", G, N.math("ADD", 0.6, l)))
+    c = N.mix(N.math("MULTIPLY", wear, 0.5), c, N.mix(1.0, N.mix(1.0, c, (1.35, 1.35, 1.35), "MULTIPLY"), (0.03, 0.03, 0.03), "ADD"))
+    lie = N.math("MULTIPLY", N.math("MULTIPLY", step(0.55, 0.95, up), d.get("dust", 1.0) * amount),
+                 N.math("ADD", 0.35, N.math("MULTIPLY", 0.65, step(0.25, 0.7, N.math("MULTIPLY", ao, N.math("SUBTRACT", 1.2, l))))))
+    lie = N.math("MINIMUM", lie, 0.8)
+    c = N.mix(lie, c, dust)
+    c = N.mix(1.0, c, grey(N.math("ADD", 0.45, N.math("MULTIPLY", R, 0.55))), "MULTIPLY")          # stands in for the game's own occlusion
+    N.put(p.inputs["Base Color"], c)
+    N.put(p.inputs["Roughness"], N.math("ADD", N.math("MULTIPLY", N.math("ADD", rough, N.math("MULTIPLY", broken, 0.2), cl=True), N.math("SUBTRACT", 1.0, lie)), N.math("MULTIPLY", 0.95, lie)))
+    N.put(p.inputs["Metallic"], N.math("MULTIPLY", metal, N.math("MULTIPLY", N.math("SUBTRACT", 1.0, lie), N.math("SUBTRACT", 1.0, N.math("MULTIPLY", broken, 0.6)))))
+    if nor:
+        nm = N.new("ShaderNodeNormalMap", Color=nor)
+        nm.inputs["Strength"].default_value = 1.05
+        N.put(p.inputs["Normal"], nm.outputs[0])
+
+
+def lino():
+    """The shop's floor from very near: old lino with grit on it. Only for the pictures, the game has its own."""
+    m = bpy.data.materials.new("lino_")
+    N = Nodes(m)
+    out, p = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeBsdfPrincipled")
+    N.t.links.new(p.outputs[0], out.inputs[0])
+    pos = N.new("ShaderNodeNewGeometry").outputs["Position"]
+    a = N.new("ShaderNodeMapping", Vector=pos)
+    a.inputs["Scale"].default_value = (1 / 34.0,) * 3
+    n1 = N.new("ShaderNodeTexNoise", Vector=pos, Scale=0.05, Detail=9.0, Roughness=0.7).outputs[0]
+    n2 = N.new("ShaderNodeTexNoise", Vector=pos, Scale=6.0, Detail=6.0, Roughness=0.8).outputs[0]
+    c = N.mix(0.72, N.image(find("old_linoleum_flooring_01", "diff"), a.outputs[0]), (0.085, 0.066, 0.046))
+    c = N.mix(N.math("MULTIPLY", N.math("SUBTRACT", n1, 0.42), 2.2, cl=True), c, (0.030, 0.023, 0.017))
+    c = N.mix(N.math("MULTIPLY", N.math("SUBTRACT", n2, 0.62), 4.0, cl=True), c, (0.15, 0.125, 0.09))
+    N.put(p.inputs["Base Color"], c)
+    N.put(p.inputs["Roughness"], N.math("ADD", 0.42, N.math("MULTIPLY", n1, 0.55), cl=True))
+    b = N.new("ShaderNodeBump", Height=n2)
+    b.inputs["Strength"].default_value, b.inputs["Distance"].default_value = 0.35, 0.06
+    N.put(p.inputs["Normal"], b.outputs[0])
+    return m
+
+
+def shop(shots):
+    """Third map: a lamp high above on one side, the grey of a window from the other, brown dark all round."""
+    stage(ev=shots.get("ev", 0.0) + 0.15)
+    sc = bpy.context.scene
+    nt = sc.world.node_tree
+    nt.nodes.clear()
+    o, bg, grad, tc, sep, rmp = (nt.nodes.new(q) for q in ("ShaderNodeOutputWorld", "ShaderNodeBackground", "ShaderNodeMix", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeMapRange"))
+    grad.data_type = "RGBA"
+    grad.inputs[6].default_value, grad.inputs[7].default_value = (0.13, 0.090, 0.060, 1), (0.36, 0.28, 0.21, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs[2], rmp.inputs[0])
+    rmp.inputs[1].default_value, rmp.inputs[2].default_value = -0.1, 0.8
+    nt.links.new(rmp.outputs[0], grad.inputs[0])
+    nt.links.new(grad.outputs[2], bg.inputs[0])
+    nt.links.new(bg.outputs[0], o.inputs[0])
+    az, el = shots.get("sun", (-48, 44))
+    for i, (a, e, col, w, ang) in enumerate(((az, el, (1.0, 0.80, 0.56), 4.0, 2.5), (az + 178, 32, (0.62, 0.76, 1.0), 0.7, 12.0))):
+        s = bpy.data.objects["sun"] if i == 0 else bpy.data.objects.new("window", bpy.data.lights.new("window", "SUN"))
+        if i:
+            sc.collection.objects.link(s)
+        s.data.energy, s.data.color, s.data.angle = w, col, math.radians(ang)
+        a, e = math.radians(a), math.radians(e)
+        s.rotation_euler = (-Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))).to_track_quat("-Z", "Y").to_euler()
+
+
 def camera(az, el, dist, at, lens=35.0):
     sc = bpy.context.scene
     c = sc.camera
@@ -367,9 +477,10 @@ def camera(az, el, dist, at, lens=35.0):
 
 def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
     """shots: dict(views=[(az, el, dist, (x, y, z)[, lens])], cars=[(x, y, z, rz[, rx[, ry]])], ground=0, hole=None, sun=(az, el),
-    with=[(id, (x, y, z, rz))], stage=function that builds something round it into a Geo)"""
+    with=[(id, (x, y, z, rz))], stage=function that builds something round it into a Geo, night=True: second map, shop=True: third map)"""
     kit.reset()
     dark = bool(shots.get("night")) and not clay and not col
+    on_floor = bool(shots.get("shop"))
     for gid, m in [(name, None)] + list(shots.get("with", ())) + list(shots.get("also", ())) + list(extra):
         before = set(bpy.data.objects)
         if m and not os.path.exists(os.path.join(kit.OUT, gid + ".glb")):
@@ -382,7 +493,7 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
             if o.type == "MESH":
                 o.hide_render = o.name.split(".")[0].endswith("_col") != col
         bpy.context.view_layer.update()
-        for o in [q for q in set(bpy.data.objects) - before if dark and q.type == "EMPTY" and q.name.startswith("lamp_")]:
+        for o in [q for q in set(bpy.data.objects) - before if (dark or on_floor and not col) and q.type == "EMPTY" and q.name.startswith("lamp_")]:
             kind = o.name.split(".")[0].split("_")[-1]
             if kind in LAMPS:                    # an exported lamp shines along the node's -Z of the game, which is +Y here
                 q = o.matrix_world.to_quaternion().to_matrix().to_4x4() @ Matrix.Rotation(math.radians(90), 4, "X")
@@ -394,7 +505,7 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
         kit.mesh_object(g, ground=shots.get("ground", 0.0), rays=16)
     for m in list(bpy.data.materials):
         if m.name.split(".")[0] in kit.MATERIALS or m.name.startswith("sign_"):
-            shade(m, clay)
+            surface(m) if on_floor and not clay else shade(m, clay)
     if col:
         cm = simple("col_", (0.25, 0.42, 0.2), 0.8)
         for o in bpy.data.objects:
@@ -405,15 +516,17 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
                 wf.thickness, wf.use_replace, wf.use_even_offset = 0.03, False, False
     if dark:
         night(shots)
+    elif on_floor:
+        shop(shots)
     else:
         stage(sun=shots.get("sun", (-58, 17)), ev=shots.get("ev", 0.0))
     if shots.get("ground", 0.0) is not None:
         o = ground(shots.get("ground", 0.0) - 0.004, shots.get("hole"))
-        if dark:
-            o.data.materials[0] = tarmac()
+        if dark or on_floor:
+            o.data.materials[0] = tarmac() if dark else lino()
     cars = shots.get("cars", ())
     for c in cars() if callable(cars) else cars:
-        if shots.get("night"):                   # on the second map the cars are 2.4 m long
+        if shots.get("night") or on_floor:       # since the second map the cars are 2.4 m long
             car(*(tuple(c) + (0.0, 0.0, 0.0, 0.0)[len(c) - 2:])[:6], k=0.57, lights=dark)
         else:
             car(*c)

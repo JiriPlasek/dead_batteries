@@ -33,9 +33,12 @@ def sym(half):
     return list(half) + [(-x, z) for x, z in reversed(half) if abs(x) > 1e-6]
 
 
-def loft_y(g, secs, mat, caps=(True, True), smooth=True, mats=None, wear=0.15, skip=None, dirt=1.0):
-    """Skin over outlines [(x, z)] at places y, all with the same number of points. mats(k, i) and skip(k, i): k = piece along Y, i = side."""
+def loft_y(g, secs, mat, caps=(True, True), smooth=True, mats=None, wear=0.15, skip=None, dirt=1.0, inward=False):
+    """Skin over outlines [(x, z)] at places y, all with the same number of points. mats(k, i) and skip(k, i): k = piece along Y, i = side.
+    inward = the same skin seen from inside (the game does not draw the backs of faces)."""
     n = len(secs[0][1])
+    io = -1.0 if inward else 1.0
+    end = io if secs[-1][0] > secs[0][0] else -io
     mid = lambda A: Vector((sum(p[0] for p in A) / n, 0, sum(p[1] for p in A) / n))
     with g.part():
         for k, ((y0, A), (y1, B)) in enumerate(zip(secs, secs[1:])):
@@ -49,10 +52,10 @@ def loft_y(g, secs, mat, caps=(True, True), smooth=True, mats=None, wear=0.15, s
                 m.y *= 0.3
                 if m.length < 1e-6:
                     m = Vector((0, 0, 1))
-                a51.quad(g, f, mats(k, i) if mats else mat, out=m, smooth=smooth, wear=wear, dirt=dirt)
-        for on, (y, A), d in ((caps[0], secs[0], -1), (caps[1], secs[-1], 1)):
+                a51.quad(g, f, mats(k, i) if mats else mat, out=m * io, smooth=smooth, wear=wear, dirt=dirt)
+        for on, (y, A), k, d in ((caps[0], secs[0], 0, -end), (caps[1], secs[-1], len(secs) - 2, end)):
             if on:
-                g.face([(x, y, z) for x, z in A], mats(0 if d < 0 else len(secs) - 2, -1) if mats else mat, out=(0, d, 0), smooth=False, wear=wear)
+                g.face([(x, y, z) for x, z in A], mats(k, -1) if mats else mat, out=(0, d, 0), smooth=False, wear=wear)
 
 
 def wheel(g, x, y, r, w, sg, rim="metal_grey", n=14, z=None):
@@ -60,17 +63,18 @@ def wheel(g, x, y, r, w, sg, rim="metal_grey", n=14, z=None):
     if g.iscol:
         return
     z = r - 0.01 if z is None else z
+    prof = [(r, -w, None), (r, -0.04, "rubber"), (r * 0.9, 0.0, "rubber"), (r * 0.58, 0.0, "rubber"), (r * 0.55, -0.05, rim), (r * 0.22, -0.09, rim), (r * 0.18, -0.02, rim)]
     A = [rad(360.0 * i / n) for i in range(n)]
-    R = lambda q, xx: [(xx, y + q * math.cos(a), z + q * math.sin(a)) for a in A]
-    rings = [(R(r, x - sg * w), None), (R(r, x - sg * 0.04), "rubber"), (R(r * 0.9, x), "rubber"), (R(r * 0.58, x), "rubber"), (R(r * 0.55, x - sg * 0.05), rim), (R(r * 0.22, x - sg * 0.09), rim), (R(r * 0.18, x - sg * 0.02), rim)]
+    ring = lambda q, d: [(x + sg * d, y + q * math.cos(a), z + q * math.sin(a)) for a in A]
     with g.part():
-        for (P, _), (Q, m) in zip(rings, rings[1:]):
+        for (r0, d0, _), (r1, d1, m) in zip(prof, prof[1:]):
+            P, Q = ring(r0, d0), ring(r1, d1)
             for i in range(n):
                 j = (i + 1) % n
-                o = (sg * 0.6, (P[i][1] + P[j][1]) / 2 - y, (P[i][2] + P[j][2]) / 2 - z)
-                g.face([P[i], P[j], Q[j], Q[i]], m, out=o, smooth=True, wear=0.1)
-        g.face(rings[-1][0], rim, out=(sg, 0, 0))
-        g.face(rings[0][0], "rubber", out=(-sg, 0, 0))
+                a = A[i] + math.pi / n
+                g.face([P[i], P[j], Q[j], Q[i]], m, out=(sg * (r0 - r1), (d1 - d0) * math.cos(a), (d1 - d0) * math.sin(a)), smooth=True, wear=0.1)
+        g.face(ring(*prof[-1][:2]), rim, out=(sg, 0, 0))
+        g.face(ring(r, -w), "rubber", out=(-sg, 0, 0))
 
 
 def hump(c, prof, w0, w1=None):
@@ -399,8 +403,8 @@ def truck_6x6():
         a51.wall_mark(v, "laundry", 2.35, (sg * 1.19, -1.85, 2.11), (sg, 0), y=0.012, h=0.62)
         for y, h in ((-3.55, 0.62), (-1.85, 0.46), (-0.15, 0.62)):
             v.box(0.05, 0.08, h, (sg * 1.225, y, 1.24 + h / 2), "iron_dark")
-        v.box(0.16, 0.03, 0.10, (sg * 1.02, -3.86, 1.10), "beacon_red")
-        v.box(0.5, 0.04, 0.42, (sg * 0.92, -3.55, 0.86), "rubber")
+        v.box(0.16, 0.06, 0.12, (sg * 1.02, -3.83, 1.21), "beacon_red")
+        v.box(0.5, 0.04, 0.54, (sg * 0.92, -3.55, 0.92), "rubber")
     a51.wall_mark(v, "under_arrest", 2.26, (0, -3.835, 1.55), (0, -1), y=0.012, h=0.24)
     a51.wall_mark(v, "plate", 0.42, (0, -3.835, 1.27), (0, -1), y=0.012)
     v.box(0.5, 1.0, 0.5, (0.86, -0.25, 0.92), "iron_dark", c=0.05)
@@ -469,21 +473,21 @@ def jeep():
 # ------------------------------------------------------------------------------------------------- the black one
 
 def sedan_black():
-    s = a51.Thing("sedan_black", seed=841, reach=1.6, rise=0.35, rays=28, grime=0.15)
+    s = a51.Thing("sedan_black", seed=841, reach=1.6, rise=0.35, rays=28, grime=0.0, floor=0.8)      # somebody washes it every night
     v, c = s.v, s.c
-    B = "glass_dark"
+    B = "car_black"
     H = lambda w, z0, z1, z2: [(0.0, z0), (w * 0.86, z0), (w * 0.97, z0 + 0.10), (w, lerp(z0, z1, 0.62)), (w * 0.97, z1), (w * 0.84, z2), (0.0, z2 + 0.015)]
     secs = [(-2.52, H(0.84, 0.40, 0.84, 0.89)), (-2.40, H(0.89, 0.30, 0.88, 0.95)), (-1.45, H(0.92, 0.25, 0.91, 0.985)), (0.0, H(0.92, 0.25, 0.92, 0.99)), (0.95, H(0.92, 0.25, 0.90, 0.97)),
             (2.25, H(0.90, 0.28, 0.80, 0.86)), (2.47, H(0.86, 0.38, 0.74, 0.79))]
-    loft_y(v, [(y, sym(q)) for y, q in secs], B, wear=0.0, dirt=0.4)
+    loft_y(v, [(y, sym(q)) for y, q in secs], B, wear=0.0)
     y0, y1, t0, t1, z0, z1, w0, w1 = -1.72, 0.98, -1.08, 0.22, 0.965, 1.425, 0.78, 0.60
     A = [(-w0, y0, z0), (w0, y0, z0), (w0, y1, z0), (-w0, y1, z0)]
     T = [(-w1, t0, z1), (w1, t0, z1), (w1, t1, z1), (-w1, t1, z1)]
     with v.part():
         for i in range(4):
             j = (i + 1) % 4
-            v.face([A[i], A[j], T[j], T[i]], B, out=(A[i][0] + A[j][0], A[i][1] + A[j][1] - y0 - y1, 0.6), dirt=0.3)
-        v.face([(x, y, z + (0.02 if 0 else 0)) for x, y, z in T], B, out=(0, 0, 1), dirt=0.3)
+            v.face([A[i], A[j], T[j], T[i]], B, out=(A[i][0] + A[j][0], A[i][1] + A[j][1] - y0 - y1, 0.6))
+        v.face(T, B, out=(0, 0, 1))
     for i in range(4):                          # bright strips round the glass, along the side, round the wheels
         j = (i + 1) % 4
         v.bar(T[i], T[j], 0.03, 0.03, "chrome", caps=False)
@@ -499,7 +503,7 @@ def sedan_black():
         for x in (0.60, 0.74):                  # four lamps in front, a red strip behind
             v.box(0.12, 0.03, 0.12, (sg * x, 2.47, 0.63), "lamp_warm")
         v.box(0.34, 0.03, 0.13, (sg * 0.60, -2.525, 0.70), "beacon_red")
-        v.bar((sg * 0.88, 0.72, 1.0), (sg * 1.02, 0.70, 1.05), 0.03, 0.03, "chrome", caps=False)
+        v.bar((sg * 0.80, 0.72, 0.95), (sg * 1.02, 0.70, 1.05), 0.03, 0.03, "chrome", caps=False)
         v.box(0.10, 0.06, 0.11, (sg * 1.05, 0.70, 1.07), B)
         for y in (0.30, -0.80):
             v.box(0.02, 0.16, 0.03, (sg * 0.925, y, 0.83), "chrome")
@@ -536,6 +540,8 @@ def forklift():
     v.box(0.9, 0.16, 0.5, (0, 0.66, 0.84), Y, c=0.04)
     v.bar((0, 0.60, 1.0), (0, 0.38, 1.16), 0.04, 0.04, "iron_dark", caps=False)
     v.torus(0.15, 0.016, (0, 0.36, 1.17), 10, 4, "iron_dark", axis=(0, -0.7, 0.7))
+    v.bar((-0.15, 0.36, 1.17), (0.15, 0.36, 1.17), 0.03, 0.015, "iron_dark", caps=False)
+    v.bar((0, 0.254, 1.064), (0, 0.38, 1.19), 0.03, 0.015, "iron_dark", caps=False)
     for sg in (-1, 1):                          # cage over the driver
         v.bar((sg * 0.50, 0.66, 0.6), (sg * 0.44, 0.36, 2.02), 0.06, 0.06, Y, caps=False)
         v.bar((sg * 0.50, -1.10, 1.0), (sg * 0.44, -0.86, 2.02), 0.06, 0.06, Y, caps=False)
@@ -583,6 +589,7 @@ def heli_broken():
     with v.at(m=M):
         body_ = [(y, sym(q)) for y, q in reversed(secs)]
         loft_y(v, body_, G, mats=lambda k, i: win(len(secs) - 2 - k, i), skip=lambda k, i: (k in (2,) and i in (2, 3)))
+        loft_y(v, body_, "iron_dark", skip=lambda k, i: (k in (2,) and i in (2, 3)), inward=True)
         for i, (y0, y1) in enumerate(((3.92, 4.0), (3.1, 3.18), (2.42, 2.50))):         # frames round the glass
             q = secs[1 + i][1]
             pts = [(x * 1.012, (y0 + y1) / 2, z * 1.004) for x, z in sym(q)]
@@ -595,7 +602,10 @@ def heli_broken():
         for x in (-0.75, 0.0):
             v.box(0.5, 0.5, 0.12, (x, 0.1, 0.92), "canvas_green", c=0.02)
             v.box(0.5, 0.1, 0.6, (x, -0.2, 1.24), "canvas_green", c=0.02)
-        v.box(1.2, 0.03, 0.4, (0.0, 1.70, 1.5), "screen_green")
+            v.box(0.36, 0.36, 0.30, (x, 0.1, 0.72), "metal_grey")
+        v.box(1.9, 0.30, 0.86, (0.0, 1.90, 1.01), "plastic_black")
+        for x, w, m in ((-0.52, 0.62, "screen_green"), (0.22, 0.62, "screen_green"), (0.72, 0.16, "beacon_red")):
+            v.box(w, 0.03, 0.34 if w > 0.3 else 0.10, (x, 1.745, 1.20), m)
         v.box(0.04, 1.55, 1.5, (1.27, -0.95, 1.42), G)                          # door slid back
         a51.wall_mark(v, "back_in_5", 1.38, (1.29, -0.95, 1.52), (1, 0), y=0.012, h=0.24)
         a51.wall_mark(v, "area51", 1.5, (-1.235, -0.6, 1.62), (-1, 0), 4, y=0.03)
@@ -626,8 +636,9 @@ def heli_broken():
     Mt = kit.Matrix.Translation((-0.9, -5.6, 0.0)) @ kit.mat_rot(rz=-24.0)
     with v.at(m=Mt):
         T = lambda r, z: sym([(0.0, z - r), (r * 0.8, z - r * 0.6), (r * 0.9, z + r * 0.3), (r * 0.5, z + r * 0.9), (0.0, z + r)])
-        loft_y(v, [(1.9, T(0.48, 0.62)), (0.0, T(0.36, 0.62)), (-2.0, T(0.24, 0.78))], G, caps=(False, True))
-        v.face([(x, 1.9, z) for x, z in T(0.48, 0.62)], "iron_dark", out=(0, 1, 0))
+        loft_y(v, [(1.9, T(0.48, 0.45)), (0.0, T(0.36, 0.60)), (-2.0, T(0.24, 0.78))], G, caps=(False, True))
+        v.face([(x, 1.9, z) for x, z in T(0.48, 0.45)], "iron_dark", out=(0, 1, 0))
+        v.tube([(0, -1.25, 0.52), (0, -1.75, 0.10), (0, -2.15, 0.02), (0, -2.45, 0.10)], 0.045, 6, "steel")
         with v.part():                          # fin
             q = [(-1.3, 0.92), (-2.0, 0.95), (-2.75, 2.35), (-2.25, 2.40)]
             for x in (-0.05, 0.05):
@@ -648,12 +659,12 @@ def heli_broken():
         loft_y(c, [(y, pick(q)) for y, q in (secs[-1], secs[5], secs[3], secs[2], secs[0])], "concrete")
         c.box(1.2, 2.6, 0.7, (0, -0.4, 2.75))
     with c.at(m=Mt):
-        loft_y(c, [(1.9, sym([(0.0, 0.0), (0.42, 0.0), (0.42, 0.9), (0.0, 1.1)])), (-2.0, sym([(0.0, 0.0), (0.24, 0.0), (0.24, 0.9), (0.0, 1.05)])), (-2.7, sym([(0.0, 0.6), (0.08, 0.6), (0.08, 2.3), (0.0, 2.35)]))], "concrete")
+        loft_y(c, [(1.9, sym([(0.0, 0.0), (0.42, 0.0), (0.42, 0.76), (0.0, 0.94)])), (-2.0, sym([(0.0, 0.0), (0.24, 0.0), (0.24, 0.9), (0.0, 1.05)])), (-2.7, sym([(0.0, 0.6), (0.08, 0.6), (0.08, 2.3), (0.0, 2.35)]))], "concrete")
     p = Mt @ Vector((0, -2.5, 2.9))
     s.lamp(p, (0, 0, -1), "red")
     s.lamp((1.9, 0.6, 1.9), (0, 0, -1), "warm")
     with v.at(m=M):
-        a51.caged_lamp(v, (1.26, 1.45, 1.95), (1, 0), "lamp_warm", 0.10)
+        a51.caged_lamp(v, (0.94, 0.6, 2.37), (1, 0), "lamp_warm", 0.10)
     return s
 
 

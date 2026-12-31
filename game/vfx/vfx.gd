@@ -7,6 +7,9 @@ const ALL := 31                      ## Position, rotation, velocity, colour and
 const LIGHTS := 10
 const RINGS := 20
 const SEGS := 120
+## What comes out of whom.
+const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06),
+	"metal": Color(0.03, 0.03, 0.03), "glue": Color(0.62, 0.56, 0.38)}
 
 class Lamp:
 	var node: OmniLight3D
@@ -298,7 +301,7 @@ func dirt(p: Vector3, v: Vector3, n: int) -> void:
 func blood(p: Vector3, v: Vector3, n: int, stuff: String) -> void:
 	if Settings.num("access/gore") == 0 and stuff != "glue":
 		return
-	var col: Color = {"slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06), "metal": Color(0.03, 0.03, 0.03), "glue": Color(0.62, 0.56, 0.38)}.get(stuff, Color(0.26, 0.004, 0.003))
+	var col: Color = INSIDES.get(stuff, INSIDES["flesh"])
 	for i in n:
 		var s := randf()
 		_emit(&"drop", p + _any(0.25), v * randf_range(0.3, 1.4) + _any(1.0).normalized() * randf_range(1.0, 7.0) * (1.2 - 0.6 * s), col, 0.05 + 0.16 * s * s, randf_range(0.4, 1.0))
@@ -313,9 +316,9 @@ func goo(p: Vector3, v: Vector3) -> void:
 	_emit(&"drop", p, v + _any(0.8), Color(0.62, 0.56, 0.38), randf_range(0.08, 0.16), 0.8)
 
 
-func drip(p: Vector3, v: Vector3) -> void:
+func drip(p: Vector3, v: Vector3, stuff := "flesh") -> void:
 	if Settings.num("access/gore") > 0:
-		_emit(&"drop", p, v + _any(0.7), Color(0.26, 0.004, 0.003), randf_range(0.05, 0.10), 0.8)
+		_emit(&"drop", p, v + _any(0.7), INSIDES.get(stuff, INSIDES["flesh"]), randf_range(0.05, 0.10), 0.8)
 
 
 func ice(p: Vector3, n: int) -> void:

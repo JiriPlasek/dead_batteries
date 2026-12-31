@@ -1,0 +1,184 @@
+{
+ "id": "tenants_furniture",
+ "size": [
+  2.12,
+  2.42,
+  2.679
+ ],
+ "aabb": {
+  "min": [
+   -1.06,
+   -1.21,
+   -1.3395
+  ],
+  "max": [
+   1.06,
+   1.21,
+   1.3395
+  ]
+ },
+ "triangles": 2094,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "armchair",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 374
+  },
+  {
+   "name": "fridge",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 362
+  },
+  {
+   "name": "bath",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 396
+  },
+  {
+   "name": "toilet",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 370
+  },
+  {
+   "name": "television",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 258
+  },
+  {
+   "name": "mattress",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 334
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "fabric",
+  "flesh",
+  "glass",
+  "metal",
+  "paper",
+  "plastic",
+  "plastic_green",
+  "rubber",
+  "rust",
+  "white",
+  "wood"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ],
+  "flesh": [
+   "8f2f2b",
+   0.0,
+   0.22,
+   0.0
+  ],
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
+   0.0
+  ]
+ },
+ "things": {
+  "armchair": {
+   "triangles": 374,
+   "size": [
+    2.12,
+    2.04,
+    1.86
+   ],
+   "feet": -1.022
+  },
+  "fridge": {
+   "triangles": 362,
+   "size": [
+    1.32,
+    2.42,
+    2.3
+   ],
+   "feet": -1.21
+  },
+  "bath": {
+   "triangles": 396,
+   "size": [
+    1.21,
+    1.34,
+    2.64
+   ],
+   "feet": -0.67
+  },
+  "toilet": {
+   "triangles": 370,
+   "size": [
+    1.03,
+    2.07,
+    1.67
+   ],
+   "feet": -1.033
+  },
+  "television": {
+   "triangles": 258,
+   "size": [
+    1.76,
+    2.34,
+    1.83
+   ],
+   "feet": -1.169
+  },
+  "mattress": {
+   "triangles": 334,
+   "size": [
+    1.46,
+    0.82,
+    2.68
+   ],
+   "feet": -0.408
+  }
+ },
+ "note": "all nodes sit at the origin on top of each other: show one, or take its mesh. Each has its origin in its middle; `feet` is how far down it ends"
+}

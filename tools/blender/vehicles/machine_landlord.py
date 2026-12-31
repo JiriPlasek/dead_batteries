@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
 import kit as k  # noqa: E402
+import landlord_roofs as lr  # noqa: E402
 from kit import *  # noqa: E402,F403
 from machineparts import (LIGHTS_NOTE, NO, Rig, bend, course, flat, hoop, light, noise3, on_prof, quad, shingles, slab, stud)  # noqa: E402
 
@@ -131,15 +132,24 @@ def row(rnd, n, lit=0.36, bad=0.13, blank=0.04, ac=0.08):
 # --------------------------------------------------------------------------
 # clutter
 # --------------------------------------------------------------------------
-def dish(r=0.36, n=8, mat="bone", arm=True):
-    """Satellite dish looking along +Z, its foot behind it at the origin."""
-    z = r * 0.42
-    pr = [(0.0, z), (r * 0.62, z + r * 0.10), (r, z + r * 0.27)]
-    g = [lathe(pr, n, mat, caps=NO, ang=180, wear=0.0).xf(R("x", 0)),
-         lathe([(a, b - r * 0.03) for a, b in pr[::-1]], n, mat, caps=NO, ang=180, wear=0.0)]
-    g[0].f = [q[::-1] for q in g[0].f] if g[0].normals()[0][:, 2].mean() < 0 else g[0].f
-    if g[1].normals()[0][:, 2].mean() > 0:
-        g[1].f = [q[::-1] for q in g[1].f]
+def dish(r=0.36, n=24, mat="bone", arm=True):
+    """Satellite dish looking along +Z, its foot behind it at the origin. A small one is one cone each way that is shaded like a bowl."""
+    z, d = r * 0.42, r * 0.27
+    if r > 0.6:
+        pr = [(0.0, z), (r * 0.62, z + r * 0.10), (r, z + d)]
+        g = [lathe(pr, n, mat, caps=NO, ang=180, wear=0.0), lathe([(a, b - r * 0.03) for a, b in (pr[0], pr[2])][::-1], n, mat, caps=NO, ang=180, wear=0.0)]
+        if g[0].normals()[0][:, 2].mean() < 0:
+            g[0].f = [q[::-1] for q in g[0].f]
+        if g[1].normals()[0][:, 2].mean() > 0:
+            g[1].f = [q[::-1] for q in g[1].f]
+    else:
+        g = []
+        for o, up in ((0.0, 1), (-r * 0.03, -1)):
+            c = [(r * math.cos(TAU * i / n), r * math.sin(TAU * i / n)) for i in range(n)]
+            q = Geo([(0, 0, z + o)] + [(x, y, z + d + o) for x, y in c], [(0, i + 1, (i + 1) % n + 1)[::up] for i in range(n)], mat, 180, 0.0)
+            e = [unit((-x / r * 0.62 * up, -y / r * 0.62 * up, up)) for x, y in c]  # steeper at the rim than a cone would be
+            q.n = [np.array([(0, 0, up), e[i], e[(i + 1) % n]][::1] if up > 0 else [e[(i + 1) % n], e[i], (0, 0, up)], float) for i in range(n)]
+            g.append(q)
     g.append(tube([(0, 0, -0.02), (0, 0, z)], r * 0.09, 3, mat="metal", caps=False))
     if arm:
         tip = (0, -r * 0.18, z + r * 0.98)
@@ -170,10 +180,10 @@ def corrugated(w, ln, n, amp, mat="metal"):
     return join(g, b)
 
 
-def shack(w, dp, h, rnd, mat=None):
-    """Somebody's extension: walls, a window and a sheet of tin with a tyre on it. Origin in the middle of the floor, door side +Y."""
+def shack(w, dp, h, rnd, mat=None, low=None):
+    """Somebody's extension: walls, a window and a sheet of tin with a tyre on it. Origin in the middle of the floor, door side +Y, where it is `low` high."""
     mat = mat or rnd.choice(("wood", "metal", "paper", "rust", "wood"))
-    h2 = h * rnd.uniform(0.72, 0.86)
+    h2 = low or h * rnd.uniform(0.72, 0.86)
     v = [(-w / 2, -dp / 2, 0), (w / 2, -dp / 2, 0), (w / 2, dp / 2, 0), (-w / 2, dp / 2, 0), (-w / 2, -dp / 2, h), (w / 2, -dp / 2, h), (w / 2, dp / 2, h2), (-w / 2, dp / 2, h2)]
     g = [Geo(v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, 40, 0.3)]
     lit = rnd.random() < 0.55
@@ -247,18 +257,31 @@ def ring():
     for i in range(48):
         a = TAU * (i + 0.5) / 48
         g.append(place(stud(0.13, 0.11, "light_rear" if i % 3 == 0 else "light_front", 7), polar(23.0, a, -0.24), polar(1, a, 0)))
-    g.append(lathe([(21.9, 2.42), (18.95, 2.42)], 72, "rubber", caps=NO, wear=0))
+    g.append(lr.ring_roof(random.Random(1066)))
     g.append(lathe([(18.95, 2.42), (18.95, -2.10)], 64, "metal", caps=NO, wear=0))
     # the fronts
     for i in range(24):
         g.append(bend(section(i, rnd), RR, 0.02, LEAN, TAU * i / 24))
-    for i, (a, r) in enumerate(((8, 20.6), (47, 20.4), (69, 20.9), (103, 20.5), (131, 20.8), (163, 20.4), (208, 20.7), (236, 20.5), (262, 20.9), (291, 20.4), (333, 20.7))):
-        M = T(*polar(r, rad(a), 2.42)) @ R("z", a - 90 + rnd.uniform(-9, 9))
-        if i % 5 == 3:
-            g.append(tank(0.75, 1.1, 10, rnd.choice(("metal", "rust")), 0.55).xf(M))
+    lr.SOLID["ring"].clear()
+    rnd = random.Random(77)
+    for a, w, dp, h, low in lr.SHEDS:  # backs to the parapet, windows to the lane
+        M = T(*polar(lr.PARK - dp * (0.5 if w else 1), rad(a), lr.ROOF)) @ R("z", a + 90 + rnd.uniform(-3, 3))
+        if w:
+            g.append(shack(w, dp, h, rnd, low=low).xf(M))
+            lr.solid("ring", lr.crate(-w / 2, w / 2, -dp / 2, dp / 2, h, low), M)
         else:
-            g.append(shack(rnd.uniform(1.8, 3.4), rnd.uniform(1.5, 2.0), rnd.uniform(1.25, 1.75), rnd).xf(M))
-        g.append(aerial(rnd.uniform(1.4, 2.4), 0.6, rnd).xf(T(*polar(r + 0.9, rad(a + 5.5), 2.42))))
+            g.append(tank(dp, h, 12, rnd.choice(("metal", "rust")), 0.55).xf(M))
+            lr.solid("ring", lr.post(dp, 0.55 + h, 6), M)
+        for q in (-1, 1):  # nobody stops dead at a corner
+            p, back = (M @ np.array((q * x, y, 0.0, 1.0)) for x, y in (((w / 2, dp / 2), (w / 2, -dp / 2)) if w else ((dp * 0.75, dp * 0.70), (dp * 0.75, -dp * 0.95))))
+            seen, hard = lr.wedge(p, polar(21.6, math.atan2(p[1], p[0]) + q * rad(5.1 if w else 4.6), lr.ROOF), back)
+            g.append(seen)
+            lr.solid("ring", hard)
+        g.append(aerial(rnd.uniform(1.4, 2.4), 0.6, rnd).xf(T(*polar(21.5, rad(a + 5.5), lr.ROOF))))
+    for a0, a1 in ((47, 69), (208, 217), (262, 272), (321, 333)):  # washing over the parapet
+        p, q = polar(21.5, rad(a0 + 5), lr.ROOF + 1.45), polar(21.5, rad(a1 - 4), lr.ROOF + 1.55)
+        g.append(washing(p, q, rnd, max(3, int((a1 - a0) / 2.6)), 0.22))
+        g += [tube([e - (0, 0, 1.6), e + (0, 0, 0.05)], 0.035, 3, mat="metal", caps=False) for e in (p, q)]
     g.append(letters(sof))
     return g
 
@@ -273,7 +296,7 @@ def section(i, rnd):
     kind = KINDS[i]
     p = TAU * RR / NB
     w = 4 * p
-    out, top = rnd.choice((0.0, 0.0, 0.14, -0.10, 0.20)), rnd.choice((0.30, 0.30, 0.55, 0.12))
+    out, top = rnd.choice((0.0, 0.0, 0.14, -0.10, 0.20)), rnd.choice((0.30, 0.30, 0.42, 0.24))  # parapets: about as high as ring_col has them
     H = 2 * RS + top
     mat = SKIN[kind]
     g = []
@@ -294,6 +317,11 @@ def section(i, rnd):
     g.append(Geo(v, [(0, 1, 2, 3), (13, 12, 11, 10), (1, 6, 7, 2), (6, 11, 12, 7), (2, 7, 9, 4), (7, 12, 14, 9)], mat, 40, 0.3))
     if kind == "panel":
         g.append(balcony(0.10, w - 0.10, RS, rnd))
+    r, wide, up = lr.FILLET  # tar in the corner between the roof and the parapet
+    y1, z1 = unbend(r, lr.ROOF + 0.012, RR, 0.02, LEAN)
+    y0 = min(unbend(r + wide, lr.ROOF + up, RR, 0.02, LEAN)[0], H - 0.05)
+    xs = (0, w / 2, w)
+    g.append(Geo([(x, y, z) for x in xs for y, z in ((y0, -0.225), (y1, z1 - out), (y1 - 0.08, -0.25))], [(0, 3, 4, 1), (3, 6, 7, 4), (0, 1, 2), (8, 7, 6)], ("bone", "metal", "paper")[i % 3], 40, 0.0))
     # downpipe
     x = 0.11
     g.append(tube([(x, H - 0.05, 0.0), (x, H - 0.24, 0.11), (x, 0.24, 0.09), (x + 0.1, 0.05, 0.22)], 0.05, 5, mat=rnd.choice(("trim", "rust", "trim")), caps=False))
@@ -305,6 +333,12 @@ def section(i, rnd):
         g += [slab(b * p - 0.26, b * p + 0.26, 0.10, 0.50, 0, 0.26, "bone", 0.4),
               lathe([(0.15, 0.0), (0.14, 0.012), (0.0, 0.004)], 9, "trim", caps=NO, wear=0).move(b * p, 0.30, 0.262)]
     return join(g).move(0, 0, out)
+
+
+def unbend(r, z, r0, z0, lean):
+    """Where on the flat drawing (up, out) a point ends up at that radius and height after bend()."""
+    c, s = math.cos(rad(lean)), math.sin(rad(lean))
+    return (r - r0) * s + (z - z0) * c, (r - r0) * c - (z - z0) * s
 
 
 def balcony(x0, x1, y, rnd):
@@ -347,6 +381,9 @@ def ruin(w, p, rnd):
         for _ in range(6):
             x = rnd.uniform(0.1, w - 0.1)
             g.append(tube([(x, y + RS - 0.05, -0.4), (x + rnd.uniform(-0.1, 0.1), y + RS - 0.05, 0.15), (x + rnd.uniform(-0.2, 0.2), y + RS - rnd.uniform(0.1, 0.5), rnd.uniform(0.2, 0.45))], 0.016, 3, mat="rust", caps=False))
+    y0 = unbend(21.62, lr.ROOF, RR, 0.02, LEAN)  # what keeps people from walking off up there
+    for t, m in ((0.05, "yellow"), (0.23, "wood")):
+        g.append(course(0, w, y0[0] + t, y0[0] + t + 0.13, y0[1] - 0.02, y0[1] + 0.03, m))
     g += [slab(0.5, 1.1, 0.10, 0.95, -1.45, -1.40, "white", 0.2), slab(w * 0.5, w * 0.5 + 0.9, RS + 0.1, RS + 0.45, -1.4, -0.75, "red", 0.3),
           slab(w * 0.5, w * 0.5 + 0.9, RS + 0.45, RS + 0.75, -1.4, -1.2, "red", 0.3), tube([(w * 0.8, 2 * RS, -0.8), (w * 0.8, 2 * RS - 0.35, -0.8)], 0.012, 3, mat="trim", caps=False),
           ball(0.09, 6, 4, "light_front").move(w * 0.8, 2 * RS - 0.42, -0.8)]
@@ -394,8 +431,9 @@ BLOCKS = [  # x, y, width, depth, storeys above the terrace, turn, material
 FOOT = 2.3
 
 
-def terrace(kind, nb, ns, rnd, pitched=False, dp=3.3):
-    """Six bays of the inner terrace, flat: x right, y up from the deck, z out."""
+def terrace(kind, nb, ns, rnd, pitched=False, dp=3.3, no=0, hard=None):
+    """Six bays of the inner terrace, flat: x right, y up from the deck, z out. hard: gets what is solid on its roof, just as flat."""
+    own = random.Random(300 + no)
     w, y0 = nb * IP, 1.15
     top = 0.0 if pitched else rnd.choice((0.28, 0.42, 0.55))
     H = y0 + ns * SH + top
@@ -409,14 +447,30 @@ def terrace(kind, nb, ns, rnd, pitched=False, dp=3.3):
     g.append(Geo([(x, y, z) for x in (0, w) for y, z in end], [tuple(range(e)), tuple(range(e, 2 * e))[::-1]], mat, 40, 0.3))
     g.append(Geo([(x, y, -dp) for y in (0, H if pitched else H - 0.36) for x in xs], [(i, m + i, m + i + 1, i + 1) for i in range(m - 1)], mat, 40, 0.3))  # back
     if pitched:
-        rz, ry = -dp / 2, H + 1.05
+        # planed off where the cars drive: the same two edges as in landlord_col.py
+        eo, ei = (unbend(r, {1: 5.16, 2: 6.42}[ns], IR, DECK, -5) for r in (15.70, 14.60))
+        lo, li = (H - 0.08, 0.20), (H - 0.08, -dp - 0.2)
         for i in range(m - 1):
             a, b = xs[i] - (0.12 if i == 0 else 0), xs[i + 1] + (0.12 if i == m - 2 else 0)
-            v = [(x, y, z) for x in (a, b) for y, z in ((H - 0.08, 0.20), (ry, rz), (H - 0.08, -dp - 0.2))]
-            g.append(Geo(v, [(0, 3, 4, 1), (1, 4, 5, 2), (3, 0, 2, 5)], "trim", 40, 0.2))
-        g.append(Geo([(x, y, z) for x in (0, w) for y, z in ((H, 0), (ry - 0.04, rz), (H, -dp))], [(0, 1, 2), (5, 4, 3)], mat, 40, 0.2))
+            v = [(x, y, z) for x in (a, b) for y, z in (lo, eo, ei, li)]
+            g.append(Geo(v, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (4, 0, 3, 7)], "trim", 40, 0.2))
+        g.append(Geo([(x, y, z) for x in (0, w) for y, z in ((H, 0), (eo[0] - 0.04, eo[1]), (ei[0] - 0.04, ei[1]), (H, -dp))], [(0, 1, 2, 3), (7, 6, 5, 4)], mat, 40, 0.2))
+        ec = unbend(13.35, {1: 4.80, 2: 6.06}[ns], IR, DECK, -5)  # and from there planks on a frame, down to the inner edge
+        for p, q in ((eo, ei), (ei, ec)):
+            d = np.array(q) - p
+            ln = float(np.linalg.norm(d))
+            C = np.eye(4)
+            C[:3, 1], C[:3, 2], C[:3, 3] = (0, d[0] / ln, d[1] / ln), (0, -d[1] / ln, d[0] / ln), (0, p[0], p[1])
+            g.append(lr.crown(w, ln, own).xf(C))
+        q = [(x, y, z) for x in (-0.12, w + 0.12) for y, z in (ei, ec, li)]
+        g.append(Geo(q, [(1, 4, 5, 2), (0, 1, 2), (5, 4, 3)], "wood", 40, 0.2))
+        g += [lr.slope_lights(w, lo, eo, own), lr.slope_lights(w, ec, ei, own, (1, 2) if no == 1 else (0, 1, 2, 3))]  # not under the ramps of house 1
         for x in (0.05, w / 2, w - 0.05) if nb > 4 else (w / 2,):
-            g.append(chimney_stack(rnd).xf(T(x, ry - 0.45, rz + 0.25), R("x", -90)))
+            rnd.uniform(0, 1), rnd.uniform(0, 1)  # as many as it took once, so that everything after it stays as it was
+            y0, y1 = H - 0.42, H + 1.40
+            C = T(x, y0, -0.12) @ R("x", -90)  # at the eaves: the ridge is where people drive
+            g.append(chimney_stack(own, 0.74, 0.46, y1 - y0).xf(C))
+            hard.append(lr.crate(-0.37, 0.37, -0.23, 0.23, y1 - y0 + 0.05).xf(C))
     else:
         v = [(x, y, z) for x in xs for y, z in ((H, 0), (H, -0.2), (H - 0.36, -0.2), (H - 0.36, -dp))]
         f, fm = [], []
@@ -427,14 +481,20 @@ def terrace(kind, nb, ns, rnd, pitched=False, dp=3.3):
         q = Geo(v, f, "bone", 40, 0.4)
         q.m = fm
         g.append(q)
+        if no not in (5, 7, 11):  # those lie under the gangways
+            g.append(lr.row_roof(no, w, own).xf(T(0, H - 0.36, 0), R("x", -90)))
+            g.append(Geo([(x, y, z) for x in xs for y, z in ((H - 0.08, -0.205), (H - 0.35, -0.62))], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(m - 1)], "bone" if no % 2 else "metal", 40, 0.0))
+        if no != 7:
+            v = [(x, y, z) for x in xs for y, z in ((H - 0.36, -0.65), (H, -0.2), (H - 0.06, 0.0), (H - 0.6, 0.03))]
+            hard.append(Geo(v, [(4 * i + j, 4 * i + j + 1, 4 * i + 5 + j, 4 * i + 4 + j) for i in range(m - 1) for j in range(3)] + [(3, 2, 1, 0), tuple(4 * m - 4 + j for j in range(4))], "collision"))
     return join(g)
 
 
-def chimney_stack(rnd):
-    g = [box(0.50, 0.42, 1.0, 0, mat="wood", at=(0, 0, 0.5)), box(0.60, 0.52, 0.10, 0, mat="wood", at=(0, 0, 0.98))]
-    for x in (-0.12, 0.12):
-        h = rnd.uniform(0.24, 0.36)
-        g.append(lathe([(0.075, 1.0), (0.06, 1.0 + h), (0.04, 1.0 + h)], 6, "rust", caps=NO, wear=0.3).move(x, 0, 0))
+def chimney_stack(rnd, w, d, h):
+    g = [box(w, d, h, 0, mat="wood", at=(0, 0, h / 2)), box(w + 0.09, d + 0.09, 0.09, 0, mat="wood", at=(0, 0, h - 0.24)), box(w + 0.14, d + 0.14, 0.10, 0, mat="bone", at=(0, 0, h))]
+    for x in (-0.23, 0.0, 0.23):
+        q = rnd.uniform(0.24, 0.40)
+        g.append(lathe([(0.095, h), (0.075, h + q), (0.05, h + q)], 6, "rust", caps=NO, wear=0.3).move(x, 0, 0))
     return join(g)
 
 
@@ -498,24 +558,34 @@ def stairs(flights, w=2.0, h=SH, dp=0.7):
 
 def estate(rnd):
     g = []
+    lr.SOLID["hull"].clear()
+    own = random.Random(88)
     kinds = ("grey", "brick", "dash", "grey", "brick", "dash", "brick", "dash", "tin", "brick", "dash", "panel")
     for i, kd in enumerate(kinds):
         if i in (4, 9):  # way through: sheds and bins
             for j in range(3):
                 a = TAU * (i + 0.2 + 0.3 * j) / 12
-                g.append(shack(rnd.uniform(1.6, 2.4), rnd.uniform(1.5, 2.0), rnd.uniform(1.6, 2.6), rnd).xf(T(*polar(rnd.uniform(15.2, 16.4), a, DECK)), R("z", math.degrees(a) - 90 + rnd.uniform(-12, 12))))
+                g.append(shack(rnd.uniform(1.6, 2.4), rnd.uniform(1.5, 2.0), rnd.uniform(1.6, 2.6), rnd).xf(T(*polar(min(rnd.uniform(15.2, 16.4), 15.75), a, DECK)), R("z", math.degrees(a) - 90 + rnd.uniform(-12, 12))))
             continue
-        g.append(bend(terrace(kd, 6, (2, 1, 2, 2, 0, 1, 2, 1, 2, 0, 2, 1)[i], rnd, kd == "brick").move(0.03, 0, rnd.uniform(-0.2, 0.2)), IR, DECK, -5, TAU * i / 12))
+        hard = []
+        house, off = terrace(kd, 6, (2, 1, 2, 2, 0, 1, 2, 1, 2, 0, 2, 1)[i], rnd, kd == "brick", no=i, hard=hard), rnd.uniform(-0.2, 0.2)
+        g.append(bend(house.move(0.03, 0, off), IR, DECK, -5, TAU * i / 12))
+        for q in hard:
+            lr.solid("hull", bend(q.move(0.03, 0, off), IR, DECK, -5, TAU * i / 12))
+    # on and off the lower of the pitched roofs; heights as in landlord_col.ROW
+    q = random.Random(41)
+    g += [lr.boards(30.0, 37.5, (5.385, 5.495, 5.587), (4.91, 5.16, 5.08), (4.38, 5.04), q), lr.boards(60.0, 52.5, (5.525, 5.635, 5.727), (4.89, 5.16, 5.08), (4.38, 5.04), q)]
     tops = []
     for x, y, w, d, ns, t, m in BLOCKS:
         f = FOOT + (SH if ns == 5 else 0)
         M = T(x, y, DECK + f) @ R("z", t)
         g.append(flats(w, d, ns, rnd, m, foot=f).xf(M))
         tops.append(M @ T(0, 0, ns * SH + 0.38 - 0.42))
+        lr.solid("hull", lr.solid_parapet(w, d), tops[-1])
     tw, sl, bk, lf, rr = tops
     # tower: lift room, tank, name in lights, scaffold, fire stairs
     g += [box(2.6, 2.2, 1.5, 0, mat="paper", at=(-1.6, -1.2, 0.75), wear=0.3).xf(tw), box(0.9, 0.06, 1.1, 0, mat="trim", at=(-1.6, -0.08, 0.55)).xf(tw),
-          tank(0.95, 1.5, 12, "rust", 1.0).xf(tw @ T(2.2, -1.6, 0)), dish(1.35, 14).xf(tw @ T(-1.6, -1.2, 1.5) @ R("z", 20) @ R("x", 38))]
+          tank(0.95, 1.5, 12, "rust", 1.0).xf(tw @ T(2.2, -1.6, 0)), dish(1.35, 28).xf(tw @ T(-1.6, -1.2, 1.5) @ R("z", 20) @ R("x", 38))]
     for j, c in enumerate("SEA VIEW"):
         if c == " ":
             continue
@@ -539,15 +609,34 @@ def estate(rnd):
         g += [tube([(x, 0.05, bz + bh), (x, 0.55, bz + bh + 0.32), (x, 0.85, bz + bh + 0.22)], 0.025, 3, mat="metal", caps=False).xf(B),
               box(0.42, 0.22, 0.10, 0, mat="trim", at=(x, 0.90, bz + bh + 0.20)).xf(B), box(0.34, 0.16, 0.02, 0, mat="light_front", at=(x, 0.90, bz + bh + 0.145)).xf(B)]
     # roofs
-    g += [shack(2.2, 1.8, 1.5, rnd).xf(bk @ T(-1.2, 0.8, 0)), tank(0.8, 1.2, 10, "metal", 0.8).xf(bk @ T(1.6, -1.2, 0)), shack(2.6, 2.0, 1.7, rnd).xf(lf @ T(1.6, 0, 0) @ R("z", 180)),
-          shack(1.8, 1.6, 1.4, rnd).xf(rr @ T(-2.6, 0, 0)), box(1.5, 1.2, 0.9, 0.05, 1, "metal", at=(2.0, 0.2, 0.55)).xf(rr), dish(0.85, 11).xf(lf @ T(-2.2, 0.4, 0.0) @ R("x", 42))]
+    g += [shack(2.2, 1.8, 1.5, rnd).xf(bk @ T(-1.2, 0.8, 0)), tank(0.8, 1.2, 12, "metal", 0.8).xf(bk @ T(-1.75, -1.75, 0)), shack(2.6, 2.0, 1.7, rnd).xf(lf @ T(2.0, 0, 0) @ R("z", 180)),
+          shack(1.8, 1.6, 1.4, rnd).xf(rr @ T(-3.15, 0, 0)), box(1.5, 1.2, 0.9, 0.05, 1, "metal", at=(3.25, 0.2, 0.55)).xf(rr), dish(0.95, 24).xf(lf @ T(-2.45, 0.3, 0.0) @ R("x", 42))]
+    g += [lr.to_let(4.9, 1.45).xf(bk @ T(2.62, 0, 0.40) @ R("z", -90)), lr.greenhouse(1.9, 1.3, 1.15, own).xf(lf @ T(-0.35, -0.6, 0)), lr.pitch(4.3, 3.5).xf(rr @ T(0.12, 0, 0)),
+          lr.tub().xf(tw @ T(2.7, 1.3, 0)), lr.lay(1.35, 4.05, 0.05, 2.75, 0.012, "wood").xf(tw), lr.lay(-4.0, -1.0, 0.2, 2.9, 0.010, "bone").xf(tw)]
+    for M, x, y, w, d, lit in ((tw, -2.5, 1.5, 2.3, 1.2, "LLD/LDL"), (sl, -3.5, -1.0, 2.3, 1.2, "LLD/LLL"), (sl, -0.7, -1.0, 2.3, 1.2, "DDL/DLD"), (sl, 2.1, -1.0, 2.3, 1.2, "LDL/LLD"), (bk, 0.55, 1.95, 1.9, 1.1, "LL/DL"),
+                               (lf, -0.35, 1.25, 1.7, 1.0, "LD/LL")):
+        g.append(lr.lantern(w, d, lit).xf(M @ T(x, y, 0)))
+    for M, x, y, t in ((tw, 0.65, -2.5, 0), (sl, 4.2, -1.1, 90), (bk, 0.75, -1.9, 90), (tw, -3.5, -2.4, 90)):
+        g.append(condenser(rnd).xf(M @ T(x, y, 0) @ R("z", t)))
+        lr.solid("hull", lr.crate(-0.62, 0.62, -0.42, 0.42, 0.62), M @ T(x, y, 0) @ R("z", t))
+    for M, x, y in ((tw, 0.4, -0.7), (sl, -4.6, 0.3), (sl, 0.8, 0.3), (bk, 1.9, 0.6), (lf, -1.5, -1.6), (lf, 3.2, 1.6), (rr, -1.7, -1.8 + 0.1), (rr, 2.45, 1.6), (tw, 3.9, -2.9)):
+        g.append(lr.cowl(own.uniform(0.45, 0.7), own.uniform(0.10, 0.15), own.choice(("metal", "rust", "bone"))).xf(M @ T(x, y, 0)))
+    for M, x, y, sx, sy, m in ((tw, 0.0, -0.6, 0.9, 0.7, "glass"), (sl, 0.5, 0.35, 1.5, 0.35, "glass"), (bk, 1.6, 0.1, 0.7, 1.1, "glass"), (lf, -2.6, -1.3, 0.7, 0.5, "glass"), (rr, 2.0, -1.4, 0.9, 0.35, "glass"),
+                               (tw, -3.3, 0.0, 0.7, 0.9, "fabric"), (sl, -2.0, 0.2, 1.1, 0.5, "fabric"), (bk, 0.4, -0.5, 1.0, 0.7, "bone"), (lf, 1.0, 1.4, 1.3, 0.45, "metal"), (tw, 1.0, -1.5, 0.8, 0.6, "bone")):
+        g.append(lr.blob(sx, sy, m, own, 0.012 if m == "glass" else 0.006).xf(M @ T(x, y, 0)))
+    # and what of that is solid; the lift room and the rest of the boxes are in landlord_col.py
+    H4 = np.eye(4)
+    for M, q in ((bk, lr.post(0.8, 2.0, 6).move(-1.75, -1.75, 0)), (tw, lr.post(0.95, 0.5, 6).move(2.7, 1.3, 0)), (tw, lr.crate(-4.1, 4.1, 3.24, 3.44, 2.02, z=0.2)),
+                 (bk, lr.crate(2.54, 2.70, -2.45, 2.45, 1.85, z=0.2)), (lf, lr.crate(-1.3, 0.6, -1.25, 0.05, 0.80)),
+                 (lf, box(1.5, 1.5, 0.30, mat="collision", at=(0, 0, 0.52)).xf(T(-2.45, 0.3, 0) @ R("x", 42))), (tw, box(2.2, 2.2, 0.40, mat="collision", at=(0, 0, 0.74)).xf(T(-1.6, -1.2, 1.5) @ R("z", 20) @ R("x", 38)))):
+        lr.solid("hull", q, M @ H4)
     for M, spots in ((tw, ((0.2, 0.6), (3.5, 0.4), (-3.7, 1.5), (0.9, -2.9))), (sl, ((-4.2, -1.2), (4.4, 0.6))), (bk, ((0.6, 2.2), (-2.3, -2.3), (2.4, 1.0))), (lf, ((-0.4, -1.4), (3.0, 1.4))), (rr, ((0.0, 1.2), (3.6, -1.2), (-3.9, 1.3)))):
         for x, y in spots:
             g.append(aerial(rnd.uniform(1.3, 2.6), rnd.uniform(0.55, 0.85), rnd).xf(M @ T(x, y, 0)))
     for M, w, d in ((tw, 8.6, 7.0), (sl, 10.2, 4.2), (bk, 6, 6), (lf, 7.2, 4.4), (rr, 8.6, 4.2)):
         for _ in range(4):
             x, y = rnd.uniform(-w / 2 + 0.4, w / 2 - 0.4), rnd.choice((-1, 1)) * (d / 2 - 0.09)
-            g.append(dish(rnd.uniform(0.34, 0.5), 9).xf(M @ T(x, y, 0.42), np.linalg.inv(M @ T(x, y, 0))[:3, :3].tolist() and aim((M[:3, :3].T @ np.array((0.45, 0.72, 0.52))), UP)))
+            g.append(dish(rnd.uniform(0.34, 0.5)).xf(M @ T(x, y, 0.42), np.linalg.inv(M @ T(x, y, 0))[:3, :3].tolist() and aim((M[:3, :3].T @ np.array((0.45, 0.72, 0.52))), UP)))
     # the stack, with guys
     c = np.array((-7.4, -8.2, DECK))
     g.append(factory_chimney().xf(T(*c), R("y", -2.2), R("x", 1.4)))
@@ -557,6 +646,16 @@ def estate(rnd):
     q = lambda M, x, y, z: (M @ np.array((x, y, z, 1.0)))[:3]
     g += [washing(q(tw, 4.3, 2.0, -1.6), q(bk, -2.0, 3.0, -0.4), rnd, 7, 0.5), washing(q(tw, 1.0, 3.5, -3.0), q(sl, -2.0, -2.1, -0.2), rnd, 5, 0.3),
           washing(q(tw, -4.3, 1.5, -2.2), q(lf, 1.0, -2.2, -0.3), rnd, 6, 0.4), washing(q(tw, -1.0, -3.5, -2.4), q(rr, -2.0, 2.1, -0.2), rnd, 6, 0.4)]
+    # lights on strings, for a party that nobody came to
+    pole = lambda M, x, y, z: tube([q(M, x, y, 0), q(M, x, y, z + 0.04)], 0.035, 3, mat="metal", caps=False)
+    g += [pole(tw, 4.0, 2.85, 1.8), pole(tw, 4.0, -0.3, 1.8), pole(lf, 3.3, -1.9, 1.5), pole(rr, 4.0, 1.8, 1.5),
+          lr.festoon(q(tw, -0.3, -0.1, 1.5), q(tw, 4.0, 2.85, 1.8), 11, 0.45, own), lr.festoon(q(tw, -0.3, -0.2, 1.5), q(tw, 4.0, -0.3, 1.8), 9, 0.35, own),
+          lr.festoon(q(tw, -4.2, 3.2, 0.42), q(lf, 3.3, -1.9, 1.5), 9, 0.5, own), lr.festoon(q(sl, -5.0, -2.0, 0.42), q(lf, 3.4, 2.1, 0.42), 14, 0.9, own),
+          lr.festoon(q(tw, 4.2, -3.4, 0.42), q(rr, 4.0, 1.8, 1.5), 13, 0.8, own), lr.festoon(q(rr, -4.2, 2.0, 0.42), c + (0.75, 0.35, 6.4), 12, 0.7, own),
+          lr.festoon(q(bk, -2.9, 2.9, 0.42), q(sl, 4.9, -2.0, 0.42), 11, 0.7, own)]
+    # the yard: nobody has swept it
+    for x, y, sx, sy, m in ((-6.8, 0.6, 1.4, 0.9, "glass"), (4.6, 2.6, 1.7, 0.8, "glass"), (3.2, -6.2, 1.3, 0.5, "glass"), (-3.4, 5.2, 1.6, 1.1, "fabric"), (8.6, -8.6, 1.4, 1.0, "fabric")):
+        g.append(lr.blob(sx, sy, m, own, 0.0).move(x, y, DECK + (0.062 if m == "glass" else 0.054)))
     return g
 
 
@@ -749,13 +848,14 @@ def stump(a):
 def belly(rnd):
     g = [shingles(UNDER_A, 36, 3, 0, 0.05, STEEL, over=0.02, wear=0.3),
          shingles(UNDER_C, 30, 3, rad(6), 0.05, STEEL, over=0.02, wear=0.3, skip=(5, 6, 7, 8, 20, 21, 22, 23)),
-         lathe([(18.2, -2.36), (18.2, DECK + 0.3), (17.9, DECK + 0.3), (17.9, DECK), (12, DECK + 0.02), (6, DECK + 0.04), (0, DECK + 0.04)], 64, "metal", caps=NO, wear=0.2)]
+         lathe([(18.2, -2.36), (18.2, DECK + 0.283), (17.9, DECK + 0.283), (17.2, DECK + 0.012), (12, DECK + 0.02), (6, DECK + 0.04), (0, DECK + 0.04)], 64, "metal", caps=NO, wear=0.2)]
     a, b = UNDER_C[-1], UNDER_A[0]
     ln, lean = math.dist(a, b), math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
     p = TAU * a[0] / 60
     for i in range(12):
         w = wall([row(rnd, 5, 0.5, 0.12, 0.05, 0)], p, ("paper", "bone", "paper", "wood")[i % 4], ln, 0.86, 0.80, 0.46, 0.14, "white", 0, 0.06, rnd)
         g.append(bend(w, a[0], a[1], lean, TAU * i / 12))
+    g.append(lr.gap_plates())
     # corner bead under the windows
     g.append(tube([polar(14.3, t, -4.40) for t in np.linspace(0, TAU, 60, endpoint=False)], 0.11, 5, closed=True, mat="metal", ang=60))
     # tyres that carry the ring

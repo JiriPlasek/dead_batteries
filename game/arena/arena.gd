@@ -5,6 +5,9 @@ extends Node3D
 var map: GameMap
 var next: GameMap                          ## The act after this one, being built out of sight. See `prepare`.
 var _looks: Array[String] = []             ## Who lives there and has not been fetched yet.
+var _shown := true                         ## The graphics card has seen all of it...
+var _showing := false                      ## ...or is just being told what there is.
+var _eyes: Rehearsal
 var sky := WorldSky.new()
 var cars := Cars.new()
 var horde := Horde.new()
@@ -13,6 +16,7 @@ var rounds := Rounds.new()
 var trails := Trails.new()
 var loot := Loot.new()
 var stunts := Stunts.new()
+var remarks := Remarks.new()
 var vfx := Vfx.new()
 var cam := ChaseCam.new()
 var paint: GroundPaint
@@ -33,7 +37,7 @@ func _init() -> void:
 	Game.rounds = rounds
 	Game.trails = trails
 	Game.loot = loot
-	for n: Node in [sky, cars, horde, shots, rounds, loot, stunts, vfx, trails, cam]:
+	for n: Node in [sky, cars, horde, shots, rounds, loot, stunts, remarks, vfx, trails, cam]:
 		add_child(n)
 
 
@@ -76,21 +80,54 @@ func open(act_: int) -> void:
 
 
 ## Starts building an act out of sight, a little in every picture, so that it is there when the table wants it.
-func prepare(act_: int) -> void:
+func prepare(act_: int, ms := 3.0) -> void:
 	var id := str(Content.ACTS[act_]["id"])
+	if next and next.id == id and next.slice > 0.0:
+		next.slice = maxf(next.slice, ms)
 	if (map and map.id == id) or (next and next.id == id) or DisplayServer.get_name() == "headless":
 		return
 	_drop_next()
-	next = GameMap.sprout(id, self)
+	_shown = false
+	next = GameMap.sprout(id, self, ms)
 	for e in Content.enemy_list:
 		if e.act == act_:
 			_looks.append_array(e.models)
 
 
+## Once everything is there, the graphics card gets to see one of each, too small for anybody else.
+func _rehearse_next() -> void:
+	_showing = true
+	var of := next
+	var there: Array[Node] = [next.visual]
+	var mine: Array[Node] = []
+	for i in Content.ACTS.size():
+		if Content.ACTS[i]["id"] != of.id:
+			continue
+		mine.append_array(Boss.looks(i))
+		for e in Content.enemy_list:
+			if e.act != i:
+				continue
+			for m in e.models:
+				if CrowdModel.exists(m):
+					var c := CrowdModel.fetch(m)
+					there.append_array([c.near, c.far] as Array[Node])
+				elif MachineModel.exists(m):
+					await get_tree().process_frame
+					mine.append(MachineModel.make(m))
+	_showing = false
+	if next != of:
+		for n in mine:
+			n.free()
+		return
+	_shown = true
+	_eyes = Rehearsal.of(there, mine)
+	Game.main.add_child(_eyes)
+
+
 ## The act can be opened without a pause.
 func prepared(act_: int) -> bool:
 	var id := str(Content.ACTS[act_]["id"])
-	return (map and map.id == id) or (next and next.id == id and next.grown and _looks.is_empty())
+	return (map and map.id == id) or (next and next.id == id and next.grown and _looks.is_empty() and _shown and not is_instance_valid(_eyes))
 
 
 func _drop_next() -> void:
@@ -98,6 +135,8 @@ func _drop_next() -> void:
 		next.queue_free()
 		remove_child(next)
 		next = null
+	if is_instance_valid(_eyes):
+		_eyes.queue_free()
 	_looks.clear()
 
 
@@ -147,8 +186,11 @@ func scorch(p: Vector3, radius: float) -> void:
 func _process(dt: float) -> void:
 	if map == null:
 		return
-	if next and next.grown and not _looks.is_empty():
-		HordeView.learn(_looks.pop_back())
+	if next and next.grown:
+		if not _looks.is_empty():
+			HordeView.learn(_looks.pop_back())
+		elif not _shown and not _showing:
+			_rehearse_next()
 	# Going underground: the sky stops helping.
 	var inside := map.data.tunnel_at(cam.global_position) >= 0.0
 	sky.set_inside(1.0 if inside else 0.0, dt)

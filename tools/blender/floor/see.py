@@ -41,8 +41,34 @@ def surface(mat):
     """surface.gdshader and surface_flat.gdshader of the game, line for line as far as nodes go."""
     name = mat.name.split(".")[0]
     d = kit.MATERIALS.get(name, {"flat": "ff00ff"})
-    if d.get("glass") or "glow" in d:
-        return preview.shade(mat)
+    if "glow" in d:          # shines less where the vertices are dirty
+        N = preview.Nodes(mat)
+        out, p = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeBsdfPrincipled")
+        N.t.links.new(p.outputs[0], out.inputs[0])
+        vc = N.new("ShaderNodeVertexColor")
+        vc.layer_name = "Color"
+        r = N.new("ShaderNodeSeparateColor", Color=vc.outputs[0]).outputs[0]
+        t = N.math("DIVIDE", N.math("SUBTRACT", N.math("MULTIPLY", N.math("SUBTRACT", 1.0, r), 1.3), 0.1), 0.8, cl=True)
+        t = N.math("MULTIPLY", N.math("MULTIPLY", t, t), N.math("SUBTRACT", 3.0, N.math("MULTIPLY", t, 2.0)))
+        p.inputs["Base Color"].default_value = (*preview.lin(d["flat"]), 1)
+        p.inputs["Emission Color"].default_value = (*preview.lin(d["flat"]), 1)
+        N.put(p.inputs["Emission Strength"], N.math("MULTIPLY", d["glow"], N.math("SUBTRACT", 1.0, N.math("MULTIPLY", t, 0.6))))
+        mat.use_backface_culling = True
+        return
+    if d.get("glass"):          # the game mixes it over what is behind by one number
+        N = preview.Nodes(mat)
+        out, p = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeBsdfPrincipled")
+        p.inputs["Base Color"].default_value = (*preview.lin(d["flat"]), 1)
+        p.inputs["Roughness"].default_value = d.get("rough", 0.06)
+        p.inputs["Specular IOR Level"].default_value = d.get("specular", 0.8)
+        m = N.new("ShaderNodeMixShader")
+        m.inputs[0].default_value = d.get("alpha", 0.12)
+        N.t.links.new(N.new("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1])
+        N.t.links.new(p.outputs[0], m.inputs[2])
+        N.t.links.new(m.outputs[0], out.inputs[0])
+        mat.surface_render_method = "BLENDED"
+        mat.use_backface_culling = True
+        return
     N = preview.Nodes(mat)
     out, p = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeBsdfPrincipled")
     N.t.links.new(p.outputs[0], out.inputs[0])
@@ -178,6 +204,8 @@ def place(gid, at, col):
     f = os.path.join(kit.OUT, gid + ".glb")
     if not os.path.exists(f):
         f = os.path.join(fk.kit.ROOT, "game", "assets", "structures", gid + ".glb")
+    if not os.path.exists(f):
+        f = os.path.join(fk.kit.ROOT, "game", "assets", "characters", "machines", gid + ".glb")
     bpy.ops.import_scene.gltf(filepath=f)
     for o in set(bpy.data.objects) - before:
         if o.parent is None:

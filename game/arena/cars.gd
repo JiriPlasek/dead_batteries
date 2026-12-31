@@ -127,7 +127,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		dmg -= eat
 	c.hp -= dmg
 	c.last_hurt = Net.now()
-	visuals[slot].hurt_flash(clampf(dmg / 12.0, 0.35, 1.0))
+	visuals[slot].hurt_flash(clampf(dmg / 12.0, 0.1, 1.0))
 	why = by
 	hurt_by.emit(slot, dmg, from)
 	Perks.was_hit(c, dmg)
@@ -435,7 +435,7 @@ func _run_tractors(dt: float) -> void:
 		if not c.alive or not c.boosting or c.build.fx("drag") <= 0.0:
 			continue
 		var back := c.global_position + c.global_basis.z * 8.0
-		for f in Game.horde.near(back, 11.0):
+		for f in Game.horde.near(back, Build.tow_reach(c.build.fx("drag"))):
 			if f.def.mass > 1.2 or f.boss:
 				continue
 			var to := c.global_position + c.global_basis.z * 3.5 - f.pos

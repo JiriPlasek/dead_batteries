@@ -2,7 +2,7 @@
  "id": "landlord",
  "size": [
   46.121,
-  25.3522,
+  25.373,
   46.121
  ],
  "aabb": {
@@ -13,11 +13,11 @@
   ],
   "max": [
    23.0605,
-   15.1043,
+   15.1252,
    23.0605
   ]
  },
- "triangles": 89957,
+ "triangles": 96485,
  "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
  "nodes": [
   {
@@ -29,7 +29,7 @@
     0.0,
     0.0
    ],
-   "triangles": 40950
+   "triangles": 44253
   },
   {
    "name": "ring",
@@ -40,7 +40,7 @@
     0.0,
     0.0
    ],
-   "triangles": 20280
+   "triangles": 23505
   },
   {
    "name": "eye",
@@ -472,6 +472,8 @@
   "light_rear",
   "metal",
   "paper",
+  "plastic",
+  "plastic_green",
   "red",
   "rubber",
   "rust",
@@ -485,6 +487,12 @@
    "5a2c17",
    0.15,
    0.88,
+   0.0
+  ],
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
    0.0
   ]
  },

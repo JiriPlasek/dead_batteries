@@ -1,0 +1,197 @@
+{
+ "materials": {
+  "body": {
+   "diff": "rat_body_diff.jpg",
+   "nor": "rat_body_nor.png",
+   "arm": "rat_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 3.752,
+ "notes": "The Rat, 3.4 m at the shoulder (the 1:64 of a small one). Half a VERDICT rat trap hangs on its tail (bone Trap): that is what the tail hits with. Blind on its left eye",
+ "clips": {
+  "idle": {
+   "length_s": 4.0,
+   "loop": true,
+   "box": [
+    [
+     -2.071,
+     -0.009,
+     -4.883
+    ],
+    [
+     2.176,
+     3.734,
+     10.338
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 1.333,
+   "loop": true,
+   "speed_mps": 1.5,
+   "box": [
+    [
+     -1.582,
+     -0.057,
+     -4.699
+    ],
+    [
+     1.603,
+     3.615,
+     10.418
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 1.4,
+   "loop": true,
+   "speed_mps": 5.0,
+   "box": [
+    [
+     -1.558,
+     -0.087,
+     -4.801
+    ],
+    [
+     1.579,
+     4.002,
+     10.456
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 1.6,
+   "loop": false,
+   "event_s": 0.7,
+   "box": [
+    [
+     -2.147,
+     -0.065,
+     -6.239
+    ],
+    [
+     2.238,
+     4.54,
+     10.338
+    ]
+   ]
+  },
+  "attack2": {
+   "length_s": 1.733,
+   "loop": false,
+   "event_s": 0.7,
+   "box": [
+    [
+     -7.936,
+     -0.161,
+     -5.321
+    ],
+    [
+     7.806,
+     4.89,
+     10.438
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.6,
+   "loop": false,
+   "event_s": 0.1,
+   "box": [
+    [
+     -3.001,
+     -0.05,
+     -4.726
+    ],
+    [
+     1.566,
+     3.707,
+     10.394
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 2.6,
+   "loop": false,
+   "box": [
+    [
+     -3.59,
+     -1.007,
+     -4.741
+    ],
+    [
+     2.248,
+     5.959,
+     10.375
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 2.6,
+   "loop": false,
+   "box": [
+    [
+     -3.59,
+     -1.007,
+     -4.741
+    ],
+    [
+     2.248,
+     5.959,
+     10.375
+    ]
+   ]
+  }
+ },
+ "bones": 32,
+ "triangles": 4994,
+ "extra_bones": [
+  "Hips",
+  "Spine",
+  "Tail1",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "Chest",
+  "Belly",
+  "Tail2",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "Neck",
+  "Tail3",
+  "RightShoulder",
+  "LeftShoulder",
+  "RightFoot",
+  "LeftFoot",
+  "Head",
+  "Tail4",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightToes",
+  "LeftToes",
+  "HeadJaw",
+  "HeadNose",
+  "RightHeadEar",
+  "LeftHeadEar",
+  "Tail5",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "Trap",
+  "RightHand",
+  "LeftHand"
+ ],
+ "box": [
+  [
+   -7.936,
+   -1.007,
+   -6.239
+  ],
+  [
+   7.806,
+   5.959,
+   10.456
+  ]
+ ]
+}

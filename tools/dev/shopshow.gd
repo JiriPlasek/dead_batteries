@@ -97,7 +97,7 @@ func _ready() -> void:
 		ui._fill(false)
 		await _secs(0.8)
 		var n := 0
-		for p: Vector2 in [Vector2(140, 740), Vector2(560, 740), Vector2(190, 830), Vector2(70, 876), Vector2(116, 876), Vector2(210, 876), Vector2(300, 876), Vector2(530, 876), Vector2(1400, 60)]:
+		for p: Vector2 in [Vector2(140, 686), Vector2(560, 686), Vector2(190, 776), Vector2(70, 822), Vector2(116, 822), Vector2(210, 822), Vector2(300, 822), Vector2(530, 822), Vector2(1400, 60)]:
 			_mouse(p)
 			await _secs(0.35)
 			await App.shot(OUT + "tip_%d.jpg" % n)
@@ -114,7 +114,36 @@ func _ready() -> void:
 			get_viewport().push_input(e)
 			await _secs(0.15)
 			print("right: ", ui._tip._head if ui._tip.visible else "none")
+	if "again" in what:
+		# What the cards say about things one already has.
+		if not ui.is_open():
+			run._go(Run.P.SHOP, 0, Run.NO_CLOCK)
+			while not ui.is_open():
+				await get_tree().process_frame
+		for id: String in App.opt("have", "katana,tape,tape,life_jacket,life_jacket,ph40,bull").split(","):
+			shop.give("item", id)
+		shop.give("gun", "boomstick")
+		var rounds: Array[Array] = [["nail_gun", "saw_launcher", "katana", "life_jacket", "chemistry"], ["boomstick", "the_finger", "ph40", "bull", "antigrav"], ["nail_gun", "drain", "tape", "player_two", "receipt"]]
+		var many := 0
+		for r: Array in rounds:
+			for i in 5:
+				var o := shop.offers[i]
+				o.kind = "gun" if i < 2 else "item"
+				o.id = str(r[i]) if Content.guns.has(str(r[i])) or Content.items.has(str(r[i])) else ("nail_gun" if i < 2 else "tape")
+				o.price = shop.price_for(o.kind, o.id)
+				o.sold = false
+			ui._fill(true)
+			await _secs(1.3)
+			var which: Array = [0, 1, 2, 3, 4] if many == 0 else [0, 2, 3]
+			for i: int in which:
+				ui._cards[i].grab_focus()
+				await _secs(0.35)
+				await App.shot(OUT + "again_%02d.jpg" % many)
+				many += 1
 	if "spoils" in what:
+		if App.has("rich"):
+			for id: String in ["katana", "earls_hat", "player_two", "hoard", "spare_key", "chemistry", "skull", "earls_boot", "earls_smoke"]:
+				shop.give("item", id)
 		run._go(Run.P.SPOILS, 0, Run.NO_CLOCK)
 		run.spoils.until = Net.now() + 0.5
 		await _secs(2.4)

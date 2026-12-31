@@ -1,7 +1,11 @@
 extends Node
 ## Lets bots play a whole act, shop and boss included, and writes down how it went. For the balance of things.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/act.gd --people=4 --seed=1 [--from=boss --money=900] [--stage=0]
+##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --acts=2 plays two of them, and
+##   everybody is given one of the boss's things in between.
 var hurt_by: Dictionary[String, float] = {}
+var dead: Dictionary[String, int] = {} ## How many of each kind.
+var run_prizes: Array = []
 var downs := 0
 var t0 := 0.0
 var phase_t := 0.0
@@ -12,6 +16,8 @@ var healed := 0.0
 var last: Array[Array] = []
 var trail: Dictionary[int, Array] = {}
 var _next := 0.0
+var _count_at := 0.0
+var _move_t0 := -1.0
 var still: Dictionary[int, int] = {}
 var stood := 0
 
@@ -25,13 +31,12 @@ func _ready() -> void:
 	Net.host(false)
 	for i in people - 1:
 		Net.add_bot()
-	Game.run.start(0)
+	var first := int(App.opt("act", "0"))
+	Game.run.start(first)
 	var run := Game.run
-	var me := Game.my_car()
-	var b := BotDriver.new()
-	b.car = me
-	me.add_child(b)
-	Game.driver.car = null
+	while Game.my_car() == null: # With --full everybody puts their car down by hand first.
+		await get_tree().physics_frame
+	_take_wheel()
 	Game.cars.went_down.connect(func(slot: int, _why: String) -> void:
 		downs += 1
 		var c := Game.cars.all[slot]
@@ -48,23 +53,31 @@ func _ready() -> void:
 	Game.horde.struck.connect(func(_f: Foe, _d: float, fl: int, slot: int) -> void:
 		if slot >= 0 and fl & Foe.DOT == 0:
 			hits += 1)
+	Game.horde.died.connect(func(f: Foe, _s: int, _fl: int) -> void:
+		dead[f.def.id] = int(dead.get(f.def.id, 0)) + 1)
 	Game.loot.collected.connect(func(kind: int, _slot: int, _v: int) -> void:
 		if kind == Loot.Kind.HEAL:
 			healed += 1.0)
 	await get_tree().create_timer(0.5).timeout
 	if App.has("stage"):
 		run.stage = int(App.opt("stage"))
+	if first > 0:
+		run.stage = first - 1
+		await _shopping(int(App.opt("money", "1500")))
+		for s: int in Game.cars.builds:
+			_prize(s)
+		run.stage = first
+		if App.opt("from") != "boss":
+			run._go(Run.P.INTRO, run.stage * Run.WAVES, 2.0)
 	if App.opt("from") == "boss":
-		for s: int in run.earned:
-			run.earned[s] = int(App.opt("money", "900"))
-		for k in 4:
-			run._go(Run.P.SHOP, k, 20.0)
-			await _shop()
-		run._go(Run.P.RISE, 3, Game.boss.wake_secs())
+		await _shopping(int(App.opt("money", "900")))
+		run._go(Run.P.RISE, run.stage * Run.WAVES + 3, Game.boss.wake_secs() if Game.boss else 1.0)
 	var began := Time.get_ticks_msec()
 	var was := -1
 	t0 = Net.now()
-	while run.phase != Run.P.OVER and Net.now() - t0 < 1500.0:
+	var acts := int(App.opt("acts", "1"))
+	while run.phase != Run.P.OVER and Net.now() - t0 < 1500.0 * acts:
+		_take_wheel()
 		if run.phase != was:
 			_report(was)
 			was = run.phase
@@ -73,9 +86,25 @@ func _ready() -> void:
 				await _shop()
 				run.say_ready()
 		if run.phase == Run.P.SPOILS:
-			break
+			acts -= 1
+			if acts <= 0:
+				break
+			print("ACT %d done after %.0f s of game" % [run.act + 1, Net.now() - run.began])
+			for s: int in Game.cars.builds:
+				_prize(s)
+			run.act_done()
+			was = -1
+			await get_tree().physics_frame
+			continue
+		if App.has("census") and run.fighting() and Net.now() > _count_at:
+			_count_at = Net.now() + 10.0
+			_census()
 		if run.fighting() and Net.now() > _next:
 			_next = Net.now() + 0.25
+			if App.has("census") and Game.boss and Game.boss.awake and Game.boss.move.t0 != _move_t0:
+				_move_t0 = Game.boss.move.t0
+				print("      %3.0f s: %s, %.0f %% left, he has cost %.0f: %s" % [Net.now() - phase_t, Game.boss.move.kind, Game.boss.share() * 100.0,
+					hurt_by.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0), str(hurt_by).replace("\"", "")])
 			for s: int in Game.cars.all:
 				var c := Game.cars.all[s]
 				var a: Array = feel.get_or_add(s, [0, 0.0, 0.0, 0.0, 0.0])
@@ -106,6 +135,21 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## --census: who is about, how far from the nearest car, how fast, and what they are doing.
+func _census() -> void:
+	var by: Dictionary[String, Array] = {}
+	for f in Game.horde.list:
+		var a: Array = by.get_or_add(f.def.id, [0, 0.0, 0.0, 0, {}])
+		a[0] += 1
+		var c := Game.cars.nearest_alive(f.pos)
+		a[1] += c.global_position.distance_to(f.pos) if c else 0.0
+		a[2] += Vector2(f.vel.x, f.vel.z).length()
+		a[3] += 1 if f.alone >= Director.LEFT_BEHIND else 0
+		a[4][f.state] = int(a[4].get(f.state, 0)) + 1
+	print("      %3.0f s: %s" % [Net.now() - phase_t, ";  ".join(by.keys().map(func(k: String) -> String:
+		return "%s %d, %.0f m off, %.1f m/s, left %d, does %s" % [k, by[k][0], by[k][1] / by[k][0], by[k][2] / by[k][0], by[k][3], by[k][4]]))])
+
+
 ## A bot that has not got anywhere for two seconds: what does it think it is doing?
 func _why_still(c: Car) -> void:
 	stood += 1
@@ -124,6 +168,28 @@ func _why_still(c: Car) -> void:
 			print("      still: %s at %.1f,%.1f,%.1f yaw %.0f up %.1f grounded %s, goal %.0f m off%s, foe %s, thr %.1f st %.1f, back %.1f out %.1f, hold %.1f, danger %s, walls [%s], blocked %s" % [c.build.car, p.x, p.y, p.z,
 				rad_to_deg(c.global_rotation.y), c.global_basis.y.y, c.grounded, b.goal.distance_to(p), " (deep)" if b.goal.y < Game.ground(b.goal) - 2.0 else "", b.foe.def.id if b.foe else "-",
 				c.control.throttle, c.control.steer, b._back, b._out_t, b._hold, Game.vfx.danger(p), hits, Game.horde.data.is_blocked(p.x, p.z)])
+
+
+## What an act before this one would have bought: four rounds in the shop, a quarter of the money in each.
+func _shopping(money: int) -> void:
+	var run := Game.run
+	for k in Run.WAVES:
+		for s: int in run.earned:
+			run.earned[s] += money / Run.WAVES
+		run._go(Run.P.SHOP, run.stage * Run.WAVES + k, 20.0)
+		await _shop()
+
+
+## One of the things a boss leaves behind.
+func _prize(slot: int) -> void:
+	var n := run_prizes.size()
+	if n == 0:
+		run_prizes = Content.TROPHIES[clampi(Game.run.act if Game.run.phase == Run.P.SPOILS else Game.run.stage, 0, Content.TROPHIES.size() - 1)].duplicate()
+		run_prizes.shuffle()
+		n = run_prizes.size()
+	var id := str(run_prizes.pop_back())
+	Game.cars.builds[slot].add_item(id)
+	Game.cars.all[slot].refresh()
 
 
 ## My own counter: the same thing the bots do.
@@ -160,11 +226,25 @@ func _report(p: int) -> void:
 		", boss %.0f%% of %.0f" % [boss.share() * 100.0, boss.max_hp] if p == Run.P.BOSS and boss else "",
 		", ".join(top.slice(0, 9).map(func(k: String) -> String: return "%s %.0f" % [k, hurt_by[k]]))])
 	hurt_by.clear()
+	print("    fell: ", ", ".join(dead.keys().map(func(k: String) -> String: return "%s %d" % [k, dead[k]])))
+	dead.clear()
 	var line := "   "
 	for s: int in feel:
 		var a: Array = feel[s]
 		var up := maxf(a[0] - a[4], 1.0)
 		line += "  %s %.0f m/s, health %.0f%%, crowd %.1f, dead %.0f%%, kills %d, dmg %.0f;" % [Game.cars.builds[s].car, a[1] / up, a[2] / up * 100.0, a[3] / up, a[4] / maxf(a[0], 1) * 100.0, run.score(s).kills, run.score(s).dmg]
-	print(line, "  heals %d, foes %d" % [healed, Game.horde.count()])
+	print(line, "  heals %d, foes %d, holds on cars %d of %d tries" % [healed, Game.horde.count(), Game.horde.riders.held, Game.horde.lunges])
 	feel.clear()
 	healed = 0.0
+
+
+## A bot drives the host's car. Every act begins with a new car, so this has to be looked after all the time.
+func _take_wheel() -> void:
+	var me := Game.my_car()
+	if me == null or me.has_meta(&"botched"):
+		return
+	me.set_meta(&"botched", true)
+	var b := BotDriver.new()
+	b.car = me
+	me.add_child(b)
+	Game.driver.car = null

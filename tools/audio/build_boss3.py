@@ -1,4 +1,4 @@
-"""The music of the last boss, where the game moves to the beat: two pieces of our own (dies_irae.py) on an exact grid.
+"""The music of the last boss, where the game moves to the beat: two pieces of our own on an exact grid.
 python -I tools/audio/build_boss3.py [--try] [id ...]        --try writes to .cache/audio_work/boss3 instead of the game
 
 Writes game/assets/audio/music/<id>.ogg, a preview for people without the game (shots/audio/*.mp3) and, in music.json,
@@ -11,11 +11,13 @@ import subprocess
 import sys
 
 import numpy as np
+import soundfile as sf
 from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_music as bm  # noqa: E402
 import dies_irae  # noqa: E402
+import locked_rotor
 import dsp  # noqa: E402
 import music_lab as lab  # noqa: E402
 from dsp import SR, g  # noqa: E402
@@ -25,7 +27,7 @@ DROP = -9.5                   # loudness inside the drops: twice as loud as the 
 PEAK = -1.0                   # true peak of the finished file, after the ogg encoder has had its way with it
 SHOTS = os.path.join(dsp.ROOT, "shots", "audio")
 CHANT = "made for this game, on the tune of the Dies irae (Gregorian chant, 13th century)"
-ABOUT = {"boss3": dict(title="Dust to Dust", author=CHANT, preview=("hardstyle_1", 41, 89)),
+ABOUT = {"boss3": dict(title="Locked Rotor", author="made for Dead Batteries", preview=("locked_rotor", 1, None)),
          "boss3_fast": dict(title="Dust to Dust (Maximum Suction)", author=CHANT + " and the Toccata and Fugue in D minor by J. S. Bach (BWV 565)", preview=("hardstyle_2", 21, 77))}
 
 
@@ -67,12 +69,14 @@ def master(s, x, ceil):
 def preview(id, y, s):
     name, a, b = ABOUT[id]["preview"]
     B = 4 * s.P * SR
-    x = y[int((a - 1) * B): int((b - 1) * B)].copy()
+    os.makedirs(SHOTS, exist_ok=True)
+    if b is None:
+        sf.write(os.path.join(SHOTS, name + ".wav"), y, SR, subtype="PCM_24")
+    x = y[int((a - 1) * B): int((b - 1) * B) if b else len(y)].copy()
     n = int(1.6 * SR)
     x[-n:] *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 1.5)[:, None]
     n = int(0.01 * SR)
     x[:n] *= np.linspace(0, 1, n)[:, None]
-    os.makedirs(SHOTS, exist_ok=True)
     path = os.path.join(SHOTS, name + ".mp3")
     r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "256k",
                         "-metadata", "title=" + ABOUT[id]["title"], path], input=x.astype(np.float32).tobytes(), capture_output=True)
@@ -88,8 +92,14 @@ def main():
         bm.JSON = os.path.join(bm.OUT, "music.json")
     os.makedirs(bm.OUT, exist_ok=True)
     for id in [a for a in sys.argv[1:] if not a.startswith("--")] or list(ABOUT):
-        s = dies_irae.SONGS[id]()
-        mix = sum(dies_irae.layers(s).values())[: s.n].astype(np.float64)
+        if id == "boss3":
+            s = locked_rotor.score()
+            layers = locked_rotor.layers(s)
+        else:
+            s = dies_irae.SONGS[id]()
+            layers = dies_irae.layers(s)
+        mix = sum(layers.values())[: s.n].astype(np.float64)
+        del layers
         path = os.path.join(bm.OUT, id + ".ogg")
         ceil = -1.7
         while True:

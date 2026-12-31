@@ -23,6 +23,8 @@ shatter_ice bass_drop coffin_open
 zombie_idle:6 zombie_attack:4 zombie_death:6 sprinter_scream:3 bloater_gurgle bloater_burst gib_splat:6 bone_crunch:6 roadkill_thump:6 rifle_shot dynamite_fuse enemy_car_loop drone_loop alien_chatter:5
 alien_death:4 alien_shot saucer_loop tractor_beam_loop insect_skitter_loop insect_squash:5 insect_screech toy_soldier_shout chatter_teeth_loop fly_buzz_loop rat_squeal sheriff_shot giant_step:4 giant_laugh
 giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop vacuum_rev vacuum_beep knife_scrape vacuum_powerdown
+dustin_knives_out:2 dustin_slash:4 dustin_charge:2 dustin_ram:2 dustin_wave:4 dustin_suck_loop dustin_spit:3
+dustin_lid_open:2 dustin_lid_close:2 dustin_battery_loop dustin_battery_hit:4
 coin_pickup:8 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
 ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown_go boss_intro_sting boss_dead vote_cast vote_clash level_up combo_up headline_sting defeat_sting victory_sting ping
 whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:4
@@ -31,19 +33,29 @@ neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump sn
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
 crowd_ooh:3 crowd_boo:4 crowd_chant_loop footstep_concrete:6 footstep_wood:6 car_set_down:4 car_switch_click:4 car_motor_start:4 strip_light_hum_loop strip_light_flicker:4 camera_rise camera_dive
+wire_snap:3 wire_creak:2 stamp_out:2 stamp_hit:3 stamp_back:2 paper_storm paper_burst:3 boiler_blow:2 estate_rattle:2 estate_fall rim_wub:4 shutter_open shutter_close eye_open eye_close window_break:3
+ink_splat:3 clamp_on:2 spat_out:2 boiler_hum_loop silo_lift_loop
+horde_scream:2 posse_horn rush_drums_loop rush_over lunge_snarl:5 coyote_howl:3 coyote_growl:3 coyote_bite:4 coyote_yelp:3 coyote_pant_loop
+roach_growl:3 roach_bite:3 roach_yelp:3 spider_growl:3 spider_bite:3 spider_yelp:3
+rat_growl:3 rat_bite:3 rat_yelp:3 rat_trap_snap:3 plastic_shot:3 plastic_rocket:3 plastic_break:3
+teeth_windup:3 teeth_bite:3 teeth_yelp:3 fly_yelp:3
+worm_rumble_loop worm_burst:2 worm_lunge:3 worm_bite:2 worm_hiss:2 worm_die:2 worm_squelch:4 worm_dive:2 grab_car:4 tear_metal:5 heart_car_loop bet_placed:2 bet_lost
 fist_on_table:4 fist_on_table_far:3 tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
 # these are meant to begin quietly
 SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze_giant", "giant_fall", "table_collapse", "crate_open_drum", "coffin_open", "vacuum_rev", "table_creak", "crowd_cheer",
-        "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive"}
+        "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive", "wire_creak", "estate_fall", "estate_rattle",
+        "horde_scream", "posse_horn", "coyote_howl", "worm_lunge", "worm_hiss", "worm_dive"}
 # voices and scrapes take a moment to open up
 SOFT = {"horn_g", "zombie_attack", "zombie_death", "alien_chatter", "knife_scrape", "sprinter_scream", "grunt_m", "grunt_f", "pain_m", "pain_f", "cloth_rustle"}
 # started together with another sound, so they wait this long (s) for it
-LEAD = {"car_motor_start": 0.05}
+LEAD = {"car_motor_start": 0.05, "horde_scream": 1.3}
+# the moment (s) in the file at which the game wants something to happen
+MOMENT = {"estate_fall": 2.40, "wire_snap": 0.045, "worm_lunge": 0.30, "worm_die": 1.75}
 # separate ticks laid out on a circle: silence against tick is not a bad join
-SPARSE = {"insect_skitter_loop", "chatter_teeth_loop", "heartbeat_loop"}
+SPARSE = {"insect_skitter_loop", "chatter_teeth_loop", "heartbeat_loop", "heart_car_loop", "coyote_pant_loop", "rush_drums_loop"}
 bad = []
 
 
@@ -128,6 +140,14 @@ def sfx():
                 fault(base, "starts after %.0f ms" % (1000 * first / sr))
             if first < 0:
                 fault(base, "starts %.0f ms too early" % (-1000 * first / sr))
+            if k in MOMENT:
+                a = max(0, int((MOMENT[k] - 0.10) * sr))
+                part = dsp.env_db(x, 1.0)[a:a + int(0.20 * sr)]
+                when = (a + int(np.argmax(part > np.max(part) - 3))) / sr
+                if abs(when - MOMENT[k]) > 0.007:
+                    fault(base, "its moment is at %.3f s, not %.3f" % (when, MOMENT[k]))
+                if "-v" in sys.argv:
+                    print("  %-26s moment at %.4f s, asked for %.3f" % (base, when, MOMENT[k]))
             tail = float(np.max(env[-int(0.002 * sr):]))
             if tail > pk * 10 ** (-40 / 20):
                 fault(base, "ends at %.0f dB" % (20 * np.log10(tail / pk)))
@@ -162,7 +182,8 @@ def ambience():
 
 
 def voice():
-    """Dale: every line there, right text, right length, same loudness, nothing cut off, understood by the recogniser."""
+    """Dale and the Landlord: every line there, right text, right length, same loudness, nothing cut off, understood by the
+    recogniser, and marked with whose voice it is."""
     import make_voice as mv
     f = os.path.join(J, "voice.json")
     js = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
@@ -193,12 +214,14 @@ def voice():
                 fault(id, "secs %.2f but the file is %.2f s" % (o["secs"], len(x) / sr))
             l = mv.active(x)
             lo, hi = min(lo, l), max(hi, l)
-            if abs(l - mv.LUFS) > 0.8:
+            if abs(l - (mv.LL["lufs"] if mv.landlord(e) else mv.LUFS)) > 0.8:
                 fault(id, "%.1f LUFS" % l)
             if np.abs(x).max() > 0.95:
                 fault(id, "peak %.2f" % np.abs(x).max())
             if np.abs(x[-441:]).max() > 0.01:
                 fault(id, "cut off at the end")
+            if (o.get("who") == "landlord") != mv.landlord(e):
+                fault(id, "who: %s" % o.get("who"))
             s = state.get(id, {})
             worst = min(worst, s.get("alike", 0))
             if s.get("alike", 0) < mv.PASS:

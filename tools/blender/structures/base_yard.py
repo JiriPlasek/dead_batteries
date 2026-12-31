@@ -313,11 +313,16 @@ def gate():
     c.box(7.7, 1.3, 2.0, (0, 0, BZ + 0.1))
     a51.bulbs(v, [(x, sg * 0.47, BZ - 0.52) for sg in (-1, 1) for x in linspace(-6.6, 6.6, 8)], [(0, sg, -0.6) for sg in (-1, 1) for _ in range(8)], 0.09, "lamp_warm")
     for x in (-PX, PX):
+        v.box(1.0, 1.0, 0.06, (x, 0, BZ + 0.57), "metal_grey")
         a51.beacon(v, (x, 0, BZ + 0.6), 0.17)
     a51.wall_mark(v, "b_threat", 1.5, (PX, -0.80, 2.75), (0, -1), y=0.03)
     v.box(1.6, 0.05, 1.22, (PX, -0.79, 2.75), "metal_grey")
     a51.wall_mark(v, "b_photo", 1.5, (PX, 0.80, 2.75), (0, 1), y=0.03)
     v.box(1.6, 0.05, 0.94, (PX, 0.79, 2.75), "metal_grey")
+    for sg in (-1, 1):                          # what the boards hang on
+        for x in (-0.38, 0.38):
+            for z in (2.42, 3.08):
+                v.bar((PX + x, sg * 0.36, z), (PX + x, sg * 0.77, z), 0.07, 0.07, "metal_grey", caps=False)
     # boom: comes down at 1.5 m, which stops everything but cars
     by, bz = -2.05, 1.55
     foot = [(0.42, -0.05), (0.22, 0.10), (0.12, 0.34)]
@@ -419,7 +424,7 @@ def crate_area_b():
         with v.facing((n[0] * d, n[1] * d, 0), n):
             for z in (0.24, 0.50):              # two boards with a gap
                 v.box(2 * w, 0.05, 0.24, (0, -0.025, z), "planks_raw")
-            v.box(2 * w - 0.1, 0.02, 0.6, (0, -0.07, 0.38), "neon_green", faces="Y")
+            v.box(2 * w - 0.1, 0.02, 0.6, (0, -0.07, 0.38), "neon_green")
             for x in ((-w + 0.10, 0.0, w - 0.10) if w > 1 else (-w + 0.10, w - 0.10)):
                 v.box(0.12, 0.05, 0.56, (x, 0.022, 0.38), "planks_dark")
     v.box(2 * L - 0.1, 2 * W - 0.1, 0.03, (0, 0, 0.63), "neon_green", faces="Z")

@@ -1,5 +1,5 @@
 """Control tower beside the runway. The jump goes through its cab: floor at 20 m, ceiling at 25.2 m, 10 m wide open in front and behind (+Y, -Y),
-glass all round as a node of its own ("cab_glass", no collision). The shaft leaves the ground in a quarter pipe of 5 m on all sides and ends
+glass all round, a node for each pane (cab_glass_1 to _24, no collision) and tower_shards for what is left of one. The shaft leaves the ground in a quarter pipe of 5 m on all sides and ends
 under the cab in one of 4 m that turns whoever has come that far out again. Node "dish" turns.
 """
 import math
@@ -10,8 +10,9 @@ import parts
 from a51 import body, curve, linspace, strip, wallface
 from kit import Vector, clamp, lerp, rad
 
-IDS = ["control_tower"]
-SHOTS = {"control_tower": dict(night=True, views=[(155, -8, 52, (0, 0, 14), 26), (188, 4, 30, (0, 0, 22.6), 30), (150, 26, 40, (0, 0, 22), 28)], cars=[(1.4, -9.0, 21.8, 0, 8, 0), (0, 5.2, 2.4, 180, 62, 0)])}
+IDS = ["control_tower", "tower_shards"]
+SHOTS = {"control_tower": dict(night=True, views=[(155, -8, 52, (0, 0, 14), 26), (188, 4, 30, (0, 0, 22.6), 30), (150, 26, 40, (0, 0, 22), 28)], cars=[(1.4, -9.0, 21.8, 0, 8, 0), (0, 5.2, 2.4, 180, 62, 0)]),
+         "tower_shards": dict(night=True, ground=-2.6, views=[(28, 8, 7.4, (0, 0, 0.0), 35), (62, 20, 3.4, (0.2, 0, 0.8), 40)], cars=[(2.9, -1.4, -2.6, 200, 0, 0)])}
 
 FL, CE, RT = 20.0, 25.2, 26.1                   # floor, ceiling, roof
 W0, W1, SIDE = 7.0, 7.7, 5.25                   # half width at the floor and at the ceiling, half length of the straight sides
@@ -79,6 +80,81 @@ def slab(g, z0, z1, out, mat="concrete", top="concrete_floor", under=None, r=0.0
 
 def corners(z, k=0.0):
     return cab(z, k)
+
+
+GLASS, JOINT = 0.03, 0.03                        # thickness of the panes and the gap between them
+
+
+def panes():
+    """[(corners of the pane as (right, up) from its middle, {number: matrix of the node})]. Seen from above the numbers run from the right hand
+    (+X) side anticlockwise: 1-4 right, 7-10 front, 13-16 left, 19-22 back, the pairs between them at the corners. A node's +Y (-Z in the
+    game) looks out, its +Z runs up the pane."""
+    lo, hi = corners(FL + 0.3), corners(CE)
+    out, num = {}, 0
+    for k in range(8):
+        q = (k + 1) % 8
+        A, B, C, D = (Vector((*p, z)) for p, z in ((lo[k], FL + 0.3), (lo[q], FL + 0.3), (hi[q], CE), (hi[k], CE)))
+        up = ((C + D) / 2 - (A + B) / 2).normalized()
+        right = (A - B).normalized()                                            # corners() goes round anticlockwise, seen from inside that is to the left
+        look = up.cross(right)
+        n = 4 if k % 2 == 0 else 2
+        for i in range(n):
+            num += 1
+            P = [a.lerp(b, t) for a, b, t in ((A, B, i / n), (A, B, (i + 1) / n), (D, C, (i + 1) / n), (D, C, i / n))]
+            c = sum(P, Vector()) / 4
+            shape = tuple((round((p - c).dot(right), 4), round((p - c).dot(up), 4)) for p in P)
+            out.setdefault(shape, {})[num] = kit.Matrix.Translation(c) @ kit.Matrix((right, look, up)).transposed().to_4x4()
+    return list(out.items())
+
+
+def sheet_of_glass(g, P, t, edge=0.0, through=False):
+    """Glass with two sides and a greenish edge, P = its corners (right, up) going round, in the plane of its node; edge = how much smaller
+    than P it is all round; through: the edges at the back are seen through the glass."""
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) < 0:
+        P = P[::-1]
+    n = len(P)
+    if edge:
+        Q = []
+        for i in range(n):
+            a, b, c = (Vector(P[(i + j) % n]) for j in (-1, 0, 1))
+            u, v = (b - a).normalized(), (c - b).normalized()
+            nu, nv = Vector((-u.y, u.x)), Vector((-v.y, v.x))
+            Q.append(b + (nu + nv) * (edge / (1 + nu.dot(nv))))
+        P = Q
+    for sg in (-1, 1):
+        with g.part():
+            g.face([(x, sg * t / 2, z) for x, z in P], "glass_dirty", out=(0, sg, 0))
+    for sg in (1, -1) if through else (1,):
+        with g.part():
+            for i in range(n):
+                (x0, z0), (x1, z1) = P[i], P[(i + 1) % n]
+                g.face([(x0, -t / 2, z0), (x1, -t / 2, z1), (x1, t / 2, z1), (x0, t / 2, z0)], "glass_edge", out=(sg * (z1 - z0), 0, sg * (x0 - x1)))
+
+
+def pane(shape):
+    g = kit.Geo("cab_glass")
+    sheet_of_glass(g, [Vector(p) for p in shape], GLASS, JOINT / 2)
+    return g
+
+
+def shards():
+    """What a pane comes down as: ten pieces, each about its own middle, strewn over the place of a pane."""
+    import random
+    s = a51.Thing("tower_shards", seed=652)
+    rng = random.Random(41)
+    #        size, corners, how long for its width, place in the pane
+    for k, (d, n, slim, x, z) in enumerate(((0.90, 5, 1.9, -0.35, 0.75), (0.80, 4, 2.6, 0.62, -0.55), (0.70, 5, 1.5, -0.80, -0.95), (0.62, 3, 2.4, 0.75, 1.35), (0.55, 4, 1.4, 0.05, -1.75),
+                                            (0.46, 5, 1.3, -0.92, 1.85), (0.40, 3, 1.8, 0.20, 1.95), (0.33, 4, 1.5, 0.95, 0.35), (0.26, 3, 1.4, -0.10, -0.20), (0.20, 4, 1.2, 0.98, -1.75)), 1):
+        A = sorted((i + rng.uniform(0.12, 0.88)) / n * math.tau for i in range(n))
+        P = [Vector((math.cos(a) / slim, math.sin(a))) * rng.uniform(0.82, 1.0) for a in A]
+        size = max((a - b).length for a in P for b in P)
+        P = [p * (d / size) for p in P]
+        area = sum(a.x * b.y - b.x * a.y for a, b in zip(P, P[1:] + P[:1])) / 2
+        c = sum(((a + b) * (a.x * b.y - b.x * a.y) for a, b in zip(P, P[1:] + P[:1])), Vector((0, 0))) / (6 * area)
+        g = kit.Geo("shard")
+        sheet_of_glass(g, [p - c for p in P], 0.05 if d > 0.5 else 0.04 if d > 0.3 else 0.03, through=True)
+        s.copies("shard", g, {k: kit.Matrix.Translation((x, 0, z)) @ kit.mat_rot(ry=rng.uniform(0, 360))})
+    return s
 
 
 def tower():
@@ -158,17 +234,8 @@ def dress(s):
     A, B = corners(FL), corners(CE)
     for (x0, y0), (x1, y1) in zip(A, B):
         v.bar((x0, y0, FL - 0.1), (x1, y1, CE + 0.1), 0.2, 0.2, "paint_white", up=(x0, y0, 0), caps=False)
-    g = s.node("cab_glass", (0, 0, FL))
-    lo, hi = corners(FL + 0.3), corners(CE)
-    for k in range(8):
-        q = (k + 1) % 8
-        o = (lo[k][0] + lo[q][0], lo[k][1] + lo[q][1], 0)
-        n = 4 if k % 2 == 0 else 2                                              # panes
-        for i in range(n):
-            t0, t1 = i / n, (i + 1) / n
-            p = lambda C, t: (lerp(C[k][0], C[q][0], t), lerp(C[k][1], C[q][1], t))
-            with g.part():
-                g.face([(*p(lo, t0), FL + 0.3), (*p(lo, t1), FL + 0.3), (*p(hi, t1), CE), (*p(hi, t0), CE)], "glass_dirty", out=o)
+    for shape, places in panes():
+        s.copies("cab_glass", pane(shape), places)
     for k in range(8):                                                         # sill
         q = (k + 1) % 8
         v.bar((A[k][0], A[k][1], FL + 0.2), (A[q][0], A[q][1], FL + 0.2), 0.12, 0.2, "metal_grey", caps=False)
@@ -238,5 +305,5 @@ def dress(s):
     s.lamp((0, -(HS + 4.4), 5.6), (0, 1, -0.7), "cool")
 
 
-def BUILD(_):
-    return tower()
+def BUILD(i):
+    return shards() if i == "tower_shards" else tower()

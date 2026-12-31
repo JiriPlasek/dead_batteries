@@ -55,9 +55,9 @@ def low_parts(items):
             else:  # horn may poke through
                 lowpoly.settle(p, select(low[0], vmask=bn < 0.3), o["settle"], facing=0.8, deep=0.030)
         if o.get("charts"):
-            g = regions(p) if o.get("regions") else None
+            g = regions(p) if o.get("regions") else o["groups"](p.fcenters()) if o.get("groups") else None
             p.chart = charts.charts(p, *o["charts"], groups=g)
-            if g is not None:
+            if o.get("regions"):
                 hd = bw(p, "Head", "Jaw")[p.lv.reshape(-1, 3)].mean(1) > 0.5
                 hn = bw(p, *["%s%s" % (s_, k) for s_ in ("Left", "Right") for k in ("Hand", "Thumb*", "Index*", "Middle*", "Ring*")])[p.lv.reshape(-1, 3)].mean(1) > 0.5
                 ft = bw(p, "LeftFoot", "RightFoot", "LeftToes", "RightToes")[p.lv.reshape(-1, 3)].mean(1) > 0.5
@@ -553,8 +553,8 @@ def long_coat(jacket, z0, H, J, rows=14):
         k = np.repeat(t, m)
         x, bk = co[-1][:, 0], np.tile(back, rows)
         R = smoothstep(-0.055, 0.055, x)
-        leg = smoothstep(0.0, 0.40, k) * (0.80 - 0.50 * bk)
-        tail = smoothstep(0.0, 0.35, k) * (0.12 + 0.55 * bk)
+        leg = smoothstep(-0.10, 0.22, k) * (0.97 - 0.67 * bk)
+        tail = smoothstep(0.0, 0.30, k) * (0.03 + 0.64 * bk)
         w = np.tile(p.W[ch], (rows, 1)) * np.maximum(1 - leg - tail, 0)[:, None]
         w[:, HI["LeftUpperLeg"]] += leg * (1 - R)
         w[:, HI["RightUpperLeg"]] += leg * R
@@ -685,6 +685,10 @@ def geo_infected_scientist(cid="infected_scientist"):
     lowpoly.hide_under(shirt, [coat], dist=0.05, erode=2)
     linen = drop_small(shirt.without_hidden(), 40)
     trousers = crowd.cut(trousers, above(z0 + 0.03))
+    zh = coat.co[:, 2].min()
+    lowpoly.hide_under(trousers, [coat], dist=0.14, erode=2, keep=lambda Q: (Q[:, 2] < zh + 0.15) | ((np.abs(Q[:, 0]) < 0.15) & (Q[:, 1] > 0.0)))
+    print("  trousers: %d of %d points hidden" % (trousers.hide.sum(), len(trousers.co)))
+    trousers = drop_small(trousers.without_hidden(), 40)
     sole = drop_small(shoes, 200)
     face = smoothstep(0.02, 0.09, skin.co[:, 1] - hd[1]) * (bw(skin, "Head", "Jaw") > 0.5)
     hands = bw(skin, *["%s%s" % (s_, k) for s_ in ("Left", "Right") for k in ("Hand", "Thumb*", "Index*", "Middle*", "Ring*", "Little*")])
@@ -702,6 +706,122 @@ def geo_infected_scientist(cid="infected_scientist"):
         items.append(("glass", glass, 16, None, 1.6, dict(weight=one(glass))))
     finish2(cid, J, T, items, smart=("teeth", "pods", "hair", "board", "paper", "pens", "badge", "glass"), extra=ex)
 
+
+
+# ================================================================ plastic soldiers
+def base_half(side, J, S, t=0.030, a=0.345, b=0.245, n=15):
+    """Half of the oval stand he was moulded on, snapped off between his feet. extra top: 1 on the upper face."""
+    sg = -1 if side == "Left" else 1
+    rng = np.random.default_rng(11)  # both halves show the same break
+    yc = 0.080 * S
+    x0 = 0.052
+    ye = b * np.sqrt(1 - (x0 / a) ** 2)
+    edge = np.stack([x0 + 0.013 * rng.uniform(-1, 1, 7) + 0.004 * sg, np.linspace(-ye, ye, 7)], -1)
+    edge[0], edge[-1] = (x0, -ye), (x0, ye)
+    th = np.linspace(np.arctan2(ye / b, x0 / a), np.arctan2(-ye / b, x0 / a), n)[1:-1]
+    rim = np.stack([a * np.cos(th), b * np.sin(th)], -1)
+    P = np.concatenate([edge, rim]) * [sg, 1] + [0, yc]
+    if sg > 0:  # counter-clockwise from above
+        P = P[::-1]
+    m = len(P)
+    cen = P.mean(0)
+    nrm = np.stack([np.roll(P, -1, 0)[:, 1] - np.roll(P, 1, 0)[:, 1], -(np.roll(P, -1, 0)[:, 0] - np.roll(P, 1, 0)[:, 0])], -1)
+    nrm = norm(nrm)
+    rings_ = [(P - 0.0045 * nrm, t), (P, t - 0.0060), (P + 0.0015 * nrm, 0.0040), (P - 0.004 * nrm, 0.0)]
+    co = np.concatenate([np.c_[q, np.full(m, z)] for q, z in rings_] + [[[*cen, t]], [[*cen, 0.0]]])
+    f = []
+    for k in range(m):
+        q = (k + 1) % m
+        f.append((4 * m, k, q))
+        f.append((4 * m + 1, 3 * m + q, 3 * m + k))
+        for r in range(3):
+            f.append((r * m + k, (r + 1) * m + k, (r + 1) * m + q, r * m + q))
+    p = props.part("stand", co, f, side + "Foot")
+    p.extra = {"top": np.r_[np.ones(m), np.zeros(3 * m), 1.0, 0.0]}
+    return p
+
+
+def ironed(p, m, rounds=60):
+    """A copy whose marks (m > 0) are smoothed away: what is only a few millimetres deep belongs into the normal map."""
+    q = p.copy()
+    f = q.lv[q.tris()]
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    k = np.minimum(1.0, 3 * m)[:, None]
+    n = np.maximum(np.bincount(e[:, 0], minlength=len(q.co)), 1)[:, None]
+    for _ in range(rounds):
+        a = np.stack([np.bincount(e[:, 0], q.co[e[:, 1], j], len(q.co)) for j in range(3)], -1) / n
+        q.co = q.co + 0.8 * k * (a - q.co)
+    return q
+
+
+def plastic(cid, who, pitch, fwd, out, budget):
+    S, T0 = 1.045, 0.030
+    d = pickle.load(open(WORK / ("sculpt_plastic_%s.pkl" % who), "rb"))
+    b, J, T, src = d["skin"], d["J"], d["T"], d["src"]
+    b.name = "skin"
+    b.hide = np.zeros(len(b.co), bool)
+    # ---- how he hangs on his bones: as the man did, but every joint is a stiff hinge
+    a = [src[k] for k in ("body", "shirt", "pants", "boots", "helmet")]
+    props.copy_weights(b, a, k=6)
+    W = b.W ** 1.7
+    W[:, HI["Head"]] += W[:, HI["Jaw"]] + W[:, HI["LeftEye"]] + W[:, HI["RightEye"]]
+    W[:, [HI["Jaw"], HI["LeftEye"], HI["RightEye"]]] = 0
+    for s in ("Left", "Right"):
+        W[:, HI[s + "Foot"]] += W[:, HI[s + "Toes"]]
+        W[:, HI[s + "Toes"]] = 0
+        sole = smoothstep(0.17, 0.11, b.co[:, 2]) * (np.sign(b.co[:, 0]) == (-1 if s == "Left" else 1))
+        W = W * (1 - sole)[:, None]
+        W[:, HI[s + "Foot"]] += sole
+    x, y, z = b.co.T
+    g = b.extra["gear"]
+
+    def stick(m, **w):
+        nonlocal W
+        W = W * (1 - m)[:, None]
+        for k, v in w.items():
+            W[:, HI[k]] += m * v
+    stick(np.maximum(b.extra["helmet"], smoothstep(1.545, 1.565, z) * (np.abs(x) < 0.14)), Head=1.0)
+    stick(smoothstep(-0.086, -0.100, y) * smoothstep(1.050, 1.062, z) * smoothstep(0.19, 0.17, np.abs(x)) * smoothstep(1.62, 1.60, z), UpperChest=0.6, Chest=0.4)
+    stick(g * smoothstep(1.066, 1.056, z) * smoothstep(0.84, 0.86, z) * smoothstep(0.30, 0.26, np.abs(x)), Hips=1.0)
+    b.W = W / W.sum(1, keepdims=True)
+    # ---- up on the stand
+    up = lambda q: q * S + [0, 0, T0]
+    b.co = up(b.co)
+    for k in J:
+        J[k] = up(np.asarray(J[k], float)) if k != "Root" else np.asarray(J[k], float) * 0
+    for k in T:
+        T[k] = up(np.asarray(T[k], float))
+    R, o = crowd.grip_frame(J, "Right", fwd, out, 0.0, pitch)
+    gun = props.move(d["gun"], R, o)
+    gun.name = "gun"
+    gun.W = np.zeros((len(gun.co), len(HI)))
+    gun.W[:, HI["RightHand"]] = 1
+    gun.hide = np.zeros(len(gun.co), bool)
+    stand = props.merge("stand", *[base_half(s, J, S, T0) for s in ("Left", "Right")])
+    hd = J["Head"][2]
+    fc = smoothstep(0.05, 0.11, b.co[:, 1] - J["Head"][1]) * smoothstep(hd - 0.09, hd - 0.06, b.co[:, 2]) * (b.co[:, 2] < hd + 0.09) * (np.abs(b.co[:, 0]) < 0.10)
+
+    def weigh(q):
+        f_ = smoothstep(0.05, 0.11, q.co[:, 1] - J["Head"][1]) * smoothstep(hd - 0.09, hd - 0.06, q.co[:, 2]) * (q.co[:, 2] < hd + 0.09) * (np.abs(q.co[:, 0]) < 0.10)
+        hand = bw(q, *["%s%s" % (s_, k) for s_ in ("Left", "Right") for k in ("Hand", "Thumb*", "Index*", "Middle*", "Ring*", "Little*")])
+        return 1.0 + 2.6 * f_ + 0.7 * hand + 0.5 * q.extra["gear"] + 1.4 * q.extra["helmet"]
+    scale = lambda p_, c: np.where((c[:, 2] > hd - 0.08) & (c[:, 1] > J["Head"][1] + 0.03) & (c[:, 2] < hd + 0.09), 1.55, np.where(c[:, 2] > hd - 0.05, 1.12, 1.0))
+    ex = {"bones": [("Weapon", "RightHand", o, R)], "rigid": {"gun": "Weapon"}, "locked": ["RightFingers", "RightThumb", "LeftFingers", "LeftThumb"], "tip": np.asarray(d["tip"]), "tip_dir": np.asarray(d["aim"])}
+    b0, gun0 = (ironed(q, smoothstep(0.02, 0.10, q.extra["bite"])) for q in (b, gun))
+    finish2(cid, J, T, [("skin", b0, budget, [b], 1.0, dict(neat=True, weight=weigh, charts=(62, 0.0009), regions=True, scale=scale)),
+                        ("gun", gun0, 480, [gun], 1.0, dict(weight=np.ones(len(gun.co)), charts=(66, 0.0004), groups=lambda c: np.digitize((c - o) @ R[:, 1], (-0.02, 0.42)))), ("stand", stand, 260, None, 0.75, {})],
+            smart=("stand",), extra=ex, ao_dist=0.30)
+
+
+def geo_plastic_soldier_rifle(cid="plastic_soldier_rifle"):
+    """Bag of a hundred, one pound fifty. Somebody had a magnifying glass."""
+    plastic(cid, "rifle", 24, 0.082, 0.025, 4260)
+
+
+def geo_plastic_soldier_bazooka(cid="plastic_soldier_bazooka"):
+    """The one with the good weapon was always the first to be lost under the sofa."""
+    plastic(cid, "bazooka", 12, 0.082, 0.026, 4260)
 
 
 def taut(b, pts, gap, n, rounds, most=None):

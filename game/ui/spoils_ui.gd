@@ -110,18 +110,10 @@ func _lay_out() -> void:
 		c.size = Vector2(ItemCard.W, ItemCard.H) * k
 		c.position = Vector2(960.0 - n * w * 0.5 + i * w + (w - c.size.x) * 0.5, 300.0)
 		c.pivot_offset = c.size * 0.5
-		c.show_thing(sp.prizes[i].kind, sp.prizes[i].id, _mark(sp.prizes[i].kind, sp.prizes[i].id))
+		c.show_thing(sp.prizes[i].kind, sp.prizes[i].id, Game.cars.builds.get(Net.my_slot))
 		c.deal(0.35 + 0.22 * i)
 		c.pressed.connect(_point.bind(i))
 		_cards.append(c)
-
-
-func _mark(kind: String, id: String) -> int:
-	if kind != "gun":
-		return 0
-	var shop: Shop = Game.run.shops.get(Net.my_slot)
-	var at := shop.owned(id) if shop and shop.build() else -1
-	return shop.build().guns[at].mk + 1 if at >= 0 else 1
 
 
 func shut() -> void:

@@ -65,7 +65,7 @@ static func killed(c: Car, f: Foe, flags: int) -> void:
 	if b.fx("share_heal") > 0.0:
 		for o: Car in Game.cars.all.values():
 			if o.alive and o.global_position.distance_squared_to(c.global_position) < 400.0:
-				Game.cars.heal(o.slot, 1.5 * b.fx("share_heal"))
+				Game.cars.heal(o.slot, 2.0 * b.fx("share_heal"))
 	if _depth < 2 and b.fx("kill_boom") > 0.0 and randf() < b.fx("kill_boom"):
 		_depth += 1
 		Game.cars.tell_boom(p, 4.5 * b.aoe, c.slot)
@@ -92,7 +92,7 @@ static func soften(c: Car, dmg: float, cause: String) -> float:
 	if b.fx("last_stand") > 0.0 and c.hp < c.max_hp() * 0.35:
 		dmg *= 1.0 - minf(b.fx("last_stand"), 0.6)
 	if b.fx("bull") > 0.0 and c.boosting:
-		dmg *= 0.7
+		dmg *= Build.bull_hide(b.fx("bull"))
 	return dmg
 
 

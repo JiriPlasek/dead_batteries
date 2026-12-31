@@ -21,6 +21,7 @@ var solid := Node3D.new()
 var ground := Node3D.new()
 var fans: Array[Node3D] = []
 var litter: Litter
+var glass := Glass.new()
 var lamps := Lamps.new()
 var ground_mat: ShaderMaterial
 var fx: Dictionary[String, PackedStringArray] = {}
@@ -32,6 +33,8 @@ var _near: Array[GeometryInstance3D] = []
 var _far: Array[GeometryInstance3D] = []
 var _rim: MeshInstance3D
 var _figure: Node3D
+var _hums: Array[AudioStreamPlayer3D] = []               ## What can be heard on it, as long as somebody drives there.
+var _on_table := false
 var _since := 0
 var _thread: Thread
 var _worked: Dictionary[String, MeshKit.Out] = {}        ## Shapes that were worked out on another core.
@@ -49,6 +52,7 @@ func _init() -> void:
 	add_child(visual)
 	add_child(solid)
 	visual.add_child(ground)
+	visual.add_child(glass)
 
 
 ## The whole map, now.
@@ -67,6 +71,7 @@ static func sprout(id_: String, under: Node3D, ms := 3.0) -> GameMap:
 	m.name = "NextMap"
 	m.slice = ms
 	m.visual.visible = false
+	m.glass.process_mode = Node.PROCESS_MODE_DISABLED
 	m.solid.position.y = AWAY
 	under.add_child(m)
 	m._grow()
@@ -82,6 +87,7 @@ func appear() -> void:
 	visual.visible = true
 	solid.position.y = 0.0
 	litter.process_mode = Node.PROCESS_MODE_INHERIT
+	glass.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _grow() -> void:
@@ -104,6 +110,9 @@ func _grow() -> void:
 	await _breathe()
 	await _build_tunnel()
 	await _build_structures()
+	_build_rim_lamps()
+	_build_beams()
+	_build_embers()
 	await _build_props()
 	_worked.clear()
 	_pipe.clear()
@@ -336,6 +345,141 @@ func _build_rim() -> void:
 	_rim.mesh = out.mesh(null, mat)
 	visual.add_child(_rim)
 	_body(solid, "RimBody").add_child(_tri_shape(out.faces()))
+
+
+## The lamps somebody has clamped to the top edge so that the painted sky can be seen at night. What they throw on it is in
+## rim.gdshader, which has to know their number.
+func _build_rim_lamps() -> void:
+	var n := int(MURAL.get(data.id, {}).get("lamps", 0.0))
+	if n == 0:
+		return
+	var model: Node3D = (load("res://assets/structures/rim_lamp.glb") as PackedScene).instantiate()
+	Surfaces.dress(model)
+	var src := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _dressed(src)
+	mm.instance_count = n
+	var foot := BoxShape3D.new()
+	foot.size = Vector3(1.9, 0.9, 3.6)
+	var body := _body(solid, "RimLamps")
+	for i in n:
+		var at := _on_the_edge((i + 0.5) / n)
+		mm.set_instance_transform(i, at)
+		var cs := CollisionShape3D.new()
+		cs.shape = foot
+		cs.transform = at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 1.9))
+		body.add_child(cs)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "RimLamps"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rim.add_child(mi)                      # Belongs to the edge: stays up when the rest sinks into the table.
+	model.free()
+
+
+## A mesh that wears what was put over it.
+static func _dressed(from: MeshInstance3D) -> Mesh:
+	var m := from.mesh.duplicate() as Mesh
+	for i in m.get_surface_count():
+		var over := from.get_surface_override_material(i)
+		if over:
+			m.surface_set_material(i, over)
+	return m
+
+
+## In front of one of the tunnels that are only painted on the wall?
+func painted_road(p: Vector3) -> bool:
+	var at: Vector2 = MURAL.get(data.id, {}).get("extra_at", Vector2(-1.0, -1.0))
+	for share: float in [at.x, at.y]:
+		if share >= 0.0:
+			var q := _on_the_edge(share).origin
+			if Vector2(p.x - q.x, p.z - q.z).length() < 26.0:
+				return true
+	return false
+
+
+## Somebody has been round between two waves and put everything back.
+func tidy() -> void:
+	litter.tidy()
+	glass.tidy()
+
+
+## A place on the top edge of the table, so far (0..1) of the way round, clockwise from the north-west corner. -Z looks in.
+static func _on_the_edge(share: float) -> Transform3D:
+	const CORNER := 32.0
+	var foot := MapData.HALF - 16.0
+	var side := 2.0 * (foot - CORNER)
+	var quarter := side + PI * 0.5 * CORNER
+	var s := fposmod(share, 1.0) * 4.0 * quarter
+	var turn := Basis(Vector3.UP, -PI * 0.5 * floorf(s / quarter))
+	var q := fmod(s, quarter)
+	var out := Vector3(0, 0, -1)
+	var p := Vector3(q - side * 0.5, 0.0, -foot)
+	if q > side:
+		var a := (q - side) / CORNER
+		out = Vector3(sin(a), 0.0, -cos(a))
+		p = Vector3(side * 0.5, 0.0, -side * 0.5) + out * CORNER
+	p += out * 16.9
+	p.y = 22.5
+	return Transform3D(turn * Basis(Vector3.UP.cross(out), Vector3.UP, out), turn * p)
+
+
+# --- Shafts of light ------------------------------------------------------------------------------------------------
+
+## What lifts a car that drives into it (Car._lifted does the lifting).
+func _build_beams() -> void:
+	for b: Dictionary in data.beams:
+		var tall := float(b["y1"]) - float(b["y0"])
+		var cone := BeamCone.make(Color(0.30, 0.78, 1.0), float(b["r"]), float(b["r"]), 26.0)
+		cone.name = "Beam"
+		cone.position = Vector3(float(b["x"]), float(b["y1"]), float(b["z"]))
+		cone.reach(tall, 1.0)
+		visual.add_child(cone)
+		lamps.add(cone.lamp)
+		var low := OmniLight3D.new()
+		low.light_color = Color(0.30, 0.78, 1.0)
+		low.light_energy = 5.0
+		low.omni_range = 16.0
+		low.omni_attenuation = 1.2
+		low.position = Vector3(cone.position.x, float(b["y0"]) + 2.2, cone.position.z)
+		visual.add_child(low)
+		lamps.add(low)
+		var hum := Sfx.loop3d("silo_lift_loop", low, 0.0)
+		if hum:
+			_hums.append(hum)
+
+
+## Where the ground still glows in its cracks it throws some of that on whoever drives over it.
+func _build_embers() -> void:
+	if not (GROUND.get(data.id, GROUND["desert"]) as Dictionary).has("ember"):
+		return
+	var hot: Array[Vector3] = []               # x, z, how badly it is burnt
+	for z in range(8, MapData.N - 8, 4):
+		for x in range(8, MapData.N - 8, 4):
+			var b := data.masks.get_pixel(x, z).b
+			if b > 0.50:
+				hot.append(Vector3(x - MapData.HALF, z - MapData.HALF, b))
+	hot.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z > b.z)
+	var lit: Array[Vector2] = []
+	for h in hot:
+		var p := Vector2(h.x, h.y)
+		if lit.size() >= 22 or lit.any(func(q: Vector2) -> bool: return q.distance_to(p) < 17.0):
+			continue
+		lit.append(p)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.36, 0.12)
+		l.light_energy = 3.6 * h.z
+		l.light_specular = 0.25
+		l.light_volumetric_fog_energy = 0.5
+		l.omni_range = 19.0
+		l.omni_attenuation = 0.9
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 110.0
+		l.distance_fade_length = 40.0
+		l.position = data.on_ground(p.x, p.y) + Vector3.UP * 2.0
+		visual.add_child(l)
+		lamps.add(l)
 
 
 # --- Storm drain ----------------------------------------------------------------------------------------------------
@@ -597,7 +741,7 @@ func _build_structures() -> void:
 	litter.name = "Litter"
 	visual.add_child(litter)
 	litter.process_mode = Node.PROCESS_MODE_DISABLED if slice > 0.0 else Node.PROCESS_MODE_INHERIT
-	await litter.fill(data, _breathe)
+	await litter.fill(data, lamps, _breathe)
 
 
 ## What hangs between the telegraph poles: poles with the same number are joined in the order they stand in the list.
@@ -677,6 +821,7 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 		c.free()
 	Surfaces.dress(n)
 	lamps.take(n)
+	glass.take(n)
 	await _breathe()
 	if s.has("ad"):
 		var picture := "sign_" + str(s["ad"]) if s["ad"] is String else "sign_ad_%d" % int(s["ad"])
@@ -881,6 +1026,7 @@ func _multi(mesh: Mesh, xf: Array[Transform3D], centre: Vector3, from: float, to
 
 ## The same scenery, seen by people. Distances shrink with the scale, so the light versions are forced on.
 func set_table_mode(on: bool) -> void:
+	_on_table = on
 	for g in _near:
 		var r: Vector2 = g.get_meta("range")
 		if g.has_meta("lod"):
@@ -897,15 +1043,23 @@ func set_table_mode(on: bool) -> void:
 	lamps.shrink(Room.SCALE if on else 1.0)
 	if litter:
 		litter.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	glass.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## The boss, the way he stands on the table while people look at it. Nobody while cars are driving round the real one.
+## One that hangs from something does not go down with the ground: see let_down.
 func put_figure(f: Node3D) -> void:
 	if _figure:
 		_figure.queue_free()
 	_figure = f
 	if f:
-		visual.add_child(f)
+		(self as Node3D if f.has_meta("hangs") else visual).add_child(f)
+
+
+## Whoever hangs over the table on lines is so many of the map's metres higher up than he should be.
+func let_down(higher: float) -> void:
+	if _figure and _figure.has_meta("hangs"):
+		_figure.position.y = higher
 
 
 ## Everything but the wooden edge goes down by so many of its own metres.
@@ -922,3 +1076,5 @@ func _process(dt: float) -> void:
 		return
 	for f in fans:
 		f.rotate_object_local(Vector3.FORWARD, dt * 1.4)
+	for p in _hums:
+		p.stream_paused = _on_table or not visual.is_visible_in_tree()

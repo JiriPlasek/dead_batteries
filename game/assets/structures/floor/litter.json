@@ -1,0 +1,639 @@
+{
+ "_about": "Small loose things of Act 3, all in this folder as <name>.glb (kind for the map: floor/<name>). size = x, height, z in metres; r = half its width as Litter.KINDS wants it, 0 for what is longer than wide; weight = light, medium or heavy, heft a proposal for it; snd, pitch, db: proposals out of sfx.json; sharp = hurts tyres (or the node at its point); stay = better not kicked about.",
+ "bottle_cap": {
+  "what": "Crown cap of Old Regret, bent by the opener.",
+  "size": [
+   1.97,
+   0.53,
+   1.98
+  ],
+  "weight": "light",
+  "r": 0.91,
+  "heft": 1.2,
+  "snd": "ping",
+  "pitch": 1.5,
+  "db": -8
+ },
+ "bottle_cap_open": {
+  "what": "The same, on its back, seal up.",
+  "size": [
+   1.91,
+   0.52,
+   1.98
+  ],
+  "weight": "light",
+  "r": 0.89,
+  "heft": 1.2,
+  "snd": "ping",
+  "pitch": 1.4,
+  "db": -8
+ },
+ "penny": {
+  "what": "Old penny, Moorside Urban District 1911, a pigeon on it.",
+  "size": [
+   1.97,
+   0.11,
+   1.97
+  ],
+  "weight": "medium",
+  "r": 0.91,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 1.1,
+  "db": -7
+ },
+ "wash_token": {
+  "what": "Brass token of the wash house: one dry, not money.",
+  "size": [
+   1.54,
+   0.09,
+   1.54
+  ],
+  "weight": "medium",
+  "r": 0.71,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 1.3,
+  "db": -8
+ },
+ "battery_aa": {
+  "what": "Kaput, AA, dead and leaking.",
+  "size": [
+   3.49,
+   1.0,
+   0.97
+  ],
+  "weight": "heavy",
+  "r": 0.0,
+  "heft": 0.7,
+  "snd": "crate_land",
+  "pitch": 1.7,
+  "db": -5
+ },
+ "battery_aaa": {
+  "what": "Kaput, AAA, dead.",
+  "size": [
+   3.03,
+   0.67,
+   0.67
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 2.0,
+  "db": -7
+ },
+ "paper_clip": {
+  "what": "Paper clip that somebody has been thinking with.",
+  "size": [
+   3.07,
+   0.75,
+   0.74
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "ping",
+  "pitch": 1.8,
+  "db": -12
+ },
+ "screw": {
+  "what": "Steel wood screw, cross head.",
+  "size": [
+   2.31,
+   0.59,
+   0.51
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 1.0,
+  "db": -8
+ },
+ "screw_brass": {
+  "what": "Short brass screw, slotted.",
+  "size": [
+   1.66,
+   0.51,
+   0.48
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 1.2,
+  "db": -9
+ },
+ "screw_block": {
+  "what": "Piece of the broken table with a wood screw standing in it.",
+  "size": [
+   4.64,
+   2.7,
+   2.35
+  ],
+  "weight": "heavy",
+  "r": 0.0,
+  "heft": 0.7,
+  "snd": "crate_land",
+  "pitch": 0.9,
+  "db": -2,
+  "sharp": true
+ },
+ "wing_nut": {
+  "what": "Wing nut.",
+  "size": [
+   1.67,
+   0.79,
+   0.72
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 0.9,
+  "db": -8
+ },
+ "nail_bent": {
+  "what": "Rusty nail that met a knot.",
+  "size": [
+   2.55,
+   0.38,
+   1.43
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "ping",
+  "pitch": 0.95,
+  "db": -9,
+  "sharp": true
+ },
+ "drawing_pin": {
+  "what": "Brass drawing pin, point up.",
+  "size": [
+   0.69,
+   0.69,
+   0.68
+  ],
+  "weight": "light",
+  "r": 0.32,
+  "heft": 1.2,
+  "snd": "ping",
+  "pitch": 1.9,
+  "db": -10,
+  "sharp": "tip"
+ },
+ "cable_tie": {
+  "what": "Cable tie, cut, still round something that is gone.",
+  "size": [
+   2.38,
+   0.36,
+   2.56
+  ],
+  "weight": "light",
+  "r": 1.14,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.2,
+  "db": -14
+ },
+ "pencil_stub": {
+  "what": "Three inches of a pencil of the Moorside Education Committee.",
+  "size": [
+   3.37,
+   0.45,
+   0.52
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 1.8,
+  "db": -8
+ },
+ "rubber": {
+  "what": "Erratum rubber. Removes most of it.",
+  "size": [
+   3.6,
+   0.78,
+   1.6
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "land_soft",
+  "pitch": 1.4,
+  "db": -4
+ },
+ "dice": {
+  "what": "A die that says one.",
+  "size": [
+   1.27,
+   1.02,
+   1.27
+  ],
+  "weight": "medium",
+  "r": 0.58,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 1.6,
+  "db": -5
+ },
+ "domino": {
+  "what": "One domino on its back, five and two; Old Regret, return to bar.",
+  "size": [
+   2.33,
+   0.48,
+   3.35
+  ],
+  "weight": "medium",
+  "r": 1.31,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 1.5,
+  "db": -4
+ },
+ "domino_row": {
+  "what": "Nine dominoes set up 1.36 m apart, nodes domino_1 (at the end towards you) to domino_9, origin of each under its foot.",
+  "size": [
+   2.17,
+   3.07,
+   11.64
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 1.5,
+  "db": -4,
+  "nodes": [
+   "domino_1",
+   "domino_2",
+   "domino_3",
+   "domino_4",
+   "domino_5",
+   "domino_6",
+   "domino_7",
+   "domino_8",
+   "domino_9"
+  ],
+  "size_each": [
+   1.54,
+   3.07,
+   0.48
+  ]
+ },
+ "marble": {
+  "what": "Glass marble.",
+  "size": [
+   1.02,
+   1.02,
+   1.01
+  ],
+  "weight": "medium",
+  "r": 0.47,
+  "heft": 0.95,
+  "snd": "glass_tinkle",
+  "pitch": 1.4,
+  "db": -8
+ },
+ "marble_big": {
+  "what": "Big glass marble.",
+  "size": [
+   1.59,
+   1.59,
+   1.6
+  ],
+  "weight": "heavy",
+  "r": 0.73,
+  "heft": 0.7,
+  "snd": "glass_tinkle",
+  "pitch": 1.0,
+  "db": -5
+ },
+ "puzzle_piece": {
+  "what": "The piece with the bird, missing since 2006.",
+  "size": [
+   2.41,
+   0.17,
+   1.54
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.1,
+  "db": -11
+ },
+ "raffle_ticket": {
+  "what": "Thursday Club grand draw, number 114. First prize a ham (claimed).",
+  "size": [
+   2.9,
+   0.47,
+   1.55
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 2.0,
+  "db": -12
+ },
+ "matchbox": {
+  "what": "Martyr safety matches, drawer half out, three left.",
+  "size": [
+   4.75,
+   1.29,
+   2.43
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 1.5,
+  "db": -5
+ },
+ "match": {
+  "what": "Match.",
+  "size": [
+   2.96,
+   0.23,
+   0.24
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.4,
+  "db": -14
+ },
+ "match_burnt": {
+  "what": "Match, used.",
+  "size": [
+   2.86,
+   0.33,
+   0.41
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.4,
+  "db": -15
+ },
+ "cig_end": {
+  "what": "End of a Chaplain King Size.",
+  "size": [
+   1.95,
+   0.52,
+   0.6
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 1.8,
+  "db": -10
+ },
+ "cig_end_flat": {
+  "what": "Another, put out with a shoe.",
+  "size": [
+   1.69,
+   0.4,
+   0.9
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 1.7,
+  "db": -10
+ },
+ "cork": {
+  "what": "Wine cork, bottled in the garage in 2009.",
+  "size": [
+   2.9,
+   1.55,
+   1.55
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "crate_land",
+  "pitch": 1.4,
+  "db": -7
+ },
+ "paint_bottle": {
+  "what": "Dropper bottle of Drab model paint, No. 15, other mud, its nozzle set solid.",
+  "size": [
+   4.36,
+   1.58,
+   1.58
+  ],
+  "weight": "heavy",
+  "r": 0.0,
+  "heft": 0.7,
+  "snd": "crate_land",
+  "pitch": 1.2,
+  "db": -3
+ },
+ "tin_lid": {
+  "what": "Lid of a litre of Magnolia, a shallow bowl with a skin of paint in it.",
+  "size": [
+   5.75,
+   0.46,
+   5.8
+  ],
+  "weight": "medium",
+  "r": 2.66,
+  "heft": 0.95,
+  "snd": "crash_light",
+  "pitch": 1.6,
+  "db": -5
+ },
+ "biscuit_half": {
+  "what": "Half a Sensible tea biscuit.",
+  "size": [
+   4.5,
+   0.42,
+   2.2
+  ],
+  "weight": "medium",
+  "r": 0.0,
+  "heft": 0.95,
+  "snd": "bullet_impact_dirt",
+  "pitch": 0.9,
+  "db": 0
+ },
+ "crisp": {
+  "what": "Crisp.",
+  "size": [
+   3.1,
+   0.82,
+   2.42
+  ],
+  "weight": "light",
+  "r": 1.27,
+  "heft": 1.2,
+  "snd": "bullet_impact_dirt",
+  "pitch": 1.4,
+  "db": -3
+ },
+ "peanut": {
+  "what": "Peanut in its shell.",
+  "size": [
+   2.33,
+   0.93,
+   1.02
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 1.9,
+  "db": -8
+ },
+ "popcorn": {
+  "what": "Popcorn. There has never been a cinema.",
+  "size": [
+   1.52,
+   1.14,
+   1.25
+  ],
+  "weight": "light",
+  "r": 0.64,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 1.6,
+  "db": -6
+ },
+ "corn": {
+  "what": "The one that did not.",
+  "size": [
+   0.44,
+   0.49,
+   0.49
+  ],
+  "weight": "light",
+  "r": 0.21,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.2,
+  "db": -12
+ },
+ "nut": {
+  "what": "The peanut itself, in its red skin.",
+  "size": [
+   1.03,
+   0.48,
+   0.55
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.1,
+  "db": -10
+ },
+ "raisin": {
+  "what": "Raisin, or so one hopes.",
+  "size": [
+   0.95,
+   0.47,
+   0.66
+  ],
+  "weight": "light",
+  "r": 0.37,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 1.5,
+  "db": -8
+ },
+ "crumbs": {
+  "what": "Eleven crumbs as one piece, for a corner: better left lying than kicked about.",
+  "size": [
+   2.47,
+   0.43,
+   1.57
+  ],
+  "weight": "light",
+  "r": 0.0,
+  "heft": 1.2,
+  "snd": "bullet_impact_dirt",
+  "pitch": 1.6,
+  "db": -6,
+  "stay": true
+ },
+ "teabag": {
+  "what": "Adequate tea, used, with its string and label.",
+  "size": [
+   5.54,
+   0.52,
+   3.86
+  ],
+  "weight": "medium",
+  "r": 2.16,
+  "heft": 0.95,
+  "snd": "land_soft",
+  "pitch": 0.9,
+  "db": -1
+ },
+ "pill": {
+  "what": "Round pill, scored, 50.",
+  "size": [
+   0.64,
+   0.23,
+   0.64
+  ],
+  "weight": "light",
+  "r": 0.29,
+  "heft": 1.2,
+  "snd": "crate_land",
+  "pitch": 2.3,
+  "db": -13
+ },
+ "dead_fly": {
+  "what": "Bluebottle on its back.",
+  "size": [
+   0.88,
+   0.62,
+   0.93
+  ],
+  "weight": "light",
+  "r": 0.42,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 2.2,
+  "db": -14
+ },
+ "receipt_ball": {
+  "what": "Crumpled receipt of the Hobby Hole.",
+  "size": [
+   1.94,
+   1.67,
+   1.61
+  ],
+  "weight": "light",
+  "r": 0.82,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 1.8,
+  "db": -8
+ },
+ "dust_bunny": {
+  "what": "Ball of fluff, three metres, hair, a crumb and a match in it. No collision: one drives through it.",
+  "size": [
+   3.5,
+   1.95,
+   2.96
+  ],
+  "weight": "light",
+  "r": 1.49,
+  "heft": 1.2,
+  "snd": "land_soft",
+  "pitch": 0.8,
+  "db": -4
+ }
+}

@@ -16,6 +16,7 @@ const RAISE_AT := 0.35
 const RAISE := 3.3
 const LOOK := 1.1                          ## A moment to look at it before the hands come.
 const DEEP := 27.0                         ## How far down, in the map's own metres. The tallest thing has to fit under the shutters.
+const ABOVE := 92.0                        ## Whoever hangs on lines comes from up there, out of the dark over the lamp.
 const SLOT_Y := 0.884                      ## Where in the rim the shutters come out.
 const DIR := "res://assets/room/shutters/"
 
@@ -84,6 +85,7 @@ func stop() -> void:
 		_hum = null
 	if Game.arena.map:
 		Game.arena.map.sink(0.0)
+		Game.arena.map.let_down(0.0)
 
 
 ## Host: it is up, and everybody has had a look.
@@ -151,6 +153,12 @@ func _make() -> void:
 		mi.visible = false
 		add_child(mi)
 		_halves.append(mi)
+
+
+## Behind the loading screen.
+func rehearse(on_: bool) -> void:
+	_make()
+	_shutters(0.4 if on_ else 0.0)
 
 
 func _shutters(k: float) -> void:
@@ -230,6 +238,7 @@ func _swap() -> void:
 	Game.arena.open(_act)
 	Game.loot.lay_out(Game.arena.map.data)
 	Game.arena.map.sink(DEEP)
+	Game.arena.map.let_down(ABOVE)
 	_swapped = Net.now() - _t0
 	Sfx.at("switch_on", Game.room.lamp.position, 6.0, 0.8)
 	_say_it_stands()
@@ -250,6 +259,7 @@ func _coming_up(t: float) -> void:
 	_shutters(1.0 - _haul(t / OPEN))
 	var k := _haul((t - RAISE_AT) / RAISE)
 	Game.arena.map.sink(DEEP * (1.0 - k))
+	Game.arena.map.let_down(ABOVE * (1.0 - smoothstep(0.0, 1.0, (t - RAISE_AT - 0.5) / (RAISE + 0.4))))
 	_shake(k)
 	if t > RAISE_AT + 1.0 and _first("dale"):
 		Sfx.dale("act%d_start" % (_act + 1), 2, 5.0)

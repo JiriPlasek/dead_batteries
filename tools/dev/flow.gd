@@ -140,7 +140,7 @@ func _ready() -> void:
 	await _until(func() -> bool: return f.phase == Fight.F.CALL, 8.0, "so there will be a fight")
 	await _until(func() -> bool: return f.phase == Fight.F.COUNT, 8.0, "we go over to the open floor")
 	_ok(Game.room.shown and f.me() != null and f.all.has(Fight.DALE), "Dale and me")
-	await _until(func() -> bool: return f.phase == Fight.F.GO, 5.0, "the bell")
+	await _until(func() -> bool: return f.phase == Fight.F.GO, Fight.COUNT_SECS + 3.0, "the bell")
 	_ok(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "the mouse belongs to the fight")
 	var dale := f.all[Fight.DALE]
 	var z := f.me().pos
@@ -179,15 +179,41 @@ func _ready() -> void:
 	await _until(func() -> bool: return not f.on() and Game.main.spoils.is_open(), 9.0, "back to the table and the cards")
 	await _secs(0.8)
 	await App.shot(OUT + "flow_settled.jpg")
-	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 14.0, "I have one and the act is over")
+	# The table changes into the second act
+	await _until(func() -> bool: return Game.run.phase == Run.P.CHANGE, 14.0, "I have one, and the table changes")
+	me = await _put_down("and I drive in the second act")
+	_ok(Game.run.act == 1 and Game.arena.map.id == "area", "in Area 51½")
+	_ok(me.build.guns.size() + me.build.items.size() > things or me.build.guns.any(func(g: Build.Mount) -> bool: return g.mk > 1), "with everything I had and the loot")
+	await _secs(1.0)
+	await App.shot(OUT + "flow_act2.jpg")
+	me.safe = 1e9
+	Game.run._go(Run.P.RISE, 2 * Run.WAVES - 1, Game.boss.wake_secs())
+	await _until(func() -> bool: return Game.run.phase == Run.P.BOSS, 60.0, "the Landlord wants his rent")
+	await _secs(2.0)
+	await App.shot(OUT + "flow_boss2.jpg")
+	Game.run.boss_died()
+	await _until(func() -> bool: return Game.main.spoils.is_open(), 25.0, "his things are laid out")
+	await _until(func() -> bool: return sp.state == Spoils.S.VOTE and sp.dale >= 0, 20.0, "Dale wants one of them")
+	await _secs(0.6)
+	for i in 8:
+		if card._cards.any(func(c: Control) -> bool: return c.has_focus()) and not card._cards[sp.dale].has_focus():
+			break
+		_key(KEY_RIGHT)
+		await _secs(0.2)
+	_ok(not card._cards[sp.dale].has_focus(), "I want another one")
+	_key(KEY_ENTER)
+	await _secs(0.4)
+	_key(KEY_ENTER)
+	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 30.0, "so nobody fights, and that was the last act")
 	_ok(Game.run.won, "that was a win")
-	_ok(me.build.guns.size() + me.build.items.size() > things or me.build.guns.any(func(g: Build.Mount) -> bool: return g.mk > 1), "and the loot is mine")
 	await _until(func() -> bool: return Game.main.menu.view == Menu.V.OVER, 6.0, "the results appear")
 	await _secs(0.6)
 	await App.shot(OUT + "flow_won.jpg")
 	_key(KEY_ENTER)
-	await _until(func() -> bool: return Game.run.phase == Run.P.INTRO and Game.run.stage == 1, 8.0, "KEEP GOING deals the next round")
-	Game.run._go(Run.P.WAVE, Run.WAVES, 60.0)
+	await _until(func() -> bool: return Game.run.phase == Run.P.CHANGE and Game.run.stage == 2, 8.0, "KEEP GOING changes the table again")
+	me = await _put_down("and it is Arizona again")
+	_ok(Game.run.act == 0 and Game.arena.map.id == "desert", "in the first act")
+	Game.run._go(Run.P.WAVE, 2 * Run.WAVES, 60.0)
 	await _secs(0.5)
 	me.safe = 0.0
 	# Off the table
@@ -196,16 +222,18 @@ func _ready() -> void:
 	_ok(me.global_position.x > 280.0, "pushed off the table")
 	await _until(func() -> bool: return absf(me.global_position.x) < 225.0 and me.grounded, 8.0, "falling off the table brings the car back")
 	await App.shot(OUT + "flow_back.jpg")
-	# Dying alone: one spare, then the end
+	# Dying alone: two spares, then the end
+	_ok(Game.run.spares == 2, "whoever plays alone has two spare batteries")
+	for i in 2:
+		me.safe = 0.0
+		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+		_ok(not me.alive, "enough damage kills the battery")
+		await _secs(1.0)
+		await App.shot(OUT + "flow_dead.jpg")
+		await _until(func() -> bool: return me.alive, 6.0, "a spare battery gets fitted")
 	me.safe = 0.0
 	Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
-	_ok(not me.alive, "enough damage kills the battery")
-	await _secs(1.0)
-	await App.shot(OUT + "flow_dead.jpg")
-	await _until(func() -> bool: return me.alive, 6.0, "the spare battery gets fitted")
-	me.safe = 0.0
-	Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
-	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 6.0, "the second time it is over")
+	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 6.0, "the third time it is over")
 	await _until(func() -> bool: return Game.main.menu.view == Menu.V.OVER, 6.0, "the results appear")
 	await _secs(0.5)
 	await App.shot(OUT + "flow_over.jpg")
@@ -243,6 +271,19 @@ func _ready() -> void:
 	await App.shot(OUT + "flow_bots.jpg")
 	print("FLOW ", "%d PROBLEMS" % bad if bad else "all good")
 	get_tree().quit(1 if bad else 0)
+
+
+## The next table stands, my car is in my hand again, and I put it down.
+func _put_down(what: String) -> Car:
+	await _secs(3.5)
+	await App.shot(OUT + "flow_change.jpg")
+	await _until(func() -> bool: return Game.run.phase == Run.P.PLACE and Game.placing.puts.has(0), 45.0, "my car is in my hand again")
+	await _secs(1.2)
+	_mouse(MOUSE_BUTTON_LEFT, true)
+	await _secs(0.08)
+	_mouse(MOUSE_BUTTON_LEFT, false)
+	await _until(func() -> bool: return Game.my_car() != null and Game.my_car().alive and Game.driver.active, 10.0, what)
+	return Game.my_car()
 
 
 func _ok(v: bool, what: String) -> void:

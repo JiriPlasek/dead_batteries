@@ -143,15 +143,16 @@ func _run(i: int, dt: float) -> void:
 			b.look = 0.22
 			# Left looks left, right looks right, the back looks back. They swap when nothing is there.
 			var side: Vector3 = [Vector3.ZERO, -car.global_basis.x, car.global_basis.x, car.global_basis.z][i]
-			b.target = Game.horde.target_for(from, minf(g.range_m, 70.0) * 0.85, side, -0.35)
+			b.target = Game.horde.target_for(from, minf(g.range_m, 70.0) * 0.85, side, -0.35, car.slot)
 		if b.target:
 			b.aim = b.target.centre() + b.target.vel * (from.distance_to(b.target.show) / maxf(g.speed, 30.0)) * (0.9 if g.speed < 100.0 else 0.0)
 			wants = from.distance_to(b.aim) < g.range_m
 	if model:
 		model.aim_at(b.aim, dt, 34.0 if i == 0 else 14.0)
 	b.cool -= dt
+	var pace := _rate() * (1.0 if i == 0 else Build.SIDE_RATE)
 	if g.charge > 0.0:
-		var need := g.charge * (0.7 if m.mk >= 3 else 1.0) / _rate()
+		var need := g.charge * (0.7 if m.mk >= 3 else 1.0) / pace
 		if wants and b.cool <= 0.0:
 			if b.charge == 0.0 and model:
 				Sfx.at("rail_charge", from)
@@ -162,7 +163,7 @@ func _run(i: int, dt: float) -> void:
 				wants = false
 		else:
 			b.charge = 0.0
-	var step := 1.0 / (g.rate * Build.MK_RATE[m.mk - 1] * _rate() * (1.25 if g.id == "staple_gun" and m.mk >= 3 else 1.0))
+	var step := 1.0 / (g.rate * Build.MK_RATE[m.mk - 1] * pace * (1.25 if g.id == "staple_gun" and m.mk >= 3 else 1.0))
 	if wants and b.cool <= 0.0:
 		b.cool = maxf(b.cool + step, step * 0.4) if b.cool > -step else step
 		b.charge = 0.0
@@ -205,7 +206,7 @@ func _shoot(i: int, m: Build.Mount, g: Content.Gun, b: Barrel, from: Vector3, mo
 	var dir := (b.aim - from).normalized()
 	if dir == Vector3.ZERO:
 		dir = -car.global_basis.z
-	var dmg := g.dmg * Build.MK_DMG[m.mk - 1] * (1.0 if main else 0.5) * part
+	var dmg := g.dmg * Build.MK_DMG[m.mk - 1] * (Build.MAIN_DMG if main else Build.SIDE_DMG) * part
 	var flags := 0
 	if model:
 		model.kick(clampf(g.dmg * g.count * 0.0022, 0.03, 0.26))
@@ -337,7 +338,7 @@ func _flesh(f: Foe, p: Vector3, dir: Vector3) -> void:
 		pass
 	else:
 		Game.vfx.blood(p, dir * 3.0, 4, f.def.stuff)
-		Sfx.at("bullet_impact_flesh", p)
+		Sfx.at("worm_squelch" if f.def.brain == "burrow" else "bullet_impact_flesh", p)
 
 
 func _hit_world(hit: Dictionary, dir: Vector3, dmg: float, flags: int, knock: float) -> void:

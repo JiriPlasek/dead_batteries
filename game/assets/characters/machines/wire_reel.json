@@ -1,0 +1,158 @@
+{
+ "id": "wire_reel",
+ "size": [
+  0.5593,
+  1.445,
+  0.2991
+ ],
+ "aabb": {
+  "min": [
+   -0.2843,
+   -1.445,
+   -0.1496
+  ],
+  "max": [
+   0.2751,
+   0.0,
+   0.1496
+  ]
+ },
+ "triangles": 399,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "reel",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 399
+  }
+ ],
+ "materials": [
+  "brass",
+  "white"
+ ],
+ "roof": -1.2,
+ "line_radius": 0.043,
+ "sleeve_radius": 0.138,
+ "note": "origin where the line leaves upwards, out of a sleeve that hides the end of any line up to 0.125 in radius; the roof is 1.2 below it",
+ "places": [
+  {
+   "where": "flat roof, front",
+   "roof": [
+    2.09,
+    5.67,
+    -14.85
+   ],
+   "origin": [
+    2.09,
+    6.87,
+    -14.85
+   ]
+  },
+  {
+   "where": "ridge of the gable house, between two chimneys",
+   "roof": [
+    -14.0,
+    6.56,
+    5.66
+   ],
+   "origin": [
+    -14.0,
+    7.76,
+    5.66
+   ]
+  },
+  {
+   "where": "flat roof, rear right",
+   "roof": [
+    11.82,
+    5.53,
+    9.23
+   ],
+   "origin": [
+    11.82,
+    6.73,
+    9.23
+   ]
+  }
+ ],
+ "places_for_four": [
+  {
+   "where": "flat roof, front right",
+   "roof": [
+    5.13,
+    5.67,
+    -14.1
+   ],
+   "origin": [
+    5.13,
+    6.87,
+    -14.1
+   ]
+  },
+  {
+   "where": "low flat roof, left",
+   "roof": [
+    -14.1,
+    4.5,
+    -5.13
+   ],
+   "origin": [
+    -14.1,
+    5.7,
+    -5.13
+   ],
+   "roof_with_ramps": [
+    -14.1,
+    4.93,
+    -5.13
+   ],
+   "origin_with_ramps": [
+    -14.1,
+    6.13,
+    -5.13
+   ]
+  },
+  {
+   "where": "flat roof, rear left",
+   "roof": [
+    -5.13,
+    5.8,
+    14.1
+   ],
+   "origin": [
+    -5.13,
+    7.0,
+    14.1
+   ]
+  },
+  {
+   "where": "low flat roof, right",
+   "roof": [
+    14.1,
+    4.5,
+    5.13
+   ],
+   "origin": [
+    14.1,
+    5.7,
+    5.13
+   ],
+   "roof_with_ramps": [
+    14.1,
+    4.78,
+    5.13
+   ],
+   "origin_with_ramps": [
+    14.1,
+    5.98,
+    5.13
+   ]
+  }
+ ]
+}

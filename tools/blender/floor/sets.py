@@ -363,6 +363,83 @@ def grip():
     s.save("floor_grip", 82)
 
 
+@recipe
+def leather():
+    """Old leather, light grey: shoes, their lining and the seat of a stool get their colour from the tint. Creased, polished once, cracked."""
+    s = Sheet(2048, 2048, 160, "#a39d94", 0.55)
+    a = piece("fabric_leather_02", 32.0, 2048, 2048, 160, at=(0.42, 0.12))
+    l = T.lum(a["diff"])
+    lo = blur(l, 60)
+    k = np.clip(l / np.maximum(lo, 0.05), 0.4, 2.2)
+    s.c = s.c * (0.50 + 0.50 * k)[..., None]
+    s.n = a["nor"] * 1.15
+    big, mid, fine = s.noise(5.0, 201, 5), s.noise(0.9, 202, 5, 0.62), s.noise(0.06, 203, 3, 0.75)
+    s.c *= (0.76 + 0.42 * big)[..., None]
+    s.r = 0.44 + 0.16 * ss(0.3, 0.9, mid) + (k - 1) * 0.10
+    # the surface cracked and rubbed through in places, pale underneath
+    b = piece("Leather033C", 15.0, 2048, 2048, 160, at=(0.2, 0.6))
+    m = ss(0.30, 0.44, T.lum(b["diff"]))
+    w = ss(0.52, 0.80, s.noise(2.8, 204, 6, 0.64))
+    m = m * w
+    s.paint(m, T.col("#d3c5ae") * (0.7 + 0.4 * fine)[..., None], 0.86, a=0.72)
+    s.relief(-blur(m, 0.7) * 0.012)
+    # knocks and scrapes
+    use(s, 205, 900, 46, None, 0.4, 0.22, 0.0035, 0.35, 0.8)
+    r = np.random.default_rng(206)
+    it = []
+    for _ in range(34):
+        x, y, an = r.random() * 2048, r.random() * 2048, r.normal(0.3, 0.8)
+        for i in range(int(r.integers(4, 12))):
+            it.append((T.curve(r, x + r.normal(0, 9), y + i * r.uniform(2, 6), an + r.normal(0, 0.05), r.uniform(50, 260), 0.1, 5), float(r.uniform(0.8, 2.6)), float(r.uniform(0.3, 1.0))))
+    q = strokes(2048, 2048, it)
+    s.paint(q * ss(0.15, 0.6, fine + 0.2), "#d8cbb4", 0.88, a=0.65)
+    s.relief(-q * 0.006)
+    # polish gone black in the creases, grey dust in the grain
+    s.mul(ss(1.04, 0.80, k) * ss(0.35, 0.8, big), "#4b4037", 0.55)
+    s.dirt(ss(0.30, 1.0, mid * 0.6 + (1 - big) * 0.4), "#6d5d49", 0.5, 0.12, 207, 0.7)
+    s.dirt(ss(0.64, 1.0, s.noise(0.5, 208, 5, 0.7)), "#4a3d2e", 0.45, 0.15, 209, 0.8)
+    # a tide of road salt
+    t = s.noise(3.0, 210, 4, 0.5)
+    s.paint(np.exp(-((t - 0.70) / 0.006) ** 2) * ss(0.3, 0.7, fine), "#d9d2c2", 0.95, a=0.5)
+    s.litter(211, 1.0, 1.0)
+    s.save("floor_leather", 88)
+
+
+@recipe
+def knit():
+    """A sock, light grey marl; ribs of stitches run up the sheet. Other colours come from the tint. Bobbles, fluff, a life on lino."""
+    s = Sheet(2048, 2048, 160, "#a29d95", 0.93)
+    a = piece("jersey_melange", 29.7, 2048, 2048, 160, at=(0.1, 0.2))
+    l = T.lum(a["diff"])
+    k = np.clip(l / l.mean(), 0.35, 2.0)
+    s.c = s.c * (0.36 + 0.64 * k)[..., None]
+    s.n = a["nor"] * 1.7
+    big, mid = s.noise(4.5, 221, 5), s.noise(0.8, 222, 5, 0.62)
+    s.c *= (0.80 + 0.32 * big)[..., None]
+    # worn felt: the stitches run together, thin and shiny
+    w = ss(0.60, 0.88, s.noise(2.6, 223, 6, 0.64))
+    s.n *= (1 - 0.6 * w)[..., None]
+    s.paint(w * (0.5 + 0.5 * mid), "#8e887e", 0.86, a=0.45)
+    # bobbles
+    r = np.random.default_rng(224)
+    z = np.zeros((2048, 2048), np.float32)
+    g = specks(2048, 2048, 1500, 225, (4.0, 17.0), 2.4, oval=0.7) * ss(0.35, 0.75, s.noise(1.6, 226, 4))
+    z = blur(g, 1.4)
+    fz = s.noise(0.03, 227, 2, 0.8)
+    s.paint(ss(0.10, 0.5, z), T.col("#a8a196") * (0.62 + 0.6 * fz)[..., None], 0.97, a=0.9, flat=0.9)
+    s.relief(z * 0.09 * (0.7 + 0.5 * fz))
+    s.mul(np.clip(blur(g, 4.0) - g, 0, 1), "#4d463d", 0.8)
+    # loose fibres
+    it = [(T.curve(r, r.random() * 2048, r.random() * 2048, r.random() * 7, r.uniform(18, 120), 1.6, 8), float(r.uniform(0.6, 1.1)), float(r.uniform(0.3, 0.9))) for _ in range(3600)]
+    q = strokes(2048, 2048, it)
+    s.paint(q, "#c9c1b3", 0.95, a=0.5)
+    s.relief(q * 0.006)
+    s.dirt(ss(0.32, 1.0, mid * 0.6 + (1 - big) * 0.4), "#6d5d49", 0.6, 0.0, 228, 0.6)
+    s.dirt(ss(0.62, 1.0, s.noise(0.5, 229, 5, 0.7)), "#4a3d2e", 0.5, 0.0, 230, 0.7)
+    s.litter(231, 2.2, 3.0)
+    s.save("floor_knit", 86)
+
+
 # ---------------------------------------------------------------- wood of the table: bands that run across the whole sheet, tile 1.0
 
 @recipe

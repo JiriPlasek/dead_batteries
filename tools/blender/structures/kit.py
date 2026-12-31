@@ -1178,7 +1178,8 @@ def _bvh(geos):
     for g in geos:
         k = len(P)
         P += g.P
-        F += [tuple(i + k for i in f) for f in g.F]
+        ghost = getattr(g, "ghost", ())                             # materials that throw no shade: ink on something
+        F += [tuple(i + k for i in f) for f, m in zip(g.F, g.FM) if g.iscol or g.mats[m] not in ghost]
     return BVHTree.FromPolygons([Vector(p) for p in P], F, epsilon=0.0)
 
 

@@ -13,12 +13,13 @@ enum Out { MISSED, PARRIED, BLOCKED, OPENED, SHOVED, HIT, FELLED, OUT }
 const CALL_SECS := 5.5                     ## The vote sinks in, up out of the table, what they have to say, over to the floor.
 const SINKS_IN := 1.1
 const SHOUTING := 2.2                      ## All close-ups together.
-const COUNT_SECS := 3.0
+const COUNT_SECS := 6.0                    ## Time to put money on it. Only the last three of them are counted.
+const BAND := 3.0                          ## The band strikes up so long before the bell.
 const LONG := 60.0                         ## After this long everything hurts twice as much...
 const LAST := 84.0                         ## ...and after this long the one who looks better wins.
 const AFTER_SECS := 4.6
-const STAKE := 50                          ## What those who only watch can put on somebody...
-const BETS_UNTIL := 8.0                    ## ...until so long after the bell.
+const STAKE := 50                          ## The smallest bet. Whoever has more puts down a fifth of it.
+const BETS_UNTIL := 8.0                    ## Those who only watch can still bet so long after the bell. Who fights can back himself until it rings.
 const DALE := 8                            ## Fights for himself when nobody else will.
 const FLOOR := Rect2(-4.2, 4.3, 8.4, 5.7)
 const TABLE_LIGHT := 0.45                  ## The table steps back, the open floor steps forward.
@@ -58,6 +59,8 @@ var all: Dictionary[int, Fighter] = {}
 var lookers: Dictionary[int, Looker] = {}
 var bottles: Array[Bottle] = []
 var bets: Dictionary[int, Array] = {}      ## Who has money on somebody: on whom, in which quarrel, how much, how many times that they win.
+var _band := false                         ## It is playing.
+var _cocky: Array[int] = []                ## Host: machines that will put money on themselves.
 var t_go := 0.0
 var t_over := INF
 var fx: RoomFx
@@ -346,8 +349,12 @@ func _line_up() -> void:
 	eye.begin(self)
 	if me() and me().bot == null:
 		Profile.stat("fights", 1)
-	# The band comes in with the bell, however long it took to get everybody into their places.
-	Sfx.music("brawl", 0.4, maxf(0.0, COUNT_SECS - (t_go - Net.now())))
+	_band = false
+	_cocky.clear()
+	if multiplayer.is_server():
+		for s: int in all:
+			if Net.players.has(s) and Net.players[s].bot and randf() < 0.4:
+				_cocky.append(s)
 	Sfx.dale("fight_start", 3, 5.0)
 	changed.emit()
 
@@ -427,13 +434,13 @@ func rehearse() -> void:
 	if xray == null:
 		xray = XRay.new()
 		Game.room.add_child(xray)
-	var at := Vector3(0, 1.4, 5.0)
+	var at := Game.room.cam.global_transform * Vector3(0.0, 0.0, -2.0)
 	fx.blood(at, Vector3.UP, 6)
 	fx.spit(at, Vector3.UP, 4)
 	fx.teeth(at, Vector3.UP, 1)
 	fx.glass(at, Vector3.UP)
-	fx.dust(Vector3(0, 0, 5))
-	fx.mark(Vector3(0, 0, 5), 0.3, 0, 0.0)
+	fx.dust(at)
+	fx.mark(at, 0.3, 0, 0.0)
 	var bottle := RoomFx.bottle()
 	bottle.position = at
 	fx.add_child(bottle)
@@ -473,6 +480,12 @@ func _physics_process(dt: float) -> void:
 				Game.room.enter()
 				_line_up(), 0.25)
 		return
+	if not _band and Net.now() >= t_go - BAND:
+		# It comes in with the bell, however long it took to get everybody into their places.
+		_band = true
+		Sfx.music("brawl", 0.4, BAND - (t_go - Net.now()))
+	if phase == F.COUNT and multiplayer.is_server():
+		_bots_bet()
 	if phase == F.COUNT and Net.now() >= t_go:
 		phase = F.GO
 		Sfx.ui("brawl_bell_go")
@@ -504,6 +517,8 @@ func _listen() -> void:
 			w.power = false
 			w.block = false
 			_punches = 0
+			if free and betting() and Input.is_action_just_pressed(&"ping"):
+				bet(f.slot)
 			return
 		var v := Input.get_vector(&"steer_left", &"steer_right", &"pitch_up", &"pitch_down", 0.15)
 		# As the camera sees it, not as the fighter does.
@@ -966,9 +981,22 @@ func open_quarrels() -> int:
 	return n
 
 
-## Is there still time to put money on somebody?
+## Is there still time for me to put money on somebody? Whoever fights can only back himself, once, and only until the bell.
 func betting() -> bool:
-	return lookers.has(Net.my_slot) and phase in [F.COUNT, F.GO] and clock() < BETS_UNTIL and Game.run.money_of(Net.my_slot) > 0
+	return bets_close() > 0.0 and Game.run.money_of(Net.my_slot) > 0 and not (all.has(Net.my_slot) and bets.has(Net.my_slot))
+
+
+## Seconds left for my bet, whether I have the money or not.
+func bets_close() -> float:
+	if phase not in [F.COUNT, F.GO]:
+		return 0.0
+	return BETS_UNTIL - clock() if lookers.has(Net.my_slot) else (-clock() if all.has(Net.my_slot) else 0.0)
+
+
+## What somebody puts down: a fifth of the purse, and at least fifty if it holds that much.
+func stake(slot: int) -> int:
+	var purse := Game.run.money_of(slot)
+	return mini(purse, maxi(STAKE, roundi(purse * 0.02) * 10))
 
 
 func bet(on_: int) -> void:
@@ -979,21 +1007,32 @@ func bet(on_: int) -> void:
 @rpc("any_peer", "call_local", "reliable", 5)
 func _bet(slot: int, on_: int) -> void:
 	var from := multiplayer.get_remote_sender_id()
-	if not phase in [F.COUNT, F.GO] or clock() > BETS_UNTIL + 1.0 or not lookers.has(slot) or not Net.players.has(slot) or (from != 0 and Net.players[slot].peer != from) or not all.has(on_):
+	if not phase in [F.COUNT, F.GO] or not Net.players.has(slot) or (from != 0 and Net.players[slot].peer != from) or not all.has(on_):
+		return
+	if (on_ != slot or clock() > 1.0) if all.has(slot) else (not lookers.has(slot) or clock() > BETS_UNTIL + 1.0):
 		return
 	var i := all[on_].group
-	var much := mini(STAKE, Game.run.money_of(slot))
+	var much := stake(slot)
 	if quarrels[i].winner >= 0 or much <= 0 or (bets.has(slot) and int(bets[slot][0]) == on_):
 		return
 	bets[slot] = [on_, i, much, quarrels[i].slots.size() - 1]
 	if slot == Net.my_slot:
-		Sfx.ui("vote_cast")
-	_react(lookers[slot], "point")
+		Sfx.ui("bet_placed")
+	elif on_ == slot and quarrels[i].slots.has(Net.my_slot):
+		Sfx.ui("vote_clash")
+	if lookers.has(slot):
+		_react(lookers[slot], "point")
 
 
 ## Host: machines like a flutter, too.
 func _bots_bet() -> void:
-	if _tick % 50 != 0 or clock() > BETS_UNTIL or lookers.is_empty():
+	if _tick % 50 != 0 or clock() > BETS_UNTIL:
+		return
+	if not _cocky.is_empty() and clock() > 2.0 - COUNT_SECS and clock() < -0.3:
+		var c: int = _cocky.pop_back()
+		_bet.rpc(c, c)
+		return
+	if lookers.is_empty():
 		return
 	var s: int = lookers.keys().pick_random()
 	if Net.players.has(s) and Net.players[s].bot and not bets.has(s) and not all.is_empty():

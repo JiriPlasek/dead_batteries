@@ -442,6 +442,27 @@ def food():
     q = Sheet(w, h, 100.0, wrap="u")
     q.relief(v * 0.035)
     s.n[y0:y1, x0:x1], s.r[y0:y1, x0:x1] = q.n, 0.62 + 0.3 * up
+    # the same hair from in front
+    x0, y0, x1, y1 = FOOD["tips"]
+    h, w = y1 - y0, x1 - x0
+    d = T.specks(h, w, 5200, 121, (0.9, 1.7), 1.5, False, 0.7)
+    a, b = noise(h, w, 3, 122, 2, 0.6, wrap=False), noise(h, w, 34, 123, 4, 0.6, wrap=False)
+    v = np.clip(d * (0.35 + 0.5 * a + 0.5 * b), 0, 1)[..., None]
+    s.c[y0 - 5:y1 + 5, x0 - 5:x1 + 5] = np.pad(T.col("#0e0b08") * (1 - v) + T.col("#978a74") * v, ((5, 5), (5, 5), (0, 0)), mode="edge")
+    q = Sheet(w, h, 100.0, wrap=False)
+    q.relief(d * 0.02)
+    s.n[y0:y1, x0:x1], s.r[y0:y1, x0:x1] = q.n, 0.85
+    # bait: cheddar with a dry skin
+    x0, y0, x1, y1 = FOOD["cheddar"]
+    h, w = y1 - y0, x1 - x0
+    a, b = noise(h, w, 60, 111, 4, 0.55, wrap=False), noise(h, w, 7, 112, 3, 0.7, wrap=False)
+    c = T.col("#cf9a3a") * (0.80 + 0.22 * a + 0.08 * b)[..., None]
+    k = strokes(h, w, [(T.curve(np.random.default_rng(113 + i), 20 + 37 * i % w, 130 - 29 * i % h, 0.4 + 1.1 * i, 60, 1.2, 9, 0.2), 1.3, 0.8) for i in range(7)], False)
+    c = c * (1 - 0.45 * k[..., None])
+    q = Sheet(w, h, 100.0, wrap=False)
+    q.relief(a * 0.05 + b * 0.012 - k * 0.02)
+    s.c[y0 - 5:y1 + 5, x0 - 5:x1 + 5] = np.pad(c, ((5, 5), (5, 5), (0, 0)), mode="edge")
+    s.n[y0:y1, x0:x1], s.r[y0:y1, x0:x1] = q.n, 0.42 + 0.25 * b
     # the lid from outside
     x0, y0, x1, y1 = FOOD["top"]
     q = K.arr(K.Image.open(os.path.join(K.ART, "pizza_box.png")).convert("RGB").resize((x1 - x0, y1 - y0), K.Image.LANCZOS))

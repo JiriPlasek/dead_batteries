@@ -41,5 +41,8 @@ The scripts in `tools/dev/` run the real game on a hidden desktop, without sound
 | `tools/dev/check.sh` | compiles every script |
 | `tools/dev/run.sh tools/dev/flow.gd --full` | plays from the title through a run and back, with real key presses |
 | `tools/dev/net_party.sh 50 2 8` | eight copies on one machine: a full online table with a late joiner and a leaver |
-| `tools/dev/run.sh tools/dev/play.gd --bots=5 --wave=3` | a fight with bots, one picture every few seconds |
+| `tools/dev/run.sh tools/dev/play.gd --bots=5 --wave=3` | a fight with bots, one picture every few seconds; `--act=1` for the second act |
+| `GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh tools/dev/act.gd --people=4 --acts=2` | bots play two whole acts as fast as the computer can: who dies of what |
+| `tools/dev/run.sh tools/dev/firsts.gd --full` | does everything there is once and lists what made the picture stand still |
+| `tools/release/warm.sh` | collects the shaders the game needs, for the build to take along |
 | `tools/release/build.sh` | exports, tries out and zips a release |

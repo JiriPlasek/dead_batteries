@@ -31,6 +31,7 @@ dist = opt("--dist", None)
 aspect = opt("--aspect", 1.25)
 nums = lambda t: [float(x) for x in t.split(",")]
 centre, head = opt("--centre", None, nums), opt("--head", None, nums)
+still = opt("--still", None, str)  # clip@0.5: pose of the first four pictures instead of the model's rest pose
 rel, clips = a[0], a[1:]
 glb = OUT_CHARS / (rel + ".glb")
 cid = glb.stem
@@ -87,6 +88,8 @@ ims, lab = [], []
 cz = closeup if closeup is not None else H * 0.915
 cy, mz = centre or (0, H * 0.52)
 hy, cz, hd = head or (0.03, cz, 1.12 * H / 1.8)
+if still:
+    pose(still.split("@")[0], float(still.split("@")[1]))
 for nm, ang, dd, z, f in (("front", 18, D, mz, 30), ("side", 90, D, mz, 30), ("back", 200, D, mz, 30), ("close-up", 24, hd, cz, 24)):
     view.around(ang, dd, z + (0.12 if nm != "close-up" else 0.02), (0, hy if nm == "close-up" else cy, z), f)
     ims.append(view.shot(size, int(size * aspect)))

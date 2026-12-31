@@ -172,6 +172,8 @@ func _make_buses() -> void:
 	duck.attack_us = 6000.0
 	duck.release_ms = 420.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), duck)
+	Sfx.step_back = AudioEffectAmplify.new()
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), Sfx.step_back)
 	var rev := AudioEffectReverb.new()
 	rev.room_size = 0.42
 	rev.damping = 0.6

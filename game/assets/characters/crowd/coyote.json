@@ -1,0 +1,245 @@
+{
+ "materials": {
+  "body": {
+   "diff": "coyote_body_diff.jpg",
+   "nor": "coyote_body_nor.png",
+   "arm": "coyote_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.4,
+ "notes": "Coyote, starved and mangy, 1.25 m at the withers (twice life size). Both eyes are gone milky. Chews on somebody's radio aerial",
+ "clips": {
+  "idle": {
+   "length_s": 3.6,
+   "loop": true,
+   "box": [
+    [
+     -0.369,
+     -0.001,
+     -1.291
+    ],
+    [
+     0.238,
+     1.224,
+     1.211
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 0.9,
+   "loop": true,
+   "speed_mps": 1.5,
+   "box": [
+    [
+     -0.26,
+     -0.001,
+     -1.294
+    ],
+    [
+     0.211,
+     1.215,
+     1.177
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 1.0,
+   "loop": true,
+   "speed_mps": 5.0,
+   "made_for_mps": 16.0,
+   "box": [
+    [
+     -0.276,
+     -0.001,
+     -1.321
+    ],
+    [
+     0.231,
+     1.613,
+     1.403
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 1.4,
+   "loop": false,
+   "event_s": 0.5,
+   "box": [
+    [
+     -0.484,
+     -0.001,
+     -1.645
+    ],
+    [
+     0.442,
+     1.678,
+     1.161
+    ]
+   ]
+  },
+  "jump": {
+   "length_s": 1.2,
+   "loop": false,
+   "box": [
+    [
+     -0.266,
+     -0.0,
+     -1.646
+    ],
+    [
+     0.231,
+     1.759,
+     1.243
+    ]
+   ]
+  },
+  "cling": {
+   "length_s": 0.6,
+   "loop": true,
+   "teeth_at": [
+    0.0,
+    1.26,
+    -0.62
+   ],
+   "paws_at": [
+    [
+     -0.15,
+     1.215,
+     -0.635
+    ],
+    [
+     0.15,
+     1.215,
+     -0.635
+    ]
+   ],
+   "box": [
+    [
+     -0.377,
+     -0.319,
+     -0.771
+    ],
+    [
+     0.371,
+     1.623,
+     1.636
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.5,
+   "loop": false,
+   "event_s": 0.1,
+   "box": [
+    [
+     -0.805,
+     -0.001,
+     -1.268
+    ],
+    [
+     0.273,
+     1.215,
+     1.299
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 1.8,
+   "loop": false,
+   "box": [
+    [
+     -0.819,
+     -0.065,
+     -1.277
+    ],
+    [
+     0.68,
+     1.761,
+     1.487
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 2.0,
+   "loop": false,
+   "box": [
+    [
+     -1.042,
+     -0.066,
+     -1.317
+    ],
+    [
+     1.486,
+     2.299,
+     1.648
+    ]
+   ]
+  },
+  "howl": {
+   "length_s": 2.533,
+   "loop": false,
+   "box": [
+    [
+     -0.251,
+     -0.001,
+     -1.311
+    ],
+    [
+     0.207,
+     1.9,
+     1.178
+    ]
+   ]
+  }
+ },
+ "bones": 31,
+ "triangles": 4993,
+ "extra_bones": [
+  "Hips",
+  "Spine",
+  "Tail1",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "Chest",
+  "Tail2",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "Neck",
+  "Tail3",
+  "RightShoulder",
+  "LeftShoulder",
+  "RightFoot",
+  "LeftFoot",
+  "Neck1",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightToes",
+  "LeftToes",
+  "Head",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "HeadJaw",
+  "RightHeadEar",
+  "LeftHeadEar",
+  "RightHand",
+  "LeftHand",
+  "HeadTongue",
+  "RightFingers",
+  "LeftFingers"
+ ],
+ "box": [
+  [
+   -1.042,
+   -0.319,
+   -1.646
+  ],
+  [
+   1.486,
+   2.299,
+   1.648
+  ]
+ ]
+}

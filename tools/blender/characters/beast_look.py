@@ -1,5 +1,6 @@
 """Quick pictures of creatures without Blender. venv: python beast_look.py <id> out.png [--tile w,h,fov] ["name:angle:x,y,z|Bone:dist:height:fov" ...]
-Frames: python beast_look.py <id> out.png [--tile 360,300,28] [--at x,y,z] [--dist m] [--height m] --clips idle@0,10:35 run@0,3,6:90"""
+Frames: python beast_look.py <id> out.png [--tile 360,300,28] [--at x,y,z] [--dist m] [--height m] --clips idle@0,10:35 run@0,3,6:90
+A view of its own: idle@0:35:x,y,z:dist:height:fov;  --cols n: pictures per row"""
 import pathlib
 import sys
 
@@ -19,7 +20,7 @@ def opt(name, default, typ=float):
 
 vec = lambda s: tuple(float(x) for x in s.split(","))
 tile = opt("--tile", None, vec)
-at, dist, height = opt("--at", None, vec), opt("--dist", None), opt("--height", None)
+at, dist, height, cols = opt("--at", None, vec), opt("--dist", None), opt("--height", None), opt("--cols", 0, int)
 cid, out = sys.argv[1], sys.argv[2]
 rest = sys.argv[3:]
 frames = rest[rest.index("--clips") + 1:] if "--clips" in rest else []
@@ -38,14 +39,15 @@ if frames:
     q = dist or 3.4 * r
     for v in frames:
         nm, _, f = v.partition("@")
-        fs, _, an = f.partition(":")
+        fs, an, *own = f.split(":") + ([] if ":" in f else ["40"])
+        at_, q_, h_, fov_ = (np.array(vec(own[0])), float(own[1]), float(own[2]), float(own[3])) if own else (at, q, height if height is not None else at[2] + 0.45 * r, fov)
         for x in fs.split(","):
             k = int(x) % len(clips[nm])
             V, Mv = beast.posed(M, clips[nm], k)
             a = np.radians(float(an or 40))
-            ims.append(texview.shot(M, (at[0] + np.sin(a) * q, at[1] + np.cos(a) * q, height if height is not None else at[2] + 0.45 * r), at, fov, (int(w), int(h)), 2, V, Mv))
+            ims.append(texview.shot(M, (at_[0] + np.sin(a) * q_, at_[1] + np.cos(a) * q_, h_), at_, fov_, (int(w), int(h)), 2, V, Mv))
             lab.append("%s %d/%d" % (nm, k, len(clips[nm]) - 1))
-    n = max(len(v.split("@")[1].split(":")[0].split(",")) for v in frames)
+    n = cols or max(len(v.split("@")[1].split(":")[0].split(",")) for v in frames)
     soft.sheet(ims, n, lab).save(WORK / out)
 else:
     w, h, _ = tile or (560, 470, 0)

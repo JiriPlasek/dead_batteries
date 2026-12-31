@@ -188,7 +188,7 @@ def intro(song, bar=0, up=-2):
     # 13-15: the door opens
     hits = [(p.t(b, a) - p.t(12), kick("techno", 33 + up, p.b - 0.004)) for b in range(12, 15) for a in range(4)]
     whole("kfar", behind(hits, p.t(15) - p.t(12), [(0, 260), (p.t(3) * 0.6, 1400), (p.t(3), 12000)], [(0, -4), (p.t(3), 4)], 1.0, hall=((0, 0.8), (p.t(3), 0.05))), 0, 12)
-    acid(p, 12, [0, 1, 3], [(0, -20), (3, 10)], -5)
+    acid(p, 12, [0, 1, 3], [(0, -20), (3, 10)], -7)
     roll(p, 12, 3, -13, 0)
     put("riser", 12, 0, rise(round(p.t(15) - p.t(12), 3), 240, 9500, 28, 1.7, 0.5, 2.3))
     put("riser", 12, 0, spin(round(p.t(15) - p.t(12), 3), 0.35, 2.0), -1)
@@ -327,8 +327,8 @@ def drop1(song, bar, up=-2):
     # ---- bars 17-20: everybody expects the floor to come back. It does not: one hit, "Hold still.", something limps round the room, "Nobody comes."
     p.kick(16, 0, "monster", 28, 0.8, 0)
     put("hit", 16, 0, impact(2, 0.9, False), -3)
-    l = says(p, 16, 1.12, "say_hold", "Hold still.", 1.0)
-    throw(p, 16, 1.12, him("say_hold"), l * 0.45, d=1)
+    says(p, 16, 1.12, "say_hold", "Hold still.", 1.0)
+    throw(p, 16, 1.12, him("say_hold"), 0.22, d=-1)
     brk = [("x.....x..x......", "....x..g.g..x..g"), ("x..x......x..x..", "....x..g..g.x.gg")]
     for k, (kk, ss) in enumerate(brk):
         bb = 17 + k
@@ -348,9 +348,9 @@ def drop1(song, bar, up=-2):
     whole("reese", pads.play("reese", p.notes([(33, 0, 3.9, 0), (34, 4, 3.9, 6)], 116, 17), p.t(19) - p.t(17) + 0.05, cut=[(0, -10), (p.t(2), 14)], bpm=160.0), 0, 17)
     whole("toy", toybox(p.notes([(81, 0, 1, 0), (82, 1, 0.5, 0), (80, 1.5, 0.5, 0), (81, 2, 2, 0)], 100, 18), p.t(1) * 1.0, seed=6, wow=2.0), -6, 18)
     put("hit", 19, 0, stereo(boom(1.6, 110, float(hz(28 + up)))), -3)
-    ghost(p, 19, 0.15, him("say_noone"), 3, 0.9)
-    l = says(p, 19, 0.15, "say_noone", "Nobody comes.", 0.5)
-    throw(p, 19, 0.15, him("say_noone"), l * 0.60, d=-2)
+    ghost(p, 19, 0.15, him("say_noone"), 6, 0.9)
+    says(p, 19, 0.15, "say_noone", "Nobody comes.", 0.5)
+    throw(p, 19, 0.15, him("say_noone"), d=-2)
     p.suck(20, 0, "hammer", 33, 1.0, 0)
 
     # ---- bars 21-28: now. Harder kicks that follow the chords, and the whole theme
@@ -506,8 +506,8 @@ def bridge(song, bar, up=0):
         put("heart", bb, a + 0.55, kicks.distant(kick("techno", 33 + up, 0.4), 130, 2.0), -6)
     x = him("say_spot", speed=0.95)
     ghost(p, 10, 1.6, x, 2, 2.2, 0.7)
-    l = says(p, 10, 1.6, "say_spot", "You missed a spot.", -1.5, speed=0.95)
-    throw(p, 10, 1.6, x, l * 0.62, d=-2)
+    says(p, 10, 1.6, "say_spot", "You missed a spot.", -1.5, speed=0.95)
+    throw(p, 10, 1.6, x, 0.4, d=-2)
     # 13-16: the box again: the last bar of the theme, which it never reached. Its last note gets stuck, and something else takes that note over
     toy = [(m, a, l, i) for m, a, l, i in Th.melody([7], 2)]
     st = [(68, 8 + k * 1.0, 0.8, 7) for k in range(0, 4)] + [(68, 12 + k * 0.5, 0.4, 7) for k in range(0, 8)]
@@ -572,7 +572,7 @@ def spinup(song, bar, up=0):
     for bb, bt, w, d, sd in ((2, 0, "crowdhey", -5, 51), (3, 0, "crowdhey", -4, 52), (4, 0, "crowd", -3, 53), (5, 0, "crowd", -1, 54), (5, 2, "crowd", 0, 55), (6, 0, "crowd", 1, 56)):
         put("crowd", bb, bt, choir.crowd(w, seed=sd), d, ahead=0.35)
     # the gap
-    ghost(p, 6, 2.9, him("say_final", speed=1.12), 0, 0.8, ahead=0.10)
+    ghost(p, 6, 2.9, him("say_final", speed=1.12), 6, 0.8, ahead=0.10)
     says(p, 6, 2.9, "say_final", "Final cycle.", 1.0, speed=1.12, ahead=0.10)
     p.suck(8, 0, "hammer", 35, 1.0, 0)
     put("swell", 8, 0, D.swell(p.t(8) - p.t(7, 1.0), 1, 0.02), -4, ahead=p.t(8) - p.t(7, 1.0))
@@ -596,11 +596,20 @@ def machine(ev, step=0.25, share=0.8, least=0.6):
     return out
 
 
-def bounce(p, bar, i, kinds, roots=None, half=(), tri=(), skip=(), d=0.0):
-    """One bar of frenchcore: four kicks on the bass line of theme bar i. half: beats that are doubled, tri: beats that become triplets."""
+def bounce(p, bar, i, kinds, roots=None, half=(), tri=(), skip=(), d=0.0, push=(), words=False):
+    """One bar of frenchcore: four kicks on the bass line of theme bar i. half: beats that are doubled, tri: beats that become triplets, push: beats with a short one
+    right before the next. words: the second beat becomes two short ones, which is the rhythm of the theme and of what he says."""
     r = roots or KB[i]
     for a in range(4):
         if a in skip:
+            continue
+        if words and a == 1:
+            p.kick(bar, 1, "short", r[1], 0.5, d - 0.8)
+            p.kick(bar, 1.5, "short", r[1], 0.5, d - 0.8)
+            continue
+        if a in push:
+            p.kick(bar, a, kinds[a % len(kinds)], r[a], 0.75, d)
+            p.kick(bar, a + 0.75, "short", r[a] + (12 if r[a] < 31 and a == 3 else 0), 0.25, d - 1.5)
             continue
         if a in tri:
             for k in range(3):
@@ -651,7 +660,7 @@ def finale(song, bar, up=2):
     put("crash", 8, 0, D.crash("big", 1, 4.0), 1)
     put("fx", 8, 0, fall(2.4, 9000, 200, 43), -4)
     for i in eight:
-        bounce(p, 8 + i, i, ("french",) if i < 4 else ("french2",), half=(3,) if i in (1, 5) else (), tri=(3,) if i == 3 else (2, 3) if i == 6 else (), skip=(3,) if i == 7 else ())
+        bounce(p, 8 + i, i, ("french",) if i < 4 else ("french2",), half=(3,) if i == 5 else (), tri=(3,) if i == 3 else (2, 3) if i == 6 else (), skip=(3,) if i == 7 else (), push={0: (1,), 1: (3,), 2: (1,)}.get(i, ()))
     fill(p, 15, 1.0, 28, steps=(0.25, 0.125), rise_=8)
     whole("lead", big_lead(p, machine(m1, 0.5, 0.86, 1.5), v, 8, p.t(8) + 0.3, 64, 0.35), 0, 8)
     p.tune("finale, lead", m1, 8)
@@ -692,6 +701,12 @@ def finale(song, bar, up=2):
             if i == 7:
                 continue
             r = [Th.ROOT[i]] * 4 if h == 0 else KB[i]
+            if i < 2:                                                             # the first four bars walk at half the pace, like the hymn does
+                p.kick(bb, 0, "hammer", r[0], 2.0)
+                p.kick(bb, 2, "growl" if h else "hammer", r[0], 1.0 if i and h else 2.0)
+                for k in range(4 if i and h else 0):
+                    p.kick(bb, 3 + k * 0.25, "short", r[0] + k, 0.25, -1)
+                continue
             if i == 5 and h == 1:
                 bounce(p, bb, i, ("hammer", "french"), r, skip=(1, 2, 3))
                 continue
@@ -712,7 +727,7 @@ def finale(song, bar, up=2):
     whole("harpsi", samples.play("harpsi", p.notes(figs, acc3, 16), p.t(14) + 0.4, 252, 0.003, 4, double=2), 1, 16)
     whole("strings", samples.play("violins", p.notes([(m, (k * 4 + a) * 2, l * 1.96, i) for k, i in enumerate(range(7)) for a, l, m in Th.COUNTER[i]], 118, 16), p.t(14) + 0.5, 254, 0.006, 6, double=2, attack=0.02, release=0.2, skip=0.03), 1, 16)
     whole("synstr", pads.play("strings", p.notes([(m, k * 8, 7.96, i) for k, i in enumerate(range(7)) for m in Th.chord(i, 57, 4)], 100, 16), p.t(14) + 0.3, cut=[(0, 30), (p.t(14), 50)], bpm=200.0), 0, 16)
-    groove(p, range(16, 20), "8...8...", claps=(1, 3), open_=True)
+    groove(p, range(16, 20), "8...8...", claps=(2,), open_=True)
     groove(p, range(20, 24), "8.578.57", claps=(1, 3), open_=True, ride=True, metal=6)
     groove(p, range(24, 27), "96879687", claps=(1, 3), open_=True, ride=True, metal=6)
     groove(p, [28, 29], "96879687", claps=(1, 3), open_=True, ride=True, metal=3)
@@ -763,7 +778,7 @@ def last16(q, z, up):
     put("fx", 0, 0, fall(3.0, 9000, 150, 51), -1)
     for i in eight:
         bounce(p, i, i, ("french",) if i < 4 else ("french2",), half=(3,) if i in (1, 5) else (), tri=(3,) if i == 3 else (), skip=(3,) if i == 7 else ())
-        bounce(p, 8 + i, i, ("french2",) if i not in (3, 7) else ("french2", "french2", "growl", "growl2"), half=(3,) if i in (1, 5) else (), skip=(3,) if i == 7 else ())
+        bounce(p, 8 + i, i, ("french2",) if i not in (3, 7) else ("french2", "french2", "growl", "growl2"), half=(3,) if i == 5 else (), skip=(3,) if i == 7 else (), push={0: (1,), 1: (3,), 2: (1,)}.get(i, ()), words=i == 6)
     for k in range(6):
         p.kick(7, 3 + k / 6.0, "short", 28 + k, 1 / 6.0, -1.2, 0.8)
         put("snare", 7, 3 + k / 6.0, D.snare(k % 5, 2 + k), -3 + 0.5 * k, 0.15 * (-1) ** k)

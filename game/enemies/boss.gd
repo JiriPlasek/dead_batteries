@@ -72,8 +72,10 @@ class Loose:
 const FIRST_ID := 65001
 const STATE_EVERY := 14                ## Physics ticks between two reports on its health.
 const SOLID := 8                       ## Only cars bump into this.
+const DECK := 16                       ## What cars can drive on although it goes somewhere by itself. Shots don't see it.
 
 var title := "Somebody"
+var brief: Array[String] = ["BRING IT DOWN", "Break the shell. Shoot what's underneath."]       ## What there is to do, when it begins.
 var awake := false
 var dead := false
 var hp := 1.0
@@ -82,6 +84,10 @@ var parts: Array[Part] = []
 var move := Move.new()
 var pos := Vector3.ZERO                ## Host: where it is. Everywhere: where it should be shown.
 var yaw := 0.0
+var hub := Vector3.ZERO                ## The middle of everything that can be hit...
+var bulk := 20.0                       ## ...and nothing of it is further away from there than this.
+var quake := "wave"                    ## What it is called when somebody is knocked over by the ground: see Content.CULPRITS.
+var crumbs := "shell"                  ## What it is made of, when it comes off.
 
 var _waves: Array[Wave] = []
 var _loose: Array[Loose] = []
@@ -102,7 +108,19 @@ static func make(act: int) -> Boss:
 		"earl":
 			if Earl.exists():
 				return Earl.new()
+		"landlord":
+			if Landlord.exists():
+				return Landlord.new()
 	return null
+
+
+## Everything one gets to see of the boss of an act, for showing it to the graphics card before he turns up.
+static func looks(act: int) -> Array[Node]:
+	match str(Content.ACTS[act]["boss"]):
+		"landlord":
+			if Landlord.exists():
+				return Landlord.pieces()
+	return []
 
 
 func _init() -> void:
@@ -159,7 +177,7 @@ func fight() -> void:
 	awake = true
 	# The second time round the table everybody has twice the guns.
 	# A team does far more damage per car than one car alone, who has to dodge everything himself.
-	max_hp = toughness() * (1.5 * Net.players.size() - 0.5) * (1.0 + 0.9 * Game.run.stage)
+	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage)
 	hp = max_hp
 	for p in parts:
 		p.max_hp = max_hp * plate_share(p)
@@ -176,6 +194,11 @@ func toughness() -> float:
 	return 12000.0
 
 
+## How many times stronger it is for so many people. Eight get in each other's way: they are not twice as good as four.
+static func _crowd(n: int) -> float:
+	return 1.5 + 1.33 * (mini(n, 4) - 1) + 0.9 * maxi(n - 4, 0)
+
+
 func plate_share(_p: Part) -> float:
 	return 0.05
 
@@ -186,6 +209,31 @@ func worth(f: Foe) -> float:
 	if not p.plate:
 		return 0.55
 	return 1.65 if p.broken else 1.0
+
+
+## For a body that is more than a few capsules: the first solid thing on a line, as [distance, foe]. Or nothing.
+func surface_along(_from: Vector3, _dir: Vector3, _reach: float) -> Array:
+	return []
+
+
+## ...and the nearest bit of it within reach, the same way.
+func surface_near(_p: Vector3, _reach: float) -> Array:
+	return []
+
+
+## How heavy things are close to it. 1: as everywhere.
+func weight(_p: Vector3) -> float:
+	return 1.0
+
+
+## Something it does that takes hold of cars in the air. Gives back how fast the car goes from now on.
+func pull(_c: Car, v: Vector3, _at: Vector3, _dt: float) -> Vector3:
+	return v
+
+
+## For people who drive themselves: which way out from under it, or ZERO while there is no need to.
+func keep_off(_c: Car) -> Vector2:
+	return Vector2.ZERO
 
 
 ## For people who drive themselves: is something about to come along that has to be jumped over?
@@ -313,7 +361,13 @@ func _check() -> void:
 		tell("half", [])
 	if hp <= 0.0 and not dead:
 		hp = 0.0
-		tell("die", [Net.now(), pos, yaw])
+		var g := grave()
+		tell("die", [Net.now(), g[0], g[1]])
+
+
+## Host: where it is going to lie, and which way.
+func grave() -> Array:
+	return [pos, yaw]
 
 
 ## Host: a plate came off. A moment to wince, and something to pick up.
@@ -324,6 +378,11 @@ func broke(_p: Part) -> void:
 ## Everywhere: the end of it.
 func died() -> void:
 	pass
+
+
+## How fast this spot of it is going, when all of it goes somewhere at once.
+func pace_at(_p: Vector3) -> Vector3:
+	return Vector3.ZERO
 
 
 ## A car ran into it at speed.
@@ -365,21 +424,35 @@ func _break(p: Part, dir: Vector3) -> void:
 		_loose.append(l)
 		p.mesh.visible = false
 	if awake and not dead and dir != Vector3.ZERO:
-		var at := p.foe.show
-		Game.vfx.chunks("shell", at, Vector3.UP * 4.0, 26)
-		Game.vfx.blood(at, Vector3.UP * 4.0, 30, "flesh")
-		for i in 8:
-			Game.vfx.dust(at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * p.r, Vector3.UP * 2.0, 2.4, 0.7, 0.9)
-		Game.vfx.light(at, Color(1.0, 0.7, 0.4), 5.0, 18.0, 0.25)
-		Sfx.at("crash_heavy", at, 4.0, 0.6)
-		Sfx.at("gib_splat", at, 3.0, 0.7)
-		Game.cam.shake(0.45, at)
+		_open(p)
+
+
+## Everywhere: what that looks and sounds like.
+func _open(p: Part) -> void:
+	var at := p.foe.show
+	Game.vfx.chunks("shell", at, Vector3.UP * 4.0, 26)
+	Game.vfx.blood(at, Vector3.UP * 4.0, 30, "flesh")
+	for i in 8:
+		Game.vfx.dust(at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * p.r, Vector3.UP * 2.0, 2.4, 0.7, 0.9)
+	Game.vfx.light(at, Color(1.0, 0.7, 0.4), 5.0, 18.0, 0.25)
+	Sfx.at("crash_heavy", at, 4.0, 0.6)
+	Sfx.at("gib_splat", at, 3.0, 0.7)
+	Game.cam.shake(0.45, at)
 
 
 ## What of it there is to see on the table while people stand round it: the way it is standing or lying right now, without
 ## life. In the map's own metres.
 func figure() -> Node3D:
 	return null
+
+
+## Behind the loading screen: shows for a moment what only turns up later in the fight.
+func rehearse(_at: Vector3) -> void:
+	pass
+
+
+func rehearsed() -> void:
+	pass
 
 
 ## The middle of the body, for things that fly away from it.
@@ -455,6 +528,7 @@ func bone_at(_bone: int) -> Transform3D:
 
 
 func _follow() -> void:
+	hub = pos + Vector3.UP * 8.5
 	for p in parts:
 		var xf := bone_at(p.bone)
 		var a := xf * p.a
@@ -528,7 +602,7 @@ func _run_waves(now: float) -> void:
 			var high := c.global_position.y - Game.ground(c.global_position)
 			if c.in_pipe and c.grounded or high > -1.0 and high < 1.5:
 				var away := Vector3(d.x, 0, d.z).normalized()
-				Game.cars.hurt(c.slot, w.dmg * Game.horde.dmg_scale * (1.0 - 0.4 * r / w.reach), w.at, "wave", away * 7.0 + Vector3.UP * 9.0)
+				Game.cars.hurt(c.slot, w.dmg * Game.horde.dmg_scale * (1.0 - 0.4 * r / w.reach), w.at, quake, away * 7.0 + Vector3.UP * 9.0)
 
 
 # --- Every tick ---------------------------------------------------------------------------------------------------------------
@@ -616,7 +690,7 @@ func _run_loose(dt: float) -> void:
 			l.bounces += 1
 			if l.vel.y < -3.0:
 				Sfx.at("crash_light", next, 0.0, 0.7)
-				Game.vfx.chunks("shell", next, Vector3.UP * 3.0, 5)
+				Game.vfx.chunks(crumbs, next, Vector3.UP * 3.0, 5)
 				for k in 5:
 					Game.vfx.dust(next, Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), 1.6, 0.6)
 			l.vel = Vector3(l.vel.x * 0.5, -l.vel.y * 0.28, l.vel.z * 0.5)

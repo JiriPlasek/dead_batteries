@@ -1,5 +1,125 @@
 {
- "_about": "Where pieces of the toy track join: point in the middle of the running surface and direction out of the piece, Godot axes, metres. Two joints fit when the points meet and the directions are opposite.",
+ "_about": "Where pieces of the toy track join: point in the middle of the running surface and direction out of the piece, Godot axes, metres. Two joints fit when the points meet and the directions are opposite. Leads (cable_*, plug, dock, socket_strip) in the same way: the point is the middle of the lead, 0.3 m above the floor.",
+ "cable_bend": {
+  "a": {
+   "at": [
+    4.0,
+    0.3,
+    4.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "b": {
+   "at": [
+    -4.0,
+    0.3,
+    -4.0
+   ],
+   "out": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "cable_end": {
+  "a": {
+   "at": [
+    0.0,
+    0.3,
+    4.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "cable_straight": {
+  "a": {
+   "at": [
+    0.0,
+    0.3,
+    8.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "b": {
+   "at": [
+    0.0,
+    0.3,
+    -8.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ },
+ "dock": {
+  "lead": {
+   "at": [
+    -6.0,
+    0.3,
+    11.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "plug": {
+  "lead": {
+   "at": [
+    0.0,
+    0.3,
+    5.0
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "socket_strip": {
+  "him": {
+   "at": [
+    6.55,
+    0.3,
+    6.6
+   ],
+   "out": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "lead": {
+   "at": [
+    -15.2,
+    0.3,
+    0.0
+   ],
+   "out": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
  "track_curve": {
   "in": {
    "at": [

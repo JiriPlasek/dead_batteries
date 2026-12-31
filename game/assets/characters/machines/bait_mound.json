@@ -1,0 +1,26 @@
+{
+ "id": "bait_mound",
+ "node": "bait_mound",
+ "materials": [
+  "bait_soil"
+ ],
+ "triangles": 593,
+ "parts": {
+  "soil": 105,
+  "slabs": 432,
+  "clods": 56
+ },
+ "aabb": {
+  "min": [
+   -1.816,
+   -0.218,
+   -2.556
+  ],
+  "max": [
+   1.744,
+   0.84,
+   2.77
+  ]
+ },
+ "notes": "Long side along -z, steeper in front. Open underneath; the rim lies 0.12 below y 0."
+}

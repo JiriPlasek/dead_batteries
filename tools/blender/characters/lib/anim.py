@@ -285,7 +285,7 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     a, b, c = (I[x] for x in LIMB[limb])
     Q, P = sk.fk(q, p)
     f = len(q)
-    q = q.copy()
+    q_in, q = q, q.copy()
     T = np.broadcast_to(np.asarray(target, float), (f, 3))
     w = np.broadcast_to(np.asarray(w, float), (f,))
     A, B, C = P[:, a], P[:, b], P[:, c]
@@ -295,13 +295,15 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     L = np.linalg.norm(d, axis=-1)
     Lc = np.clip(L, abs(l1 - l2) * 1.02 + 1e-4, (l1 + l2) * stretch)
     u = norm(d)
-    way, hinge, kb = bend_way(Q, P, limb, u)
+    # the way the joint points now, carried along with the line: seen from the new line the old knee of a leg that is almost straight may
+    # lie on the wrong side, and the whole leg would turn round
+    way, hinge, kb = bend_way(Q, P, limb)
+    way = q_rot(q_between(C - A, d), way)
     if pole is None:
         v = way
     else:
         v = np.broadcast_to(np.asarray(pole, float), (f, 3))
-        v0 = B - A
-        v = norm(v) * w[:, None] + norm(v0 - np.sum(v0 * u, -1, keepdims=True) * u) * (1 - w[:, None])
+        v = norm(v) * w[:, None] + way * (1 - w[:, None])
     v = v - np.sum(v * u, -1, keepdims=True) * u
     v = norm(v)
     ca = np.clip((l1 ** 2 + Lc ** 2 - l2 ** 2) / (2 * l1 * Lc), -1, 1)
@@ -327,6 +329,7 @@ def ik_limb(sk, q, p, limb, target, pole=None, end_rot=None, w=1.0, stretch=0.99
     q[:, b] = q_mul(q_inv(QA), QB)
     E = Q[:, c] if end_rot is None else q_slerp(Q[:, c], np.broadcast_to(end_rot, (f, 4)), w)
     q[:, c] = q_mul(q_inv(QB), E)
+    q[w <= 0] = q_in[w <= 0]
     return q
 
 

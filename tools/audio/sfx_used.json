@@ -587,6 +587,89 @@
 "powerdown19",
 "retro_vac3"
 ],
+"roach_growl": [
+"air_hiss3",
+"ants",
+"dice_roll"
+],
+"roach_bite": [
+"ants",
+"carapace3",
+"celery07"
+],
+"roach_yelp": [
+"bonecrack18",
+"carapace3",
+"polysnap"
+],
+"spider_growl": [
+"insect_tex86",
+"king_takes",
+"y_snake"
+],
+"spider_bite": [
+"sb_stab136",
+"ss_juicy7",
+"y_snake"
+],
+"spider_yelp": [
+"crep_flex",
+"crep_knuckles",
+"king_takes"
+],
+"rat_growl": [
+"breath_strong",
+"pig_baby",
+"y_pantnose"
+],
+"rat_bite": [
+"bonecrack34",
+"pig_baby",
+"y_sheet20"
+],
+"rat_yelp": [
+"breath_strong",
+"pig_baby"
+],
+"rat_trap_snap": [
+"clamp",
+"coathanger",
+"stick_swish3",
+"wood_hard1"
+],
+"plastic_shot": [
+"chips8",
+"firecracker7",
+"staplegun"
+],
+"plastic_rocket": [
+"cardboard_gnarl",
+"fw_launch",
+"fw_whistle"
+],
+"plastic_break": [
+"h_lego",
+"polysnap",
+"scrabble_drop"
+],
+"teeth_windup": [
+"latch_thunk",
+"ratchet_click",
+"windup_toy"
+],
+"teeth_bite": [
+"king_takes",
+"tin_lid"
+],
+"teeth_yelp": [
+"coathanger",
+"gear_spin8",
+"windup3"
+],
+"fly_yelp": [
+"face_slap4",
+"fly2"
+],
 "coin_pickup": [
 "coins_count"
 ],
@@ -1480,5 +1563,466 @@
 "kenney_rpg:metalLatch",
 "rd_100sfx:bell_03",
 "rd_100sfx:gong_01"
+],
+"wire_snap": [
+"l_cable",
+"l_stays",
+"l_tension",
+"l_whipcrack",
+"l_zither1",
+"whip"
+],
+"wire_creak": [
+"l_tension",
+"metal_moans4"
+],
+"stamp_out": [
+"air_nail",
+"metal_whoosh21",
+"robot_axle",
+"steam_blast",
+"tank_impact"
+],
+"stamp_hit": [
+"borax63",
+"ex_deep02",
+"gor_w11",
+"gor_w14",
+"h_bridge_large",
+"h_bridge_xl",
+"jelly09",
+"l_concrete",
+"leather_smack",
+"mud_splat3",
+"sm_splat4",
+"stone_house"
+],
+"stamp_back": [
+"borax16",
+"hydr2",
+"l_skinpeel",
+"l_tape_duct",
+"l_tape_rips",
+"latches4",
+"ratchet_click",
+"steel_barrel",
+"tank_impact"
+],
+"paper_storm": [
+"l_newslight",
+"l_newsrum",
+"l_shuffle",
+"paper_a4",
+"paper_flick",
+"paper_newspaper"
+],
+"paper_burst": [
+"firecracker7",
+"l_magtear",
+"l_newslight",
+"l_shuffle",
+"l_tape_short",
+"paper_a4",
+"paper_flick",
+"paper_newspaper",
+"paper_rip2",
+"paper_tear5"
+],
+"boiler_hum_loop": [
+"l_boiler_near",
+"l_crystal",
+"l_gasburner",
+"l_transformer"
+],
+"boiler_blow": [
+"breaker_on",
+"elec_fuse",
+"ex_ol8",
+"fire_ignite",
+"g_shards_large",
+"hv_arcs",
+"l_boiler_near",
+"l_crystal",
+"l_glassfall",
+"l_transformer",
+"l_winsmall"
+],
+"estate_rattle": [
+"glass_beer",
+"glass_wine",
+"h_cupboard",
+"h_dishes",
+"l_china",
+"l_crt",
+"l_cutlery",
+"l_dog_far",
+"l_dogs_in",
+"l_pianobar",
+"l_plates",
+"l_quake5",
+"l_sinkplates",
+"piano_smash",
+"piano_string",
+"wood_debris2",
+"wood_pile22"
+],
+"estate_fall": [
+"bz_glass4",
+"ex_deep02",
+"fire_wind",
+"g_shards_large",
+"glass_beer",
+"glass_wine",
+"h_cupboard",
+"h_dishes",
+"l_china",
+"l_collapse8",
+"l_concrete",
+"l_cutlery",
+"l_mine",
+"l_pane4",
+"l_pane5",
+"l_plates",
+"l_rubble8",
+"l_sinkplates",
+"l_tiles",
+"l_winsmall",
+"metal_groan13",
+"metal_moans4",
+"rusty_collapse",
+"ship_creaks7",
+"stone_house",
+"tank_impact",
+"wood_debris13",
+"wood_debris2",
+"wood_pile22"
+],
+"rim_wub": [
+"factory_door",
+"l_concrete",
+"l_euler",
+"metal_groan13",
+"metal_moans4",
+"tank_impact"
+],
+"shutter_open": [
+"factory_door",
+"l_garage2",
+"latches4",
+"metal_whoosh37",
+"shelf_scrape",
+"steel_barrel",
+"tank_impact"
+],
+"shutter_close": [
+"factory_door",
+"l_concrete",
+"l_garage2",
+"latches4",
+"shelf_scrape",
+"steel_barrel",
+"tank_impact"
+],
+"eye_open": [
+"factory_door",
+"hydr2",
+"latches4",
+"metal_whoosh21",
+"robot_axle",
+"steel_barrel",
+"tank_impact"
+],
+"eye_close": [
+"factory_door",
+"latches4",
+"metal_whoosh21",
+"robot_axle",
+"steel_barrel",
+"tank_impact"
+],
+"window_break": [
+"bz_glass4",
+"g_shards16",
+"g_shards_large",
+"l_glassfall",
+"l_pane4",
+"l_pane5",
+"l_winsmall",
+"wood_hard1"
+],
+"ink_splat": [
+"borax63",
+"gor_w11",
+"gor_w14",
+"jelly09",
+"leather_smack",
+"mud_splat3",
+"sm_splat4"
+],
+"clamp_on": [
+"latches4",
+"metal_whoosh37",
+"old_lock",
+"ratchet_click",
+"steel_barrel",
+"t_chain_move",
+"tank_impact"
+],
+"spat_out": [
+"air_nail",
+"air_release",
+"gor_w11",
+"gor_w14",
+"l_cork",
+"l_corkpop",
+"potato1",
+"potato2",
+"whoosh_titan"
+],
+"silo_lift_loop": [
+"l_crystal",
+"l_crystal1",
+"l_shimmer"
+],
+"horde_scream": [
+"ca_z32",
+"f_mixed_aaah",
+"g_fem_party",
+"group_scream3",
+"matias_z3",
+"y_agony",
+"y_battle",
+"y_whistle1"
+],
+"posse_horn": [
+"t_siren_hand",
+"y_hudson"
+],
+"lunge_snarl": [
+"bb_scream7",
+"breath_strong",
+"ca_z32",
+"choke3",
+"esm_breath5",
+"serial1",
+"y_dog24",
+"y_dog33"
+],
+"coyote_howl": [
+"y_coy_fall",
+"y_coy_loud",
+"y_coy_sutton"
+],
+"coyote_growl": [
+"y_dog24",
+"y_dog33",
+"y_yorkie"
+],
+"coyote_bite": [
+"bat_head",
+"cardboard_tear",
+"celery13",
+"f_fist_door",
+"king_takes",
+"l_skinpeel",
+"l_tape_rips",
+"polysnap",
+"y_crushrattle",
+"y_dog24",
+"y_dog33"
+],
+"coyote_yelp": [
+"y_collie",
+"y_pointer"
+],
+"worm_rumble_loop": [
+"y_crushed",
+"y_mutation",
+"y_pebbles",
+"y_rockdrop",
+"y_rumblef"
+],
+"worm_burst": [
+"seabeast4",
+"soil13",
+"stone_house",
+"y_camel7",
+"y_combo13",
+"y_crushed",
+"y_mutation",
+"y_rockdrop",
+"y_sandwood",
+"y_treestones"
+],
+"worm_lunge": [
+"gor_w14",
+"jelly09",
+"l_cable",
+"leather_smack",
+"whip",
+"y_mutation"
+],
+"worm_bite": [
+"car_metal1",
+"car_metal2",
+"gor_w11",
+"leather_smack",
+"y_crushrattle",
+"y_hitscrap",
+"y_metalrub",
+"y_mutation",
+"y_sheet20",
+"y_squeeze"
+],
+"worm_hiss": [
+"rdg_hiss11",
+"vb_gurgle2",
+"y_snake",
+"y_squeeze",
+"y_wriggle"
+],
+"worm_die": [
+"mud_splat3",
+"seabeast4",
+"soil13",
+"vb_ether4",
+"y_combo13",
+"y_fleshdrop",
+"y_gush",
+"y_raptor",
+"y_roar13",
+"y_sandwood"
+],
+"worm_squelch": [
+"borax05",
+"borax16",
+"borax22",
+"borax63",
+"gor_w11",
+"gor_w14",
+"gor_w4",
+"leather_smack",
+"y_fleshdrop",
+"y_mutation"
+],
+"worm_dive": [
+"soil13",
+"y_crushed",
+"y_mutation",
+"y_pebbles",
+"y_rockdrop",
+"y_rumblef",
+"y_treestones",
+"y_wriggle"
+],
+"grab_car": [
+"car_metal1",
+"car_scrapes",
+"leather_smack",
+"weap_scrapes",
+"y_crushrattle",
+"y_nailsmetal"
+],
+"tear_metal": [
+"car_scrapes",
+"metal_scrape_med",
+"weap_scrapes",
+"y_cans3",
+"y_crush06",
+"y_dropscrap",
+"y_metalrub",
+"y_scrappile",
+"y_sheet20"
+],
+"rush_drums_loop": [
+"timpani",
+"y_agony",
+"y_barrel",
+"y_bigdrum",
+"y_rising"
+],
+"rush_over": [
+"t_breath_scared",
+"timpani",
+"y_barrel",
+"y_bigdrum",
+"y_rising"
+],
+"heart_car_loop": [
+"hv_arcs",
+"hv_water",
+"l_transformer",
+"t_heart"
+],
+"bet_placed": [
+"coin_spin",
+"coins2_vz",
+"coins_gather",
+"h_bridge_avg",
+"h_bridge_small",
+"h_knock_heavy",
+"leather_smack"
+],
+"bet_lost": [
+"cloth_mv8",
+"coins_gather",
+"coins_pouch"
+],
+"coyote_pant_loop": [
+"y_pantnose"
+],
+"dustin_knives_out": [
+"gear_click3",
+"knife_shing",
+"l_cutlery",
+"latch_thunk"
+],
+"dustin_slash": [
+"knife_shing",
+"swing_norm39"
+],
+"dustin_charge": [
+"bike_skid_conc",
+"floor_creak4",
+"retro_vac3"
+],
+"dustin_ram": [
+"f_box_hit2",
+"f_little_plastic",
+"f_plasticbox",
+"h_rockdust",
+"l_cutlery"
+],
+"dustin_wave": [
+"grit_dirt",
+"whoosh_gust"
+],
+"dustin_spit": [
+"air_release",
+"paper_crumple",
+"soil13"
+],
+"dustin_lid_open": [
+"gear_click11",
+"latch_thunk",
+"rubber_squeak",
+"tape_measure"
+],
+"dustin_lid_close": [
+"f_plasticbox",
+"old_lock"
+],
+"dustin_battery_hit": [
+"hv_shock",
+"mud_splat3"
+],
+"dustin_suck_loop": [
+"f_little_plastic",
+"h_pebbles",
+"vac_suck"
+],
+"dustin_battery_loop": [
+"g_humbuzz",
+"hv_arcs"
 ]
 }

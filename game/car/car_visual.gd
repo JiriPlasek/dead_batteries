@@ -10,8 +10,9 @@ const PARTS: Dictionary[String, Array] = {
 	"metal": ["6e6b66", 0.95, 0.42, 0.0], "accent": ["c9a24b", 0.5, 0.4, 0.0], "wood": ["6b4a2c", 0.0, 0.7, 0.0], "fabric": ["4d4436", 0.0, 0.95, 0.0],
 	"glow": ["7dff3a", 0.0, 0.4, 5.0], "paper": ["ddd3b8", 0.0, 0.9, 0.0], "red": ["a8150e", 0.1, 0.35, 0.0], "yellow": ["d79a12", 0.1, 0.4, 0.0],
 	"rust": ["5a2c17", 0.15, 0.88, 0.0], "flesh": ["8f2f2b", 0.0, 0.22, 0.0], "plastic_green": ["39461f", 0.0, 0.5, 0.0],
-	"copper": ["b5653a", 1.0, 0.3, 0.0], "brass": ["b98e3a", 1.0, 0.28, 0.0], "white": ["cfcabc", 0.0, 0.5, 0.0], "bone": ["cbbf9f", 0.0, 0.7, 0.0],
+	"copper": ["b5653a", 1.0, 0.3, 0.0], "brass": ["b98e3a", 1.0, 0.28, 0.0], "white": ["cfcabc", 0.0, 0.5, 0.0], "bone": ["cbbf9f", 0.0, 0.7, 0.0], "ink_wet": ["9c0f0a", 0.0, 0.07, 0.0],
 }
+const CLAMP := "res://assets/characters/machines/wheel_clamp.glb"
 ## Factory paint, before anybody buys anything.
 const FACTORY: Dictionary[String, Dictionary] = {
 	"repo": {"a": "6d1010", "b": "1a0504", "metal": 0.55, "rough": 0.24, "accent": "d9d2c0"},
@@ -30,6 +31,7 @@ static var _noise: Texture2D = preload("res://assets/fx/noise.png")
 var car_id := ""
 var body := Node3D.new()
 var wheel_nodes: Array[Node3D] = []
+var _clamp: Node3D
 var meshes: Array[MeshInstance3D] = []
 var paint: ShaderMaterial
 var rim_mat: ShaderMaterial
@@ -310,7 +312,23 @@ func splash(amount: float) -> void:
 	blood = minf(1.0, blood + amount)
 
 
+## The Landlord's clamp, on the front wheel on the right. It turns with the steering, not with the wheel.
+func _clamp_wheel(car: Car, yes: bool) -> void:
+	if _clamp == null:
+		if not yes or not PartPack.exists(CLAMP) or wheel_nodes.size() < 2:
+			return
+		_clamp = PartPack.open(CLAMP)
+		for mi in PartPack.pieces(_clamp):
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, _mat(PartPack.stuff(mi.mesh, i)))
+		_clamp.scale = Vector3.ONE * (car.wheels[1].radius / CarModels.SIZE)
+		wheel_nodes[1].add_child(_clamp)
+	_clamp.visible = yes
+
+
 func animate(car: Car, dt: float) -> void:
+	if (car.clamped > 0.0) != (_clamp != null and _clamp.visible):
+		_clamp_wheel(car, car.clamped > 0.0)
 	_spin += car.speed / maxf(car.wheels[0].radius, 0.12) * dt
 	var wild := 30.0 * dt if car.boosting and car.grounded and car.speed < 20.0 else 0.0
 	_spin += wild
@@ -321,7 +339,8 @@ func animate(car: Car, dt: float) -> void:
 		var at := Vector3(w.at.x, w.at.y + y, w.at.z) / CarModels.SIZE
 		n.position = Vector3(at.x, lerpf(n.position.y, at.y, 1.0 - exp(-28.0 * dt)), at.z)
 		n.rotation = Vector3(0.0, -car.steer_now * (0.5 if w.front else 0.0), 0.0)
-		n.get_child(0).rotation.x = -_spin
+		if i != 1 or car.clamped <= 0.0:    # The one with the clamp on it scrapes along.
+			n.get_child(0).rotation.x = -_spin
 	# The body leans on its springs: into the brakes, out of the corners.
 	var acc := (car.linear_velocity - _last_v) / maxf(dt, 0.001)
 	_last_v = car.linear_velocity

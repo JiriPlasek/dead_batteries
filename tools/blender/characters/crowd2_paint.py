@@ -1046,6 +1046,158 @@ def paint_infected_scientist():
     crowd.write_maps(c, double_sided=True, notes="Infected: scientist in a lab coat, spawn has gone through its back and front. The saturated green (g - max(r, b) > 0.25 in the picture) marks what should glow")
 
 
+# ================================================================ plastic soldiers
+def bending(c):
+    """Where he bends although plastic does not like that: 1 in the middle between two bones that move against each other."""
+    out = np.zeros(len(c.P))
+    for s in ("Left", "Right"):
+        for a, b in (("UpperArm", "LowerArm"), ("LowerArm", "Hand"), ("Hips", "UpperLeg"), ("UpperLeg", "LowerLeg"), ("LowerLeg", "Foot"), ("Shoulder", "UpperArm"), ("UpperChest", "UpperArm")):
+            q = lambda n: cw(c, n if n in ("Hips", "UpperChest") else s + n)
+            out = np.maximum(out, np.sqrt(np.clip(4 * q(a) * q(b), 0, 1)))
+    out = np.maximum(out, np.sqrt(np.clip(4 * cw(c, "Neck") * np.maximum(cw(c, "Head"), cw(c, "UpperChest")), 0, 1)))
+    return out
+
+
+def scratches(c, on, n, seed, length=(0.03, 0.16), width=0.0011):
+    """Straight scores in the surface, most of them in bundles that run the same way. Returns their mask."""
+    from scipy.spatial import cKDTree
+    g = np.random.default_rng(seed)
+    ix = np.nonzero(on > 0.5)[0]
+    t = cKDTree(c.P[ix])
+    out = np.zeros(len(c.P))
+    d = None
+    for i in range(n):
+        if d is None or g.random() < 0.35:
+            o, d = ix[g.integers(len(ix))], g.normal(size=3)
+        nn = c.N0[o]
+        a = norm(d - d @ nn * nn + 0.12 * g.normal(size=3))
+        m = c.P[o] + g.normal(size=3) * 0.012
+        L = g.uniform(*length)
+        k = ix[t.query_ball_point(m, L / 2)]
+        if not len(k):
+            continue
+        q = c.P[k] - m
+        s = q @ a
+        r = np.linalg.norm(q - s[:, None] * a, axis=1)
+        w = width * g.uniform(0.6, 1.5)
+        out[k] = np.maximum(out[k], smoothstep(w * 1.6, w * 0.5, r) * smoothstep(0.5, 0.30, np.abs(s) / L) * g.uniform(0.45, 1.0) * (c.N0[k] @ nn > 0.3))
+    return out
+
+
+def sticker(c, on, o, n, up, w, h, text, col, ink, seed, peel=0.12):
+    """Paper label that somebody has tried to scratch off. on: where it may stick."""
+    n = norm(np.asarray(n, float))
+    up = norm(np.asarray(up, float) - np.dot(up, n) * n)
+    rt = np.cross(up, n)
+    q = c.P - o
+    u, v, d = q @ rt, q @ up, q @ n
+    r = np.maximum(np.abs(u) - w / 2, np.abs(v) - h / 2)
+    k = nz.fbm(c.P, 60, 4, 0.6, seed)
+    torn = smoothstep(peel - 0.5, peel - 0.62, k + 0.9 * (u / w) * 1.0)
+    a = on * (r < 0) * (np.abs(d) < 0.05) * (c.N0 @ n > 0.2)
+    c.over(a * 0.55, np.array([0.30, 0.29, 0.25]) * (0.6 + 0.5 * nz.fbm01(c.P, 150, 3, 0.6, seed + 1))[:, None], rough=0.95)  # the layer that never comes off
+    b = a * (1 - torn)
+    c.over(b, np.asarray(col) * (0.85 + 0.2 * nz.fbm01(c.P, 40, 3, 0.6, seed + 2))[:, None], rough=0.7)
+    m = on > 0
+    c.over(b * decal(c, m, text_mask(text, 150, 0.05, 5), o, rt, up, w * 0.86, n), np.asarray(ink))
+    c.relief_map(0.0006 * b + 0.0003 * a, 1.0)
+    return b
+
+
+def paint_plastic(cid, green, back, seed, label):
+    c = start(cid, None)
+    J, P, N = c.J, c.P, c.N0
+    S, G, B_ = (fm(c, n) for n in ("skin", "gun", "stand"))
+    X = lambda k: c.x.get(k, np.zeros(len(P)))
+    on = np.ones(len(P))
+    green = np.asarray(green, float)
+    # ---- the plastic itself: streaks from the mould, a little uneven, scuffed
+    q = nz.warp(P, 5, 0.05, seed, 2)
+    flow = nz.fbm(q * [1, 1, 0.35], 11, 4, 0.6, seed + 1)
+    streak = smoothstep(0.62, 0.95, nz.ridged(q * [1, 1, 0.5], 7, 2, 0.5, seed + 2))
+    c.alb[:] = green * (1 + 0.16 * flow + 0.14 * streak)[:, None]
+    c.rough[:] = np.clip(0.40 + 0.07 * nz.fbm(P, 22, 3, 0.5, seed + 3), 0.25, 0.6)
+    pale = lambda k: np.clip(green * 2.1 + np.array([0.085, 0.105, 0.075]), 0, 0.6) * (0.8 + 0.4 * nz.fbm01(P, 70, 3, 0.6, seed + 4))[:, None] * k
+    c.relief(lambda p: 0.00035 * nz.fbm(p, 150, 2, 0.5, seed + 5) + 0.0010 * nz.fbm(p, 24, 2, 0.5, seed + 6), on)
+    # the seam where the two halves of the mould met, and what squeezed out of it
+    y = np.abs(X("yseam"))
+    seam = S * smoothstep(0.0055, 0.0020, y)
+    c.over(seam * 0.42, pale(0.85), rough=0.5)
+    # ---- whitened where it was forced to bend, in lines across the limb
+    bend = bending(c) * (S > 0)
+    lines = smoothstep(0.42, 0.80, nz.ridged(nz.warp(P, 26, 0.010, seed + 7, 2) * [0.35, 0.35, 1.0], 34, 2, 0.5, seed + 8))
+    wh = smoothstep(0.50, 0.98, bend) * (0.30 + 0.70 * lines) * smoothstep(-0.45, 0.25, nz.fbm(P, 9, 3, 0.6, seed + 9))
+    c.over(wh * 0.62, pale(1.0), rough=0.55)
+    c.relief(lambda p: -0.0009 * smoothstep(0.55, 0.85, nz.ridged(nz.warp(p, 26, 0.010, seed + 7, 2) * [0.35, 0.35, 1.0], 34, 2, 0.5, seed + 8)), wh)
+    # ---- teeth
+    bi = np.clip(X("bite"), 0, 1)
+    c.over(smoothstep(0.05, 0.75, bi) * (0.35 + 0.65 * nz.fbm01(P, 90, 3, 0.6, seed + 10)) * 0.80, pale(1.05), rough=0.62)
+    # ---- corners rubbed pale, scratches
+    e = np.clip(c.cavity(1.4), 0, 1)
+    c.over(np.clip(e * 1.9 - 0.25, 0, 1) * smoothstep(0.30, 0.62, nz.fbm01(P, 30, 4, 0.6, seed + 11)) * 0.55, pale(0.95), rough=0.5)
+    sc = scratches(c, S + G, 150, seed + 20)
+    c.over(sc * 0.75, pale(1.0), rough=0.6)
+    c.relief_map(-0.0007 * sc, 1.0)
+    # marks of the pins that pushed him out of the mould
+    for a, n in (((0.062, J["Chest"][2] - 0.42), -1), ((-0.10, J["LeftUpperLeg"][2] - 0.20), -1), ((0.11, J["LeftUpperLeg"][2] - 0.20), -1), ((-0.11, J["LeftUpperLeg"][2] - 0.17), 1)):
+        r = np.hypot(P[:, 0] - a[0], P[:, 2] - a[1])
+        f = S * (N[:, 1] * n > 0.35)
+        c.relief_map(-0.0011 * smoothstep(0.0115, 0.0100, r) * f, f)
+        c.over(f * smoothstep(0.0022, 0.0008, np.abs(r - 0.0110)) * 0.45, pale(0.8))
+    # ---- heat
+    m = np.clip(X("melt"), 0, 1) * S
+    if m.max() > 0.1:
+        hd = J["Head"]
+        side = S * smoothstep(0.0, -0.045, P[:, 0]) * smoothstep(hd[2] - 0.13, hd[2] - 0.07, P[:, 2]) * smoothstep(hd[2] + 0.12, hd[2] + 0.04, P[:, 2]) * smoothstep(0.02, 0.08, P[:, 1] - J["Head"][1] + 0.02) * (1 - np.clip(X("helmet"), 0, 1))
+        h = np.maximum(m, 0.9 * side)
+        burnt = smoothstep(0.05, 0.75, h + 0.35 * nz.fbm(P, 20, 4, 0.6, seed + 50) * (h > 0.02))
+        c.over(burnt * 0.62, np.array([0.030, 0.038, 0.012]) * (0.7 + 0.7 * nz.fbm01(P, 40, 3, 0.6, seed + 51))[:, None], rough=0.20)
+        c.rough = np.where(h > 0.25, np.minimum(c.rough, 0.24), c.rough)
+        f1, _, cell = nz.worley(P, 105, seed + 52)
+        c.relief(lambda p: 0.0016 * smoothstep(0.42, 0.15, nz.worley(p, 105, seed + 52)[0]) * (nz.worley(p, 105, seed + 52)[2] < 0.4), burnt)
+        c.over(burnt * smoothstep(0.24, 0.10, f1) * (cell < 0.25) * 0.8, np.array([0.010, 0.010, 0.006]), rough=0.5)
+    # ---- raised letters on his back, a price
+    f, _, bn = None, None, (0, -1, 0)
+    m = S > 0
+    le = np.zeros(len(P))
+    for word, o, w in back:
+        le = np.maximum(le, S * (N[:, 1] < -0.5) * decal(c, m, text_mask(word, 150, 0.05, 8), np.asarray(o, float), (1, 0, 0), (0, 0, 1), w, bn))
+    c.relief_map(0.0022 * c.L.blur(le, 0.6), 1.0)
+    c.over(le * 0.55, pale(0.95), rough=0.48)
+    text, part, o, n, up, sw, sh, col, ink = label
+    if part == "gun":
+        F, og = np.asarray(c.d["extra"]["bones"][0][3], float), np.asarray(c.d["extra"]["bones"][0][2], float)
+        o, n, up = og + F @ np.asarray(o, float), F @ np.asarray(n, float), F @ np.asarray(up, float)
+    sticker(c, fm(c, part), np.asarray(o, float), n, up, sw, sh, text, col, ink, seed + 60)
+    # ---- a decade under the furniture: dust on top, fluff in the corners, something sticky below
+    grime(c, on, 0.34, seed=seed + 70, ground=0.35, col=(0.040, 0.036, 0.026), dust=(0.215, 0.200, 0.170), dust_amount=0.50, folds=0.85)
+    up_ = smoothstep(0.35, 0.90, c.N[:, 2])
+    du = up_ * smoothstep(-0.25, 0.45, nz.fbm(P, 13, 4, 0.65, seed + 71)) * smoothstep(0.15, 0.6, c.ao)
+    c.over(du * 0.62, np.array([0.225, 0.210, 0.180]) * (0.75 + 0.5 * nz.fbm01(P, 120, 3, 0.6, seed + 72))[:, None], rough=0.97)
+    fl = smoothstep(0.945, 0.985, nz.ridged(nz.warp(P, 9, 0.05, seed + 73, 2), 19, 1, 0.5, seed + 74)) * smoothstep(0.10, 0.40, nz.fbm(P, 7, 2, 0.5, seed + 75)) * (up_ + 0.5 * B_)
+    c.over(np.clip(fl, 0, 1) * 0.6, np.array([0.33, 0.32, 0.30]), rough=0.98)
+    # ---- the stand: grain on top, snapped edge, mud and hairs
+    if B_.any():
+        c.relief(lambda p: 0.0008 * smoothstep(0.5, 0.2, nz.worley(p, 95, seed + 80)[0]), B_ * (N[:, 2] > 0.6))
+        x = np.abs(P[:, 0])
+        br = B_ * smoothstep(0.076, 0.062, x) * (np.abs(N[:, 0]) > 0.45)
+        c.over(br * 0.80, pale(1.10), rough=0.75)
+        c.relief(lambda p: 0.0018 * nz.fbm(p * [1, 1, 0.3], 70, 3, 0.6, seed + 81), br)
+    crowd.write_maps(c, kind="plastic", double_sided=True, notes="Moulded plastic, semi-gloss, no metal")
+
+
+def paint_plastic_soldier_rifle():
+    d = crowd.load("plastic_soldier_rifle")
+    A, J = d["atlas"], d["J"]
+    paint_plastic("plastic_soldier_rifle", (0.044, 0.112, 0.034), (("NOT A", (0, 0, 1.352), 0.096), ("TOY", (0, 0, 1.300), 0.080)), 4101,
+                  ("10p", "skin", (-0.105, 0.045, J["Head"][2] + 0.115), (-1, 0.15, 0.45), (0, 0.22, 1), 0.070, 0.044, (0.60, 0.19, 0.022), (0.03, 0.03, 0.03)))
+
+
+def paint_plastic_soldier_bazooka():
+    paint_plastic("plastic_soldier_bazooka", (0.064, 0.100, 0.030), (("AGES 3+", (0, 0, 1.268), 0.200),), 4207,
+                  ("REDUCED", "gun", (0.030, 0.480, 0.096), (1, 0, 0.25), (0, 0, 1), 0.130, 0.036, (0.56, 0.030, 0.022), (0.62, 0.60, 0.55)))
+
+
 def frame_x(a):
     """Some direction across a."""
     a = norm(np.asarray(a, float))

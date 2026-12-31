@@ -622,12 +622,15 @@ def fitted(cid, d=None):
     skin = Skin(d)
     post = globals().get("post_" + cid)
     out, meta = {}, {}
-    for k, v in sets_for(cid).items():
-        c = anim.fit(v[0], sk)
-        c = above_floor(c, sk)
-        if post:
-            c = post(k, c, sk, d)
-        c = settle(c, sk, skin, k.startswith("death"))
+    made = globals().get("made_" + cid)  # clips that were made on this very body: nothing left to fit
+    for k, v in (made(sk, d) if made else sets_for(cid)).items():
+        c = v[0]
+        if not made:
+            c = anim.fit(c, sk)
+            c = above_floor(c, sk)
+            if post:
+                c = post(k, c, sk, d)
+            c = settle(c, sk, skin, k.startswith("death"))
         if globals().get("after_" + cid):
             c = globals()["after_" + cid](k, c, sk, d)
         if k in LOOPS:
@@ -637,7 +640,7 @@ def fitted(cid, d=None):
         if len(v) > 1:
             m["event_s"] = round(v[1] / 30, 3)
         if k in ("walk", "run"):
-            m["speed_mps"] = round(ground_speed(c, sk), 2)
+            m["speed_mps"] = {"walk": 1.5, "run": 5.0}[k] if made else round(ground_speed(c, sk), 2)
         meta[k] = m
         z = skin.z(c, sk)
         gap = float(np.abs(c.q[0] - c.q[-1]).max())

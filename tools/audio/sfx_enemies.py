@@ -461,3 +461,63 @@ def vacuum_powerdown():
     dying = _speaker(mix((b(784, 0.16, 1.0, 0.4), 0, 0), (b(659, 0.18, 0.99, 0.4), 0.24, 0), (b(523, 0.22, 0.97, 0.4), 0.5, 0), (b(392, 1.15, 0.5, 0.4), 0.82, 0)))
     clunk = hit("breaker_on", 0.04, 0.6, 0.8)
     return [stack((clunk, 0, -17), (spin, 0, -15), (dying, 2.5, -20), (seg("powerdown19", 0.0, 0.54, 0.45, out=200), 0.05, -23))]
+
+# The Floor. Layers are (source, tape speed, delay, relative dB).
+def floor_cue(key, duration, *layers, ticks=None):
+    rat = key.startswith("rat_")
+    attack = key.endswith(("_bite", "_shot", "_snap", "_rocket"))
+    warning = key.endswith(("_growl", "_windup"))
+
+    @sfx(key, mix=-18 if warning else -16.5 if attack else -17,
+         voices=6 if key in ("plastic_shot", "plastic_break") else 4,
+         range_m=65 if rat else 45, low=85 if rat else 220,
+         start=-70, end=-90, out=8 if key == "fly_yelp" else duration * 150)
+    def variants():
+        result = []
+        for i, speed in enumerate((.94, 1., 1.07)):
+            parts = []
+            for j, (source, pitch, delay, db) in enumerate(layers):
+                speed_j = speed if j % 2 == 0 else 1 / speed
+                if source == "pig_baby":
+                    a = (.02, .83, 1.46)[i]
+                    x = seg(source, a, a + .68, pitch * speed_j, out=95)
+                elif source == "fly2":
+                    x = seg(source, .36 + i * .06, .98, pitch * speed_j)
+                else:
+                    x = hit(source, 0, 4, pitch * speed_j, start=-19)
+                parts.append((x[:int(SR * duration)], delay * speed_j, db - 18))
+            if ticks:
+                source, times = ticks
+                click = hit(source, 0, 2, start=-14)
+                for n, t in enumerate(times):
+                    x = rate(click, speed * (1.45 - .09 * (n % 3)))
+                    parts.append((fade(x[:int(.035 * SR)], .3, 10), t / speed, -20 - n % 3))
+            y = stack(*parts)
+            size = round(duration * SR)
+            result.append(np.pad(y[:size], (0, max(0, size - len(y)))))
+        return result
+
+
+floor_cue("roach_growl", .52, ("air_hiss3", 1.6, .04, -3), ("ants", 1.2, 0, 0),
+          ticks=("dice_roll", (0, .023, .06, .15, .175, .21, .29)))
+floor_cue("roach_bite", .29, ("carapace3", 1.45, 0, 0), ("celery07", 1.65, .04, -3), ("ants", 1.3, .075, -7))
+floor_cue("roach_yelp", .38, ("bonecrack18", 1.6, 0, 0), ("carapace3", 1.12, .05, -2), ("polysnap", 1.4, .11, -5))
+floor_cue("spider_growl", .73, ("y_snake", .66, 0, 0), ("insect_tex86", .8, .07, -6),
+          ticks=("king_takes", (0, .046, .09, .18, .29, .33, .39, .48)))
+floor_cue("spider_bite", .36, ("sb_stab136", 1.29, 0, 0), ("ss_juicy7", 1.1, .035, -3), ("y_snake", .76, .07, -9))
+floor_cue("spider_yelp", .46, ("crep_flex", 1.3, 0, 0), ("crep_knuckles", 1.1, .115, -3),
+          ticks=("king_takes", (0, .09, .155, .21, .25, .28, .302, .32)))
+floor_cue("rat_growl", .8, ("breath_strong", .71, 0, 0), ("pig_baby", .73, .045, -3), ("y_pantnose", .78, .29, -5))
+floor_cue("rat_bite", .52, ("bonecrack34", .86, 0, -2), ("y_sheet20", 1.21, .028, 0), ("pig_baby", 1.18, .076, -7))
+floor_cue("rat_yelp", 1.2, ("pig_baby", 1.64, 0, 0), ("pig_baby", 1.35, .29, -3),
+          ("pig_baby", 1.09, .58, -7), ("breath_strong", .92, .48, -12))
+floor_cue("rat_trap_snap", .4, ("stick_swish3", 2, 0, -6), ("wood_hard1", .93, .073, 0),
+          ("clamp", 1.25, .07, -1), ("coathanger", 1.65, .085, -5))
+floor_cue("plastic_shot", .26, ("staplegun", 1.55, 0, -2), ("firecracker7", 1.85, .007, 0), ("chips8", 1.4, .046, -6))
+floor_cue("plastic_rocket", .6, ("cardboard_gnarl", 1.5, 0, -5), ("fw_launch", 1.3, .018, 0), ("fw_whistle", 1.18, .085, -4))
+floor_cue("plastic_break", .51, ("polysnap", 1.1, 0, 0), ("h_lego", 1.23, .047, -3), ("scrabble_drop", 1.2, .15, -6))
+floor_cue("teeth_windup", .6, ("windup_toy", 1.1, 0, -3), ("latch_thunk", 1.65, .47, 0),
+          ticks=("ratchet_click", (.0, .034, .07, .11, .155, .204, .26, .326, .405)))
+floor_cue("teeth_bite", .35, ("king_takes", .65, 0, 0), ("tin_lid", .84, .019, -2), ("king_takes", .8, .095, -5))
+floor_cue("teeth_yelp", .58, ("gear_spin8", 1.8, 0, -3), ("coathanger", 1.28, .034, 0), ("windup3", 2, .073, -4))
+floor_cue("fly_yelp", .4, ("fly2", .78, 0, 0), ("fly2", .61, .15, -4), ("face_slap4", 1.75, .306, -2))

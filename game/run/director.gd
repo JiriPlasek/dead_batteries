@@ -3,14 +3,34 @@ class_name Director
 
 const PACKS: Dictionary[String, Vector2i] = {"walk": Vector2i(5, 9), "run": Vector2i(3, 6), "boom": Vector2i(1, 2), "shoot": Vector2i(2, 4), "lob": Vector2i(1, 2),
 	"drone": Vector2i(2, 3), "drive": Vector2i(1, 2), "shield": Vector2i(1, 1), "leap": Vector2i(4, 8), "spit": Vector2i(1, 2), "abduct": Vector2i(1, 1), "brute": Vector2i(1, 1),
-	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3)}
+	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1)}
 
 ## How many of the difficult ones may be about, first wave to last. What stays at a distance also stays alive, so without
 ## this a crowd that is not shot quickly turns into nothing but gunmen.
-const RAMP: Array[float] = [0.25, 0.45, 0.7, 1.0]
+const RAMP: Array[float] = [0.25, 0.48, 0.75, 1.0]
 
-## One car has the whole crowd to itself and nobody who fetches it, so it gets less of a crowd than its share.
-const ALONE := 0.72
+## When in a wave they all come at once: a taste of it in the first, twice in the later ones.
+const RUSHES: Array[Array] = [[0.68], [0.5], [0.3, 0.76], [0.24, 0.62]]
+const RUSH_SIZE: Array[float] = [0.7, 1.0, 1.15, 1.4]
+
+## What Dale says when somebody shows up for the first time.
+const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustler": "rustler_spawn", "bloater": "bloater_first",
+	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first"}
+
+## Who walks and has seen no car for so many seconds is fetched.
+const LEFT_BEHIND := 7
+
+## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
+## before it ended, with worse company.
+const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 60.0, 69.0, 78.0, 88.0]
+const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 5.8, 6.7, 7.6, 8.5]
+
+## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
+## their share.
+const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
+const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
+## ...and nobody, or only one, who picks them up. What hurts them hurts a little less.
+const TENDER: Array[float] = [0.80, 0.83]
 
 var act := 0
 var step := 0                          ## Which wave of this act.
@@ -22,6 +42,14 @@ var boss := false                      ## Somebody bigger is on the table: only 
 var rng := RandomNumberGenerator.new()
 var _pool: Array[Content.EnemyDef] = []
 var _seen: Dictionary[String, bool] = {}
+var _fetch_t := 0.0
+var _rushes: Array = []                 ## Shares of this wave at which there is a rush.
+var _front := Vector3.INF               ## Where the one that is on comes from.
+var _rush_t := 0.0                      ## Counts down to it, and then on below zero.
+var _to_come := 0
+var _runners: Array[Foe] = []
+var _runner: Content.EnemyDef
+var _guests: Array[Dictionary] = []     ## Who turns up for certain: {"who": EnemyDef, "at": share of the wave}, in that order.
 
 
 func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
@@ -32,14 +60,42 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 	purse = 9.0 + 3.0 * players
 	elite_t = 28.0
 	boss = false
+	_rushes = RUSHES[step].duplicate()
+	_front = Vector3.INF
+	_to_come = 0
+	_runners.clear()
 	_pool.clear()
 	for e in Content.enemy_list:
 		if e.act == act and e.from_wave <= in_act and HordeView.has_look(e):
 			_pool.append(e)
+	_invite(in_act)
 	var h := Game.horde
 	h.hp_scale = (1.0 + 0.17 * wave + 0.012 * wave * wave) * (1.0 + 0.10 * (players - 1))
-	h.dmg_scale = 1.0 + 0.07 * wave
+	h.dmg_scale = sting(wave) * (TENDER[players - 1] if players <= TENDER.size() else 1.0)
 	h.calm = false
+
+
+## How much harder everything hits than in the first wave. Steep in the first act; later the company itself is worse.
+static func sting(wave_: int) -> float:
+	var w := mini(wave_, 3)
+	return 1.0 + 0.09 * w + 0.008 * w * w + 0.10 * maxi(wave_ - 3, 0)
+
+
+## Chance fills a wave, but it does not introduce anybody. Whoever is new in this wave comes early in it, one kind after
+## the other, and from their first wave on there is always one of the big ones. Two in the end, for those who are many.
+func _invite(in_act: int) -> void:
+	_guests.clear()
+	var fresh := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.from_wave == in_act and in_act > 0 and not e.elite)
+	for i in fresh.size():
+		_guests.append({"who": fresh[i], "at": 0.10 + 0.34 * i / fresh.size()})
+	# The big ones do not come together, unless there are enough people to go round.
+	var big := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.elite)
+	for i in big.size():
+		var at := 0.5 if big.size() == 1 else 0.30 + 0.32 * i / (big.size() - 1)
+		_guests.append({"who": big[i], "at": at})
+		if in_act > (big[i] as Content.EnemyDef).from_wave and players >= 3:
+			_guests.append({"who": big[i], "at": at + 0.27})
+	_guests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 
 
 ## The small fry during a boss fight: something to run over for coins and batteries, never the main problem.
@@ -47,20 +103,22 @@ func begin_boss(act_: int, wave_: int, players_: int) -> void:
 	begin(act_, wave_, 1, players_)
 	boss = true
 	purse = 0.0
-	_pool = _pool.filter(func(e: Content.EnemyDef) -> bool: return e.brain in ["walk", "run", "boom", "leap"])
+	_rushes.clear()
+	_guests.clear()
+	_pool = _pool.filter(func(e: Content.EnemyDef) -> bool: return e.brain in ["walk", "run", "boom", "leap"] and not e.pack)
 
 
 ## How many may be alive at once.
 func ceiling() -> int:
 	if boss:
 		return mini(7 + 3 * players, 28)
-	return mini(roundi((26.0 + 9.0 * wave) * (ALONE if players == 1 else 0.62 + 0.38 * players)), 200)
+	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1]), 200)
 
 
 func flow_rate() -> float:
 	if boss:
 		return 0.8 + 0.4 * players
-	return (2.3 + 0.8 * wave) * (ALONE if players == 1 else 0.62 + 0.42 * players)
+	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1]
 
 
 func run(dt: float, share: float) -> void:
@@ -68,21 +126,28 @@ func run(dt: float, share: float) -> void:
 	var swell := 0.75 + 0.55 * sin(share * TAU * 2.5 - 1.2) + 0.5 * smoothstep(0.7, 0.95, share)
 	purse += flow_rate() * maxf(swell, 0.25) * dt
 	elite_t -= dt
+	_fetch_t -= dt
+	if _fetch_t <= 0.0:
+		_fetch_t = 0.8
+		_fetch()
+	_run_rush(dt, share)
 	var alive := Game.horde.count()
 	var room := ceiling() - alive
 	if not boss and alive < 5 + players * 2 and purse < 12.0:
 		purse += 6.0 * dt
+	if not _guests.is_empty() and share >= float(_guests[0]["at"]) and alive < 200:
+		var who: Content.EnemyDef = _guests.pop_front()["who"]
+		if _alive(who) < maxi(who.limit, 1):
+			_pack(who, 1 if who.elite else _together(who).x)
+			purse -= who.cost * 0.5
+		return
 	if room <= 0 or purse < 1.0:
 		return
-	var e := _pick(purse)
+	var e := _pick()
 	if e == null:
 		return
-	var size: Vector2i = PACKS.get(e.brain, Vector2i(1, 1))
-	var n := clampi(rng.randi_range(size.x, size.y), 1, mini(room, maxi(1, int(purse / e.cost))))
-	if e.limit < 200:
-		n = mini(n, maxi(0, ceili(e.limit * (0.5 + 0.5 * players / 4.0) * RAMP[step]) - _alive(e)))
-	if n <= 0:
-		return
+	var size := _together(e)
+	var n := mini(rng.randi_range(size.x, size.y), mini(room, _space_for(e)))
 	_pack(e, n)
 	purse -= n * e.cost
 	if elite_t <= 0.0 and wave >= 2 and not boss:
@@ -94,6 +159,104 @@ func run(dt: float, share: float) -> void:
 				Game.horde.spawn((big[rng.randi() % big.size()] as Content.EnemyDef).id, p, true)
 
 
+## They all come at once, from one side. First one hears them, a moment later they are there.
+func _run_rush(dt: float, share: float) -> void:
+	var rush := Game.run.rush
+	if _front == Vector3.INF:
+		if _rushes.is_empty() or share < float(_rushes[0]):
+			return
+		_rushes.pop_front()
+		_front = _side()
+		if _front == Vector3.INF:
+			return
+		_runner = _fastest()
+		_to_come = roundi((9.0 + 4.5 * players) * RUSH_SIZE[step] / maxf(_runner.cost, 1.0))
+		_runners.clear()
+		_rush_t = Rush.WARN
+		rush.begin(_front)
+		return
+	_rush_t -= dt
+	if _rush_t > 0.0:
+		return
+	if _to_come > 0:
+		if Game.horde.count() > 210:
+			_to_come = 0
+			return
+		var c := Game.cars.nearest_alive(_front)
+		var way := (c.global_position - _front if c else Vector3.FORWARD) * Vector3(1, 0, 1)
+		var along := way.normalized().cross(Vector3.UP)
+		for i in mini(_to_come, 2):
+			var f := Game.horde.spawn(_runner.id, _beside(_front + along * rng.randf_range(-Rush.WIDE, Rush.WIDE), 4.0))
+			f.mad = true
+			_runners.append(f)
+			_to_come -= 1
+		return
+	var left := _runners.reduce(func(n: int, f: Foe) -> int: return n + (1 if f.alive and f.mad else 0), 0) as int
+	if left <= _runners.size() / 7 or _rush_t < -Rush.LONG:
+		var held := _rush_t > -Rush.LONG
+		for f in _runners:
+			f.mad = false
+		_runners.clear()
+		_front = Vector3.INF
+		var worth := roundi((14.0 + 6.0 * wave) / 5.0) * 5 if held else 0
+		if worth > 0:
+			Game.run.bonus(worth)
+		rush.over(worth)
+
+
+## Somewhere in front of where somebody is going, far enough away to see them come.
+func _side() -> Vector3:
+	var cars := Game.cars.alive_cars()
+	if cars.is_empty():
+		return Vector3.INF
+	var c: Car = cars[rng.randi() % cars.size()]
+	var v := Vector2(c.linear_velocity.x, c.linear_velocity.z)
+	var a := v.angle() if v.length() > 6.0 else rng.randf() * TAU
+	for t in 12:
+		var b := a + rng.randf_range(-0.9, 0.9) * (1.0 + t * 0.25)
+		var p := Game.horde.spot_near(c.global_position + Vector3(cos(b), 0.0, sin(b)) * 68.0, 0.0, 12.0)
+		if p != Vector3.INF:
+			return p
+	return Vector3.INF
+
+
+## Who runs in a rush: those with the quickest legs there are by now.
+func _fastest() -> Content.EnemyDef:
+	var best: Content.EnemyDef = _pool[0]
+	for e in _pool:
+		if e.brain in ["walk", "run", "leap"] and not e.elite and not e.pack and (e.speed + rng.randf() * 3.0 > best.speed or best.brain not in ["walk", "run", "leap"]):
+			best = e
+	return best
+
+
+## Whoever has been left behind comes up again in front of somebody, a pack at a time. Otherwise the slow ones end up standing
+## about where nobody is, take up all the room there is, and only the quick ones ever arrive.
+func _fetch() -> void:
+	var pack: Array[Foe] = []
+	for f in Game.horde.list:
+		if f.alone >= LEFT_BEHIND and f.state == Foe.S.MOVE and f.def.brain in ["walk", "run", "boom", "shoot", "lob", "leap", "spit"]:
+			pack.append(f)
+			if pack.size() >= 8:
+				break
+	if pack.size() < 3:
+		return
+	var p := _place(pack[0].def)
+	if p == Vector3.INF:
+		return
+	for f in pack:
+		Game.horde.come_up(f, _beside(p, 2.0 + pack.size() * 0.8))
+
+
+## Somewhere within `r` of a place where somebody can stand.
+func _beside(p: Vector3, r: float) -> Vector3:
+	var data := Game.arena.map.data
+	var a := rng.randf() * TAU
+	var q := p + Vector3(cos(a), 0.0, sin(a)) * sqrt(rng.randf()) * r
+	if data.is_blocked(q.x, q.z) or data.is_hole(q.x, q.z) or not Game.horde.flow.can_stand(q.x, q.z):
+		q = p
+	return data.on_ground(q.x, q.z)
+
+
 func _alive(e: Content.EnemyDef) -> int:
 	var n := 0
 	for f in Game.horde.list:
@@ -102,17 +265,30 @@ func _alive(e: Content.EnemyDef) -> int:
 	return n
 
 
-func _pick(cash: float) -> Content.EnemyDef:
+## How many of these turn up at a time.
+static func _together(e: Content.EnemyDef) -> Vector2i:
+	return e.group if e.group != Vector2i.ZERO else PACKS.get(e.brain, Vector2i(1, 1))
+
+
+## How many more of these there may be.
+func _space_for(e: Content.EnemyDef) -> int:
+	return 200 if e.limit >= 200 else ceili(e.limit * (0.5 + 0.5 * players / 4.0) * RAMP[step]) - _alive(e)
+
+
+## Who comes next. The price plays no part in it: the whole pack comes at once and is paid off afterwards, a big one with a
+## longer breath behind it. Taking only what there is money for at the moment always ends with the cheapest.
+func _pick() -> Content.EnemyDef:
+	var can: Array[Content.EnemyDef] = []
 	var total := 0.0
 	for e in _pool:
-		if e.cost <= cash:
+		if _space_for(e) > 0:
+			can.append(e)
 			total += e.weight
 	var x := rng.randf() * total
-	for e in _pool:
-		if e.cost <= cash:
-			x -= e.weight
-			if x <= 0.0:
-				return e
+	for e in can:
+		x -= e.weight
+		if x <= 0.0:
+			return e
 	return null
 
 
@@ -125,6 +301,8 @@ func _place(e: Content.EnemyDef) -> Vector3:
 	var ahead := c.global_position + Vector3(c.linear_velocity.x, 0, c.linear_velocity.z) * 1.3
 	if e.brain == "drive" or e.flies:
 		return Game.horde.spot_near(c.global_position, 90.0, 140.0)
+	if e.pack:
+		return Game.horde.spot_near(ahead, 62.0, 95.0)          # One hears them before one sees them.
 	return Game.horde.spot_near(ahead, 34.0, 72.0)
 
 
@@ -134,13 +312,8 @@ func _pack(e: Content.EnemyDef, n: int) -> void:
 		return
 	if not _seen.has(e.id):
 		_seen[e.id] = true
-		if e.brain in ["shield", "drive", "boom"]:
-			Game.run.dale({"shield": "elite_spawn", "drive": "rustler_spawn", "boom": "bloater_first"}[e.brain])
+		if FIRST_SEEN.has(e.id):
+			Game.run.dale(FIRST_SEEN[e.id])
 	for i in n:
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * (2.0 + n * 0.8)
-		var q := p + Vector3(cos(a) * r, 0, sin(a) * r)
-		var data := Game.arena.map.data
-		if data.is_blocked(q.x, q.z) or data.is_hole(q.x, q.z) or not Game.horde.flow.can_stand(q.x, q.z):
-			q = p
-		Game.horde.spawn(e.id, data.on_ground(q.x, q.z))
+		var f := Game.horde.spawn(e.id, _beside(p, 2.0 + n * 0.8))
+		f.howls = e.pack and i == 0

@@ -20,8 +20,8 @@ PH_DIR = os.path.join(ROOT, ".cache", "dl", "ph_floor")
 UA = {"User-Agent": "asset-fetch-script/1.0"}
 ACG = """Cardboard001 Cardboard004 Cardboard005 Cardboard006 Paper001 Paper003 Paper004 Paper005 Plastic013B Plastic018B Rubber004 Tape004 Tape005 Tape006
 Scratches002 Scratches003 Scratches005 Fingerprints005 Fingerprints008 SurfaceImperfections013 SurfaceImperfections014 SurfaceImperfections015 Smear004 Smear005
-Smear006 Styrofoam004 Metal009 Metal011 Metal038 Metal021""".split()
-PH = {"wood_table_worn": "4k", "sapele_veneer": "4k", "rough_wood": "4k", "plywood": "4k", "book_pattern": "4k", "fine_grained_wood": "4k"}
+Smear006 Styrofoam004 Metal009 Metal011 Metal038 Metal021 Leather033C""".split()
+PH = {"wood_table_worn": "4k", "sapele_veneer": "4k", "rough_wood": "4k", "plywood": "4k", "book_pattern": "4k", "fine_grained_wood": "4k", "brown_leather": "4k", "fabric_leather_02": "4k", "cotton_jersey": "4k", "jersey_melange": "4k"}
 HOSTS = ("ambientcg.com", "acg-download.struffelproductions.com", "api.polyhaven.com", "dl.polyhaven.org")
 MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Displacement": "disp"}
 

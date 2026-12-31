@@ -96,26 +96,51 @@ def displaced(shape, fn, room=0.012):
     return Shape(f, shape.lo - room, shape.hi + room, shape.m)
 
 
+STEP = 0.03  # length of one capsule in a limb
+
+
 def limb(pts, radii, k=0.0):
     """Tapering tube through points, radius per point, rounded in between by a spline."""
     from scipy.interpolate import PchipInterpolator
     pts, radii = np.asarray(pts, float), np.asarray(radii, float)
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    m = max(6, int(t[-1] / 0.03))
+    m = max(6, int(t[-1] / STEP))
     u = np.unique(np.r_[np.linspace(0, t[-1], m)])
     P, R = PchipInterpolator(t, pts)(u), PchipInterpolator(t, radii)(u)
     ax = np.gradient(P, axis=0)
     seg = [(P[i], P[i + 1], R[i], R[i + 1]) for i in range(len(P) - 1)]
     lo, hi = (P - R[:, None]).min(0), (P + R[:, None]).max(0)
 
-    def f(Q):
-        d = np.full(len(Q), 9.0)
-        for a, b, ra, rb in seg:
-            e = b - a
-            s = np.clip((Q - a) @ e / (e @ e), 0, 1)
-            d = np.minimum(d, np.linalg.norm(Q - a - s[:, None] * e, axis=1) - (ra + (rb - ra) * s))
-        return d
-    return Shape(f, lo, hi, 0.05)
+    A, B = np.array([s[0] for s in seg], float), np.array([s[1] for s in seg], float)
+    ra, rb = np.array([s[2] for s in seg], float), np.array([s[3] for s in seg], float)
+    return Shape(lambda Q: _limb_kernel()(np.ascontiguousarray(Q, float), A, B, ra, rb), lo, hi, 0.05)
+
+
+_KERNEL = []
+
+
+def _limb_kernel():
+    """Distance to a row of tapering capsules, compiled on first use."""
+    if not _KERNEL:
+        import numba as nb
+
+        @nb.njit
+        def run(Q, A, B, ra, rb):
+            out = np.empty(len(Q))
+            for i in range(len(Q)):
+                best = 9.0
+                for k in range(len(A)):
+                    e0, e1, e2 = B[k, 0] - A[k, 0], B[k, 1] - A[k, 1], B[k, 2] - A[k, 2]
+                    q0, q1, q2 = Q[i, 0] - A[k, 0], Q[i, 1] - A[k, 1], Q[i, 2] - A[k, 2]
+                    s = min(max((q0 * e0 + q1 * e1 + q2 * e2) / (e0 * e0 + e1 * e1 + e2 * e2), 0.0), 1.0)
+                    q0, q1, q2 = q0 - s * e0, q1 - s * e1, q2 - s * e2
+                    d = np.sqrt(q0 * q0 + q1 * q1 + q2 * q2) - (ra[k] + (rb[k] - ra[k]) * s)
+                    if d < best:
+                        best = d
+                out[i] = best
+            return out
+        _KERNEL.append(run)
+    return _KERNEL[0]
 
 
 # ---------------------------------------------------------------- weights

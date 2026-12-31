@@ -77,6 +77,10 @@ const MESHES: Dictionary[String, String] = {"rocket": "rocket", "missile": "miss
 	"acid": "glob", "papers": "papers", "mortar": "mortar_shell", "nail": "nail", "wasp": "wasp", "coffin": "coffin",
 	"plug": "", "blade": ""}
 const MOTORS: Array[String] = ["rocket", "missile"]
+## What the Landlord's tenants no longer need: what flies off it when it lands, and how that sounds.
+const HOUSEHOLD := "res://assets/characters/machines/tenants_furniture.glb"
+const TENANTS: Dictionary[String, Array] = {"armchair": ["wood", "crash_light"], "fridge": ["metal", "crash_heavy"], "bath": ["bone", "crash_heavy"],
+	"toilet": ["bone", "bottle_smash"], "television": ["glass", "window_break"], "mattress": ["wood", "body_fall"]}
 const CAP := 64
 const MAX_ZONES := 150
 
@@ -142,6 +146,22 @@ func _ready() -> void:
 			if h:
 				models["hand_" + k] = h.mesh
 		hands.free()
+	if PartPack.exists(HOUSEHOLD):
+		var flat := PartPack.open(HOUSEHOLD)
+		for mi in PartPack.pieces(flat):
+			var b := Batch.new()
+			b.mm.transform_format = MultiMesh.TRANSFORM_3D
+			b.mm.mesh = mi.mesh
+			b.mm.instance_count = CAP
+			b.mm.visible_instance_count = 0
+			b.node.multimesh = b.mm
+			b.node.material_override = PartPack.material()
+			b.node.custom_aabb = AABB(Vector3(-300, -80, -300), Vector3(600, 300, 600))
+			b.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(b.node)
+			_batches[String(mi.name)] = b
+			flair[String(mi.name)] = Flair.of(1.0, 6, 0.1, Color(0.42, 0.38, 0.34), 0.0, true)
+		flat.free()
 
 
 static func _plain(c: Color, metal: float, rough: float, glow := Color.BLACK) -> StandardMaterial3D:
@@ -303,10 +323,12 @@ func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, 
 	shots.append(s)
 
 
-func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float, big := 1.0, by := "") -> void:
+func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, radius: float, late: float, big := 1.0, by := "", look := "") -> void:
 	var s := Shot.new()
 	s.by = by
-	s.kind = {Horde.KIND_DYNAMITE: "dynamite", Horde.KIND_ROCK: "rock", Horde.KIND_ACID: "acid", Horde.KIND_ROCKET: "rocket"}.get(kind, "rock")
+	s.kind = look if _batches.has(look) else {Horde.KIND_DYNAMITE: "dynamite", Horde.KIND_ROCK: "rock", Horde.KIND_ACID: "acid", Horde.KIND_ROCKET: "rocket"}.get(kind, "rock")
+	if kind == Horde.KIND_BOULDER:
+		big = 4.5
 	var left := maxf(secs - late, 0.15)
 	s.grav = 22.0
 	s.pos = from
@@ -319,7 +341,7 @@ func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, rad
 	s.big = big
 	s.roll = Vector3(randf_range(-1, 1), 0.2, randf_range(-1, 1)).normalized()
 	shots.append(s)
-	if kind == Horde.KIND_DYNAMITE or kind == Horde.KIND_ROCKET:
+	if kind in [Horde.KIND_DYNAMITE, Horde.KIND_ROCKET, Horde.KIND_BOULDER]:
 		Game.vfx.warn(to, radius, s.life)
 	elif kind == Horde.KIND_ACID:
 		Game.vfx.warn(to, radius, s.life, Color(0.45, 1.0, 0.15))
@@ -448,6 +470,18 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 
 
 func _burst(s: Shot) -> void:
+	if TENANTS.has(s.kind):
+		var bits: String = TENANTS[s.kind][0]
+		Game.vfx.explosion(s.pos, s.aoe * 0.7, false, true)
+		Game.vfx.chunks(bits, s.pos, Vector3.UP * 6.0, 12)
+		if s.kind in ["armchair", "mattress"]:
+			Game.vfx.dust(s.pos + Vector3.UP, Vector3.UP * 3.0, 3.4, 0.7, 1.2)
+		elif s.kind == "television":
+			Game.vfx.sparks(s.pos, Vector3.UP, 14)
+		Sfx.at("slam_impact", s.pos, -5.0, 1.1)
+		Sfx.at(TENANTS[s.kind][1], s.pos, 3.0, randf_range(0.7, 0.85))
+		_hurt_cars(s.pos, s.aoe, s.dmg, "rock", s.by)
+		return
 	match s.kind:
 		"rock":
 			if s.big > 1.0:
@@ -671,6 +705,8 @@ func _process(dt: float) -> void:
 			basis_ = Basis(Vector3.UP, s.spin)
 		elif s.kind == "plug":
 			basis_ = Basis(s.roll, sin(s.spin * 0.5) * 0.7)
+		elif TENANTS.has(s.kind):
+			basis_ = Basis(s.roll, s.spin * 0.45)
 		elif s.kind in ["dynamite", "rock", "coffin", "papers", "glob", "acid"] and not s.stuck:
 			basis_ = Basis(s.roll, s.spin)
 		elif s.vel.length_squared() > 0.01:

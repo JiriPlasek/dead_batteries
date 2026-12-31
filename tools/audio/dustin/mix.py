@@ -78,7 +78,7 @@ STRIPS = {
     "fx": dict(lufs=-19.0, group="fx", eq=[("hp", 140, 2)], duck=0.78, back=0.15, send={'arena': -14}, ahead=0.02),
     "riser": dict(lufs=-20.5, group="fx", eq=[("hp", 160, 2), ("bell", 3500, -2, 0.7)], duck=0.7, back=0.13, send={'arena': -14}, ahead=0.02),
     "ghost": dict(lufs=-24.0, group="fx", eq=[("hp", 200, 2), ("bell", 2600, 2, 0.8)], wide=1.4, send={"hall": -10}, talk=0.0),
-    "throw": dict(lufs=-14.0, group="voice", eq=[("hp", 260, 2), ("lp", 5200, 2)], only_rooms=True, send={"echo": 0, "hall": -8}),
+    "throw": dict(lufs=-16.0, group="voice", eq=[("hp", 260, 2), ("lp", 5200, 2)], only_rooms=True, send={"echo": 0, "hall": -8}),
     "broken": dict(lufs=-19.0, group="kit", eq=[("hp", 260, 2), ("bell", 2400, 2, 0.8)], duck=0.45, back=0.07, send={"small": -10, "plate": -16}, box=[press(-4, 4, 3, 60)]),
     # --- the hard techno of the first drop
     "kfar": dict(lufs=-13.5, group="drums"),
@@ -103,13 +103,13 @@ STRIPS = {
 
 # what is different in one of the four movements
 MOVES = {
-    "m1": {"kick": dict(lufs=-6.4), "dread": dict(lufs=-21.0), "vox": dict(lufs=-16.0), "brass": dict(front=True, lufs=-14.5), "chant": dict(lufs=-16.8), "raw": dict(lufs=-10.8), "crowd": dict(lufs=-16.5), "lead": dict(lufs=-13.0), "organ": dict(lufs=-20.5), "strings": dict(lufs=-18.5), "hum": dict(lufs=-23.0), "toy": dict(lufs=-16.0), "motor": dict(lufs=-29.0), "kfar": dict(lufs=-14.5),
+    "m1": {"throw": dict(lufs=-8.5), "ghost": dict(lufs=-22.5), "kick": dict(lufs=-6.4), "dread": dict(lufs=-21.0), "vox": dict(lufs=-16.0), "brass": dict(front=True, lufs=-14.5), "chant": dict(lufs=-16.8), "raw": dict(lufs=-10.8), "crowd": dict(lufs=-16.5), "lead": dict(lufs=-13.0), "organ": dict(lufs=-20.5), "strings": dict(lufs=-18.5), "hum": dict(lufs=-23.0), "toy": dict(lufs=-16.0), "motor": dict(lufs=-29.0), "kfar": dict(lufs=-14.5),
            "timpx": dict(duck=0.3, back=0.08), "tutti": dict(lufs=-14.5)},
-    "m2": {"riser": dict(lufs=-22.0)},
+    "m2": {"riser": dict(lufs=-22.0), "throw": dict(lufs=-8.5), "ghost": dict(lufs=-18.0)},
     "m3": {"kick": dict(lufs=-7.5), "choir": dict(lufs=-17.5, duck=0.6, back=0.15), "crash": dict(lufs=-21.0), "brass": dict(front=True, lufs=-12.5, duck=0.6), "wall": dict(lufs=-17.0), "dread": dict(lufs=-23.0), "dreadv": dict(lufs=-24.0),
            "raw": dict(lufs=-10.5), "spic": dict(lufs=-18.0), "bells": dict(lufs=-20.0), "choir2": dict(lufs=-14.5), "toy": dict(lufs=-19.0),
            "clap": dict(lufs=-15.5), "snare": dict(lufs=-17.0), "ride": dict(lufs=-24.0), "voice": dict(lufs=-13.0), "riser": dict(lufs=-22.0)},
-    "m4": {"choir": dict(lufs=-13.0, duck=0.72, back=0.12, ahead=0.026), "brass": dict(lufs=-15.0), "organ": dict(lufs=-20.0), "harpsi": dict(lufs=-21.0), "strings": dict(lufs=-17.5), "voice": dict(lufs=-11.0), "toy": dict(lufs=-19.0), "lead2": dict(lufs=-15.5), "crowd": dict(lufs=-18.5)},
+    "m4": {"throw": dict(lufs=-7.0), "ohat": dict(lufs=-20.0), "choir": dict(lufs=-13.0, duck=0.72, back=0.12, ahead=0.026), "brass": dict(lufs=-15.0), "organ": dict(lufs=-20.0), "harpsi": dict(lufs=-21.0), "strings": dict(lufs=-17.5), "voice": dict(lufs=-11.0), "toy": dict(lufs=-19.0), "lead2": dict(lufs=-15.5), "crowd": dict(lufs=-18.5)},
 }
 
 

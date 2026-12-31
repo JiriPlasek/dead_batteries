@@ -11,6 +11,8 @@ var mat: ShaderMaterial
 var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
 var events: Dictionary[StringName, float] = {}         ## When a blow lands, a stick leaves the hand.
+var swings: Array[StringName] = []                     ## Its blows. Not the same one every time.
+var muzzle := Vector3.ZERO                             ## Where what it shoots or spits comes out.
 var pivots: Dictionary = {}
 var near := MultiMeshInstance3D.new()
 var far := MultiMeshInstance3D.new()
@@ -55,6 +57,9 @@ func _load() -> void:
 	for k: String in info["anims"]:
 		var a: Dictionary = info["anims"][k]
 		anims[StringName(k)] = Vector3(a["at"], int(a["n"]) - 1, a["len"])
+	for k: StringName in [&"attack", &"attack2", &"bash"]:
+		if anims.has(k):
+			swings.append(k)
 	pivots = info.get("pivots", {})
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://enemies/crowd.gdshader")
@@ -75,6 +80,10 @@ func _load() -> void:
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + id + ".json"))
 	if j is Dictionary:
 		height = float((j as Dictionary).get("height_m", 1.8))
+		var out: Dictionary = (j as Dictionary).get("muzzle", {})
+		for k: String in ["throw", "shoot"]:
+			if out.has(k):
+				muzzle = Vector3(out[k][0], out[k][1], out[k][2])
 		var clips: Dictionary = (j as Dictionary).get("clips", {})
 		for k: String in clips:
 			if (clips[k] as Dictionary).get("event_s") != null:
