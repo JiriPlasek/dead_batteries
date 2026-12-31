@@ -38,7 +38,7 @@ func _ready() -> void:
 					for i in 3:
 						ui.queue_redraw()
 						hud.queue_redraw()
-						ui._list.visible = true
+						ui._list.visible = what != "minutes"         # As the Hud does it.
 						ui._list.queue_redraw()
 						await get_tree().process_frame
 					await App.shot(out % [what, n, z]))

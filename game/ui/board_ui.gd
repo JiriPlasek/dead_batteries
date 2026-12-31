@@ -348,7 +348,12 @@ func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float)
 	if not c.alive:
 		Look.bar(on, s, Rect2(m + 48.0 * s, y + 30.0 * s, 150.0 * s, 6.0 * s), c.revive, Look.GREEN)
 	elif me:
-		_put(on, s, Look.semi, Vector2(m + 46.0 * s, y + 36.0 * s), ScoreSheet.cut(Look.semi, _gap(r, b), roundi(17 * s), room), 17, low if taped else Look.PAPER, 0, taped)
+		var gap := _gap(r, b, true)
+		var gs := ScoreSheet.fit(Look.semi, gap, roundi(17 * s), room, 0.88)
+		if Look.semi.get_string_size(gap, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x > room:
+			gap = _gap(r, b, false)              # A long name. It stands in the next line anyway.
+			gs = roundi(17 * s)
+		_put(on, s, Look.semi, Vector2(m + 46.0 * s, y + 36.0 * s), gap, roundi(gs / s), low if taped else Look.PAPER, 0, taped)
 	else:
 		Look.bar(on, s, Rect2(m + 48.0 * s, y + 30.0 * s, 150.0 * s, 6.0 * s), c.hp / maxf(c.max_hp(), 1.0), Look.RED if c.hp < c.max_hp() * 0.35 else Look.PAPER)
 	# What they have just been paid for, or what it cost them.
@@ -369,14 +374,14 @@ func _put(on: CanvasItem, s: float, f: Font, p: Vector2, words: String, fs: int,
 
 
 ## How far it is to the one in front, or how far behind the next one is.
-static func _gap(me: ScoreBoard.Row, b: ScoreBoard) -> String:
+static func _gap(me: ScoreBoard.Row, b: ScoreBoard, named: bool) -> String:
 	for r in b.rows:
 		if r.bot or r.gone or r.slot == me.slot:
 			continue
 		if r.place == me.place - 1:
-			return "%s behind %s" % [Titles.thousands(r.points() - me.points()), r.name]
+			return Titles.thousands(r.points() - me.points()) + (" behind " + r.name if named else " behind")
 		if me.place == 1 and r.place == 2:
-			return "%s ahead of %s" % [Titles.thousands(me.points() - r.points()), r.name]
+			return Titles.thousands(me.points() - r.points()) + (" ahead of " + r.name if named else " ahead")
 	return ""
 
 

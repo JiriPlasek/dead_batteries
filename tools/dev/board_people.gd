@@ -80,12 +80,15 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 	run.phase = Run.P.WAVE
 	match what:
 		"corner":
-			ui._slips[1].up = 0.9
-			ui._slips[1].y = 0.6
-			ui._slips[0].down = 0.8
-			ui._slips[0].y = 0.4
-			ui._on_paid(1, ScoreBoard.Why.HELP, 400)
-			ui._slips[1].paid[0][2] = 0.6
+			# The first one has just gone past the second one, for picking somebody up.
+			var a: int = b.rows[0].slot
+			var z: int = b.rows[1].slot
+			ui._slips[a].up = 0.9
+			ui._slips[a].y = 0.12
+			ui._slips[z].down = 0.8
+			ui._slips[z].y = 0.88
+			ui._on_paid(a, ScoreBoard.Why.HELP, 400)
+			ui._slips[a].paid[0][2] = 0.6
 			var last := Net.players.size() - 1
 			Game.cars.all[last].alive = false
 			await now.call()
