@@ -10,6 +10,7 @@ const SPRING := 0.42                   ## How much of a knock it gives back...
 const GRIP := 0.45                     ## ...and how much the floor holds it.
 const LIES := 13.0                     ## Seconds before the floor takes it back.
 const MELTS := 1.5                     ## Seconds from standing to puddle.
+const GOES_OUT := Vector2(2.6, 4.6)    ## From when until when it stops burning.
 
 class Toy:
 	var model: CrowdModel
@@ -79,7 +80,8 @@ func melt(f: Foe, soft: float) -> void:
 	b.pos = f.show
 	b.vel = Vector3.ZERO
 	b.tint = 1.35
-	Sfx.at("plastic_melt" if Sfx.has("plastic_melt") else "plastic_break", f.centre(), -2.0, 0.75)
+	var own := Sfx.has("plastic_melt")
+	Sfx.at("plastic_melt" if own else "plastic_break", f.centre(), 0.0 if own else -2.0, 1.0 if own else 0.75)
 	_keep(b)
 
 
@@ -147,7 +149,12 @@ func run(data: MapData, dt: float, eye: Vector3, look: Vector3) -> void:
 				r = sagged(r, b.soft, b.id)
 			xf = Transform3D(r.scaled(Vector3.ONE * b.size), b.pos)
 			xf.origin -= xf.basis * MASS_AT
-		b.model.add(xf, Color(1.0, 0.0, b.tint, 4.12), Color(b.row, 0.0, 0.0, 0.0), d > 34.0)
+		var heat := b.tint
+		if heat > 1.0:
+			heat = 1.0 + (heat - 1.0) * clampf((GOES_OUT.y - b.t) / (GOES_OUT.y - GOES_OUT.x), 0.0, 1.0)
+			if heat < 1.02:
+				heat = 0.0
+		b.model.add(xf, Color(1.0, 0.0, heat, 4.0 + (lerpf(0.12, 0.99, minf(b.t / MELTS, 1.0)) if b.puddle else 0.12)), Color(b.row, 0.0, 0.0, 0.0), d > 34.0)
 
 
 ## A stiff body on its corners. All of its weight counts as if it sat in a ball: nobody can tell.

@@ -111,6 +111,7 @@ func dress(f: Foe) -> void:
 				"plastic": Color(0.10, 0.22, 0.06), "bone": Color(0.4, 0.34, 0.24)}.get(f.def.stuff, Color(0.33, 0.012, 0.008)))
 			# On the visitors, and on those who caught something from them, the bright green shines.
 			m.mat.set_shader_parameter("neon", 2.6 if f.def.act == 1 else 0.0)
+			m.mat.set_shader_parameter("toy", 1.0 if f.def.stuff == "plastic" else 0.0)
 		f.model = models[pick]
 		f.clip_of = &""
 		return

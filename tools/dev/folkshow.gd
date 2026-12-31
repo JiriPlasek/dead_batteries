@@ -19,6 +19,8 @@ func _ready() -> void:
 	Net.by_steps = DisplayServer.get_name() == "headless"
 	Profile.data["car"] = App.opt("car", "repo")
 	Net.host(false)
+	for i in int(App.opt("bots", "0")):
+		Net.add_bot()
 	Game.run.start(2)
 	await _secs(1.0)
 	Game.driver.car = null
@@ -313,6 +315,76 @@ func _squad() -> void:
 	Game.cam.locked = true
 	Game.cam.film(c + Vector3(1.5, 2.3, 7.0), c + Vector3(0, 0.6, 0), 52.0, 0.0)
 	await _film("squad_burn", 9, 0.42)
+
+
+## Thrown about and none the worse for it. And what a fire leaves of them.
+func _squad_more() -> void:
+	horde.calm = true
+	_park(at + Vector3(0, 0, 20.0))
+	var them := await _men(4, 0.0, -2.0, true)
+	await _secs(1.6)
+	var c := Vector3.ZERO
+	for f in them:
+		c += f.pos / them.size()
+	Game.cam.locked = true
+	Game.cam.film(c + Vector3(2.0, 2.6, 10.0), c + Vector3(0, 0.8, 0), 56.0, 0.0)
+	for f in them:
+		horde.throw(f, Vector3(randf_range(-3.0, 3.0), randf_range(8.0, 11.0), randf_range(-3.0, 2.0)))
+	await _film("squad_up", 14, 0.16)
+	await _empty()
+	horde.calm = true
+	_park(at + Vector3(0, 0, 20.0))
+	them = await _men(3, 0.0, -2.0, false)
+	await _secs(1.2)
+	c = Vector3.ZERO
+	for f in them:
+		horde.hit(f, 8.0, Foe.IGNITE, Vector3.UP, 0.0, me.slot)
+		f.hp = 14.0
+		c += f.pos / them.size()
+	Game.cam.locked = true
+	Game.cam.film(c + Vector3(1.0, 2.6, 5.0), c, 50.0, 0.0)
+	await _film("squad_melt", 8, 0.6)
+
+
+# --- All six cars, with everybody on them who does that. Needs --bots=5 -------------------------------------------------------------
+
+func _cars() -> void:
+	var row: Array[Car] = []
+	for c: Car in Game.cars.all.values():
+		row.append(c)
+		for x in c.get_children():
+			if x is BotDriver:
+				x.queue_free()
+	for who: String in App.opt("ride", "roach,fly,teeth,web").split(","):
+		await _empty()
+		horde.calm = false
+		for i in row.size():
+			row[i].control.clear()
+			row[i].place(Transform3D(Basis(), data.on_ground(at.x + (i - 2.5) * 6.5, at.z) + Vector3.UP * 0.5), Vector3.ZERO)
+			row[i].safe = 0.0
+		await _secs(0.6)
+		for c in row:
+			c.hp = c.max_hp()
+			c.webbed = Spiders.WEB if who == "web" else 0.0
+			for seat in 5 if who != "web" else 0:
+				var f := _put(who, 0.0, -30.0)
+				f.state = Foe.S.HELD
+				f.t = 0.0
+				f.rides = c.slot
+				f.seat = seat
+				f.due = Net.now() + 99.0
+				horde.tell_ride(f, c.slot, seat)
+		await _secs(0.9)
+		Game.cam.locked = true
+		for k in 4:
+			var x := -9.75 if k % 2 == 0 else 9.75
+			var z := 9.0 if k < 2 else -9.0
+			for c in row:
+				c.hp = c.max_hp()
+				c.webbed = Spiders.WEB if who == "web" else 0.0
+			Game.cam.film(at + Vector3(x + 2.0, 4.0, z), at + Vector3(x, 0.6, 0.0), 60.0, 0.0)
+			await _secs(0.12)
+			await _shot("cars_" + who)
 
 
 # --- Flies ------------------------------------------------------------------------------------------------------------------------

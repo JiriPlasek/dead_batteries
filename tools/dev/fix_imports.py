@@ -29,6 +29,9 @@ for d, _, files in os.walk(os.path.join(root, "assets")):
                 want["compress/high_quality"] = "true"
                 want["mipmaps/generate"] = "true"
                 want["detect_3d/compress_to"] = "0"
+            if base == "silk.png":
+                # Thin lines, and three channels that have nothing to do with each other.
+                want["compress/high_quality"] = "true"
         elif base.endswith(".glb"):
             want["nodes/use_name_suffixes"] = "false"
             want["nodes/use_node_type_suffixes"] = "false"

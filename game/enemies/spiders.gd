@@ -405,7 +405,7 @@ func draw(dt: float) -> void:
 	_threads(dt)
 	for c: Car in Game.cars.all.values():
 		var w: Web = _webs.get(c.slot)
-		if w and w.car != c:
+		if w and (w.car != c or not w.whole()):
 			_webs.erase(c.slot)                 # A new car for a new act.
 			w = null
 		if c.webbed > 0.0 and c.alive:
@@ -458,6 +458,8 @@ func clear() -> void:
 	_slack.clear()
 	_over.clear()
 	_next.clear()
+	for w: Web in _webs.values():
+		w.drop()
 	_webs.clear()
 
 

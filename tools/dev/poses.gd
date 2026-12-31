@@ -10,7 +10,7 @@ func _ready() -> void:
 	Game.run.start(2)
 	for i in 60:
 		await get_tree().physics_frame
-	var sketch: GDScript = load("C:/github/personal/dead_batteries/.cache/wt/enemies/tools/dev/sketch.gd")
+	var sketch: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/sketch.gd")
 	var id := App.opt("id", "spider")
 	var m := CrowdModel.fetch(id)
 	Game.horde.view.models[id] = m

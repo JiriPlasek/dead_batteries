@@ -2,11 +2,11 @@ extends RefCounted
 ## Writes down everything that would be in the picture right now, so that sketch.py can draw it on the processor. For looking
 ## at poses, distances and lines while the graphics card belongs to somebody else: no fog, no lamps, no smoke.
 ##   var sketch: GDScript = load("<folder>/tools/dev/sketch.gd") ... sketch.take("<name>")
-##   python tools/dev/sketch.py <name> [<name> ...]          -> shots/dev/sketch_<name>.png
+##   python tools/dev/sketch.py <name> [<name> ...]          -> .cache/sketch/out/<name>.png, in the copy this lies in
 
-const OUT := "C:/github/personal/dead_batteries/.cache/wt/enemies/.cache/sketch/"
 const WIDE := 70.0
 
+static var folder := ProjectSettings.globalize_path("res://").path_join("../.cache/sketch/").simplify_path() + "/"
 static var _models: Dictionary[String, bool] = {}
 
 
@@ -82,7 +82,7 @@ static func take(name: String, from := Transform3D.IDENTITY, fov := 0.0) -> void
 			high.append_array([data.height(gx, gz), 1.0 if data.is_blocked(gx, gz) else 0.0])
 	p.put("ground", high.to_byte_array(), "f4", 2)
 	p.info["ground_at"] = [floorf(mid.x) - WIDE, floorf(mid.z) - WIDE, n]
-	p.save(OUT + name)
+	p.save(folder + name)
 
 
 static func _flat(x: Transform3D) -> Array[float]:
@@ -105,7 +105,7 @@ static func _model(m: CrowdModel) -> void:
 	p.info["cols"] = m.img.get_width()
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/crowd/" + m.id + ".json"))
 	p.info["diff"] = str(((j as Dictionary).get("materials", {}) as Dictionary).values()[0]["diff"])
-	p.save(OUT + "model_" + m.id)
+	p.save(folder + "model_" + m.id)
 
 
 static func _thing(p: Parcel, out: Array[Dictionary], root: Node3D) -> void:
