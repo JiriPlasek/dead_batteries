@@ -55,8 +55,9 @@ static func place(f: Foe, c: Car, now: float) -> Transform3D:
 	# Behind means behind the bumper, beside means beside the doors, whatever the size of the car.
 	var p := Vector3(off.x + BESIDE[f.seat] * h.x, off.y * (h.y / 0.36), off.z + BEHIND[f.seat] * h.z)
 	var wild := now * 9.0 + f.id
-	var jerk := sin(wild) * 0.07 + sin(wild * 2.3) * 0.04
-	var b := Basis(Vector3.UP, float(s[1]) + sin(wild * 0.7) * 0.12) * Basis(Vector3.RIGHT, float(s[2]) + jerk)
+	var much := f.kind.shakes if f.kind else 1.0
+	var jerk := (sin(wild) * 0.07 + sin(wild * 2.3) * 0.04) * much
+	var b := Basis(Vector3.UP, float(s[1]) + sin(wild * 0.7) * 0.12 * much) * Basis(Vector3.RIGHT, float(s[2]) + jerk)
 	if by_teeth:
 		p -= b * (f.def.jaws * f.size)
 	return Transform3D(b, p)

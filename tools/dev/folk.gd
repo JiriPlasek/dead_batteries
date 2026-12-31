@@ -577,6 +577,184 @@ func _squad() -> void:
 	_tell(hurt > 0.0, "right in front of them: %.0f health in 2.5 s, from the bayonet" % hurt)
 
 
+# --- Flies ------------------------------------------------------------------------------------------------------------------------
+
+## Three of them about the car, which they leave alone for now.
+func _three() -> Array[Foe]:
+	horde.calm = true
+	var them: Array[Foe] = []
+	for k in 3:
+		them.append(_put("fly", (k - 1) * 3.0, -minf(room - 3.0, 50.0)))
+	var t0 := Net.now()
+	while Net.now() < t0 + 12.0 and them.any(func(f: Foe) -> bool: return _flat(f.pos, me.global_position) > Flies.NEAR.y + 1.0):
+		await _secs(0.02)
+	return them
+
+
+func _gun(id: String) -> void:
+	me.build.guns[0].id = id
+	me.build.recompute()
+	Game.cars.tell_build(me.slot)
+
+
+func _fly() -> void:
+	var s := horde.folk.flies
+	var t0 := Net.now()
+	var them := await _three()
+	var there := Net.now() - t0
+
+	# Where they are, and how they get from one place to the next.
+	var far := Vector2(99.0, 0.0)
+	var high := Vector2(99.0, 0.0)
+	var quick := 0.0
+	var still := 0
+	var all := 0
+	var turns := 0
+	var was: Array[int] = [0, 0, 0]
+	t0 = Net.now()
+	while Net.now() < t0 + 10.0:
+		await _secs(0.0084)
+		for k in 3:
+			var f := them[k]
+			var d := _flat(f.pos, me.global_position)
+			var h := f.pos.y - data.height(f.pos.x, f.pos.z)
+			far = Vector2(minf(far.x, d), maxf(far.y, d))
+			high = Vector2(minf(high.x, h), maxf(high.y, h))
+			quick = maxf(quick, f.vel.length())
+			all += 1
+			still += 1 if f.vel.length() < 4.0 else 0
+			if f.beat != was[k]:
+				turns += 1
+				was[k] = f.beat
+	_tell(there < 6.0 and far.x > 0.6 and far.y < 13.0 and high.x > 0.8 and high.y < 5.0 and quick > 15.0 and still > all * 0.2 and still < all * 0.75,
+		"there after %.1f s; %.1f to %.1f m from the car, %.1f to %.1f m high, up to %.0f m/s, hanging still %d %% of the time, a new place %.1f times a second" % [
+		there, far.x, far.y, high.x, high.y, quick, roundi(still * 100.0 / all), turns / 60.0])
+
+	# One bullet, dead on. And another one right behind it.
+	var g: Content.Gun = Content.guns["nail_gun"]
+	var gone := 0
+	var aside := 99.0
+	var second := 0
+	var shot := 0
+	for k in 40:
+		var f: Foe = them[k % 3]
+		t0 = Net.now()
+		while Net.now() < t0 + 3.0 and (f.beat != 0 or Net.now() < maxf(f.blink_at, f.lunge_end) or f.centre().distance_to(me.middle()) < 4.6):
+			await _secs(0.0084)
+		var from := me.middle()
+		var dir := (f.centre() - from).normalized()
+		var hp := f.hp
+		me.arsenal._bullet(from, dir, g, 0.5, 0, 0)
+		await _secs(0.2)
+		if f.hp < hp:
+			continue
+		gone += 1
+		var to := f.centre() - from
+		aside = minf(aside, (to - dir * to.dot(dir)).length())
+		me.arsenal._bullet(from, to.normalized(), g, 0.5, 0, 0)
+		await _secs(0.15)
+		second += 1 if f.hp < hp else 0
+	for k in 20:
+		var f: Foe = them[k % 3]
+		await _secs(0.3)
+		var hp := f.hp
+		me.arsenal._bullet(me.middle(), (f.centre() - me.middle()).normalized(), Content.guns["boomstick"], 0.5, 0, 0)
+		await _secs(0.15)
+		shot += 1 if f.hp < hp else 0
+	_tell(gone >= 30 and gone <= 39 and aside > 1.4 and second >= gone - 1 and shot == 20, "a bullet dead on: %d of 40 were not there any more, at least %.1f m aside after 0.2 s; right behind it a second one: %d of %d hit; shot: %d of 20 hit" % [gone, aside, second, gone, shot])
+
+	# What it takes to get rid of all three, with an aim as quick as a hand. And if they saw nothing coming?
+	for id: String in ["nail_gun", "staple_gun", "boomstick", "hairspray_torch"]:
+		var took: Array[float] = []
+		for blind in 2:
+			await _empty()
+			_gun(id)
+			them = await _three()
+			t0 = Net.now()
+			var aim := them[0].centre()
+			while Net.now() < t0 + 60.0:
+				var best: Foe = null
+				for f in them:
+					if f.alive and (best == null or f.pos.distance_squared_to(me.global_position) < best.pos.distance_squared_to(me.global_position)):
+						best = f
+					f.blink_at = 1e9 if blind else f.blink_at
+				if best == null:
+					break
+				aim = aim.lerp(best.centre(), 1.0 - exp(-8.0 * 0.0167))
+				me.control.aim = aim
+				me.control.fire = true
+				await _secs(0.0084)
+			me.control.clear()
+			took.append(Net.now() - t0)
+		_tell(took[0] < 40.0, "all three with the %s: %.1f s; %.1f s if they never got out of the way" % [Content.guns[id].name, took[0], took[1]])
+	_gun("nail_gun")
+
+	# The buzzing stops.
+	await _empty()
+	them = await _three()
+	horde.calm = false
+	hurt = 0.0
+	t0 = Net.now()
+	while me.riders.is_empty() and Net.now() < t0 + 15.0:
+		await _secs(0.02)
+	var first := Net.now() - t0
+	if me.riders.is_empty():
+		_tell(false, "nobody sat down in 15 s")
+		return
+	var silent := s._buzz(me.riders[0]).x
+	await _secs(1.0)
+	hurt = 0.0
+	await _secs(6.0)
+	var on := me.riders.size()
+	_tell(first < 6.0 and silent == 0.0 and on >= 2, "the first one sits down after %.1f s and is silent; %d of them after 7 s, %.1f health a second" % [first, on, hurt / 6.0])
+	# Shaken off, it is back in the air before it gets to the floor.
+	var sat := me.riders.duplicate()
+	horde.riders._off(me, true)
+	t0 = Net.now()
+	var low := 99.0
+	var back := 0.0
+	while Net.now() < t0 + 2.0:
+		await _secs(0.0084)
+		for f: Foe in sat:
+			low = minf(low, f.pos.y - data.height(f.pos.x, f.pos.z))
+			if f.state != Foe.S.MOVE:
+				back = Net.now() - t0
+	_tell(low > 0.05 and back < 1.0 and me.riders.is_empty(), "shaken off: all %d fly again after %.2f s, never lower than %.1f m, and leave the car alone for 2 s" % [sat.size(), back, low])
+
+	# Somebody who keeps driving.
+	for pace: float in [22.0, 29.0, 44.0]:
+		await _empty()
+		them = await _three()
+		horde.calm = false
+		hurt = 0.0
+		var r := minf(room - 12.0, 30.0)
+		var sits := horde.riders.held
+		var a := 0.0
+		var gap := 0.0
+		t0 = Net.now()
+		while Net.now() < t0 + 20.0:
+			await _secs(0.0084)
+			a += pace / r * 0.0167
+			me.place(Transform3D(Basis(Vector3.UP, -a), data.on_ground(at.x + cos(a) * r, at.z + sin(a) * r) + Vector3.UP * 0.1), Basis(Vector3.UP, -a).z * pace)
+			for f in them:
+				gap = maxf(gap, _flat(f.pos, me.global_position))
+			if me.riders.size() == 3:
+				horde.riders._off(me, true)
+		_tell(true, "a car that goes round at %.0f m/s: they sat down %d times in 20 s, %.0f health; never further away than %.0f m" % [pace, horde.riders.held - sits, hurt, gap])
+
+	# Out of the air.
+	await _empty()
+	them = await _three()
+	var f0 := them[0]
+	horde.hit(f0, 9999.0, 0, Vector3(0.2, 0.0, -1.0).normalized(), 2.0, me.slot)
+	await _secs(2.5)
+	var left := horde.view.bodies.filter(func(b: HordeView.Body) -> bool: return b.model == f0.model and b.t < 3.0)
+	var over := 99.0
+	for b: HordeView.Body in left:
+		over = minf(over, b.pos.y - data.height(b.pos.x, b.pos.z))
+	_tell(not f0.alive and left.size() == 1 and over < 0.6, "shot dead: lies on the floor after 2.5 s (%.2f m over it)" % over)
+
+
 # --- Chatterteeth -----------------------------------------------------------------------------------------------------------------
 
 func _teeth() -> void:

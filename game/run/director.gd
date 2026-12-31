@@ -21,7 +21,7 @@ const RUSH_SIZE: Array[float] = [0.7, 1.0, 1.15, 1.4]
 ## What Dale says when somebody shows up for the first time.
 const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustler": "rustler_spawn", "bloater": "bloater_first",
 	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
-	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first"}
+	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first"}
 
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7

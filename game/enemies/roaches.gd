@@ -21,7 +21,7 @@ const BACK_HIGH := 0.55                ## How high its back is, in the model.
 
 var got_up := 0                        ## For tests.
 var _next: Dictionary[int, float] = {} ## Per car: when the next one may jump at it.
-var _hum: Array[AudioStreamPlayer3D] = []
+var _hums := Hums.new("insect_skitter_loop", 3)
 
 
 # --- On the host ------------------------------------------------------------------------------------------------------------------
@@ -137,8 +137,16 @@ func worth(f: Foe, _flags: int, _dir: Vector3) -> float:
 	return 2.0 if f.state == S.FLAT else 1.0        # The soft side.
 
 
+## All these feet. And then, all at once, nothing.
+func draw(_dt: float) -> void:
+	_hums.share(folk, mine, 40.0, func(f: Foe) -> Vector2:
+		var pace := flat(f.vel).length() if f.state == S.MOVE else 0.0
+		return Vector2(clampf(pace / 12.0, 0.0, 1.0), 0.85 + minf(pace, 22.0) * 0.014 + (f.id % 5) * 0.03))
+
+
 func clear() -> void:
 	_next.clear()
+	_hums.quiet()
 
 
 func lights(on: bool) -> void:

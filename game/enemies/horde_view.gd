@@ -266,6 +266,8 @@ func grabbed(f: Foe, c: Car) -> void:
 	f.anim_t = 0.0
 	f.from_row = f.row
 	f.mix = 1.0
+	if f.kind and f.kind.seated(f, c):
+		return
 	Sfx.at("grab_car" if Sfx.has("grab_car") else "crash_light", c.global_position, 2.0)
 	if f.def.voice != "":
 		Sfx.at(f.def.voice + "_bite", f.centre(), 3.0)

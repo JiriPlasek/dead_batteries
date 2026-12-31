@@ -453,8 +453,9 @@ static func _build_enemies() -> void:
 	_enemy("bazooka", "Plastic Bazooka", 2, "squad", ["plastic_soldier_bazooka"],
 		{"hp": 44.0, "speed": 7.5, "dmg": 26.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 0.0, "limit": 9, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 40.0,
 			"group": Vector2i(1, 1), "voice": "plastic"})
-	_enemy("fly", "Bluebottle", 2, "drone", ["fly"],
-		{"hp": 34.0, "speed": 19.0, "dmg": 8.0, "radius": 0.9, "height": 0.9, "reach": 3.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "stuff": "bug", "cooldown": 1.6, "windup": 0.2})
+	_enemy("fly", "Bluebottle", 2, "fly", ["fly"],
+		{"hp": 32.0, "speed": 19.0, "dmg": 8.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "mass": 0.06, "stuff": "bug", "cooldown": 1.8, "windup": 0.3,
+			"grabs": true, "hold": 3.5, "group": Vector2i(3, 3), "voice": "fly"})
 	_enemy("teeth", "Chatterteeth", 2, "teeth", ["teeth"],
 		{"hp": 120.0, "speed": 15.5, "dmg": 16.0, "radius": 0.85, "height": 1.35, "reach": 6.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
 			"grabs": true, "hold": 8.0, "jaws": Vector3(0.0, 0.62, -0.56), "voice": "teeth"})

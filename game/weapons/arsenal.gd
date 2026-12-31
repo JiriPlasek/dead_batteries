@@ -309,7 +309,10 @@ func _bullet(from: Vector3, dir: Vector3, g: Content.Gun, dmg: float, flags: int
 	var hit := _world(from, end)
 	if not hit.is_empty():
 		end = hit["position"]
-	Game.rounds.fire(self, g, from, dir, end, hit, Game.horde.along(from, dir, from.distance_to(end), 0.14), dmg, flags, pierce)
+	var line := Game.horde.along(from, dir, from.distance_to(end), 0.14)
+	if g.kind == "bullet" and not line.is_empty():
+		Game.horde.folk.flies.slips(line, dir, car.mine)      # Shot spreads too far for them.
+	Game.rounds.fire(self, g, from, dir, end, hit, line, dmg, flags, pierce)
 
 
 ## One of my rounds has got to somebody.

@@ -7,6 +7,7 @@ const FPS := 30.0
 ## So many triangles are left of somebody far away. Thin legs, feelers and wings are the first to go: these need more.
 const FAR := 900
 const FAR_MORE: Dictionary[String, int] = {"fly": 1300, "rat": 1300, "roach": 1300}
+const SITS := 2.4                      ## How long the clip of the sitting fly is.
 ## Body parts that can come off, in the order of their bits.
 const PARTS: Array[String] = ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]
 
@@ -26,6 +27,63 @@ static func part_of(bone: String) -> int:
 	if b.contains("leg") or b.contains("foot") or b.contains("toe") or b.contains("thigh") or b.contains("calf"):
 		return 4 if left else (5 if right else 0)
 	return 0
+
+
+## All the bones the way they are now, as one line of the picture.
+static func _row(sk: Skeleton3D, skin: Skin, bone_of: PackedInt32Array, xf: Transform3D) -> PackedByteArray:
+	sk.force_update_all_bone_transforms()
+	var row := PackedByteArray()
+	row.resize(bone_of.size() * 3 * 8)
+	for i in bone_of.size():
+		var m := sk.get_bone_global_pose(bone_of[i]) * skin.get_bind_pose(i) * xf
+		for r in 3:
+			var o := (i * 3 + r) * 8
+			row.encode_half(o, m.basis[0][r])
+			row.encode_half(o + 2, m.basis[1][r])
+			row.encode_half(o + 4, m.basis[2][r])
+			row.encode_half(o + 6, m.origin[r])
+	return row
+
+
+## A fly that sits: on its six feet, the wings laid over its back. It dabs three times, then it rubs its hands.
+static func _sit(sk: Skeleton3D, t: float) -> void:
+	sk.reset_bone_poses()
+	var dab := 0.0
+	for at: float in [0.18, 0.5, 0.82]:
+		dab = maxf(dab, 1.0 - smoothstep(0.03, 0.13, absf(t - at)))
+	var rub := smoothstep(1.05, 1.3, t) * (1.0 - smoothstep(2.1, 2.34, t))
+	var body := Basis(Vector3.RIGHT, -0.05 - 0.09 * dab + 0.07 * rub)
+	_turn(sk, "Hips", body)
+	_turn(sk, "Abdomen", body * Basis(Vector3.RIGHT, 0.05 * sin(t * TAU / SITS)))
+	_turn(sk, "Head", body * Basis(Vector3.RIGHT, -0.12 * dab) * Basis(Vector3.UP, 0.22 * sin(t * TAU / SITS * 2.0) * (1.0 - dab)))
+	sk.set_bone_pose_scale(sk.find_bone("HeadProboscis"), Vector3(1.0, 1.0, 1.0 + 0.75 * dab))
+	for s: float in [-1.0, 1.0]:
+		var side := "Left" if s < 0.0 else "Right"
+		# The three nets are what a beating wing looks like. A wing at rest is one: they lie on top of each other.
+		for k in 3:
+			var bone := "%sWing%d" % [side, k + 1]
+			var up: float = [0.934, 0.069, -0.787][k]       # How high each of them stands at rest, as an angle.
+			_turn(sk, bone, body * Basis(Vector3.RIGHT, -0.13 - 0.015 * k) * Basis(Vector3.UP, s * -(1.13 + 0.03 * k)) * Basis(Vector3.BACK, s * -up))
+		# Both hands in front of its face.
+		var saw := sin(t * TAU * 4.6) * 0.055 * s
+		_turn(sk, side + "UpperArm", body * _swing(Vector3(s * 0.155, -0.005, -0.14), Vector3(s * 0.05, 0.03, -0.205), rub))
+		var fore := _swing(Vector3(s * 0.057, -0.311, -0.15), Vector3(s * -0.115, -0.13 + saw, -0.23 - saw), rub)
+		_turn(sk, side + "LowerArm", body * fore)
+		_turn(sk, side + "Hand", body * fore)
+
+
+## From pointing there to pointing here, all of the way or some of it.
+static func _swing(from: Vector3, to: Vector3, much: float) -> Basis:
+	return Basis(Quaternion().slerp(Quaternion(from.normalized(), to.normalized()), much))
+
+
+## Turns a bone round itself, seen from the whole animal. Those further up have to be done before.
+static func _turn(sk: Skeleton3D, bone: String, r: Basis) -> void:
+	var b := sk.find_bone(bone)
+	sk.force_update_all_bone_transforms()
+	var up := sk.get_bone_parent(b)
+	var above := sk.get_bone_global_pose(up).basis if up >= 0 else Basis()
+	sk.set_bone_pose_rotation(b, (above.inverse() * r * sk.get_bone_global_rest(b).basis).get_rotation_quaternion())
 
 
 static func bake(id: String, glb: String) -> Dictionary:
@@ -106,7 +164,6 @@ static func bake(id: String, glb: String) -> Dictionary:
 	# Animation
 	var info := {"anims": {}, "bones": binds, "mats": mats, "tris": tris}
 	var rows: Array[PackedByteArray] = []
-	var bounds := AABB()
 	var names := ap.get_animation_list()
 	names.sort()
 	for n in names:
@@ -119,19 +176,15 @@ static func bake(id: String, glb: String) -> Dictionary:
 		ap.play(n)
 		for f in frames:
 			ap.seek(len_ * f / (frames - 1), true)
-			sk.force_update_all_bone_transforms()
-			var row := PackedByteArray()
-			row.resize(binds * 3 * 8)
-			for i in binds:
-				var m := sk.get_bone_global_pose(bone_of[i]) * skin.get_bind_pose(i) * xf
-				bounds = bounds.expand(m.origin) if bounds.size != Vector3.ZERO else AABB(m.origin, Vector3.ONE * 0.01)
-				for r in 3:
-					var o := (i * 3 + r) * 8
-					row.encode_half(o, m.basis[0][r])
-					row.encode_half(o + 2, m.basis[1][r])
-					row.encode_half(o + 4, m.basis[2][r])
-					row.encode_half(o + 6, m.origin[r])
-			rows.append(row)
+			rows.append(_row(sk, skin, bone_of, xf))
+	if id == "fly":
+		# Its clips are all made for the air. This one is for sitting on a car.
+		ap.stop()
+		var frames := roundi(SITS * FPS) + 1
+		info["anims"]["cling"] = {"at": rows.size(), "n": frames, "len": SITS}
+		for f in frames:
+			_sit(sk, SITS * f / (frames - 1))
+			rows.append(_row(sk, skin, bone_of, xf))
 	var data := PackedByteArray()
 	for r in rows:
 		data.append_array(r)

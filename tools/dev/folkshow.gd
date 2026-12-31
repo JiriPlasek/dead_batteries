@@ -11,7 +11,7 @@ var horde: Horde
 var at := Vector3.ZERO
 var room := 0.0
 var _k: Dictionary[String, int] = {}
-var sketch: GDScript = load("C:/github/personal/dead_batteries/.cache/wt/enemies/tools/dev/sketch.gd")
+var sketch: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/sketch.gd")
 
 
 func _ready() -> void:
@@ -312,6 +312,95 @@ func _squad() -> void:
 	Game.cam.locked = true
 	Game.cam.film(c + Vector3(1.5, 2.3, 7.0), c + Vector3(0, 0.6, 0), 52.0, 0.0)
 	await _film("squad_burn", 9, 0.42)
+
+
+# --- Flies ------------------------------------------------------------------------------------------------------------------------
+
+func _three() -> Array[Foe]:
+	horde.calm = true
+	var them: Array[Foe] = []
+	for k in 3:
+		them.append(_put("fly", (k - 1) * 3.0, -minf(room - 3.0, 40.0)))
+	await _secs(3.2)
+	return them
+
+
+func _fly() -> void:
+	# About the car.
+	var them := await _three()
+	await _film("fly_about", 10, 0.17)
+	# One of them, close by.
+	Game.cam.locked = true
+	for k in 6:
+		var f := them[k % 3]
+		var out := (f.show - me.global_position).normalized()
+		out.y = 0.0
+		Game.cam.film(f.show + out.rotated(Vector3.UP, 0.7) * 3.0 + Vector3.UP * 0.9, f.show + Vector3.UP * 0.5, 50.0, 0.0)
+		await _secs(0.03)
+		await _shot("fly_near")
+		await _secs(0.2)
+	# Shot at.
+	Game.cam.locked = false
+	Game.cam.follow(me)
+	await _secs(0.4)
+	for k in 3:
+		var best := them[0]
+		for f in them:
+			f.blink_at = 0.0
+			if (f.centre() - Game.cam.global_position).normalized().dot(-Game.cam.global_basis.z) > (best.centre() - Game.cam.global_position).normalized().dot(-Game.cam.global_basis.z):
+				best = f
+		await _shot("fly_dodge")
+		me.control.aim = best.centre()
+		me.control.fire = true
+		await _secs(0.05)
+		me.control.fire = false
+		await _film("fly_dodge", 4, 0.04)
+		await _secs(0.5)
+	await _fly_seats()
+	# Out of the air.
+	await _empty()
+	them = await _three()
+	for f in them:
+		horde.hit(f, 9999.0, 0, (f.centre() - me.middle()).normalized(), 3.0, me.slot)
+	await _film("fly_dead", 6, 0.16)
+	await _secs(0.8)
+	var b := horde.view.bodies[horde.view.bodies.size() - 1]
+	Game.cam.locked = true
+	Game.cam.film(b.pos + Vector3(1.6, 1.5, 2.0), b.pos, 50.0, 0.0)
+	await _secs(0.1)
+	await _shot("fly_dead")
+
+
+## On the car, in every place there is.
+func _fly_seats() -> void:
+	var them: Array[Foe] = []
+	for k in 2:
+		await _empty()
+		them = await _three()
+		var seat: Array = [[0, 1, 2], [3, 4]][k]
+		horde.calm = false
+		for i in seat.size():
+			them[i].state = Foe.S.HELD
+			them[i].t = 0.0
+			them[i].rides = me.slot
+			them[i].seat = seat[i]
+			horde.tell_ride(them[i], me.slot, seat[i])
+		if k == 1:
+			horde.hit(them[2], 9999.0, 0, Vector3.UP, 0.0, me.slot)
+		await _secs(0.8)
+		await _shot("fly_on")
+		for p: Vector3 in [Vector3(2.6, 1.9, 3.4), Vector3(-3.0, 1.4, -2.6), Vector3(0.6, 2.6, -3.2)]:
+			_from(p, Vector3(0.0, 0.6, 0.0))
+			await _secs(0.1)
+			await _shot("fly_on")
+		for i in 3:
+			var f := them[i % seat.size()]
+			var b := Basis(Vector3.UP, f.hang.basis.get_euler().y)
+			Game.cam.film(f.show + b * Vector3([2.0, -2.2, 2.6][i], 1.2, [-1.5, -1.0, 0.8][i]), f.show + Vector3.UP * 0.35, 50.0, 0.0)
+			await _secs(0.45)
+			await _shot("fly_sits")
+		Game.cam.locked = false
+		Game.cam.follow(me)
 
 
 # --- Chatterteeth -----------------------------------------------------------------------------------------------------------------

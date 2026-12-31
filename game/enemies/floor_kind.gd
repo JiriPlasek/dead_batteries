@@ -10,6 +10,7 @@ var folk: FloorFolk
 var mine: Array[Foe] = []              ## All of this kind there are. Fresh in every tick.
 var seats: Array[Array] = []           ## Where these hold on to a car, if it is not where others do: see Riders.
 var own_way := false                   ## Comes into the world in a way of its own, not up through the ground.
+var shakes := 1.0                      ## How much it is thrown about while it holds on to a car.
 
 
 ## Host, twenty times a second. True: that is all for this time. False: the horde carries on with it as with anybody else.
@@ -19,6 +20,11 @@ func think(_f: Foe, _dt: float, _now: float) -> bool:
 
 ## Everywhere: something the host has announced with folk.tell.
 func told(_f: Foe, _what: int, _at: float, _p: Vector3) -> void:
+	pass
+
+
+## Host: a player's machine has seen this one do something that is decided there.
+func asked(_f: Foe, _what: int, _p: Vector3) -> void:
 	pass
 
 
@@ -46,6 +52,11 @@ func spared(_f: Foe, _flags: int, _dir: Vector3, _knock: float) -> bool:
 ## Can a car run it over just now?
 func solid(_f: Foe) -> bool:
 	return true
+
+
+## Everywhere: it has got hold of this car. True: the usual noise about that is not wanted.
+func seated(_f: Foe, _c: Car) -> bool:
+	return false
 
 
 ## It has hit this car, which is one of mine.
