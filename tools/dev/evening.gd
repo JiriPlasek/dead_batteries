@@ -1,7 +1,7 @@
 extends Node
 ## The end of an evening the way it really comes, and every way out of it: afterwards the lamps, the people, the cup and
 ## the names have to be as they were. And who comes and goes while somebody holds the cup up.
-##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people]
+##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people,quick]
 ##   --stalls   no pictures, but a word about every one that took too long
 var run: Run
 var main: Main
@@ -25,7 +25,7 @@ func _ready() -> void:
 	await _secs(1.0)
 	_levels = Game.room.levels.duplicate()
 	print("   lamps: ", _levels)
-	var all := App.opt("only", "again,lobby,on,leave,alone,people").split(",")
+	var all := App.opt("only", "again,lobby,on,quick,people,leave,alone").split(",")
 	if all.has("alone"):
 		Net.host(false)
 		main.menu.open(Menu.V.LOBBY)
@@ -60,7 +60,15 @@ func _ready() -> void:
 		await _until(func() -> bool: return run.phase in [Run.P.INTRO, Run.P.WAVE] and Game.my_car() != null, 90.0, "and on we go")
 		await _secs(1.0)
 		await _look("on_table")
+	if all.has("quick"):
+		await _beaten("quick", 4)
+		_is("whoever was the best has the cup", main.finale._holder == Game.crew.person(run.board.verdict.mvp) and not main.finale._dale_has, true)
+		_is("everybody is in the picture, and Dale", main.finale._poses.size(), Net.players.size() + 1)
+		if not all.has("people"):
+			await _press("BACK TO THE LOBBY")
 	if all.has("people"):
+		if run.phase == Run.P.OVER:
+			await _press("BACK TO THE LOBBY")
 		await _beaten("people", 4)
 		await _people()
 	if all.has("leave"):
@@ -120,7 +128,22 @@ func _beaten(what: String, n: int) -> void:
 		if run.phase == Run.P.OVER:
 			break
 		await _secs(0.1)
+	if what == "quick":
+		await _out_and_back()
 	await _over(what, n)
+
+
+## The best one is cut off just when everything is lost, and is back before the picture is taken. Seen from a computer that
+## has only come in between: it has never had them in the room.
+func _out_and_back() -> void:
+	var best := run.board.verdict.mvp
+	print("-- the line of the best one, %d, is cut, and they are back at once" % best)
+	var p := Net.players[best]
+	Net.remove_player(best)
+	Game.crew.send_home(best)
+	await _secs(1.0)
+	Net.players[best] = p
+	_is("the picture has not been taken yet", main.finale.on, false)
 
 
 func _won(what: String) -> void:

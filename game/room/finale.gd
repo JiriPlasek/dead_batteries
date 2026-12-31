@@ -61,9 +61,8 @@ func begin() -> void:
 	visible = true
 	_t = 0.0
 	_verdict = Game.run.board.verdict
-	Game.crew.lent = true
 	Game.crew.tags = false
-	_line_up()
+	_gather()
 	_lights(true)
 	Sfx.dale("board_finale_alone" if _dale_has else "board_finale", 2, 5.0)
 	Game.room.cam.go(view(), 0.0)
@@ -119,6 +118,14 @@ func _lights(on_: bool) -> void:
 
 
 # --- Who stands where ------------------------------------------------------------------------------------------------------------
+
+## Whoever has only come in while everything was being lost has no place in the room yet, and that may be the best one.
+func _gather() -> void:
+	Game.crew.lent = false
+	Game.crew.from_players(true)
+	Game.crew.lent = true
+	_line_up()
+
 
 func _line_up() -> void:
 	_who = _here()
@@ -347,10 +354,7 @@ func _process(dt: float) -> void:
 		Game.room.cam.go(view(), BACK)
 	if _here() != _who:
 		# Somebody has left, or has come to see what is going on.
-		Game.crew.lent = false
-		Game.crew.from_players(true)
-		Game.crew.lent = true
-		_line_up()
+		_gather()
 		Game.main.cut(func() -> void: Game.room.cam.go(view(), 0.0), 0.35)
 		_t = maxf(_t, CLOSE + BACK)
 	_turn -= dt
