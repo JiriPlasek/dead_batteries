@@ -912,9 +912,10 @@ static func record_key(column: int) -> String:
 	return "wave" if column < 0 else str((C.keys()[column] as String).to_lower())
 
 
-## Only what was done the way the game comes out of the box goes into the book.
-static func for_the_book() -> bool:
-	return HouseRules.in_words() == ""
+## Only what somebody did by themselves goes into the book, and with the game as it comes out of the box. Whoever has been
+## left alone in the middle of an evening had help until then.
+func for_the_book() -> bool:
+	return not contest() and away.is_empty() and HouseRules.in_words() == ""
 
 
 ## What stood in the book before this evening.
@@ -923,7 +924,7 @@ func record_before(column: int) -> int:
 
 
 func _keep_records() -> void:
-	if contest() or Game.run.phase == Run.P.IDLE or not for_the_book():
+	if Game.run.phase == Run.P.IDLE or not for_the_book():
 		return
 	var me := row(Net.my_slot)
 	if me == null:
