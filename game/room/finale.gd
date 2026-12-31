@@ -60,7 +60,6 @@ func begin() -> void:
 	on = true
 	visible = true
 	_t = 0.0
-	_verdict = Game.run.board.verdict
 	Game.crew.tags = false
 	_gather()
 	_lights(true)
@@ -121,6 +120,7 @@ func _lights(on_: bool) -> void:
 
 ## Whoever has only come in while everything was being lost has no place in the room yet, and that may be the best one.
 func _gather() -> void:
+	_verdict = Game.run.board.verdict
 	Game.crew.lent = false
 	Game.crew.from_players(true)
 	Game.crew.lent = true
@@ -352,8 +352,8 @@ func _process(dt: float) -> void:
 		_look_close()
 	elif before < CLOSE:
 		Game.room.cam.go(view(), BACK)
-	if _here() != _who:
-		# Somebody has left, or has come to see what is going on.
+	if _here() != _who or _verdict != Game.run.board.verdict:
+		# Somebody has left, or has come to see what is going on. Or the line is slow, and who was the best only gets here now.
 		_gather()
 		Game.main.cut(func() -> void: Game.room.cam.go(view(), 0.0), 0.35)
 		_t = maxf(_t, CLOSE + BACK)

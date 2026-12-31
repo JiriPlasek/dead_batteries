@@ -1,7 +1,7 @@
 extends Node
 ## The end of an evening the way it really comes, and every way out of it: afterwards the lamps, the people, the cup and
 ## the names have to be as they were. And who comes and goes while somebody holds the cup up.
-##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people,quick]
+##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people,quick,slow]
 ##   --stalls   no pictures, but a word about every one that took too long
 var run: Run
 var main: Main
@@ -25,7 +25,7 @@ func _ready() -> void:
 	await _secs(1.0)
 	_levels = Game.room.levels.duplicate()
 	print("   lamps: ", _levels)
-	var all := App.opt("only", "again,lobby,on,quick,people,leave,alone").split(",")
+	var all := App.opt("only", "again,lobby,on,quick,slow,people,leave,alone").split(",")
 	if all.has("alone"):
 		Net.host(false)
 		main.menu.open(Menu.V.LOBBY)
@@ -64,11 +64,13 @@ func _ready() -> void:
 		await _beaten("quick", 4)
 		_is("whoever was the best has the cup", main.finale._holder == Game.crew.person(run.board.verdict.mvp) and not main.finale._dale_has, true)
 		_is("everybody is in the picture, and Dale", main.finale._poses.size(), Net.players.size() + 1)
-		if not all.has("people"):
-			await _press("BACK TO THE LOBBY")
+		await _press("BACK TO THE LOBBY")
+	if all.has("slow"):
+		await _beaten("slow", 4)
+		_is("whoever was the best has the cup", main.finale._holder == Game.crew.person(run.board.verdict.mvp) and not main.finale._dale_has, true)
+		_is("and it says so", (main.menu._behind as OverPage)._who, "MVP: " + run.board.verdict.of(run.board.verdict.mvp).name)
+		await _press("BACK TO THE LOBBY")
 	if all.has("people"):
-		if run.phase == Run.P.OVER:
-			await _press("BACK TO THE LOBBY")
 		await _beaten("people", 4)
 		await _people()
 	if all.has("leave"):
@@ -130,7 +132,21 @@ func _beaten(what: String, n: int) -> void:
 		await _secs(0.1)
 	if what == "quick":
 		await _out_and_back()
+	elif what == "slow":
+		await _slow_line()
 	await _over(what, n)
+
+
+## Who was the best only gets here when the picture has been taken already.
+func _slow_line() -> void:
+	print("-- the line is so slow that nobody here knows yet who was the best")
+	var v := run.board.verdict
+	run.board.verdict = null
+	await _until(func() -> bool: return main.menu.view == Menu.V.OVER, 20.0, "the picture and the paper")
+	_is("Dale has his cup for now", main.finale._dale_has, true)
+	await _secs(1.0)
+	run.board.verdict = v
+	await _secs(1.5)
 
 
 ## The best one is cut off just when everything is lost, and is back before the picture is taken. Seen from a computer that

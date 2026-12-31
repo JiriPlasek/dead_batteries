@@ -32,7 +32,11 @@ func _init() -> void:
 func _ready() -> void:
 	_judged(Game.run.board.verdict)
 	Game.run.board.judged.connect(_judged)
-	Game.run.board.counted.connect(_top.queue_redraw)
+	Game.run.board.counted.connect(func() -> void:
+		# On a slow line the page is there before anybody has said who was the best.
+		if sheet.verdict != Game.run.board.verdict:
+			_judged(Game.run.board.verdict)
+		_top.queue_redraw())
 	sheet.wait = maxf(0.2, Game.main.finale.still_close())
 	_at = sheet.wait + 0.75
 	_fit()

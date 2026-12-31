@@ -19,9 +19,11 @@ while [ $i -lt $N ]; do
 	more=""
 	[ $i = 1 ] && more="--cut=boss,over"
 	[ $i = 2 ] && more="--goes=wave4"
+	sleep 1                                 # All in the same moment, and now and then one of them does not start.
 	one --role=client --name=c$i --car=$(echo widowmaker fat_tony mr_drippy last_ride low_life repo | cut -d' ' -f$i) $more > $O/c$i.log &
 	i=$((i + 1))
 done
+sleep 1
 one --role=client --name=late --car=mr_drippy --late=wave3 > $O/late.log &
 one --role=client --name=latest --car=repo --late=left > $O/latest.log &
 wait

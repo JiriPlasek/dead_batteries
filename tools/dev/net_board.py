@@ -25,6 +25,9 @@ for path in sys.argv[1:]:
         if re.search(r"JOIN FAILED|SESSION|joined as| done|had enough|LINE CUT|CAME BACK", l):
             print("      ", l[:200])
 
+if not sums:
+    print("DIFFERENT: nothing to compare. One of the copies never got going, and the others waited for it. Once more, please.")
+    sys.exit(1)
 numbers = compared = 0
 for seq in sorted(sums):
     at = sums[seq]
