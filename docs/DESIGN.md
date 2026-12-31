@@ -96,13 +96,17 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 
 ## 4. Fighting
 
-**Loadout.** One **main gun** on the roof that you aim, and that hits 35 % harder than it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V); Mk V hits 2.35 times as hard as Mk I and fires 16 % faster.
+**Loadout.** One **main gun** on the roof that you aim, and that hits 35 % harder than it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V); Mk V hits 2.35 times as hard as Mk I and fires 16 % faster, and Mk III and V add a trick. A trick may reach more people; it must not make one gun do several times what the others do to the same one.
 
 **Getting stronger is slow, and they do it too.** A purchase should be felt, and still nobody should reach the point where they stop thinking. So their health grows slowly in the first act (0.88 of the table in `Content`, then 1.02, 1.24, 1.54) and faster than anybody can buy guns in the second (1.93, 2.44, 3.05, 3.78). `tools/dev/act.gd` lets bots play whole acts and prints what they earned, bought and died of. The measure: bots, who drive badly and shop without a plan, reach the boss in about half of their runs. People should do better, and not by standing still.
 
 **A second one of the same.** Before you pay, the card says what two of it do together, and when another one would do nothing at all.
 
-**A card keeps its word.** What it promises, the game does, with the number it says. `tools/dev/hurts.gd` checks the promises that once were not kept.
+**A card keeps its word.** What it promises, the game does, with the number it says. `tools/dev/cards.gd` fires every gun at a dummy and holds the result against the card, `tools/dev/hurts.gd` checks the promises that once were not kept.
+
+**What damage is made of.** Fire, frost, acid or electricity, or nothing special, which is most of it. It is the attack that is made of something, not whoever does it: a Strider burns with its ray and flattens with its foot. A symbol with its name beside it says so on the card; the colour of a card goes on meaning how rare the thing is. In the fight the numbers have the colour. What a hit sets off besides, burning, bleeding, freezing, stunning, slowing, is a second thing and written out in words.
+
+**Who shrugs something off** wears a shield with the symbol in it. So far three do, and each takes 25 % less from one of the four: Buzzard and Landlord from electricity, Strider from fire. Never more than one, never all of it, and never by chance. Burning and bleeding count from the whole hit, and the shield is counted once, by the host.
 
 **Cars.**
 
