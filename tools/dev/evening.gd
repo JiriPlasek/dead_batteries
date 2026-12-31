@@ -2,11 +2,13 @@ extends Node
 ## The end of an evening the way it really comes, and every way out of it: afterwards the lamps, the people, the cup and
 ## the names have to be as they were. And who comes and goes while somebody holds the cup up.
 ##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people]
+##   --stalls   no pictures, but a word about every one that took too long
 var run: Run
 var main: Main
 var bad := 0
 var _shots := 0
 var _levels: Dictionary = {}
+var _doing := "loading"
 
 
 func _ready() -> void:
@@ -14,6 +16,11 @@ func _ready() -> void:
 	seed(11)
 	run = Game.run
 	main = Game.main
+	if App.has("stalls"):
+		var st := (load(App.opt("dev-script").get_base_dir().path_join("stalls.gd")) as GDScript).new() as Node
+		st.set(&"over", 60.0)
+		st.set(&"note", func() -> String: return _doing)
+		add_child(st)
 	await _until(func() -> bool: return main.menu.view == Menu.V.MAIN, 120.0, "the title appears")
 	await _secs(1.0)
 	_levels = Game.room.levels.duplicate()
@@ -157,6 +164,7 @@ func _won(what: String) -> void:
 func _over(what: String, n: int) -> void:
 	var t := Time.get_ticks_msec()
 	await _until(func() -> bool: return run.phase == Run.P.OVER, 30.0, "it is over")
+	_doing = "it is over"
 	await _until(func() -> bool: return main.finale.on, 20.0, "the cup")
 	print("       the cup is there after %.1f s" % ((Time.get_ticks_msec() - t) * 0.001))
 	await _until(func() -> bool: return main.menu.view == Menu.V.OVER, 5.0, "the buttons")
@@ -259,7 +267,10 @@ func _press(words: String) -> void:
 
 
 func _look(what: String) -> void:
+	_doing = what
 	_shots += 1
+	if App.has("stalls"):
+		return
 	await App.shot(ProjectSettings.globalize_path("res://").path_join("../shots/dev/evening_%02d_%s.jpg" % [_shots, what]).simplify_path())
 
 
