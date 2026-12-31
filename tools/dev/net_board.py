@@ -18,7 +18,7 @@ for path in sys.argv[1:]:
     for e in sorted(set(errors), key=errors.index)[:6]:
         print("      ", errors.count(e), e[:220])
     for l in text.splitlines():
-        for kind in ("CROWN", "PAID", "BEST", "VERDICT"):
+        for kind in ("CROWN", "PAID", "BEST", "VERDICT", "END"):
             m = re.match(r"\S+ %s (.*)" % kind, l)
             if m:
                 said[kind][name].append(m[1])
@@ -56,6 +56,14 @@ for kind in ("CROWN", "PAID", "BEST", "VERDICT"):
                 print("%s was told something else: %s" % (name, x[:300]))
                 break
             i += 1
+print("when it is over, at the host's:")
+for x in said["END"]["host"]:
+    print("   ", x[:400])
+for name, v in said["END"].items():
+    if v[-1] != said["END"]["host"][-1]:
+        bad += 1
+        print("%s ends differently: %s" % (name, v[-1][:400]))
+print("%d copies were there at the end" % len(said["END"]))
 last = sums[max(sums)]
 print("the last board:")
 for r in last["host"].split("|", 1)[1].split(" "):

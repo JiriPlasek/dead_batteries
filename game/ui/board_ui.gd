@@ -133,7 +133,7 @@ func _on_paid(slot: int, what: int, points: int) -> void:
 
 
 func _on_crowned(now: int, before: int) -> void:
-	if now < 0:
+	if now < 0 or Game.run.phase == Run.P.OVER:
 		return
 	var a := name_of(now)
 	var b := name_of(before)

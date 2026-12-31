@@ -342,8 +342,13 @@ static func since_words(v: int) -> String:
 
 # --- The host counts --------------------------------------------------------------------------------------------------------------
 
+## Whose account something goes to. Nobody's, once the evening has been judged: what is on the paper then stays as it is.
+func _line(slot: int) -> Line:
+	return lines.get(slot) if Game.run.phase != Run.P.OVER else null
+
+
 func _add(slot: int, what: N, much: float) -> void:
-	var l: Line = lines.get(slot)
+	var l := _line(slot)
 	if l:
 		l.add(what, much)
 		_dirty = true
@@ -351,9 +356,10 @@ func _add(slot: int, what: N, much: float) -> void:
 
 ## Host: so much of what somebody did to an enemy was needed.
 func hurt(f: Foe, dmg: float, slot: int) -> void:
-	if dmg <= 0.0 or not lines.has(slot):
+	var l := _line(slot)
+	if dmg <= 0.0 or l == null:
 		return
-	lines[slot].add(N.DMG, dmg)
+	l.add(N.DMG, dmg)
 	_dirty = true
 	if not _did.has(f.id):
 		var a := PackedFloat32Array()
@@ -364,12 +370,13 @@ func hurt(f: Foe, dmg: float, slot: int) -> void:
 
 ## Host: the same for the big one. `ember` of it is still burning in there and only counts once it has.
 func hurt_boss(dmg: float, slot: int, ember := 0.0) -> void:
-	if not lines.has(slot):
+	var l := _line(slot)
+	if l == null:
 		return
 	_embers[slot] += ember
 	if dmg > 0.0:
-		lines[slot].add(N.DMG, dmg)
-		lines[slot].add(N.BOSS, dmg)
+		l.add(N.DMG, dmg)
+		l.add(N.BOSS, dmg)
 		_dirty = true
 
 
@@ -408,7 +415,7 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 		return
 	var did: PackedFloat32Array = _did.get(f.id, PackedFloat32Array())
 	_did.erase(f.id)
-	var l: Line = lines.get(slot)
+	var l := _line(slot)
 	if l == null:
 		return
 	l.add(N.KILLS, 1.0)
@@ -444,9 +451,9 @@ static func size_of(f: Foe) -> float:
 
 
 func _on_down(slot: int, cause: String) -> void:
-	if not multiplayer.is_server() or not lines.has(slot):
+	var l := _line(slot)
+	if not multiplayer.is_server() or l == null:
 		return
-	var l := lines[slot]
 	var cost := clampi(l.points(), 0, DOWN)
 	l.add(N.DOWNS, 1.0)
 	l.add(N.COST, cost)

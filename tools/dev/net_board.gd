@@ -3,15 +3,17 @@ extends Node
 ##   --role=host|client --port=.. --humans=3 --bots=1 --name=A
 ##   --flag=file          the host writes into it what is going on
 ##   --late=word          sits down when that word turns up
-##   --cut=word           the line goes dead then, and is back after ten seconds
+##   --cut=word,word      the line goes dead then, and is back after ten seconds
 ##   --goes=word          has had enough then
-## Words: wave1 wave2 wave3 boss fight wave4.
+##   --carry=name         the host makes sure that this one is the best in the end
+## Words: wave1 wave2 wave3 boss fight wave4 over, and left: somebody has left after it was over.
 
 var role := ""
 var who := ""
 var done := false
 var away := false
-var cut := false
+var cut: Array[String] = []
+var ends := ""
 var sums := 0
 
 
@@ -26,7 +28,10 @@ func _ready() -> void:
 		print(who, " JOIN FAILED ", why)
 		get_tree().quit(1))
 	Net.session_ended.connect(func(why: String) -> void: print(who, " SESSION ENDED ", why))
-	Net.player_left.connect(func(s: int, n: String) -> void: print("%s: %s (%d) left at %.1f" % [who, n, s, Net.now()]))
+	Net.player_left.connect(func(s: int, n: String) -> void:
+		print("%s: %s (%d) left at %.1f" % [who, n, s, Net.now()])
+		if Game.run.phase == Run.P.OVER:
+			_tell("left"))
 	Game.run.phase_changed.connect(_on_phase)
 	Game.fight.changed.connect(_on_fight)
 	var b := Game.run.board
@@ -62,9 +67,12 @@ func _ready() -> void:
 			await get_tree().create_timer(6.0).timeout
 			print(who, " has had enough")
 			break
-		if not cut and App.has("cut") and _told(App.opt("cut")):
-			await get_tree().create_timer(5.0).timeout
-			_cut_off(10.0)
+		for word: String in App.opt("cut").split(",", false):
+			if not away and not cut.has(word) and _told(word):
+				cut.append(word)
+				await get_tree().create_timer(5.0 if word != "over" else 9.0).timeout
+				_cut_off(10.0)
+		_end()
 		if not Net.online and not away:
 			break
 	if role == "host":
@@ -117,10 +125,26 @@ func _drive() -> void:
 	Game.driver.car = null
 
 
-func _cut_off(secs: float) -> void:
-	if cut:
+## Who has the cup, and what the paper says.
+func _end() -> void:
+	var f := Game.main.finale
+	var v := Game.run.board.verdict
+	if not f.on or f._t < 1.0 or v == null or _told("stop"):
 		return
-	cut = true
+	var has := "Dale"
+	for s: int in Game.crew.seats:
+		if Game.crew.seats[s].person == f._holder:
+			has = Net.players[s].name if Net.players.has(s) else "somebody who has left"
+	var line: Array[String] = []
+	for r in v.rows():
+		line.append("%d:%s%s:%d:%s" % [r.place, r.name, " gone" if r.gone else (" left" if r.left else ""), r.points(), Titles.title(r.merit.title)])
+	var all := "%s has the cup, %d people in the picture | %s" % [has, f._poses.size() - 1, " | ".join(line)]
+	if all != ends:
+		ends = all
+		print("%s END %s" % [who, all])
+
+
+func _cut_off(secs: float) -> void:
 	away = true
 	var r := Game.run.board.row(Net.my_slot)
 	print("%s LINE CUT at %s" % [who, r.v if r else PackedInt32Array()])
@@ -169,6 +193,10 @@ func _on_phase(p: int) -> void:
 			_tell("wave%d" % run.wave)
 			if role == "host":
 				run._hurry.rpc(Net.now() + float(App.opt("wave", "32")))
+				if run.stage > 0:
+					for s: int in run.board.lines:
+						if Net.players[s].name == App.opt("carry"):
+							run.board._add(s, ScoreBoard.N.DMG, 200000.0)
 			if run.stage > 0:
 				# That is enough. Everybody lies down until it is over.
 				await get_tree().create_timer(20.0).timeout
@@ -196,5 +224,14 @@ func _on_phase(p: int) -> void:
 			if run.phase == Run.P.SPOILS:
 				run.spoils.point_at(Net.my_slot, 0 if Net.my_slot < 2 else Net.my_slot % run.spoils.prizes.size(), true)
 		Run.P.OVER:
-			await get_tree().create_timer(9.0).timeout
+			_tell("over")
+			if role == "host":
+				await get_tree().create_timer(30.0).timeout
+				_tell("stop")
+			else:
+				while Net.online and not _told("stop") and not away:
+					await get_tree().create_timer(0.1).timeout
+				if away:
+					return                                  # It will be over once more.
+			await get_tree().create_timer(3.0).timeout
 			done = true
