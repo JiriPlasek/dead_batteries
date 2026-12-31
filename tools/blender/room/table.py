@@ -162,7 +162,9 @@ def battery_box(g):
                     x += r2.uniform(-0.0022, 0.0022)
                     pts.append((x, 0.0076, 0.010 - (n + 0.01) * i / k))
                     rr.append(w * (0.55 - 0.25 * i / k) * r2.uniform(0.85, 1.15) if i < k - 1 else w * (0.5 if i == k - 1 else 0.28))
+                n0 = len(g.F)
                 g.tube(pts, w / 2, 7, "room_glow_green", radii=rr)
+                g.FD[n0:] = [0.12] * (len(g.F) - n0)                 # half as bright as the box itself
         # the cells: big ones below, lantern batteries and small ones above
         x = -W / 2 + 0.055
         i = 0
@@ -388,6 +390,8 @@ def leads(g):
         with stand(g, *{"front": (0, T - 0.4), "right": (T - 0.4, 0), "left": (-T + 0.4, 0)}[s], s):
             x, y = r.uniform(-3.2, 3.2), r.uniform(-0.3, 0.22)
             q = r.random()
+            if s == "front" and -1.82 < x < -0.66:                    # there lie the leads, which come with the props
+                continue
             if q < 0.5:
                 g.chunk(r.uniform(0.012, 0.035), (x, y, 0.0), "room_paper", rest=0.2)
             elif q < 0.8:

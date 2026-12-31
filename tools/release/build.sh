@@ -7,10 +7,17 @@ G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_c
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
 echo "Dead Batteries $V"
 python3 tools/credits.py
-tools/dev/check.sh | tail -1
+tools/dev/bake.sh | grep "baked\|joined\|ERROR" | grep -v "leaked\|still in use" || true
+tools/dev/check.sh | grep "^CHECK"
 python3 - <<'PY'
 import re
+import glob, os
 rows = [l.split(None, 1) for l in open("tools/release/leave_out.txt", encoding="utf-8") if l.strip() and l[0] != "#"]
+made = {os.path.basename(f)[:-4] for f in glob.glob("game/assets/packed/*.scn")}
+for f in sorted(sum((glob.glob("game/assets/%s/*.glb" % d) for d in ("vehicles", "guns", "characters/machines", "pickups")), [])):
+    f = f.replace(os.sep, "/")[5:]
+    if os.path.basename(f)[:-4] in made and not any(f.startswith(r[0].rstrip("*")) for r in rows):
+        rows.append([f, "joined: assets/packed"])
 p = "game/export_presets.cfg"
 s = open(p, encoding="utf-8").read()
 s = re.sub(r'exclude_filter=".*"', 'exclude_filter="%s"' % ",".join(r[0] for r in rows), s)
@@ -22,6 +29,7 @@ W="builds/$V"
 rm -rf "$W"; mkdir -p "$W"
 .cache/bin/hidden_run.exe -t 900 "$(cygpath -w "$G")" --headless --path "$(cygpath -m "$PWD/game")" --export-release Windows "$(cygpath -m "$PWD/$W/DeadBatteries.exe")" > .cache/export.log 2>&1 || true
 grep -E "ERROR|error" .cache/export.log | grep -v "leaked\|resources still in use" | head -20 || true
+grep "shaders shipped" .cache/export.log || echo "  NO SHADERS SHIPPED: tools/release/warm.sh first"
 [ -f "$W/DeadBatteries.exe" ] && [ -f "$W/DeadBatteries.pck" ] || { echo "EXPORT FAILED"; exit 1; }
 .cache/venv/Scripts/python.exe tools/release/brand_exe.py "$(cygpath -w "$PWD/$W/DeadBatteries.exe")" game/icon.ico "$V" "Dead Batteries"
 cp CREDITS.md "$W/"

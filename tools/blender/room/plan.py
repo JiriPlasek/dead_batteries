@@ -55,6 +55,8 @@ SOLID = {
     "cartons_rack": (-6.40, -5.90, 0.0, 2.45, 1.90, 4.30),
     "display_case": (-6.40, -5.95, 0.0, 2.0, -2.15, -0.55),
     "radiator_left": (-6.40, -6.24, 0.0, 0.86, -0.15, 1.45),
+    "waste_bin": (-4.83, -4.55, 0.0, 0.37, -5.36, -5.08),
+    "bin_bag": (1.91, 2.34, 0.0, 0.52, 10.10, 10.60),
 }
 
 HORNS = (((-6.12, 3.06, -2.55), (1, -0.35, 0.55)), ((6.10, 3.02, 9.45), (-1, -0.38, -0.55)))        # where, looking where
@@ -129,18 +131,22 @@ BAKED = [
     dict(kind="tube", at=(-6.015, 1.845, -1.35), dir=(-0.42, -0.9, 0), along=(0, 0, 1), length=1.40, colour="ffd39a", energy=1.5, size=0.03),
     dict(kind="spot", at=(-6.10, 2.575, 3.35), dir=(0.30, -0.95, -0.12), colour="ffc27c", energy=2.4, cone=72.0, size=0.05),
     dict(kind="spot", at=(5.86, 1.475, -3.09), dir=(-0.10, -0.95, -0.15), colour="ffdca8", energy=1.5, cone=66.0, size=0.04),
-    dict(kind="spot", at=(6.095, 1.262, -2.055), dir=(-0.34, -0.94, 0.06), colour="ffe2b4", energy=0.75, cone=74.0, size=0.07),         # ring of the magnifier
+    dict(kind="spot", at=(6.095, 1.255, -2.147), dir=(0.30, -0.95, 0.13), colour="ffe2b4", energy=0.22, cone=76.0, size=0.07),         # ring of the magnifier
     dict(kind="omni", at=(-5.055, 1.165, -3.29), dir=(0, -1, 0), colour="ff9a3c", energy=0.035, size=0.05),                            # valves of the amplifier
-    dict(kind="tube", at=(-5.306, 1.335, -4.56), dir=(0, -1, 0), along=(0, 0, 1), length=0.18, colour="ffce8a", energy=0.7, size=0.03),
-    dict(kind="omni", at=(-5.306, 1.50, -4.56), dir=(0, -1, 0), colour="b8e08a", energy=0.09, size=0.05),
+    dict(kind="omni", at=(-5.00, 1.531, -5.015), dir=(0, -1, 0), colour="a6ff3a", energy=0.03, size=0.05),                              # window of the till
+    dict(kind="tube", at=(-5.331, 1.335, -4.56), dir=(0, -1, 0), along=(0, 0, 1), length=0.18, colour="ffce8a", energy=0.7, size=0.03),
+    dict(kind="omni", at=(-5.331, 1.64, -4.56), dir=(0, -1, 0), colour="b8e08a", energy=0.06, size=0.05),
     dict(kind="spot", at=(5.90, 2.79, 7.30), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
     dict(kind="spot", at=(5.90, 2.79, 6.28), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
     dict(kind="omni", at=(6.02, 1.52, 8.72), dir=(0, -1, 0), colour="ffac5c", energy=1.1, size=0.05),
     dict(kind="tube", at=(-6.23, 2.095, 5.70), dir=(-0.30, -0.95, 0), along=(0, 0, 1), length=0.58, colour="ffc27c", energy=1.3, size=0.03),
+    dict(kind="tube", at=(-6.23, 2.98, 6.965), dir=(-0.34, -0.94, 0), along=(0, 0, 1), length=0.34, colour="ffc27c", energy=0.75, size=0.03),
     dict(kind="spot", at=(4.05, 2.375, 10.16), dir=(0, -0.90, 0.44), colour="ffc27c", energy=1.7, cone=68.0, size=0.05),
+    dict(kind="tube", at=(5.88, 2.60, -5.935), dir=(0, -0.30, 0.95), along=(1, 0, 0), length=0.41, colour="8078ff", energy=1.4, size=0.03),      # the fly killer
+    dict(kind="tube", at=(5.42, 2.275, 10.24), dir=(0, -0.90, 0.42), along=(1, 0, 0), length=0.50, colour="ffc27c", energy=0.55, size=0.03),      # over the pike
     dict(kind="spot", at=(-5.35, 2.468, 9.815), dir=(0, -0.72, 0.69), colour="ffe0b0", energy=1.8, cone=52.0, size=0.04),
 ]
-GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_green": 0.16, "room_glow_amber": 0.05, "room_glow_red": 0.03, "room_shade": 0.35, "room_frost": 0.25, "room_shade_green": 0.03}
+GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_uv": 0.02, "room_glow_green": 0.10, "room_glow_amber": 0.05, "room_glow_red": 0.007, "room_shade": 0.35, "room_frost": 0.25, "room_shade_green": 0.03}
 
 # Good places for the camera: position, what it looks at, vertical field of view
 CAMERAS = {

@@ -473,7 +473,9 @@ def painted(name, col, under="#5b5650", rough=0.45, wear=0.7, r=0.0012, metal_un
         s.put(v.inputs["Vector"], s.pos((1 / hammer,) * 3))
         dim = v.outputs["Distance"]
         c = s.shade(c, s.add(0.86, s.mul(dim, 0.30)))
-    if over:
+    if callable(over):                                                          # or a function that paints on the colour
+        c = over(s, c)
+    elif over:
         c2, a2 = s.img(over)
         c = s.mix(c, c2, s.mul(a2, s.ss(0.30, 0.46, s.noise(120, 5, 0.7, seed=6.0))))
     n = s.noise(scale, 6, 0.7, seed=1.0)
@@ -950,7 +952,82 @@ def _islands(ob, uv, st, tot):
     return np.array([root(i) for i in range(len(st))])
 
 
-def unwrap(parts, size, margin=3.0):
+def _maxrects(sizes, order):
+    """Places upright rectangles into the unit square, each may be turned. Returns [(x, y, turned)] or None if they do not fit."""
+    free, out = [(0.0, 0.0, 1.0, 1.0)], [None] * len(sizes)
+    for i in order:
+        w, h = sizes[i]
+        best = None
+        for x, y, a, b in free:
+            for turned, (p, q) in enumerate(((w, h), (h, w))):
+                if p <= a + 1e-9 and q <= b + 1e-9:
+                    k = (min(a - p, b - q), max(a - p, b - q))
+                    if best is None or k < best[0]:
+                        best = (k, x, y, p, q, turned)
+        if best is None:
+            return None
+        _, x, y, p, q, turned = best
+        out[i] = (x, y, turned)
+        new = []
+        for r in free:
+            fx, fy, a, b = r
+            if x >= fx + a - 1e-9 or x + p <= fx + 1e-9 or y >= fy + b - 1e-9 or y + q <= fy + 1e-9:
+                new.append(r)
+                continue
+            if x > fx + 1e-9:
+                new.append((fx, fy, x - fx, b))
+            if x + p < fx + a - 1e-9:
+                new.append((x + p, fy, fx + a - x - p, b))
+            if y > fy + 1e-9:
+                new.append((fx, fy, a, y - fy))
+            if y + q < fy + b - 1e-9:
+                new.append((fx, y + q, a, fy + b - y - q))
+        new = [r for r in new if r[2] > 0.004 and r[3] > 0.004]
+        free = [r for j, r in enumerate(new) if not any(j != k and t[0] <= r[0] + 1e-9 and t[1] <= r[1] + 1e-9 and t[0] + t[2] >= r[0] + r[2] - 1e-9 and t[1] + t[3] >= r[1] + r[3] - 1e-9
+                                                        and (t != r or k < j) for k, t in enumerate(new))]
+    return out
+
+
+def pack_rects(parts, size, margin):
+    """For sets that consist of a few large sheets: Blender's packer leaves a third of the picture empty there."""
+    isl_ = []
+    for p in parts:
+        _, _, uv, st, tot = _area(p.ob)
+        isl = np.repeat(_islands(p.ob, uv, st, tot), tot)
+        order = np.concatenate([np.arange(s, s + t) for s, t in zip(st, tot)])
+        for k in np.unique(isl):
+            ix = order[isl == k]
+            lo, hi = uv[ix].min(0), uv[ix].max(0)
+            isl_.append((p, ix, lo, hi - lo))
+        p.uv_ = uv
+    m = margin / size
+    wh = np.array([q[3] for q in isl_])
+    ids = range(len(isl_))
+    orders = [sorted(ids, key=lambda i: -max(wh[i])), sorted(ids, key=lambda i: -wh[i][0] * wh[i][1]), sorted(ids, key=lambda i: -min(wh[i])), sorted(ids, key=lambda i: -(wh[i][0] + wh[i][1]))]
+    top = 1.0 / math.sqrt((wh[:, 0] * wh[:, 1]).sum())
+    best = (0.0, None)
+    for o in orders:
+        lo, hi = best[0], top
+        for _ in range(9):
+            k = (lo + hi) / 2
+            r = _maxrects([(a * k + m, b * k + m) for a, b in wh], o)
+            if r:
+                lo, best = k, (k, r)
+            else:
+                hi = k
+    k, r = best
+    print("SHEETS %.2f px/mm at factor 1; largest: %s" % (k * size / 1000, ", ".join("%s %.0fx%.0f" % (isl_[i][0].ob.name, *(isl_[i][3] * k * size)) for i in orders[1][:14])), flush=True)
+    for (p, ix, lo, d), (x, y, turned) in zip(isl_, r):
+        q = p.uv_[ix] - lo
+        if turned:
+            q = np.stack([d[1] - q[:, 1], q[:, 0]], 1)
+        p.uv_[ix] = q * k + (x + m / 2, y + m / 2)
+    for p in parts:
+        _uv(p.ob, "atlas").data.foreach_set("uv", p.uv_.reshape(-1))
+        del p.uv_
+
+
+def unwrap(parts, size, margin=3.0, rects=False):
     """Every part gets an 'atlas' map with even density (times its own factor), then all of it is packed."""
     todo = []
     for p in parts:
@@ -999,25 +1076,32 @@ def unwrap(parts, size, margin=3.0):
         uv[order] *= sc[:, None]
         _uv(p.ob, "atlas").data.foreach_set("uv", uv.reshape(-1))
     obs = [p.ob for p in parts]
-    held = {o.data: list(o.data.materials) for o in obs}                        # the packer stretches islands it turns when a material shows a picture that is not square
+    if rects:
+        pack_rects(parts, size, margin)
+    held = {} if rects else {o.data: list(o.data.materials) for o in obs}                        # the packer stretches islands it turns when a material shows a picture that is not square
     for me, mats in held.items():
         for i in range(len(mats)):
             me.materials[i] = None
-    _select(obs)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, merge_overlap=False, margin_method="FRACTION",
-                            margin=margin / size, shape_method="CONCAVE")
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if not rects:
+        _select(obs)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, merge_overlap=False, margin_method="FRACTION",
+                                margin=margin / size, shape_method="CONCAVE")
+        bpy.ops.object.mode_set(mode="OBJECT")
     for me, mats in held.items():
         for i, mt in enumerate(mats):
             me.materials[i] = mt
     A = U = 0.0
+    share = []
     for p in parts:
         a, u, *_ = _area(p.ob)
         A += a.sum()
         U += u.sum()
+        share.append((float(u.sum()), math.sqrt(u.sum() / max(a.sum(), 1e-12)) * size / 1000, p.ob.name))
+    share = sorted(share)[::-1][:12]
+    print("SHARES " + ", ".join("%s %.0f%% at %.2f" % (n, q / U * 100, d) for q, d, n in share), flush=True)
     print("ATLAS used %.0f%%, mean density %.2f px/mm" % (U * 100, math.sqrt(U / max(A, 1e-9)) * size / 1000), flush=True)
 
 
@@ -1087,7 +1171,7 @@ def gpu(sc):
 _bakes = [0]
 
 
-def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False, combos=()):
+def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False, combos=(), rects=False):
     """Bakes a set. quick: a quarter of the size and few samples, for looking at shapes."""
     t0 = time.time()
     if quick:
@@ -1140,7 +1224,7 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
             bpy.ops.object.modifier_apply(modifier="t")
     for d in bystanders:
         d.data = next(q.ob.data for q in parts if d.name.startswith(q.ob.name + "_twin"))
-    unwrap(parts, size, margin)
+    unwrap(parts, size, margin, rects)
     if os.environ.get("ROOM_DRY"):
         return
     mats = {m for q in parts for o in (q.ob, q.high) if o is not None for m in o.data.materials}
@@ -1273,6 +1357,8 @@ def _write(set_, p, glow):
         me.materials.append(bpy.data.materials.get(n) or bpy.data.materials.new(n))
     me.polygons.foreach_set("material_index", [used.index(i) for i in new])
     me.update()
+    if me.validate():
+        print("MENDED", p.id, flush=True)
     ob.name = me.name = p.id
     lo, hi = bounds(ob)
     path = "%s/%s.glb" % (OUT, p.id)
@@ -1280,7 +1366,7 @@ def _write(set_, p, glow):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_image_format="NONE", export_materials="EXPORT",
                               export_vertex_color="NONE", export_normals=True, export_tangents=False, export_animations=False, export_extras=False)
     textures(path, set_, glow)
-    tris = len(me.polygons)
+    tris = sum(q.loop_total - 2 for q in me.polygons)               # see-through and glowing parts still have quads here
     size = [round(float(hi[0] - lo[0]), 3), round(float(hi[2] - lo[2]), 3), round(float(hi[1] - lo[1]), 3)]
     mid = [round(float(hi[0] + lo[0]) / 2, 3) + 0.0, round(float(hi[2] + lo[2]) / 2, 3) + 0.0, round(float(-(hi[1] + lo[1]) / 2), 3) + 0.0]
     print("PROP %-24s %5d tris  %s" % (p.id, tris, size), flush=True)

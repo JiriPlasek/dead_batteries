@@ -15,6 +15,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "structures")]
 import kit  # noqa: E402
+import mats  # noqa: E402
 import preview  # noqa: E402
 
 ROOT = kit.ROOT
@@ -91,7 +92,14 @@ def shade(mat, clay=False, bake=False):
             base = (0.6, 0.1, 0.6)
         else:
             base = N.image(f, tc.outputs["UV"])
-            N.put(p.inputs["Alpha"], N.math("GREATER_THAN", base.node.outputs[1], 0.35))
+            if bake and not spec.get("lit"):                         # letters 2 mm over a wall would leave a halo on it: only what is baked sees them
+                mx = N.new("ShaderNodeMixShader")
+                N.t.links.new(N.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mx.inputs[0])
+                N.t.links.new(N.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+                N.t.links.new(p.outputs[0], mx.inputs[2])
+                N.t.links.new(mx.outputs[0], out.inputs[0])
+            else:
+                N.put(p.inputs["Alpha"], N.math("GREATER_THAN", base.node.outputs[1], 0.35))
         rough = 0.62
         if spec.get("lit"):
             N.put(p.inputs["Emission Color"], base)
@@ -402,6 +410,7 @@ REGULARS = [("svetlana", 0), ("ron", 1), ("pat", 5), ("father_mike", 6), ("denis
 def scene(info, people=1, level=1, clay=False, bake=False, zones=None):
     kit.reset()
     kit.MATERIALS.update(json.load(open(os.path.join(ROOT, "game", "maps", "env_materials.json"), encoding="utf-8")))
+    kit.MATERIALS.update(mats.ROOM)                                  # newer than what the game has
     work = os.path.join(ROOT, ".cache", "room_env")
     if zones is None:
         obs = load(os.path.join(ROOM, "room.glb"))

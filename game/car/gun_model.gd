@@ -15,7 +15,7 @@ var _aim := Vector3.FORWARD
 
 
 static func exists(gun: String) -> bool:
-	return ResourceLoader.exists(PATH % gun)
+	return PartPack.exists(PATH % gun)
 
 
 static func make(gun: String, mk := 1, main := false) -> GunModel:
@@ -26,8 +26,8 @@ static func make(gun: String, mk := 1, main := false) -> GunModel:
 
 
 func _build(mk: int, _main: bool) -> void:
-	if ResourceLoader.exists(PATH % id):
-		var root := (load(PATH % id) as PackedScene).instantiate()
+	if exists(id):
+		var root := PartPack.open(PATH % id)
 		add_child(root)
 		barrel = root.find_child("barrel", true, false) as Node3D
 		muzzle = root.find_child("muzzle", true, false) as Node3D
@@ -45,11 +45,8 @@ func _build(mk: int, _main: bool) -> void:
 		muzzle.position = Vector3(0, 0, -0.7)
 		barrel.add_child(muzzle)
 	_rest = barrel.position
-	for n in find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
+	for mi in PartPack.pieces(self):
 		meshes.append(mi)
-		if mi.mesh is ArrayMesh:
-			PartPack.dress(mi)
 		for i in mi.mesh.get_surface_count():
 			var k := PartPack.stuff(mi.mesh, i)
 			mi.set_surface_override_material(i, PartPack.material() if k == "parts" else CarVisual.part_material(k))

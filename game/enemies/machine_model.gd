@@ -40,10 +40,8 @@ static func make(id_: String) -> MachineModel:
 		m.car = CarVisual.make(id_)
 		m.body = m.car
 	else:
-		m.body = (load(p) as PackedScene).instantiate() as Node3D
-		for n in m.body.find_children("*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			PartPack.dress(mi)
+		m.body = PartPack.open(p)
+		for mi in PartPack.pieces(m.body):
 			for i in mi.mesh.get_surface_count():
 				var k := PartPack.stuff(mi.mesh, i)
 				if k == "parts":

@@ -46,47 +46,85 @@ def sofa(g):
 
 
 def blanket(g, W, D):
-    """Rug-patterned throw over the back of the sofa: rays find what it lies on, then it is pulled a little tight."""
+    """Wool throw over the back of the sofa: it follows back and seat, and in front it hangs straight down from the edge."""
     bv = kit._bvh([g])
     M = g.M
-    Mi = M.inverted()
-    nu, nv = 26, 30
-    x0, x1 = -0.70, -0.04
-    P = []
+    Mi, R3 = M.inverted(), M.to_3x3()
+    nu, nv = 34, 76
+    x0, x1 = -0.60, 0.06
+    cy, cz = -D / 2 + 0.20, 0.60
+
+    def ray(p, d, far):
+        hit = bv.ray_cast(M @ Vector(p), (R3 @ Vector(d)).normalized(), far)[0]
+        return None if hit is None else Mi @ hit
+
+    def surf(x, y, z, d, far):
+        q = ray((x, y + d[0] * far, z + d[1] * far), (0, -d[0], -d[1]), far + 0.2)
+        return None if q is None else (q.y, q.z)
+    C = []
     for i in range(nu + 1):
         x = lerp(x0, x1, i / nu)
+        f = [ray((x, D / 2 + 0.4, 0.14 + 0.03 * k), (0, -1, 0), 0.9) for k in range(10)]
+        yf = max(q.y for q in f if q) + 0.004
+        up = []
+        for k in range(90):                                          # what lies under it, from the edge of the seat backwards
+            y = yf - 0.040 - k * 0.012
+            q = ray((x, y, 1.30), (0, 0, -1), 1.25)
+            if q is None or (up and up[-1][1] > 0.6 and q.z < 0.6):
+                break
+            up.append((y, q.z + 0.003))
+        zt = up[2][1]
+        edge = [(yf - 0.036 * (1 - math.cos(rad(t))), zt - 0.036 + 0.036 * math.sin(rad(t))) for t in range(0, 91, 15)]
+        yb = up[-1][0] - 0.010
+        line = [(yf, 0.165 + 0.010 * math.sin(i * 0.4)), (yf, zt - 0.10)] + edge + up + [(yb, up[-1][1] - 0.04), (yb, 0.52)]
+        acc = [0.0]
+        for a, b in zip(line, line[1:]):
+            acc.append(acc[-1] + math.dist(a, b))
+        row, k = [], 0
+        for j in range(nv + 1):
+            s = acc[-1] * j / nv
+            while k < len(acc) - 2 and acc[k + 1] < s:
+                k += 1
+            t = (s - acc[k]) / max(1e-9, acc[k + 1] - acc[k])
+            row.append((lerp(line[k][0], line[k + 1][0], t), lerp(line[k][1], line[k + 1][1], t)))
+        C.append(row)
+    for _ in range(4):
+        C = [[tuple(sum(C[a][b][q] for a in range(max(0, i - 1), min(nu, i + 1) + 1) for b in (max(0, j - 1), j, min(nv, j + 1))) / (3 * (min(nu, i + 1) - max(0, i - 1) + 1)) for q in (0, 1)) for j in range(nv + 1)] for i in range(nu + 1)]
+    P = []
+    for i in range(nu + 1):
         row = []
         for j in range(nv + 1):
-            a = rad(lerp(-34, 214, j / nv))                          # round a line inside the back, from the seat over the top down behind
-            c = Vector((x, -D / 2 + 0.20, 0.60))
-            d = Vector((0, math.cos(a), math.sin(a)))
-            o = M @ (c + d * 0.9)
-            hit = bv.ray_cast(o, (M.to_3x3() @ -d).normalized(), 0.9)[0]
-            r = (Mi @ hit - c).length if hit is not None else 0.12
-            row.append(r)
+            e = j / nv
+            a, b = C[i][max(0, j - 1)], C[i][min(nv, j + 1)]
+            n = (b[1] - a[1], -(b[0] - a[0]))                         # to the outside: in front forward, on top up
+            L_ = math.hypot(*n) or 1.0
+            n = (n[0] / L_, n[1] / L_)
+            x = lerp(x0, x1, i / nu) + 0.016 * math.sin(e * 7 + 0.6) + 0.10 * max(0.0, 0.30 - e) * (i / nu - 0.35)
+            y, z = C[i][j]
+            h = surf(x, y, z, n, 0.09)
+            up = 0.0 if h is None else max(0.0, (h[0] - y) * n[0] + (h[1] - z) * n[1])
+            q = i / nu * 30
+            fold = 0.0055 * (1 + math.sin(q * 1.05 + e * 6)) + 0.003 * (1 + math.sin(q * 2.3 - e * 11))
+            up += 0.005 + fold * (0.5 + 1.1 * max(0.0, 1 - e * 5))
+            row.append((x, y + n[0] * up, z + n[1] * up))
         P.append(row)
-    R = [[max(P[a][b] for a in range(max(0, i - 1), min(nu, i + 1) + 1) for b in range(max(0, j - 1), min(nv, j + 1) + 1)) for j in range(nv + 1)] for i in range(nu + 1)]
-    for _ in range(3):
-        R = [[max(P[i][j], sum(R[a][b] for a in range(max(0, i - 1), min(nu, i + 1) + 1) for b in range(max(0, j - 1), min(nv, j + 1) + 1)) / ((min(nu, i + 1) - max(0, i - 1) + 1) * (min(nv, j + 1) - max(0, j - 1) + 1))) for j in range(nv + 1)] for i in range(nu + 1)]
-
-    def f(i, j, lift=0.009):
-        i, j = int(round(i)), int(round(j))
-        a = rad(lerp(-34, 214, j / nv))
-        e = j / nv
-        x = lerp(x0, x1, i / nu) + 0.018 * math.sin(e * 7 + 0.6) + 0.10 * max(0.0, 0.30 - e) * (i / nu - 0.35)
-        r = R[i][j] + lift + 0.004 * math.sin(i * 1.05 + e * 5) + 0.0025 * math.sin(i * 2.3 - e * 9)
-        return (x, -D / 2 + 0.20 + r * math.cos(a), 0.60 + r * math.sin(a))
     ii, jj = list(range(nu + 1)), list(range(nv + 1))
-    uv = lambda i, j: (0.16 + 0.30 * i / nu, 0.94 - 0.86 * j / nv)      # noqa: E731
-    g.grid(f, ii, jj, "room_rug", uv=uv)
-    g.grid(lambda i, j: f(i, j, 0.003), ii, jj, "room_rug", uv=uv, flip=True)
+    long = sum(math.dist(a, b) for a, b in zip(C[nu // 2], C[nu // 2][1:]))
+    uv = lambda i, j: (0.03 + (x1 - x0) * i / nu, long * j / nv)      # noqa: E731
+
+    def inner(i, j):
+        a = Vector(P[i][j])
+        b, c = Vector(P[i][min(nv, j + 1)]) - Vector(P[i][max(0, j - 1)]), Vector(P[min(nu, i + 1)][j]) - Vector(P[max(0, i - 1)][j])
+        n = c.cross(b).normalized()
+        return tuple(a - n * 0.0035 * (1 if n.dot(Vector((0, a.y - cy, a.z - cz))) > 0 else -1))
+    g.grid(lambda i, j: P[i][j], ii, jj, "room_throw", uv=uv)
+    g.grid(inner, ii, jj, "room_throw", uv=uv, flip=True)
     rng = random.Random(4)
     for i in range(nu * 3):                                          # fringe
         q = i / (nu * 3) * nu
         k = min(nu - 1, int(q))
-        a, b = Vector(f(k, 0)), Vector(f(k + 1, 0))
-        p = a.lerp(b, q - k)
-        g.rod(tuple(p), (p.x + rng.uniform(-0.006, 0.006), p.y + rng.uniform(0.0, 0.010), p.z - rng.uniform(0.028, 0.042)), 0.0013, 3, "room_cream", caps=False)
+        p = Vector(P[k][0]).lerp(Vector(P[k + 1][0]), q - k)
+        g.rod(tuple(p), (p.x + rng.uniform(-0.006, 0.006), p.y + rng.uniform(-0.004, 0.008), p.z - rng.uniform(0.030, 0.044)), 0.0013, 3, "room_cream", caps=False)
 
 
 def crate_table(g):

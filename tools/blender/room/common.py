@@ -10,12 +10,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "structures")]
+import bpy  # noqa: E402
 import kit  # noqa: E402
 import parts  # noqa: E402
 import plan as L  # noqa: E402
 from kit import Matrix, Vector, circle, frame, lerp, rad, rect, rrect  # noqa: E402,F401
 
-kit.OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, "game", "assets", "room")            # ROOM_OUT: somewhere else, to try things out
+kit.OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, ".cache", "room_env", "stage")            # only shots/room/deliver.sh writes into the game
 WORK = os.path.join(kit.ROOT, ".cache", "room_env")
 ATLAS = json.load(open(os.path.join(HERE, "atlas.json"), encoding="utf-8"))
 KITS = json.load(open(os.path.join(HERE, "kits.json"), encoding="utf-8"))
@@ -45,6 +46,21 @@ class Geo(kit.Geo):
 
 
 FACE = {"back": 0.0, "front": 180.0, "right": -90.0, "left": 90.0}
+
+
+def one_kind():
+    """All materials alike but for their names and colours: both sides, opaque, nothing else, like every other model of the game made
+    here. The game puts its own surfaces on by name, and each different kind that a file asks for costs time when the game starts."""
+    for m in bpy.data.materials:
+        m.use_backface_culling = False
+        for n in m.node_tree.nodes if m.node_tree else ():
+            if n.type != "BSDF_PRINCIPLED":
+                continue
+            for i in n.inputs:
+                for l in list(i.links):
+                    m.node_tree.links.remove(l)
+            n.inputs["Alpha"].default_value = 1.0
+            n.inputs["Emission Strength"].default_value = 0.0
 
 
 def stand(g, x, z, face="front", y=0.0, turn=0.0):
@@ -449,6 +465,34 @@ def paint_pot(g, x, y, z, mat, lid="room_ivory", r=0.0125, h=0.032):
     with g.at(x, y, z):
         g.lathe([(r, 0.0), (r, h * 0.66)], 8, mat)
         g.lathe([(r * 1.06, h * 0.66), (r * 1.06, h), (0.0005, h)], 8, lid)
+
+
+def tinlet(g, x, y, z, mat, rng, r=0.0165, h=0.034):
+    """Tin of enamel: steel body with a band of its colour, a lid that has been prised off a few times."""
+    with g.at(x, y, z, rz=rng.uniform(0, 360)):
+        g.lathe([(r * 0.97, 0.0), (r, 0.0015), (r, h * 0.14)], 12, "steel")
+        g.lathe([(r * 1.004, h * 0.14), (r * 1.004, h * 0.74)], 12, mat, wear=0.4)
+        with g.at(0, 0, h * 0.74, ry=rng.choice((0, 0, 0, 5))):
+            g.lathe([(r, 0), (r, h * 0.10), (r * 0.94, h * 0.13), (r * 1.05, h * 0.17), (r * 1.05, h * 0.24), (r * 0.92, h * 0.26), (r * 0.88, h * 0.20), (0.0005, h * 0.20)], 12, "steel", mats=["steel"] * 6 + [mat])
+
+
+def files(g, x0, x1, z, d, rng, y=0.0, first=0):
+    """Lever arch files from x0 to x1 with what is in them on the back; returns the number of the next one."""
+    body = {"red": "room_red", "green": "room_green", "blue": "room_blue", "black": "room_black"}
+    x, w, h = x0, 0.065, 0.250
+    while x + w <= x1:
+        n = first % 14
+        tilt = rng.uniform(-0.5, 0.5)
+        with g.at(x + w / 2, y - rng.uniform(0, 0.022), z, ry=tilt):
+            g.box(w, d - 0.03, h, (0, -(d - 0.03) / 2, 0), body[FILES[n]], c=0.0015, base=True, faces="xXYZ", wear=0.8)
+            pic(g, "file%d" % n, 0, h / 2, 0.0006, w - 0.001)
+            g.box(w - 0.012, d - 0.05, 0.002, (0, -(d - 0.03) / 2, h - 0.004), "room_paper", faces="Z")
+        x += w + 0.0025
+        first += 1
+    return first
+
+
+FILES = ("red", "black", "green", "green", "green", "blue", "red", "black", "black", "black", "blue", "red", "blue", "green")       # colours of art_signs.SPINES
 
 
 def books(g, x0, x1, z, d, rng, h=(0.21, 0.30), mats=("room_cloth2", "room_red", "room_green", "room_blue", "room_ivory", "room_card"), y=0.0, lean=True):

@@ -167,7 +167,9 @@ func warm_up(act: int) -> void:
 		await load_.step("Hiding the evidence", 1.0)
 	fight.wipe()
 	crew.empty()
+	Early.let_go()
 	load_.done()
+	print("ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 
 
 # --- Between screens -----------------------------------------------------------------------------------------------------

@@ -88,7 +88,7 @@ func _build(car: String, worn: Dictionary) -> void:
 	var sz: Vector3 = info["size"]
 	paint.set_shader_parameter("half_size", Vector3(sz.x * 0.5, sz.y, sz.z * 0.5))
 	if CarModels.has_model(car):
-		var root := (load(CarModels.PATH % [car, "glb"]) as PackedScene).instantiate() as Node3D
+		var root := PartPack.open(CarModels.PATH % [car, "glb"])
 		for n in root.find_children("*", "", true, false):
 			var k := str(n.name)
 			if k.begins_with("wheel_") and n is Node3D:
@@ -117,16 +117,20 @@ func _build(car: String, worn: Dictionary) -> void:
 			m.position = info["mounts"][k]
 			body.add_child(m)
 		mounts[k] = m
-	var own: Dictionary[String, Color] = {"accent": Color(str(FACTORY.get(car_id, FACTORY["repo"])["accent"]))}
-	for n in find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
+	for mi in PartPack.pieces(self):
 		meshes.append(mi)
-		if CarModels.has_model(car):
-			PartPack.dress(mi, car, own)
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			mi.set_surface_override_material(i, _mat(src.resource_name if src else "paint"))
 	wear(worn)
+
+
+## Every car has trim in a colour of its own, which does not change with the paint.
+static func own_tints(car: String) -> Dictionary[String, Color]:
+	var out: Dictionary[String, Color] = {}
+	if FACTORY.has(car):
+		out["accent"] = Color(str(FACTORY[car]["accent"]))
+	return out
 
 
 func _mat(n: String) -> Material:

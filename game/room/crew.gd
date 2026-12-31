@@ -56,8 +56,6 @@ var tags := false                          ## Names over the heads.
 var _tags: Dictionary[int, Label3D] = {}
 var _t := 0.0
 
-static var _pad: PackedScene
-
 
 func _init() -> void:
 	name = "Crew"
@@ -315,14 +313,8 @@ func give_pad(q: Seat, on: bool) -> void:
 		q.person.drop("transmitter")
 		q.pad = null
 		return
-	if _pad == null and ResourceLoader.exists("res://assets/pickups/transmitter.glb"):
-		_pad = load("res://assets/pickups/transmitter.glb")
-	if _pad == null:
-		return
-	q.pad = _pad.instantiate() as Node3D
-	for n in q.pad.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		PartPack.dress(mi)
+	q.pad = PartPack.open("res://assets/pickups/transmitter.glb")
+	for mi in PartPack.pieces(q.pad):
 		for i in mi.mesh.get_surface_count():
 			var k := PartPack.stuff(mi.mesh, i)
 			mi.set_surface_override_material(i, PartPack.material() if k == "parts" else CarVisual.part_material(k))

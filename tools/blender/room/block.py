@@ -9,7 +9,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "structures")]
 import kit  # noqa: E402
 import plan as L  # noqa: E402
 
-OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, "game", "assets", "room")
+OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, ".cache", "room_env", "stage")
 kit.OUT = OUT
 
 

@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from roomkit import *       # noqa: E402,F401,F403
-from roomkit import CM, M4, MM, Geo, Part, Prop, Sh, after, argv, bake, ball, bare, bounds, box, bpy, catmull, circle, cloth, cyl, dirty, flatmap, game, glass, grid, join, lathe, lin, lit, math, mm, np, \
+from roomkit import CM, M4, MM, Geo, Part, Prop, Sh, after, argv, bake, ball, bare, bounds, box, bpy, catmull, circle, cloth, cyl, dirty, flatmap, game, glass, grid, join, lathe, lin, lit, loft, math, mm, np, \
     painted, plastic, plate, printed, reset, rod, rrect, scan, sweep, text, thicken, torus, tube, wood, FRONT, PH, PI, ROOT, TAU, R, T, Matrix, Vector         # noqa: E402
 import bmesh                         # noqa: E402
 from mathutils.bvhtree import BVHTree           # noqa: E402
@@ -382,8 +382,8 @@ def till_materials():
     a, _ = s.img(PIC % "arm", "src", True, "REPEAT")
     ro, me = s.chan(a, 1), s.chan(a, 2)
     enamel = s.inv(s.ss(0.35, 0.65, me))
-    y = s.mix(lin("#f0d9a0"), lin("#c9a566"), s.ss(0.35, 0.75, s.noise(7, 4, 0.6)))
-    c = s.mix(s.shade(c, 0.58), s.shade(s.mix(c, y, 0.94, "MULTIPLY"), 0.80), enamel)
+    y = s.mix(lin("#e6d8b8"), lin("#bfa574"), s.ss(0.35, 0.75, s.noise(7, 4, 0.6)))
+    c = s.mix(s.shade(c, 0.58), s.shade(s.mix(c, y, 0.94, "MULTIPLY"), 0.74), enamel)
     grime = s.mul(s.ss(0.36, 0.68, s.noise(24, 6, 0.7, seed=3.0)), s.ss(0.24, 0.06, s.local(2)), 0.65)
     c = s.mix(c, lin("#3a2c1c"), grime)
     runs = s.mul(s.ss(0.56, 0.70, s.noise(1.0, 4, 0.55, vec=s.pos((70, 70, 5)), seed=8.0)), 0.35, enamel)
@@ -528,8 +528,10 @@ def till():
     back, front = (0, 1, 0), (0, -1, 0)
     # names
     texts.append(label("till_name", 158, 30, on((35.7, -400, 430.9), back), 2.6))
-    m = on((-1.6, 300, 434.0), front)                                           # the old plate lay in a recess: ours goes over it
-    texts.append(label("till_name", 153, 29, m @ np.asarray(T(0, -24.4, 0), float), 2.6))
+    m, m2 = on((90, 300, 412.9), front), on((-93, 300, 412.9), front)            # the old plate lay in a recess: ours goes over it
+    m[:3, 3] = (m[:3, 3] + m2[:3, 3]) / 2
+    print("SLOPE", m[:3, 2].round(3), m2[:3, 2].round(3), m[:3, 3].round(1))
+    texts.append(label("till_name", 153, 29, m, 2.6))
     texts.append(label("till_name", 153, 29, on((0.4, 300, 57.0), front), 2.6))
     texts.append(label("till_maker", 77, 37, on((-2.5, 300, 157.8), front), 0.8))
     # windows. In the one to the customers the words are lit
@@ -540,7 +542,7 @@ def till():
     g.append(w.rot("x", 90).move(x, y - 1.0, z))
     m = np.asarray(T(x, S(0, 39, 0)[1], z), float) @ np.asarray(R("z", 180), float) @ np.asarray(R("x", 85), float)
     texts.append(label("till_drums", 216, 38, m, 0.3))
-    x2, y2, z2 = S(167.5, 24.6, 571.0)
+    x2, y2, z2 = S(167.5, 25.0, 573.0)
     texts.append(label("till_drum0", 40, 20, np.asarray(T(x2, y2, z2), float) @ np.asarray(R("z", 180), float) @ np.asarray(R("x", 83), float), 0.3))
     # what the customers get to read
     m = on((10, -400, 322), back, rz=-2.2)
@@ -632,6 +634,140 @@ def till():
                 window=game((x * MM, (y - 1) * MM, z * MM)))
 
 
+# ---------------------------------------------------------------- the microphone
+
+def mic_materials():
+    common_materials()
+    painted("cast", "#4a5c44", "#7a766c", 0.36, wear=1.0, r=0.0016, var=0.12, dirt=1.0, dust=0.35, rust=0.3, hammer=0.0036)
+    s = Sh("goose")                                                              # chromed coil of wire: ribs across the length
+    q = s.n("ShaderNodeSeparateXYZ")
+    s.put(q.inputs[0], s.uv("label"))
+    h = s.math("SINE", s.mul(q.outputs[1], TAU / 0.0030))
+    c, ro = dirty(s, s.mix(lin("#3a3733"), lin("#b9b5aa"), s.ss(-0.7, 0.5, h)), 0.24, amount=0.7, dust=0.15)
+    r_ = s.mul(s.ss(0.55, 0.75, s.noise(40, 5, 0.7, seed=5.0)), 0.6)
+    s.out(s.mix(c, lin("#5a3216"), r_), s.mixf(ro, 0.8, r_), s.sub(1.0, r_), h, 0.9, depth=0.0008)
+    s = Sh("slot")
+    s.out(lin("#0b0a09"), 0.9)
+    s = Sh("mesh")
+    c, ro = dirty(s, s.shade(lin("#57534b"), s.add(0.6, s.mul(s.noise(900, 2), 0.8))), 0.5, amount=0.6, dust=0.3)
+    s.out(c, ro, 0.6, s.noise(1400, 2), 0.7)
+    for n, r in (("mic_plate", 0.38), ("mic_bar", 0.42), ("tape_think", 0.8), ("tape_yours", 0.8)):
+        printed(n, n + ".png", r, dirt=0.2, paper="#8a7a5a", wear=0.25, dust=0.05)
+    painted("pencil", "#a87a1c", "#8a6a3e", 0.4, metal_under=0.0, wear=0.8, r=0.0006, dirt=0.6)
+    wood("pencil_wood", "#7a5a34", "#b08c5a", 0.7, axis=(12, 12, 1), wear=0.2)
+    lit("glow_red", "#ff2a18", 4.0)
+
+
+def pathmap(path):
+    """uv for a tube: v = metres along it."""
+    P = np.asarray(path, float) * MM
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+
+    def fn(p, c):
+        a, b = P[:-1], P[1:]
+        d = b - a
+        t = np.clip(((p[:, None] - a[None]) * d[None]).sum(-1) / (d * d).sum(-1)[None], 0, 1)
+        i = np.argmin(((p[:, None] - (a[None] + t[..., None] * d[None])) ** 2).sum(-1), axis=1)
+        v = L[i] + t[np.arange(len(p)), i] * (L[i + 1] - L[i])
+        return np.stack([np.zeros(len(p)), v], 1)
+    return fn
+
+
+def mic():
+    """Base at one side of whoever speaks, neck bent over to his other side, head low and pointing up at him."""
+    g, texts = [], []
+
+    def wedge(p):                                                                # high at the back, low where the hand comes
+        k = np.clip((p[:, 2] - 9.0) / 35.0, 0, 1)
+        f = 1.0 - 0.52 * np.clip((p[:, 1] + 82.0) / 165.0, 0, 1)
+        q = p.copy()
+        q[:, 2] = np.where(p[:, 2] > 9.0, 9.0 + 35.0 * k * f, p[:, 2])
+        return q
+    secs = [[(x, y, z) for x, y in rrect(w, d, r, 3)] for w, d, r, z in ((122, 158, 16, 3), (130, 166, 20, 5), (130, 166, 20, 14), (124, 160, 18, 38), (116, 152, 15, 43), (110, 146, 13, 44))]
+    b = loft([np.array(q, float) for q in secs], mat="cast", ang=30)
+    g.append(b.warp(wedge))
+    top = lambda y: 9.0 + 35.0 * (1.0 - 0.52 * (y + 82.0) / 165.0)                 # noqa: E731
+    tilt = -math.degrees(math.atan(35.0 * 0.52 / 165.0))
+    for sx in (1, -1):
+        for sy in (1, -1):
+            g.append(lathe([(8, 0), (9, 3.2)], 8, "rubber", caps=(False, False)).move(sx * 48, sy * 64, 0))
+    at = lambda x, y, up_=0.0: np.asarray(T(x, y, top(y) + up_), float) @ np.asarray(R("x", tilt), float)            # noqa: E731
+    # bar, its pivots, the lamp, the switch that keeps it on
+    bar = box(96, 26, 9, 2.4, 1, "ivory").move(0, 0, 5.5)
+    g.append(bar.xf(at(0, 46)))
+    texts.append(label("mic_bar", 90, 21, at(0, 46, 0) @ np.asarray(T(0, 0, 10.02), float) @ np.asarray(R("z", 180), float), 0.1))
+    for sx in (1, -1):
+        g.append(box(6, 30, 8, 1.2, 1, "steel_dark").move(sx * 52, 0, 3).xf(at(0, 46)))
+    g.append(join(lathe([(7.2, 0), (7.0, 3), (5.4, 3.8)], 10, "chrome", caps=(False, False), ang=40), lathe([(5.4, 3.4), (4.8, 6.6), (0, 8.4)], 10, "glow_red", caps=(False, False), ang=90)).xf(at(-40, 10)))
+    g.append(join(box(16, 9, 1.0, 0, 1, "steel").move(0, 0, 0.5), rod((0, 0, 0), (3, 0, 10), 1.7, 6, "chrome", 2.4)).xf(at(40, 10)))
+    texts.append(label("tape_think", 60, 13, at(6, 70, 0.1) @ np.asarray(R("z", 181.5), float), 0.25))
+    # back: maker's plate, and whose it is
+    texts.append(label("mic_plate", 74, 20, np.asarray(T(0, -82.3, 25), float) @ np.asarray(R("x", 90 - 7.0), float), 0.8))
+    texts.append(label("tape_yours", 52, 13, at(34, -66, 0.1) @ np.asarray(R("z", -4), float), 0.25))
+    # neck
+    z0 = top(-48)
+    path = [(0, -48, z0 + 2), (1, -49, z0 + 38), (-3, -51, z0 + 74), (-20, -53, 145), (-56, -50, 166), (-100, -38, 166), (-134, -14, 156), (-149, 16, 152), (-147, 40, 160)]
+    end = np.array((0.24, 0.88, 0.41)) / np.linalg.norm((0.24, 0.88, 0.41))
+    path.append(tuple(np.array(path[-1]) + end * 16))
+    pth = catmull(path, 4)
+    neck = tube(pth, 5.4, 8, mat="goose")
+    g.append(lathe([(15, 0), (15, 3), (11, 6), (8.4, 15), (6.4, 16)], 12, "chrome", caps=(False, False), ang=40).move(0, -48, z0 - 0.5))
+    # head
+    prof = [(6.6, -8), (7.6, -7), (7.6, 6), (11, 9), (18, 19), (21.6, 33), (22.0, 42), (24.2, 43), (24.2, 48), (21.8, 49)]
+    z = 49.0
+    R0 = lambda h: 21.8 * math.sqrt(max(0.0, 1 - max(0.0, (h - 52.0) / 33.0) ** 2))   # noqa: E731
+    fins = []
+    for i in range(7):
+        fins += [(R0(z + 1.6), z + 1.6), (max(1.0, R0(z + 1.6) - 3.4), z + 1.9), (max(1.0, R0(z + 4.4) - 3.4), z + 4.1), (R0(z + 4.4), z + 4.4)]
+        z += 4.6
+    tip = [(R0(z + 0.6), z + 0.6), (R0(z + 0.6) * 0.6, z + 2.4), (0, z + 3.0)]
+    hd = lathe(prof + fins + tip, 16, "chrome", caps=(False, False), ang=40)
+    c = np.array([hd.v[list(q)].mean(0) for q in hd.f])
+    rr = np.hypot(c[:, 0], c[:, 1])
+    for i in range(len(hd.f)):
+        if c[i, 2] > 50 and rr[i] < R0(c[i, 2]) * math.cos(math.pi / 16) - 1.2 and c[i, 2] < z:
+            hd.m[i] = "slot"
+        elif 7 < c[i, 2] < 42:
+            hd.m[i] = "cast"
+    A = np.eye(4)
+    xa = np.cross((0, 0, 1), end)
+    xa /= np.linalg.norm(xa)
+    A[:3, 0], A[:3, 1], A[:3, 2], A[:3, 3] = xa, np.cross(end, xa), end, np.array(path[-1])
+    g.append(hd.xf(A))
+    # the neck has gone soft: a pencil and tape hold it up
+    p0, p1 = np.array((9.4, -50, z0 + 14)), np.array((6.2, -54, z0 + 84))
+    d = (p1 - p0) / np.linalg.norm(p1 - p0)
+    g.append(rod(p0, p1, 3.5, 6, "pencil"))
+    g.append(rod(p1, p1 + d * 11, 3.4, 6, "pencil_wood", 0.7))
+    g.append(rod(p1 + d * 10, p1 + d * 14, 1.0, 5, "bakelite", 0.2))
+    for t_, h in ((0.24, 13.0), (0.80, 11.0)):
+        m = p0 + (p1 - p0) * t_ + (-4.4, 1.0, 0)
+        o = [(0.0 + 9.4 * math.cos(a), 6.6 * math.sin(a)) for a in np.linspace(0, TAU, 10, endpoint=False)]
+        wr = loft([np.array([(x * k, y * k, zz) for x, y in o]) for k, zz in ((1.0, -h / 2), (1.06, 0), (1.0, h / 2))], mat="gaffer", ang=70)
+        g.append(wr.rot("y", 4).rot("z", 12).move(*m))
+    # lead, curled as such leads are, off to the amplifier on his right
+    c = [(-60, 6, 12), (-74, 9, 9), (-92, 12, 7)]
+    n = 13 * 7
+    for i in range(n + 1):
+        t = i / n
+        a = t * 13 * TAU
+        cx, cy = -96 - 190 * t, 13 - 26 * t + 6 * math.sin(t * 5.0)
+        c.append((cx, cy + 6.0 * math.cos(a), 8.0 + 6.0 * math.sin(a)))
+    s1 = [(-292, -14, 6), (-330, -20, 3), (-390, -25, 2.6), (-460, -18, 2.6), (-520, -10, 2.6)]
+    g.append(tube(catmull(c[:3], 2), 2.3, 4, mat="lead_grey"))
+    g.append(tube(c[2:], 2.0, 3, mat="lead_grey"))
+    g.append(tube(catmull([c[-1]] + s1, 3), 2.3, 4, mat="lead_grey"))
+    g.append(lathe([(6, 0), (5.4, 4), (3, 7)], 8, "rubber", caps=(False, False), ang=60).rot("y", -90).move(-63, 6, 12))
+    parts = [Part(mm(join(*g)), dens={None: 1.0, "cast": 1.15, "chrome": 1.2, "lead_grey": 0.45, "rubber": 0.5}), Part(mm(neck), maps={"goose": pathmap(pth)}, dens=1.5)]
+    for a, m in texts:
+        parts.append(Part(mm(a), maps=m, dens=1.9))
+    V = np.concatenate([a.v for a in g + [neck]])
+    print("MIC highest", round(V[:, 2].max(), 1), "mm; triangles", sum(len(f) - 2 for a in g + [neck] + [t_[0] for t_ in texts] for f in a.f))
+    tp = np.array(path[-1]) + end * 80
+    return Prop("pa_microphone", parts, "Low desk microphone, front (bar to press) to +Y, towards whoever speaks. The base stands at the speaker's side, the neck bends over to -X and the head points up at the mouth; the lead runs off to -X, to the amplifier.",
+                head=game(tp * MM), highest=round(float(V[:, 2].max()) * MM, 3), grip=game((0, 46 * MM, (top(46) + 10) * MM)))
+
+
 if __name__ == "__main__":
     ids, flags = argv()
     for i in ids or ["amp"]:
@@ -642,3 +778,6 @@ if __name__ == "__main__":
         if i == "till":
             till_materials()
             bake("till", [till()], 2048, quick="--quick" in flags)
+        if i == "mic":
+            mic_materials()
+            bake("mic", [mic()], 1024, quick="--quick" in flags)

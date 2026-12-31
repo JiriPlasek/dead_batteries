@@ -15,6 +15,10 @@ class Group:
 	var more := PackedVector2Array()
 	var idx := PackedInt32Array()
 
+## Models with their pieces already joined, as tools/dev/bake.sh leaves them.
+const READY := "res://assets/packed/%s.scn"
+
+static var _ready_made: Dictionary[String, PackedScene] = {}
 static var _packed: Dictionary[String, ArrayMesh] = {}
 static var _dark: Dictionary[String, ArrayMesh] = {}
 static var _mat: ShaderMaterial
@@ -26,6 +30,44 @@ static func material() -> ShaderMaterial:
 		_mat.shader = preload("res://vfx/car_parts.gdshader")
 		_mat.set_shader_parameter("noise", preload("res://assets/fx/noise.png"))
 	return _mat
+
+
+static func exists(path: String) -> bool:
+	return ResourceLoader.exists(READY % path.get_file().get_basename()) or ResourceLoader.exists(path)
+
+
+## A model in as few pieces as it can be drawn in. Joining them takes a quarter of a second for a car, so it is done
+## beforehand; only a model that has changed since the last time is joined here.
+static func open(path: String) -> Node3D:
+	if not _ready_made.has(path):
+		var made := READY % path.get_file().get_basename()
+		var fresh := ResourceLoader.exists(made) and (OS.has_feature("template") or FileAccess.get_modified_time(made) >= FileAccess.get_modified_time(path))
+		_ready_made[path] = load(made) as PackedScene if fresh else join(path)
+	return _ready_made[path].instantiate() as Node3D
+
+
+static func join(path: String) -> PackedScene:
+	var id := path.get_file().get_basename()
+	var root := (load(path) as PackedScene).instantiate() as Node3D
+	root.scene_file_path = ""
+	for mi in pieces(root):
+		if mi.mesh is ArrayMesh:
+			dress(mi, id, CarVisual.own_tints(id))
+	for n in root.find_children("*", "", true, false):
+		n.owner = root
+	var s := PackedScene.new()
+	s.pack(root)
+	root.free()
+	return s
+
+
+## What there is to see of a model. The rest of it only throws a shadow.
+static func pieces(root: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			out.append(n)
+	return out
 
 
 ## The name of what a surface is made of: "chrome", "paint", or "parts" for the packed ones.
@@ -147,7 +189,7 @@ static func _corners(a: Array, from: int) -> PackedInt32Array:
 	return ids
 
 
-## Swaps a model's mesh for the packed one and hangs its shadow underneath. The caller sets the materials.
+## Swaps a mesh for the packed one and hangs its shadow underneath. Whoever opens the model sets the materials.
 static func dress(mi: MeshInstance3D, who := "", tints: Dictionary[String, Color] = {}) -> void:
 	var before := mi.mesh
 	mi.mesh = pack(before, who, tints)

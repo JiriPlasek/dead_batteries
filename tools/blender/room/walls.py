@@ -142,9 +142,11 @@ def wall_r(g):
         with g.at(-0.60, 0.03, -0.10):                               # pencil on a string
             g.tube([(0, 0, 0.46), (0.004, 0.004, 0.2), (0.0, 0.004, 0.0)], 0.001, 3, "room_ivory", caps=False)
             g.rod((0.0, 0.004, 0.0), (0.006, 0.004, -0.12), 0.0038, 6, "room_yellow")
-    with on_front(g, 5.42, 2.02):
+    with on_front(g, 5.30, 1.60):
         card_pic(g, "plate0", 0, 0, 0.012, 0.46, 2.2, 0.0025, "room_metal")
-        card_pic(g, "plate1", 0.06, -0.20, 0.012, 0.46, -3.0, 0.0025, "room_metal")
+        card_pic(g, "plate1", 0.06, -0.165, 0.012, 0.46, -3.0, 0.0025, "room_metal")
+    with on_front(g, 5.42, 2.27):                                    # over the pike, which comes with the props
+        trough(g, 0.30, 0.36)
 
 
 def cigarette_machine(g):
@@ -198,6 +200,16 @@ def tally(g):
         g.cyl(0.0075, 0.12, (0.50, 0.03, -h / 2 - 0.42), 10, "room_red", c=0.002)
 
 
+def trough(g, w, out=0.17):
+    """Brass light over a picture, 2 w wide, on arms of a certain length."""
+    for s in (-0.65 * w, 0.65 * w):
+        g.tube(bend_path([(s, 0.0, 0.02), (s, 0.6 * out, 0.05), (s, out, 0.03)], 0.05, 4), 0.006, 6, "room_brass")
+    us, vs = [-1 + i / 3 for i in range(7)], [rad(-10 + 200 * j / 8) for j in range(9)]
+    g.grid(lambda u, v: (w * u, out + 0.036 * math.cos(v), 0.02 + 0.036 * math.sin(v)), us, vs, "room_brass")
+    g.grid(lambda u, v: (w * u, out + 0.034 * math.cos(v), 0.02 + 0.034 * math.sin(v)), us, vs, "room_enamel", flip=True)
+    g.rod((-w + 0.04, out, 0.018), (w - 0.04, out, 0.018), 0.011, 8, "lamp_warm")
+
+
 def wall_l(g):
     with on_left(g, 8.52, 2.80):                                     # painted there before all this
         pic(g, "ghost", 0, 0, 0.0128, None)
@@ -211,12 +223,10 @@ def wall_l(g):
             for s in (-1, 1):
                 g.box(w + 0.14, 0.036, 0.072, (0, 0.018, s * (h / 2 + 0.034)), "room_mahogany", c=0.012, grain=(1, 0, 0), step=0.5)
                 g.box(0.072, 0.036, h + 0.14, (s * (w / 2 + 0.034), 0.018, 0), "room_mahogany", c=0.012, step=0.5)
-        with g.at(0, 0, h / 2 + 0.10):                               # brass trough light over it
-            for s in (-0.22, 0.22):
-                g.tube(bend_path([(s, 0.0, 0.02), (s, 0.10, 0.05), (s, 0.17, 0.03)], 0.05, 4), 0.006, 6, "room_brass")
-            g.grid(lambda u, v: (0.34 * u, 0.17 + 0.036 * math.cos(v), 0.02 + 0.036 * math.sin(v)), [-1 + i / 3 for i in range(7)], [rad(-10 + 200 * j / 8) for j in range(9)], "room_brass")
-            g.grid(lambda u, v: (0.34 * u, 0.17 + 0.034 * math.cos(v), 0.02 + 0.034 * math.sin(v)), [-1 + i / 3 for i in range(7)], [rad(-10 + 200 * j / 8) for j in range(9)], "room_enamel", flip=True)
-            g.rod((-0.30, 0.17, 0.018), (0.30, 0.17, 0.018), 0.011, 8, "lamp_warm")
+        with g.at(0, 0, h / 2 + 0.10):
+            trough(g, 0.34)
+    with on_left(g, 6.965, 2.985):                                   # over the honours board, which comes with the props
+        trough(g, 0.21)
     # shelf with cups over the mirror
     with on_left(g, 5.70, 2.40):
         g.box(1.86, 0.20, 0.026, (0, 0.10, 0), "room_mahogany", c=0.004, grain=(1, 0, 0), step=0.5)

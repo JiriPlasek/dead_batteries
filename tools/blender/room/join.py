@@ -14,9 +14,10 @@ import numpy as np  # noqa: E402
 import block  # noqa: E402
 import common as K  # noqa: E402
 import kit  # noqa: E402
+import mats  # noqa: E402
 import plan as L  # noqa: E402
 
-OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, "game", "assets", "room")
+OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, ".cache", "room_env", "stage")
 GROUPS = {"house": ("shell", "roof", "fit"), "table": ("table",), "back": ("counter", "shelves", "backwall"), "left": ("left", "corner", "wall_l"), "right": ("right", "fight", "wall_r"), "props": ("props",), "panes": ("panes",)}
 
 
@@ -120,6 +121,7 @@ def check(obs):
 def main(state, dry=False, atlas=None, uv=True):
     kit.reset()
     kit.MATERIALS.update(json.load(open(os.path.join(kit.ROOT, "game", "maps", "env_materials.json"), encoding="utf-8")))
+    kit.MATERIALS.update(mats.ROOM)                                  # newer than what the game has
     out = []
     surf = tri = 0
     for g, zones in GROUPS.items():
@@ -145,6 +147,7 @@ def main(state, dry=False, atlas=None, uv=True):
     print("CHECK", "nothing in the way" if not bad else "%d findings" % bad)
     if not dry:
         kit.OUT = OUT
+        K.one_kind()
         print("WROTE", kit.export("room", out))
         f = os.path.join(K.WORK, "props_placed.json")
         block.room_json(state, props=json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])

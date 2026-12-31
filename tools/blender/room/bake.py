@@ -17,6 +17,7 @@ import numpy as np  # noqa: E402
 
 import common as K  # noqa: E402
 import kit  # noqa: E402
+import mats  # noqa: E402
 import look  # noqa: E402
 import plan as L  # noqa: E402
 
@@ -45,12 +46,14 @@ def without(o, mats):
 def build(info):
     kit.reset()
     kit.MATERIALS.update(json.load(open(os.path.join(look.ROOT, "game", "maps", "env_materials.json"), encoding="utf-8")))
+    kit.MATERIALS.update(mats.ROOM)                                  # newer than what the game has
     obs = [o for o in look.load(os.path.join(look.ROOM, "room.glb")) if o.type == "MESH"]
     for o in [o for o in obs if o.name.startswith("panes")]:
         obs.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
+    glass = tuple(n for n, q in kit.MATERIALS.items() if isinstance(q, dict) and q.get("glass"))          # a pane would stop the light, and the game bakes none on it
     for o in obs:
-        without(o, ("lamp_warm", "lamp_cold", "room_tube_dying"))
+        without(o, ("lamp_warm", "lamp_cold", "room_tube_dying") + glass)
     look.dress(obs, False, True)
     for k in ("lamp", "shutter_door"):
         q = info["nodes"][k]

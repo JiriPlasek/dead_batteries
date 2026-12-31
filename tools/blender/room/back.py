@@ -119,14 +119,15 @@ def bingo_cage(g):
 
 def bank_lamp(g):
     """Green glass over brass, for reading invoices one does not mean to pay."""
-    g.lathe([(0.086, 0), (0.088, 0.005), (0.083, 0.011), (0.066, 0.014), (0.062, 0.021), (0.034, 0.027), (0.018, 0.040), (0.011, 0.058)], 30, "room_brass")
-    g.lathe([(0.0095, 0.05), (0.0085, 0.13), (0.013, 0.137), (0.015, 0.146), (0.013, 0.155), (0.0085, 0.162), (0.0075, 0.268), (0.012, 0.272), (0.012, 0.282), (0.004, 0.290)], 16, "room_brass")
+    g.lathe([(0.086, 0), (0.088, 0.005), (0.083, 0.011), (0.066, 0.014), (0.062, 0.021), (0.034, 0.027), (0.018, 0.040), (0.011, 0.058)], 30, "room_brass_old")
+    g.lathe([(0.0095, 0.05), (0.0085, 0.13), (0.013, 0.137), (0.015, 0.146), (0.013, 0.155), (0.0085, 0.162), (0.0075, 0.268), (0.012, 0.272), (0.012, 0.282), (0.004, 0.290)], 16, "room_brass_old")
     z0 = 0.300
     for s in (-1, 1):                                                # the fork that holds the shade
-        g.tube(bend_path([(0, 0, 0.262), (s * 0.05, -0.004, 0.262), (s * 0.128, -0.006, 0.274), (s * 0.128, -0.004, z0 - 0.004)], 0.025, 5), 0.0036, 7, "room_brass")
-        g.cyl(0.0075, 0.010, (s * 0.128, -0.004, z0 - 0.004), 10, "room_brass", axis=(s, 0, 0), c=0.002)
-    us = [-1 + 2 * i / 28 for i in range(29)]
-    vs = [rad(-97 + 194 * j / 16) for j in range(17)]
+        g.tube(bend_path([(0, 0, 0.262), (s * 0.05, -0.004, 0.262), (s * 0.128, -0.006, 0.274), (s * 0.128, -0.004, z0 - 0.004)], 0.025, 5), 0.0036, 7, "room_brass_old")
+        g.cyl(0.0075, 0.010, (s * 0.128, -0.004, z0 - 0.004), 10, "room_brass_old", axis=(s, 0, 0), c=0.002)
+    nu, nv = 44, 26
+    us = [math.sin(math.pi / 2 * (-1 + 2 * i / nu)) * 0.35 + (-1 + 2 * i / nu) * 0.65 for i in range(nu + 1)]
+    vs = [rad(-97 + 194 * j / nv) for j in range(nv + 1)]
 
     def shade(a, b, c):
         def f(u, v):                                                 # long trough whose ends are round
@@ -134,32 +135,80 @@ def bank_lamp(g):
             return (a * u, b * math.sin(v) * (0.30 + 0.70 * k), c * math.cos(v) * k + 0.004)
         return f
     with g.at(0, 0, z0, rx=-9):
-        g.grid(shade(0.128, 0.064, 0.058), us, vs, "room_shade_green")
+        f = shade(0.128, 0.064, 0.058)
+        for i in range(nu):                                          # lit from inside: bright over the tube and low down, dark at the ends and on top
+            for j in range(nv):
+                k = (1 - abs((us[i] + us[i + 1]) / 2) ** 2.4) * (0.30 + 0.70 * abs((vs[j] + vs[j + 1]) / 2) / vs[-1])
+                g.face([f(us[i], vs[j]), f(us[i + 1], vs[j]), f(us[i + 1], vs[j + 1]), f(us[i], vs[j + 1])], "room_shade_green", smooth=True, dirt=0.25 + 0.75 * k, out=(f(us[i], vs[j])[0] * 0.2, math.sin((vs[j] + vs[j + 1]) / 2), math.cos((vs[j] + vs[j + 1]) / 2)))
         g.grid(shade(0.1255, 0.0615, 0.0555), us, vs, "room_enamel", flip=True)
         for j in (0, -1):                                            # the edge of the glass
             f, h = shade(0.128, 0.064, 0.058), shade(0.1255, 0.0615, 0.0555)
             g.grid(lambda u, v: f(u, vs[j]) if (v > 0) == (j == 0) else h(u, vs[j]), us, [0, 1], "room_green")
         g.rod((-0.092, 0, 0.014), (0.092, 0, 0.014), 0.0125, 10, "lamp_warm")
         for s in (-1, 1):
-            g.cyl(0.0135, 0.016, (s * 0.092, 0, 0.014), 10, "room_brass", axis=(s, 0, 0))
+            g.cyl(0.0135, 0.016, (s * 0.092, 0, 0.014), 10, "room_brass_old", axis=(s, 0, 0))
     for i in range(13):                                              # chain to pull
-        g.ball(0.0021, (0.060, 0.020 + 0.0004 * i, z0 - 0.004 - i * 0.0062), 5, 4, "room_brass")
-    g.ball(0.0055, (0.060, 0.0255, z0 - 0.088), 8, 6, "room_brass")
+        g.ball(0.0021, (0.060, 0.020 + 0.0004 * i, z0 - 0.004 - i * 0.0062), 5, 4, "room_brass_old")
+    g.ball(0.0055, (0.060, 0.0255, z0 - 0.088), 8, 6, "room_brass_old")
 
 
-def telephone(g, wall=False):
+def telephone(g):
+    """Desk telephone, dialled by hand. It rings on Tuesdays."""
     m = "room_red"
-    g.box(0.15, 0.19, 0.05, (0, 0, 0.028), m, c=0.012, taper=(0.86, 0.8))
-    g.box(0.11, 0.10, 0.045, (0, -0.035, 0.07), m, c=0.012, taper=(0.9, 0.7))
-    with g.at(0, 0.045, 0.056, rx=-14):
-        g.cyl(0.043, 0.008, (0, 0, 0), 20, "room_ivory")
-        g.cyl(0.017, 0.010, (0, 0, 0), 14, "room_paper")
-        for i in range(10):
-            a = rad(40 + i * 28)
-            g.cyl(0.0065, 0.0012, (0.031 * math.cos(a), 0.031 * math.sin(a), 0.0082), 8, "room_black")
-    g.tube([(-0.10, -0.035, 0.115), (-0.075, -0.035, 0.128), (0, -0.035, 0.132), (0.075, -0.035, 0.128), (0.10, -0.035, 0.115)], 0.013, 8, m, radii=[0.018, 0.013, 0.012, 0.013, 0.018])
+    rows = [(0.000, 0.098, -0.092, 0.078), (0.004, 0.106, -0.100, 0.086), (0.015, 0.106, -0.100, 0.086), (0.019, 0.1025, -0.0985, 0.083), (0.076, 0.014, -0.087, 0.065),
+            (0.083, 0.002, -0.083, 0.0605), (0.0875, -0.008, -0.077, 0.054), (0.0895, -0.024, -0.064, 0.038), (0.0898, -0.0439, -0.0441, 0.0004)]           # height, front, back, half width
+
+    def body(u, k):
+        z, yf, yb, hx = rows[k]
+        a = u * math.tau
+        c, s = math.cos(a), math.sin(a)
+        q = lambda v: math.copysign(abs(v) ** 0.42, v)                # noqa: E731
+        return (hx * q(c), (yf + yb) / 2 + (yf - yb) / 2 * q(s), z)
+    g.grid(body, [i / 44 for i in range(45)], list(range(len(rows))), m)
+    with g.at(0, 0.0585, 0.0478, rx=-32.5):                           # the dial on the slope
+        g.lathe([(0.0470, -0.004), (0.0470, 0.0035), (0.0445, 0.0058), (0.0405, 0.0060)], 40, "room_black")
+        g.cyl(0.0406, 0.0030, (0, 0, 0.0025), 36, "room_ivory")
+        hole = [(0.0285 * math.cos(rad(38 + i * 28)), 0.0285 * math.sin(rad(38 + i * 28))) for i in range(10)]
+        for x, y in hole:
+            g.cyl(0.0021, 0.0003, (x, y, 0.0056), 7, "room_black")
+        g.plate(circle(0.0372, 40), 0.0016, "room_cream", holes=[circle(0.0058, 14, x, y) for x, y in hole], z=0.0084)
+        g.lathe([(0.0165, 0.0080), (0.0165, 0.0104), (0.0150, 0.0116), (0.0138, 0.0112)], 26, "room_chrome")
+        g.cyl(0.0139, 0.0008, (0, 0, 0.0104), 22, "room_paper")
+        g.tube([(0.0415, -0.0165, 0.006), (0.0395, -0.0160, 0.0108), (0.0300, -0.0125, 0.0112)], 0.0014, 6, "room_chrome")
+    y = -0.043
+    for s in (-1, 1):                                                 # horns the receiver lies between
+        for q in (-1, 1):
+            g.tube([(s * 0.0465, y + q * 0.021, 0.084), (s * 0.0480, y + q * 0.0235, 0.099), (s * 0.0485, y + q * 0.0250, 0.110), (s * 0.0485, y + q * 0.0252, 0.1135)], 0.0056, 10, m, radii=[0.0066, 0.0056, 0.0050, 0.0022])
+        g.cyl(0.0060, 0.012, (s * 0.0475, y, 0.086), 10, "room_chrome", c=0.002)
+
+    def grip(u, v):
+        e = abs(u) ** 3.4
+        a = v * math.tau
+        return (0.099 * u, y + (0.0128 + 0.0052 * e) * math.cos(a), 0.1235 - 0.0110 * u * u + (0.0098 + 0.0050 * e) * math.sin(a))
+    g.grid(grip, [-1 + i / 14 for i in range(29)], [i / 18 for i in range(19)], m, flip=True)
     for s in (-1, 1):
-        g.cyl(0.025, 0.022, (s * 0.102, -0.035, 0.092), 12, m, c=0.005)
+        with g.at(s * 0.0985, y, 0.1045, ry=-s * 9):
+            g.lathe([(0.0004, 0.0245), (0.0100, 0.0232), (0.0190, 0.0178), (0.0248, 0.0090), (0.0268, 0.0010), (0.0268, -0.0030), (0.0252, -0.0036), (0.0252, -0.0052), (0.0272, -0.0060), (0.0268, -0.0120), (0.0230, -0.0150), (0.0004, -0.0135)][::-1], 28, m)
+    # curly lead, stretched by somebody walking up and down
+    path = [Vector(q) for q in ((-0.104, y, 0.094), (-0.124, y - 0.004, 0.060), (-0.139, y - 0.022, 0.018), (-0.126, y - 0.052, 0.0062), (-0.090, y - 0.078, 0.0060), (-0.052, y - 0.080, 0.0062), (-0.034, y - 0.056, 0.010))]
+    fine = []
+    for i in range(len(path) - 1):
+        a, b, c, d = path[max(0, i - 1)], path[i], path[i + 1], path[min(len(path) - 1, i + 2)]
+        for k in range(40):
+            t = k / 40
+            fine.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    turns, out = 44, []
+    for i in range(turns * 7):
+        t = i / (turns * 7) * (len(fine) - 2)
+        k = int(t)
+        p = fine[k].lerp(fine[k + 1], t - k)
+        d = (fine[k + 1] - fine[k]).normalized()
+        n = d.cross(Vector((0.3, 0.2, 1.0))).normalized()
+        w = d.cross(n)
+        a = i / 7 * math.tau
+        out.append(p + (n * math.cos(a) + w * math.sin(a)) * 0.0042)
+    g.tube(out, 0.00125, 4, m, caps=False)
+    wire(g, [(0.03, -0.095, 0.008), (0.03, -0.125, 0.0025), (-0.10, -0.135, 0.0025), (-0.185, -0.060, 0.0025), (-0.260, -0.010, 0.0025)], 0.0022, "rubber", 5, 0.03)
 
 
 def counter(g):
@@ -201,11 +250,15 @@ def counter(g):
         if not OWN["microphone"]:
             with g.at(0.06, -0.06, H, rz=190):
                 microphone(g)
-        with g.at(1.12, -0.05, H, rz=12):
-            bingo_cage(g)
-        with g.at(-0.46, 0.10, H, rz=165):
+        for i, (m, r) in enumerate((("room_yellow", 4), ("room_ivory", -5))):      # two directories under the monitor of the props
+            with g.at(1.115, -0.015, H + 0.021 + i * 0.041, rz=r):
+                g.box(0.285, 0.215, 0.040, (0, 0, 0), m, c=0.003)
+                g.box(0.291, 0.205, 0.032, (0, -0.007, 0), "room_paper", faces="xX")
+                g.box(0.279, 0.219, 0.032, (0, -0.002, 0), "room_paper", faces="y")
+                pic(g, "dir%d" % i, 0, 0, 0.1081, 0.280)
+        with g.at(0.17, 0.115, H, rz=168):
             telephone(g)
-        with g.at(0.26, 0.15, H, rz=-10):                            # bell
+        with g.at(0.60, 0.250, H, rz=-10):                           # bell
             g.lathe([(0.040, 0), (0.042, 0.004), (0.040, 0.010), (0.036, 0.024), (0.024, 0.036), (0.006, 0.041), (0.005, 0.048), (0.0004, 0.048)], 18, "room_brass")
         with g.at(0.30, -0.12, H):                                   # spike with bills
             g.cyl(0.04, 0.012, (0, 0, 0), 12, "iron_dark", c=0.003)
@@ -213,21 +266,16 @@ def counter(g):
             for i in range(14):
                 with g.at(0, 0, 0.014 + i * 0.0065, rz=rng.uniform(0, 360), rx=rng.uniform(-3, 3)):
                     g.box(0.085, 0.13, 0.0012, (rng.uniform(-.02, .02), rng.uniform(-.03, .03), 0), "room_paper" if i % 3 else "room_ivory")
-        for i, (x, y, r) in enumerate(((0.03, 0.16, 8), (-0.13, 0.13, -14), (-0.20, -0.08, 168))):
-            with g.at(x, y, H + 0.001 + i * 0.0006, rz=r, rx=90):    # to be read from the customers' side, the last one from Dale's
-                pic(g, "paper%d" % i, 0, 0, 0.0005, 0.20)
-        for i in range(9):                                           # tins of paint in a small rack
-            for j in range(3):
-                paint_pot(g, -1.24 + i * 0.030, 0.16 - j * 0.030, H + 0.02 + (2 - j) * 0.028 - 0.02, ("room_red", "room_blue", "room_green", "room_yellow", "room_ivory", "room_black", "room_cream", "room_brass", "room_wood")[(i * 2 + j) % 9])
-        for j in range(3):
-            g.box(0.29, 0.030, 0.028 * (3 - j) - 0.026, (-1.12, 0.16 - (2 - j) * 0.030, H + (0.028 * (3 - j) - 0.026) / 2), "room_pine", c=0.001) if 3 - j > 1 else None
-        with g.at(-0.46, -0.13, H):
+        with g.at(-0.46, -0.155, H):
             bank_lamp(g)
     # behind the counter: lino, his stool, shelf on the wall, keys, the flap
     g.region(rect(-6.38, 2.75, -5.46, 5.95), mat="room_lino", step=0.4, z=0.004)
     g.box(0.92, 0.03, 0.005, (-5.92, 2.76, 0.004), "room_brass", c=0.001)
+    file_no = 0
     with on_left(g, -4.15, 0):                                       # local x = +z of the game
-        for k, z in enumerate((1.34, 1.70, 2.06)):
+        for k, (z, keep) in enumerate(((1.34, (0.46, 0.95)), (1.70, (-0.63, 0.08)), (2.10, (0.28, 0.72)))):         # keep: for the hall's drum, the radio with the wedding, and the fan
+            def skip(x, w):                                          # where the next thing of this width can begin
+                return keep[1] if x + w > keep[0] and x < keep[1] else x
             g.box(1.95, 0.20, 0.022, (0, 0.10, z), "room_pine", c=0.003, step=0.5)
             for s in (-0.8, 0, 0.8):
                 g.box(0.02, 0.17, 0.10, (s, 0.09, z - 0.06), "iron_dark", c=0.002)
@@ -237,19 +285,31 @@ def counter(g):
                 q = r.random()
                 if q < 0.35:
                     n = r.uniform(0.16, 0.36)
-                    books(g, x, min(0.95, x + n), z + 0.011, 0.17, r, (0.17, 0.27), y=0.19)
+                    x = skip(x, n)
+                    if x > 0.86:
+                        break
+                    file_no = files(g, x, min(0.95, x + n + 0.03), z + 0.011, 0.17, r, 0.190, file_no)
                     x += n + 0.02
                 elif q < 0.72:
                     w = 0.25
+                    x = skip(x, 0.26)
+                    if x > 0.80:
+                        break
                     b = r.randrange(32)
                     for i in range(r.randrange(2, 5)):
                         kitbox(g, b // 8 * 8 + (b + i) % 8, 0.36, w, 0.05, (x + 0.125, 0.10, z + 0.011 + i * 0.0505), r.uniform(-2, 2), "short")
                     x += 0.27
                 else:
-                    for i in range(r.randrange(3, 7)):
+                    x = skip(x, 0.22)
+                    if x > 0.86:
+                        break
+                    for i in range(r.randrange(4, 6)):
                         for j in range(2):
-                            paint_pot(g, x + 0.02 + i * 0.032, 0.16 - j * 0.035, z + 0.011, r.choice(("room_red", "room_blue", "room_green", "room_yellow", "room_black", "room_ivory")), r=0.014, h=0.045)
+                            for k2 in range(1 + (r.random() < 0.35)):
+                                tinlet(g, x + 0.02 + i * 0.041 + r.uniform(-.003, .003), 0.165 - j * 0.043 + r.uniform(-.004, .004), z + 0.011 + k2 * 0.0345, r.choice(("room_red", "room_blue", "room_green", "room_yellow", "room_black", "room_ivory", "room_cream")), r)
                     x += 0.24
+        with g.at(0.715, 0.115, 1.351, rz=6):
+            bingo_cage(g)
         for i in range(12):                                          # keys
             x = -0.86 + (i % 6) * 0.09
             z = 1.18 - (i // 6) * 0.11
@@ -288,8 +348,6 @@ def counter(g):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 g.cyl(0.03, 0.035, (sx * w * 0.38, sy * 0.2 - 0.02, 0), 10, "iron_dark")
-        for i in range(16):
-            g.box(0.22, 0.31, 0.008, (rng.uniform(-0.03, 0.03), rng.uniform(-0.06, 0.0), 0.775 + i * 0.0082), "room_paper" if i % 4 else "room_card", c=0.0)
 
 
 def shelves(g):
@@ -425,15 +483,70 @@ def fridge(g):
     carton(g, 0.30, 0.28, 0.17, (-0.10, -0.03, H + 0.20), -9, "m_lids", rng=random.Random(4))
 
 
+def fly_killer(g):
+    """Two violet tubes behind a live grid, and a tray that nobody empties."""
+    W, H = 0.50, 0.30
+    r = random.Random(19)
+    g.box(W, 0.006, H - 0.02, (0, 0.012, 0), "room_enamel", faces="Y")
+    g.box(W + 0.01, 0.105, 0.040, (0, 0.0525, H / 2 - 0.02), "room_cream", c=0.006)
+    g.box(W + 0.01, 0.124, 0.007, (0, 0.062, -H / 2 + 0.0035), "room_cream", c=0.002)       # tray with a lip
+    g.box(W + 0.01, 0.006, 0.026, (0, 0.121, -H / 2 + 0.013), "room_cream", c=0.002)
+    for s in (-1, 1):
+        g.box(0.016, 0.105, H - 0.04, (s * (W / 2 - 0.006), 0.0525, -0.008), "room_cream", c=0.004)
+        g.rod((s * 0.19, 0.03, H / 2), (s * 0.17, 0.006, H / 2 + 0.21), 0.0016, 4, "steel", caps=False)          # hung on two wires
+    g.ball(0.006, (0.17, 0.006, H / 2 + 0.21), 8, 6, "steel")
+    g.ball(0.006, (-0.17, 0.006, H / 2 + 0.21), 8, 6, "steel")
+    for z in (-0.045, 0.050):
+        g.rod((-0.205, 0.045, z), (0.205, 0.045, z), 0.0078, 12, "room_glow_uv", caps=False)
+        for s in (-1, 1):
+            g.cyl(0.0095, 0.028, (s * 0.219, 0.045, z), 10, "room_ivory", axis=(s, 0, 0))
+    for i in range(29):                                              # what bites
+        x = -0.224 + 0.016 * i
+        g.rod((x, 0.076, -H / 2 + 0.03), (x, 0.076, H / 2 - 0.04), 0.0011, 4, "steel", caps=False)
+    for i in range(6):                                               # what keeps fingers out
+        z = -0.105 + 0.040 * i
+        g.rod((-W / 2 + 0.01, 0.104, z), (W / 2 - 0.01, 0.104, z), 0.0017, 5, "room_metal", caps=False)
+
+    def fly(x, y, z, a, k=1.0):
+        with g.at(x, y, z, rz=a):
+            g.tube([(-0.0058 * k, 0, 0.002), (-0.001 * k, 0, 0.0032), (0.0035 * k, 0, 0.0028), (0.0062 * k, 0, 0.0022)], 0.003, 6, "room_black", radii=[0.0012 * k, 0.0030 * k, 0.0021 * k, 0.0017 * k])
+            for s in (-1, 1):
+                g.face([(0.001, 0.001 * s, 0.004), (-0.008 * k, 0.0055 * s * k, 0.003), (-0.010 * k, 0.002 * s * k, 0.003)], "room_tape", out=(0, 0, 1))
+    for i in range(34):
+        fly(r.uniform(-0.22, 0.22), r.triangular(0.02, 0.112, 0.05), -H / 2 + 0.007, r.uniform(0, 360), r.uniform(0.8, 1.7))
+    for x, z in ((-0.112, 0.02), (0.064, -0.06), (0.144, 0.065)):
+        with g.at(x, 0.079, z, rx=-90):
+            fly(0, 0, 0, r.uniform(0, 360), 1.5)
+    pic(g, "flies", 0.145, H / 2 - 0.021, 0.1065, 0.165, 0)
+    pic(g, "t_wasps", -0.105, H / 2 - 0.020, 0.1068, 0.18, -2.5)
+    x = W / 2 + 0.055
+    with g.at(x, 0, -1.24):
+        socket(g, 0, 0, 0.012, 1, (1, 0))
+        a, b, c = plug(g, 0, 0.005, 0.024)
+    wire(g, [(W / 2, 0.04, H / 2 - 0.02), (W / 2 + 0.05, 0.022, H / 2 - 0.05), (W / 2 + 0.035, 0.0165, -0.55), (x + 0.062, 0.0165, -1.12), (x + 0.066, 0.018, -1.30), (x + 0.03, 0.035, -1.36), (x + a, b, -1.24 + c - 0.03), (x + a, b, -1.24 + c)], 0.0035)
+
+
 def backwall(g):
     with on_back(g, 3.25, 0):
         radiator(g, 1.72)
         # what gets dried on it
         with g.part():
-            f = lambda u, v: (0.42 + 0.42 * u + 0.006 * math.sin(v * 9), 0.150 + 0.012 * math.sin(u * 14 + v * 3) + 0.02 * (1 - v), 0.36 + 0.42 * v)       # noqa: E731
-            g.grid(f, [i / 10 for i in range(11)], [i / 7 for i in range(8)], "room_cloth2", flip=True)
-            f2 = lambda u, v: (0.42 + 0.42 * u, 0.150 - 0.13 * v + 0.004 * math.sin(u * 20), 0.785 + 0.010 * math.sin(v * 3.1))       # noqa: E731
-            g.grid(f2, [i / 10 for i in range(11)], [i / 4 for i in range(5)], "room_cloth2", flip=True)
+            def towel(u, s):                                         # s: metres along the cloth, from behind over the top and down in front
+                x = 0.40 + 0.46 * u + 0.010 * math.sin(s * 11) + 0.03 * max(0.0, s - 0.3) * (u - 0.5)
+                sag = 0.009 * abs(math.sin((u * 0.46 + 0.012) * math.pi / 0.0614))
+                if s < 0.05:
+                    return (x, 0.020 - 0.002 * u, 0.735 + s)
+                if s < 0.20:
+                    k = (s - 0.05) / 0.15
+                    return (x, 0.020 + 0.145 * k, 0.785 - 0.7 * sag + 0.004 * math.sin(k * 3.1))
+                d = s - 0.20
+                fold = min(1.0, d / 0.10)
+                return (x, 0.166 + fold * (0.007 + 0.010 * math.sin(u * 15 + s * 2.2) + 0.005 * math.sin(u * 31 - s * 4)), 0.784 - 0.7 * sag * (1 - fold) - d + 0.012 * math.sin(u * 5) * fold)
+            us, ss = [i / 34 for i in range(35)], [0, 0.03, 0.05, 0.08, 0.11, 0.14, 0.17, 0.20, 0.215, 0.24, 0.28, 0.33, 0.39, 0.46, 0.53, 0.60]
+            g.grid(towel, us, ss, "room_cloth2")
+            g.grid(lambda u, s: tuple(a - b for a, b in zip(towel(u, s), (0, 0.004 if s > 0.2 else 0, 0.004 if s <= 0.2 else 0))), us, ss, "room_cloth2", flip=True)
+            for s in (0.545, 0.572):                                 # two woven stripes near the hem
+                g.grid(lambda u, k: tuple(a + b for a, b in zip(towel(u, s + 0.010 * k), (0, 0.0012, 0))), us, [0, 1], "room_red")
         # sill: a cactus, a dead plant, an ashtray's worth of things
         for x, m, r in ((0.92, "room_red", 0.055), (0.70, "brick_old", 0.045), (-0.98, "room_cream", 0.05)):
             with g.at(x, 0.05, 1.12):
@@ -468,6 +581,8 @@ def backwall(g):
         for i in range(5):
             g.box(0.18, 0.002, 0.007, (0, 0.091, -0.10 + i * 0.018), "room_black", faces="Y")
         pic(g, "t_heat", 0, 0.08, 0.0915, 0.17, 2)
+    with on_back(g, 5.88, 2.60):
+        fly_killer(g)
     # over the shelves and beside the window: what the wall has collected
     with on_back(g, 1.62, 0):
         card_pic(g, "rules", 0.02, 1.92, 0.013, 0.44, -1.5, 0.001, curl=0.015)

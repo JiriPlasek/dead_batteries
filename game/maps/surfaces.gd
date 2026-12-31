@@ -19,6 +19,16 @@ vec3 thrown(vec2 at) {
 
 """
 
+## The baked light has no direction. Most of it comes from lamps above, though, so what leans upwards gets more of it than
+## what hangs over: without this every brick is as flat as a picture of one.
+const RELIEF := """
+	vec3 above = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	vec2 lean = (NORMAL_MAP.xy * 2.0 - 1.0) * NORMAL_MAP_DEPTH;
+	float more = clamp(1.0 + 1.6 * dot(lean, vec2(dot(TANGENT, above), dot(BINORMAL, above))), 0.15, 2.2);
+	EMISSION += ALBEDO * thrown(UV2) * more * (1.0 - 0.8 * METALLIC);
+}
+"""
+
 static var _rooms: Dictionary[Shader, Shader] = {}
 static var _defs: Dictionary = {}
 static var _made: Dictionary[String, Material] = {}
@@ -67,8 +77,8 @@ static func get_material(name: String) -> Material:
 		var g := StandardMaterial3D.new()
 		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		g.albedo_color = Color(Color(str(d.get("flat", "3a3a30"))), 0.12)
-		g.roughness = 0.06
-		g.metallic_specular = 0.8
+		g.roughness = float(d.get("rough", 0.06))
+		g.metallic_specular = float(d.get("specular", 0.8))
 		_made[name] = g
 		return g
 	if d.has("set"):
@@ -121,7 +131,7 @@ static func room(name: String, atlas: Texture2D, glow: Texture2D, which: String)
 			code = code.replace("global uniform float dust_amount;", "const float dust_amount = 0.3;")
 			var at := code.find("void fragment()")
 			code = code.insert(at, ROOM_LIGHT)
-			code = code.substr(0, code.rfind("}")) + "	EMISSION += ALBEDO * thrown(UV2) * (1.0 - 0.8 * METALLIC);\n}\n"
+			code = code.substr(0, code.rfind("}")) + (RELIEF if code.contains("NORMAL_MAP =") else "	EMISSION += ALBEDO * thrown(UV2) * (1.0 - 0.8 * METALLIC);\n}\n")
 			var sh := Shader.new()
 			sh.code = code
 			_rooms[m.shader] = sh

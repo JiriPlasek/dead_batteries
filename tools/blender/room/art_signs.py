@@ -15,8 +15,8 @@ from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FONTS = os.path.join(ROOT, ".cache", "dl", "fonts")
-SIGNS = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, "game", "assets", "room"), "signs")
-TEX = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, "game", "assets", "room"), "textures")
+SIGNS = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, ".cache", "room_env", "stage"), "signs")
+TEX = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, ".cache", "room_env", "stage"), "textures")
 FN = {"anton": "anton/Anton-Regular.ttf", "gothic": "leaguegothic/LeagueGothic[wdth].ttf", "bebas": "bebasneue/BebasNeue-Regular.ttf", "alfa": "alfaslabone/AlfaSlabOne-Regular.ttf",
       "racing": "racingsansone/RacingSansOne-Regular.ttf", "oleo": "oleoscript/OleoScript-Bold.ttf", "bowlby": "bowlbyone/BowlbyOne-Regular.ttf", "passion": "passionone/PassionOne-Bold.ttf",
       "stencil": "stardosstencil/StardosStencil-Bold.ttf", "barlow": "BarlowCondensed-Bold.ttf", "medium": "BarlowCondensed-Medium.ttf", "lobster": "lobster/Lobster-Regular.ttf",
@@ -186,13 +186,14 @@ def unlit():
                                 ("lean", "DO NOT LEAN"), ("mains", "MAINS"), ("notmains", "NOT MAINS"), ("what", "?"), ("wife", "WIFE'S SIDE (HISTORIC)"), ("lamp", "LAMP"), ("fridge", "FRIDGE"), ("desert", "DESERT"),
                                 ("dont", "DON'T"), ("ask", "ASK DALE"), ("dead", "DEAD"), ("dead2", "ALSO DEAD"), ("ok", "OK (WAS)"), ("live", "LIVE. PROBABLY"), ("moles", "MIND YOUR KNEES"), ("since", "SINCE 2006"),
                                 ("volts", "240 V"), ("volts2", "MORE V"), ("north", "NORTH"), ("fuse", "FUSE No. 9"), ("onoff", "ON            OFF"), ("glue", "WET GLUE 2009"), ("spare", "SPARE"), ("borrowed", "BORROWED"),
-                                ("heat", "HEATER: NO"), ("mic", "MIC 1 OF 1"), ("caps", "CAPS IN HERE"), ("pay", "PAY FIRST"))):
+                                ("heat", "HEATER: NO"), ("mic", "MIC 1 OF 1"), ("caps", "CAPS IN HERE"), ("pay", "PAY FIRST"), ("wasps", "DOES NOT DO WASPS"))):
         tape("t_" + n, t, 40 + i, ("cdbb8c", "c9b27c", "d3c6a0", "b9a876")[i % 4])
     for i, (n, t, m) in enumerate((("vhs", "VHS", .16), ("trees", "TREES|1:64", .24), ("trees2", "TREES|(SAD)", .24), ("xmas", "XMAS DECS", .30), ("divorce", "DIVORCE|(PAPERS)", .30), ("divorce2", "DIVORCE|(OTHER)", .28), ("misc", "MISC", .18),
                                    ("misc2", "MISC MISC", .28), ("sheep", "SHEEP|SPARE", .24), ("rocks", "ROCKS", .22), ("men", "LITTLE MEN|NO LEGS", .34), ("legs", "LEGS", .16), ("tax", "TAX 98-04", .28), ("lids", "LIDS", .16),
                                    ("mums", "MUM'S", .20), ("do_not", "DO NOT|OPEN", .24), ("opened", "I OPENED IT", .28), ("fences", "FENCES", .22), ("bingo", "BINGO BALLS|(NO 57)", .36), ("clear", "HOUSE|CLEARANCE", .34), ("batteries", "BATTERIES", .30), ("keep", "KEEP?", .18))):
         scrawl("m_" + n, t, m, 90 + i)
     plate("danger", 300, 200, "caa21e", [("DANGER", .1, .07, .9, .40, "anton", "1b1a18"), ("415 VOLTS", .1, .44, .9, .70, "anton", "1b1a18"), ("IT WAS LIKE THIS WHEN WE GOT IT", .08, .77, .92, .91, "barlow", "1b1a18")], .15, 1, "1b1a18")
+    plate("flies", 420, 84, "b9ad8c", [("LAST FLIGHT", .05, .12, .60, .88, "anton", "2a2925"), ("INSECT KILLER", .64, .16, .95, .50, "barlow", "8a1a10"), ("MODEL 1 (OF 1)", .64, .54, .95, .86, "barlow", "2a2925")], .20, 6)
     plate("switch", 340, 90, "1c1a18", [("MAIN SWITCH", .08, .2, .92, .8, "bebas", "d8cba8")], .13, 2, "a89878")
     plate("days", 460, 330, "e0d3b0", [("DAYS SINCE LAST INCIDENT", .06, .07, .94, .24, "bebas", "8a1a10"), ("0", .30, .27, .70, .80, "anton", "1b1a18"), ("BEST SO FAR: 2", .1, .84, .9, .94, "barlow", "1b1a18")], .36, 3, "8a1a10")
     plate("exit", 520, 180, "1d5a34", [("FIRE EXIT", .06, .16, .94, .62, "barlow", "ddd2b2"), ("PUSH BAR. THEN SHOULDER.", .06, .70, .94, .90, "barlow", "ddd2b2")], .50, 4, "ddd2b2")
@@ -714,6 +715,69 @@ def more():
     put("amp_back", age(c.done(), 303, .08, .5, .7, .3, .8), .475, "room_c")
 
 
+SPINES = (("VAT", "red"), ("VAT (REAL)", "black"), ("COMPLAINTS A-J", "green"), ("COMPLAINTS KEV", "green"), ("COMPLAINTS KEV 2", "green"), ("INSURANCE (LAPSED)", "blue"), ("WARRANTIES (NONE)", "red"),
+          ("DIVORCE I", "black"), ("DIVORCE II", "black"), ("DIVORCE III (APPEAL)", "black"), ("LEAGUE 98-09", "blue"), ("RECEIPTS, SOME", "red"), ("SOLICITORS", "blue"), ("NOT MINE", "green"))
+
+
+def office():
+    """What stands behind Dale: lever arch files, and the two directories under his monitor."""
+    cols = {"red": "701a14", "green": "2a4232", "blue": "26394e", "black": "1d1b1a"}
+    r = random.Random(8)
+    for i, (t, col) in enumerate(SPINES):
+        W, HH = 130, 500
+        c = C(W, HH, cols[col])
+        c.rect(18, 34, 112, 318, "c9bd9a", r=3)
+        c.rect(18, 34, 112, 58, cols[col] if col != "black" else "701a14", r=3)
+        c.line([(26, 300), (104, 300)], "8a7c5e", 2)
+        c.oval(41, 392, 89, 440, "0c0b0a", "a09a8a", 6)              # the ring to pull it out by
+        lab, pen = C(232, 78), "24408a" if i % 3 == 1 else "1d1b1a"
+        k = t.find(" ", len(t) // 2 - 1) if len(t) > 11 else -1
+        if k > 0:
+            lab.text(t[:k], 4, 2, 228, 40, "marker", pen, rot=r.uniform(-1.5, 1.5), size=42)
+            lab.text(t[k + 1:], 4, 40, 228, 77, "marker", pen, rot=r.uniform(-1.5, 1.5), size=42)
+        else:
+            lab.text(t, 4, 6, 228, 72, "marker", pen, rot=r.uniform(-1.5, 1.5), size=56)
+        q = lab.im.rotate(90, Image.BICUBIC, expand=True)
+        c.im.alpha_composite(q, (26 * S, 62 * S))
+        a = age(c.done(), 330 + i, .06, .45, .8, .7, .6)
+        put("file%d" % i, a, .065, "room_c")
+    for i, (bg, ink, t, t2) in enumerate((("b8921f", "1b1a18", "TRADE DIRECTORY 1994", "SOME STILL ANSWER"), ("b9ab86", "24304a", "RESIDENTS A-Z", "M TORN OUT"))):
+        c = C(570, 80, bg)
+        c.rect(0, 0, 569, 9, ink)
+        c.rect(0, 71, 569, 79, ink)
+        c.text(t, 22, 16, 372, 64, "anton", ink, "lm")
+        c.text(t2, 392, 24, 550, 58, "barlow", ink, "rm")
+        put("dir%d" % i, age(c.done(), 350 + i, .08, .5, .8, .6, .7), .285, "room_c")
+
+
+def throw():
+    """Wool throw, woven thread by thread: 256 threads of 2 mm each way, so that it repeats after half a metre."""
+    T, P = 256, 4
+    n = T * P
+    rng = np.random.default_rng(41)
+    camel, coal, green, cream, red = (138, 112, 76), (40, 36, 33), (56, 68, 47), (170, 154, 118), (112, 36, 26)
+    half = [camel] * 20 + [coal] * 3 + [camel] * 5 + [green] * 22 + [cream] * 2 + [green] * 8 + [red] * 4
+    sett = np.array(half + half[::-1], np.float32)                   # 128 threads
+    line = np.concatenate([sett, sett])
+    warp, weft = line * rng.normal(1, .07, (T, 1)).astype(np.float32), line * rng.normal(1, .07, (T, 1)).astype(np.float32)
+    yy, xx = np.mgrid[0:n, 0:n]
+    i, j = xx // P, yy // P
+    top = ((i + j) % 4) < 2                                          # two over, two under
+    across = np.where(top, xx % P, yy % P) + .5
+    along = np.where(top, (yy + P * i) % (4 * P), (xx + P * (j + 2)) % (4 * P)) / (2.0 * P) % 1.0
+    hill = np.sin(across / P * math.pi) * (.55 + .45 * np.sin(along * math.pi))
+    c = np.where(top[..., None], warp[i], weft[j])
+    fuzz = ndi.gaussian_filter(rng.random((n, n)).astype(np.float32), .8, mode="wrap")
+    fuzz = (fuzz - fuzz.mean()) / fuzz.std()
+    c = c * (.62 + .46 * hill + .07 * fuzz)[..., None]
+    big = noise(n, n, 260, rng, 3)
+    c = c * (.86 + .26 * big)[..., None]
+    pill = (ndi.gaussian_filter(rng.random((n, n)).astype(np.float32), 2.2, mode="wrap"))
+    pill = np.clip((pill - np.quantile(pill, .985)) / pill.std(), 0, 1)
+    c = c + pill[..., None] * np.array([34, 30, 24])
+    save("room_throw", c, hill * 1.0 + fuzz * .10 + pill * 1.2, .97, q=90)
+
+
 def lit():
     """Glass with a lamp behind it."""
     W, HH = 560, 640
@@ -896,54 +960,126 @@ def peg():
 
 
 def rug():
-    W, HH = 1536, 1024
-    u, v = np.meshgrid(np.linspace(-1, 1, W), np.linspace(-1, 1, HH))
-    ax, ay = u * 1.5, v
-    e = np.minimum(1.5 - np.abs(ax), 1 - np.abs(ay))
-    red, dark, gold, blue, cream = (np.array(q, np.float32) for q in ((104, 26, 20), (28, 18, 16), (150, 104, 44), (34, 46, 66), (166, 142, 100)))
-    im = np.zeros((HH, W, 3), np.float32) + red
-    X, Y = np.abs(ax), np.abs(ay)
+    """Knotted carpet, drawn knot by knot (768 x 512) and then walked on for thirty years."""
+    W, H, K = 768, 512, 4
+    x, y = np.meshgrid(np.arange(W) - W / 2 + .5, np.arange(H) - H / 2 + .5)
+    ax, ay = np.abs(x), np.abs(y)
+    red, brick, navy, ink, rust, gold, cream, teal = range(8)
+    P = np.array([(98, 24, 20), (122, 42, 26), (28, 38, 60), (24, 17, 17), (142, 66, 28), (150, 108, 50), (172, 150, 110), (40, 66, 62)], np.float32)
+    im = np.full((H, W), red)
+    tri = lambda t, p: np.abs((t / p + .5) % 1 - .5) * p              # noqa: E731    distance to the next multiple of p
+    # field: rows of eight-sided guls, small crosses between them
+    px, py = 88.0, 62.0
+    B = 66                                                            # width of all borders together
+    nx, ny = round((W - 2 * B) / px), round((H - 2 * B) / py)
+    px, py = (W - 2 * B) / nx, (H - 2 * B) / ny
 
-    def lay(m, c):
-        im[m] = c
-    rep = lambda t, p: np.abs((t / p) % 1 - .5) * 2      # noqa: E731
-    field = e > .22
-    lay(field, red)
-    dm = X / 1.18 + Y / .72
-    st = .022 * np.floor((np.abs(ax * 7) + np.abs(ay * 7)) % 3)
-    for lim, c in ((1.02, dark), (.98, gold), (.92, blue), (.70, dark), (.66, red), (.44, gold), (.40, dark), (.36, cream), (.25, blue), (.14, gold)):
-        lay(field & (dm + st < lim), c)
-    q = rep(ax + ay, .12) + rep(ax - ay, .12)
-    lay(field & (dm + st < .90) & (dm + st > .72) & (q < .55), gold)
-    lay(field & (dm + st < .64) & (dm + st > .46) & (q < .5), cream)
-    q2 = np.hypot(rep(ax, .23) - .5, rep(ay, .23) - .5)
-    lay(field & (dm > 1.08) & (q2 < .26), gold)
-    lay(field & (dm > 1.08) & (q2 < .13), blue)
-    for a, b, c in ((.0, .03, dark), (.03, .05, gold), (.05, .16, blue), (.16, .175, gold), (.175, .205, dark), (.205, .22, gold)):
-        lay((e >= a) & (e < b), c)
-    t = np.where(1.5 - X < 1 - Y, ay, ax)
-    band = (e >= .05) & (e < .16)
-    z = np.abs((e - .105) / .055)
-    lay(band & (rep(t, .11) + z < .95), red)
-    lay(band & (rep(t, .11) + z < .45), cream)
+    def cell(ox, oy):
+        u = (x + (W / 2 - B) - ox * px) % px - px / 2
+        v = (y + (H / 2 - B) - oy * py) % py - py / 2
+        return u, v
+    u, v = cell(0, 0)
+    au, av = np.abs(u), np.abs(v)
+    im[av < .8] = navy
+    im[au < .8] = navy
+    a, b = 33.0, 22.0
+
+    def octo(k):
+        return (au < a * k) & (av < b * k) & (au / a + av / b < 1.42 * k)
+    im[octo(1.0)] = ink
+    im[octo(.94)] = cream
+    im[octo(.87)] = np.where((u > 0) ^ (v > 0), navy, rust)[octo(.87)]
+    for q in ((15, 8.5), (22, 4.5), (9.5, 12.5)):                     # three leaves in every quarter
+        d = np.abs(au - q[0]) + np.abs(av - q[1])
+        im[octo(.80) & (d < 3.6)] = cream
+        im[octo(.80) & (d < 1.5)] = red
+    im[octo(.42)] = ink
+    im[octo(.36)] = cream
+    im[octo(.29)] = brick
+    im[(np.maximum(au, av * 1.2) < 4.2) & (np.minimum(au, av) < 1.1)] = gold
+    u, v = cell(.5, .5)
+    au, av = np.abs(u), np.abs(v)
+    d = au * .8 + av
+    im[d < 13] = ink
+    im[d < 11] = gold
+    im[d < 9] = teal
+    im[d < 6] = cream
+    im[d < 3] = brick
+    for s in (12, 17):                                                # hooks at its points
+        im[(np.abs(au - s) < 1.1) & (av < 5.2) & (av > 1.2)] = cream
+        im[(np.abs(av - s * .8) < 1.1) & (au < 6.2) & (au > 1.2)] = cream
+    im[(av < 1.1) & (au < 19) & (au > 12)] = cream
+    im[(au < 1.1) & (av < 15) & (av > 9)] = cream
+    # borders, from the outside in
+    e = np.minimum(W / 2 - ax, H / 2 - ay)                            # distance to the edge
+    side = (W / 2 - ax) < (H / 2 - ay)
+    t = np.where(side, y, x)                                          # along the edge
+    n = np.where(side, round(H / 32), round(W / 32))
+    p = np.where(side, H, W) / n
+    z = tri(t, p)
+    z2 = tri(t + p / 2, p)
+    im[e < B] = ink
+    im[(e >= 4) & (e < 12)] = np.where((tri(t, p / 4) < p / 16 + (e - 8) * .5), gold, brick)[(e >= 4) & (e < 12)]
+    im[(e >= 14) & (e < 52)] = navy
+    m = (e >= 14) & (e < 52)
+    f = np.abs(e - 33)
+    d = np.maximum(z, f) + .42 * np.minimum(z, f)
+    im[m & (d < 15.5)] = ink
+    im[m & (d < 14)] = brick
+    im[m & (d < 10.5)] = cream
+    im[m & (np.minimum(z, f) < 2.2) & (d < 13)] = gold
+    im[m & (d < 6.2)] = teal
+    im[m & (d < 3)] = cream
+    im[m & (z2 * 1.1 + f < 5.5)] = cream
+    im[m & (z2 * 1.1 + f < 3)] = rust
+    im[m & (np.abs(f - 16.5) < 1.1) & (z2 < 6)] = gold
+    m = (e >= 54) & (e < 62)
+    im[m] = np.where(tri(t, p / 4) < p / 16 - (e - 58) * .5, cream, rust)[m]
+    im[(e >= 64) & (e < 66)] = gold
     rng = np.random.default_rng(8)
-    jx, jy = (noise(W, HH, 40, rng, 3) - .5) * 9, (noise(W, HH, 40, rng, 3) - .5) * 9
-    yy, xx = np.mgrid[0:HH, 0:W].astype(np.float32)
-    im = np.stack([ndi.map_coordinates(im[..., i], [yy + jy, xx + jx], order=1, mode="nearest") for i in range(3)], -1)
-    knots = noise(W, HH, 2.2, rng, 2)
-    rows = np.sin(np.arange(HH) / 3.2 * math.pi)[:, None] * .5 + .5
-    im *= (.72 + .45 * knots + .10 * rows)[..., None]
-    wear = np.clip(noise(W, HH, 260, rng, 5) * 1.25 - .55 - np.clip(np.hypot(ax / 1.4, ay) - .5, 0, 1) * .5, 0, 1)
-    base = np.array([104, 86, 60], np.float32) * (.7 + .5 * rows[..., None] * knots[..., None])
-    im = im * (1 - wear[..., None] * .85) + base * wear[..., None] * .85
-    l = im.mean(2, keepdims=True)
-    im = im * .78 + l * .22
-    for _ in range(9):                                   # beer, tea, something else
-        cx, cy, r = rng.uniform(.1, .9) * W, rng.uniform(.1, .9) * HH, rng.uniform(30, 110)
-        d = np.hypot(xx - cx, yy - cy) / r + (noise(W, HH, 60, rng, 3) - .5) * .9
-        s = np.clip((1 - d) * 4, 0, 1)
-        im *= (1 - s * (.42 + .3 * np.clip(d, 0, 1)))[..., None]
-    save("room_rug", im, knots * 1.4 + rows * .8, .96, q=90)
+    c = P[im]
+    # one bath of dye after the other, and no two knots alike
+    bands = ndi.gaussian_filter1d(rng.standard_normal(H), 9) * 3.2 + ndi.gaussian_filter1d(rng.standard_normal(H), 2.5) * .8
+    c = c * (1 + .085 * bands[:, None, None] * np.array((1.0, .9, .6), np.float32))
+    c = c * (1 + .13 * rng.standard_normal((H, W, 1)).clip(-2, 2)).astype(np.float32)
+    c = np.repeat(np.repeat(c, K, 0), K, 1)
+    HH, WW = H * K, W * K
+    yy, xx = np.mgrid[0:HH, 0:WW].astype(np.float32)
+    jx = (noise(WW, HH, 9, rng, 2) - .5) * 5 + (noise(WW, HH, 210, rng, 3) - .5) * 26
+    jy = (noise(WW, HH, 9, rng, 2) - .5) * 5 + (noise(WW, HH, 210, rng, 3) - .5) * 26
+    c = np.stack([ndi.map_coordinates(c[..., i], [yy + jy, xx + jx], order=1, mode="nearest") for i in range(3)], -1)
+    kx, ky = ((xx + jx) / K) % 1 - .5, ((yy + jy) / K) % 1 - .5
+    knot = np.clip(1.15 - 2.6 * (kx * kx + ky * ky * 1.3), 0, 1)
+    # worn where people stand, down to the threads in places
+    U, V = xx / WW * 2 - 1, yy / HH * 2 - 1
+    big = noise(WW, HH, 620, rng, 5)
+    walk = np.exp(-((V * .9 - .35 * U) ** 2) * 3.0) * .30 + np.exp(-((U - .25) ** 2 * 5 + (V + .1) ** 2 * 4)) * .22
+    wear = np.clip((big - .52) * 2.3 + walk, 0, 1)
+    fine = noise(WW, HH, 26, rng, 3)
+    thin = np.clip(wear * 1.35 - .10 + (fine - .5) * 1.0, 0, 1)
+    one = rng.random((H + 40, W + 40)).astype(np.float32)             # every knot has its own day to go
+    one = one[np.clip((yy + jy) / K + 20, 0, H + 39).astype(int), np.clip((xx + jx) / K + 20, 0, W + 39).astype(int)]
+    bare = np.clip((wear + (fine - .5) * .55 - .60 - (one - .5) * .62) * 9, 0, 1)
+    l = c.mean(2, keepdims=True)
+    c = c + (l - c) * (.16 + thin * .34)[..., None]
+    c *= (.60 + .46 * knot * (1 - .45 * thin))[..., None]
+    warp = .66 + .36 * np.abs(np.sin(xx * math.pi / 5.0)) + .12 * np.sin(yy * math.pi / 2.0)
+    c = c * (1 - bare[..., None] * .86) + np.array((98, 82, 60), np.float32) * (warp * bare * .86)[..., None]
+    # beer, tea, something else: a tide mark round each, brown rather than black
+    for k in range(11):
+        cx, cy, r = rng.uniform(.06, .94) * WW, rng.uniform(.06, .94) * HH, rng.uniform(60, 230)
+        d = np.hypot(xx - cx, (yy - cy) * rng.uniform(.8, 1.3)) / r + (noise(WW, HH, 190, rng, 4) - .5) * 1.5
+        body = np.clip((1 - d) * 7, 0, 1)
+        rim = np.exp(-((d - .97) / .05) ** 2)
+        q = (body * rng.uniform(.10, .30) + rim * rng.uniform(.10, .26)) * (.75 + .5 * fine)
+        c *= 1 - q[..., None] * np.array((.80, .95, 1.10), np.float32)
+    for k in range(7):                                                # cigarettes
+        cx, cy, r = rng.uniform(.1, .9) * WW, rng.uniform(.1, .9) * HH, rng.uniform(9, 15)
+        d = np.hypot(xx - cx, yy - cy) / r
+        c *= (1 - .55 * np.clip(2.1 - d, 0, 1))[..., None] * np.array((1, .93, .85), np.float32) ** np.clip(2.6 - d, 0, 1)[..., None]
+    dirt = .74 + .28 * noise(WW, HH, 330, rng, 4)
+    c *= dirt[..., None]
+    save("room_rug", c, knot * 1.1 * (1 - .75 * thin) + (1 - bare) * 1.6 + warp * bare * .5, .96, q=90)
 
 
 if __name__ == "__main__":
@@ -951,11 +1087,17 @@ if __name__ == "__main__":
     unlit()
     walls()
     more()
+    office()
     lit()
     pack()
     if "--card" in sys.argv:
         card()
+    elif "--rug" in sys.argv:
+        rug()
+    elif "--throw" in sys.argv:
+        throw()
     elif "--signs" not in sys.argv:
         card()
         peg()
         rug()
+        throw()

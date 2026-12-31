@@ -12,6 +12,10 @@ static func part_of(bone: String) -> int:
 	var b := bone.to_lower()
 	if b.contains("head") or b.contains("neck") or b.contains("jaw") or b.contains("hat") or b.contains("eye"):
 		return 1
+	if b.contains("weapon"):
+		return 3                           # What somebody holds goes wherever the arm goes.
+	if b.contains("shield"):
+		return 2
 	var left := b.begins_with("left") or b.ends_with("_l") or b.ends_with(".l") or b.contains("_l_")
 	var right := b.begins_with("right") or b.ends_with("_r") or b.ends_with(".r") or b.contains("_r_")
 	if b.contains("upperarm") or b.contains("lowerarm") or b.contains("hand") or b.contains("finger") or b.contains("thumb") or b.contains("forearm") or b.contains("arm"):

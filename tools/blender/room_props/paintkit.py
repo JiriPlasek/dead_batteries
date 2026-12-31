@@ -147,7 +147,7 @@ def aged(im, seed=0, fade=0.12, yellow=0.25, dirt=0.35, folds=(), edge=0.5, grai
         q = np.abs(q) * L
         n = cloud(h, w, 3 * px, seed + 9 + int(t * 100), 4, 0.7)
         a = a * (1 - 0.10 * np.exp(-(q / 2.2) ** 2))[..., None]
-        a = blend(a, "#efe6d2", np.exp(-(q / 0.32) ** 2) * ss(0.25, 0.7, n) * 0.8)
+        a = blend(a, "#efe6d2", np.exp(-(q / 0.30) ** 2) * ss(0.30, 0.75, n) * 0.42)
     for i, (cx, cy, r) in enumerate(rings):
         m = stain(np.zeros((h, w), np.float32), cx * px, cy * px, r * px, seed + 40 + i)
         a = blend(a, "#5a3a1c", m * 0.55 * (0.5 + 0.5 * c3))

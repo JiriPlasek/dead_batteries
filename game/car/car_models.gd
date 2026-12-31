@@ -11,7 +11,7 @@ static var _hulls: Dictionary[String, Shape3D] = {}
 
 
 static func has_model(id: String) -> bool:
-	return ResourceLoader.exists(PATH % [id, "glb"])
+	return PartPack.exists(PATH % [id, "glb"])
 
 
 ## Measurements on the map.

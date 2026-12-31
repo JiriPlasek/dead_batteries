@@ -142,24 +142,20 @@ def glass_case(g):
         g.box(0.012, 0.004, H - 0.64, (0, -D / 2 + 0.030, 0.52 + (H - 0.64) / 2), w, faces="YxX")
         g.box(W - 0.06, D - 0.05, 0.004, (0, 0, 0.564), "room_green", faces="Z")
         g.rod((-W / 2 + 0.08, D / 2 - 0.06, H - 0.135), (W / 2 - 0.08, D / 2 - 0.06, H - 0.135), 0.012, 8, "lamp_warm")
-        # glass front and sides
-        z0_, z1_ = 0.56, H - 0.12
-        for a, b in ((-W / 2 + 0.03, -0.016), (0.016, W / 2 - 0.03)):
-            pass
-        for s in (-1, 1):
-            pass
-        g.cyl(0.010, 0.012, (0.03, D / 2, 1.2), 10, "room_brass", axis=(0, 1, 0))
+        g.cyl(0.0095, 0.004, (0, D / 2, 1.2), 16, "room_brass", axis=(0, 1, 0), c=0.001)         # lock, the key still in it
+        g.box(0.0016, 0.022, 0.006, (0, D / 2 + 0.012, 1.2), "steel")
+        g.torus(0.0085, 0.0014, (0, D / 2 + 0.030, 1.2), 14, 5, "steel", (1, 0, 0))
         # below ships and a train, in the middle the cars that everybody comes for (with the props), above silver
         items = [(lambda: m_ship(g, 0.62, "room_metal_dark", "room_ivory", 2), -0.40, 0.578), (lambda: m_loco(g, 0.40), 0.26, 0.574), (lambda: cup(g, 0.15), 0.62, 0.566),
-                 (lambda: cup(g, 0.22), -0.62, 1.385), (lambda: m_tank(g, 0.16, "room_cream"), -0.36, 1.395), (lambda: m_ship(g, 0.40, "room_black", "room_cream", 1, 3), 0.42, 1.398), (lambda: cup(g, 0.13), 0.0, 1.385)]
+                 (lambda: None, 0, 0), (lambda: m_tank(g, 0.16, "room_cream"), -0.36, 1.395), (lambda: m_ship(g, 0.40, "room_black", "room_cream", 1, 3), 0.42, 1.398)]     # and three second places, with the props
         for i, (fn, x, z) in enumerate(items):
             with g.at(x, -0.02 + 0.03 * ((i * 7) % 3 - 1), z, rz=(i * 53 % 30) - 15 + (180 if i % 3 == 1 else 0)):
                 fn()
-        with g.at(-0.02, -0.03, 1.60, rx=-6, ry=8, rz=200):
+        with g.at(-0.02, -0.03, 1.655, rx=-6, ry=8, rz=200):
             with g.at(m=Matrix.Scale(0.42, 4)):
                 back.plane(g)
         for s in (-0.12, 0.1):
-            g.rod((s, -0.03, 1.64), (s, -0.03, H - 0.12), 0.0006, 3, "room_paper", caps=False)
+            g.rod((s, -0.03, 1.695), (s, -0.03, H - 0.12), 0.0006, 3, "room_paper", caps=False)
         # on top: what does not fit in
         carton(g, 0.52, 0.34, 0.26, (-0.44, -0.01, H + 0.01), 3, "m_men", rng=random.Random(1))
         carton(g, 0.44, 0.30, 0.20, (0.10, -0.02, H + 0.01), -5, "m_legs", rng=random.Random(2))
@@ -222,10 +218,13 @@ def left(g):
     # what is on the wall: league and plan
     with on_left(g, 3.05, 0):
         pass
-    with on_left(g, -2.42, 0):
-        g.box(0.30, 0.012, 0.42, (0.0, 0.006, 1.95), "room_osb", c=0.002)
-        for i in range(4):
-            pic(g, "paper%d" % i, (-0.05, 0.06, -0.06, 0.05)[i], (2.04, 2.02, 1.86, 1.84)[i], 0.013 + i * 0.0008, 0.12, (4, -6, 2, 9)[i])
+    with on_left(g, -2.62, 0):                                       # what has to be paid; the two big sheets come with the props
+        g.box(0.76, 0.012, 0.46, (0.0, 0.018, 1.955), "room_osb", c=0.002)
+        for i, x, z, t in ((1, 0.265, 2.06, -6), (3, 0.255, 1.86, 5)):
+            card_pic(g, "paper%d" % i, x, z, 0.0245, 0.15, t, 0.0006, curl=0.010)
+            g.ball(0.0062, (x + 0.004, 0.029, z + 0.085), 8, 5, "room_brass")
+        for x, z in ((-0.213, 2.085), (0.033, 2.075)):
+            g.ball(0.0070, (x, 0.0345, z), 8, 5, "room_red")
     with on_left(g, 0.62, 2.66):
         w, h = 1.10, 1.10 * K.ATLAS["league"]["h"] / K.ATLAS["league"]["w"]
         g.box(w, 0.022, h, (0, 0.013, 0), "room_mahogany", c=0.004)
@@ -395,9 +394,6 @@ def workbench(g):
         # what lies about on top; the good things come with the props
         for i in range(16):
             paint_pot(g, -1.30 + (i % 8) * 0.036 + rng.uniform(-.004, .004), -0.24 + (i // 8) * 0.042, H, rng.choice(("room_red", "room_blue", "room_green", "room_yellow", "room_black", "room_ivory")), r=0.014, h=0.042)
-        for i in range(24):                                          # sprue
-            with g.at(-0.30 + rng.uniform(-0.1, 0.1), 0.18 + rng.uniform(-0.05, 0.05), H + rng.uniform(0.002, 0.008), rz=rng.uniform(0, 180)):
-                g.rod((-0.03, 0, 0), (0.03, 0, 0), 0.0013, 4, "room_ivory", caps=False)
 
 
 def pic_flat(g, name, x, y, z, w, r=0.0):
@@ -451,6 +447,8 @@ def beer_neon(g):
 
 def right(g):
     workbench(g)
+    with g.at(6.20, 2.10, 0.931, rz=66), g.at(0, 0.118, 0.338, rx=-24):                  # the magnifier of the props is switched on
+        g.torus(0.076, 0.0072, (0, 0, -0.0015), 40, 8, "lamp_warm")
     paint_rack(g)
     beer_neon(g)
     # shelves with kits

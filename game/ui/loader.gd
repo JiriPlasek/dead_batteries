@@ -1,6 +1,7 @@
 class_name Loader
 extends Control
-## What you look at while the table is being set.
+## What you look at while the table is being set. boot.png is a picture of this with nothing done yet, for the seconds in
+## which the engine itself is still starting: take a new one if this changes.
 
 const JOKES: Array[String] = [
 	"Batteries not included. They never are.",
@@ -62,4 +63,6 @@ func _draw() -> void:
 			var a := clampf(_k * n - i, 0.0, 1.0)
 			draw_rect(Rect2(r.position.x + 10 + i * 47.0, r.position.y + 10, 42.0 * a, r.size.y - 20), Look.GREEN)
 	draw_string(Look.bold, Vector2(r.position.x, r.end.y + 40), _what.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.AMBER)
+	if Early.first_ever:
+		draw_string(Look.bold, Vector2(0, r.end.y + 100), "The first start takes a minute, because your graphics card has to learn all this. After that it takes seconds.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Look.PAPER)
 	draw_string(Look.hand, Vector2(0, size.y - 90), _joke, HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, Look.TAPE)

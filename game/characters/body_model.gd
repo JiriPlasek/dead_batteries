@@ -85,9 +85,10 @@ static func _material(dir: String, id_: String, k: String, info_: Dictionary) ->
 			m.albedo_color = Color.WHITE * float({"father_mike": 0.78, "pat": 0.86}.get(id_, 1.0))
 			m.albedo_color.a = 1.0
 		"skin":
-			m.subsurf_scatter_enabled = true
-			m.subsurf_scatter_strength = 0.12
-			m.subsurf_scatter_skin_mode = true
+			# Light that comes back out of the skin, redder than it went in. The engine's own way of doing this looks the same
+			# from here, but makes it load a second set of shaders for everything there is: four seconds at every start.
+			m.backlight_enabled = true
+			m.backlight = Color(0.2, 0.05, 0.03)
 		"plastic":
 			m.clearcoat_enabled = true
 			m.clearcoat = 0.25

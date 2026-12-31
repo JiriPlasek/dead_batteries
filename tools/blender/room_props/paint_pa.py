@@ -199,7 +199,25 @@ def till():
         a.save(n, dict(seed=430 + len(n), fade=0.05, yellow=0.2, dirt=0.4, edge=0.7, scuffs=0.0))
 
 
-ALL = dict(amp=amp, till=till)
+# ---------------------------------------------------------------- the microphone
+
+def mic():
+    a = Art(74, 20, 12, "#a7a294")
+    a.rect(1.0, 1.0, 72, 18, None, 1.0, INK, 0.4)
+    a.text(37, 3.4, "BELLOW", "bevan", 5.4, INK, track=0.6)
+    a.text(37, 12.2, "DESK MICROPHONE  TYPE 12", "barlow", 2.7, INK, track=0.35)
+    a.save("mic_plate", dict(seed=440, fade=0.05, yellow=0.1, dirt=0.4, edge=0.4, scuffs=0.0))
+    a = Art(96, 26, 10, "#b3a27a")                                               # the bar one leans on
+    a.text(48, 9.6, "PRESS TO SPEAK", "barlow", 5.2, "#3a2a1a", track=1.0, a=0.85)
+    a.oval(30, 14, 17, 9, fill="#cbbd98", a=0.55)                                # worn pale where his fingers go
+    a.save("mic_bar", dict(seed=441, fade=0.0, yellow=0.2, dirt=0.45, edge=0.7, scuffs=0.0))
+    for n, s, w, h, z, g in (("tape_think", "THINK FIRST", 60, 13, 6.2, 0.8), ("tape_yours", "NOT YOURS", 52, 13, 6.4, -1.0)):
+        a = Art(w, h, 10, "#cdb789")
+        a.text(w / 2, (h - z) / 2, s, "hand", z, INK, w=w - 5, ang=g)
+        a.save(n, dict(seed=450 + len(s), fade=0.05, yellow=0.2, dirt=0.4, edge=0.7, scuffs=0.0))
+
+
+ALL = dict(amp=amp, till=till, mic=mic)
 if __name__ == "__main__":
     for q in sys.argv[1:] or ALL:
         ALL[q]()

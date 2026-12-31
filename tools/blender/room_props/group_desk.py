@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from roomkit import *       # noqa: E402,F401,F403
 from roomkit import CM, M4, MM, Combo, Geo, Part, Prop, Sh, after, argv, bake, ball, bare, bounds, box, bpy, catmull, circle, cloth, cyl, dirty, flatmap, game, glass, grid, join, lathe, lin, lit, math, mm, np, \
     painted, plastic, plate, printed, reset, rod, rrect, scan, sweep, thicken, torus, tube, wood, FRONT, PI, TAU, R, T, Vector         # noqa: E402
+import bmesh                 # noqa: E402
 from mathutils.bvhtree import BVHTree           # noqa: E402
 
 rng = np.random.default_rng
@@ -27,7 +28,7 @@ def desk_materials():
     painted("tin_red", "#7a1f16", "#a59f92", 0.40, wear=0.8, r=0.001, rust=0.4, dirt=0.8, dust=0.3)
     for n, r in (("fan_badge", 0.35), ("fan_switch", 0.5), ("tape_not3", 0.8), ("tape_telly", 0.8), ("vigil", 0.4), ("radio_dial", 0.10), ("jar_label", 0.8), ("jar_label_2", 0.8), ("ledger_label", 0.85)):
         printed(n, n + ".png", r, dirt=0.25, paper="#8a7a5a", wear=0.3)
-    glass("glass_jar", "#cfdcd4", 0.13, 0.05)
+    glass("glass_clear", "#cfdcd4", 0.13, 0.05)
     s = Sh("page")                                                              # both pages in one picture each
     for n in ("ledger_l", "ledger_r"):
         s = Sh(n)
@@ -75,26 +76,36 @@ def crt():
     M = np.asarray(T(0, 0.012, 0), float) @ M
     ob = scan("television_02", None, m=M)
     t = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
-    x0, x1, z0, z1 = -0.158 * k, 0.158 * k, 0.1395 * k, 0.3745 * k
+    x0, x1, z0, z1 = -0.1135, 0.1135, 0.1030, 0.2670                             # the opening, and a little under its frame
     nx, nz = 12, 9
+    zc = (z0 + z1) / 2
+    q = [(x, z, t.ray_cast(Vector((x, 1.0, z)), Vector((0, -1, 0)))[0].y) for x in np.linspace(-0.105, 0.105, 11) for z in np.linspace(0.110, 0.260, 9)]
+    q = np.array(q)
+    form = lambda x, z: np.stack([x * 0 + 1.0, x ** 2, (z - zc) ** 2, z - zc, (x * (z - zc)) ** 2], -1)                               # noqa: E731
+    fit = np.linalg.lstsq(form(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0]        # the glass bulges like this
+    bm = bmesh.new()                                                            # the scan's own glass goes
+    bm.from_mesh(ob.data)
+    old = [f for f in bm.faces if abs(f.calc_center_median().x) < 0.1135 and 0.1030 < f.calc_center_median().z < 0.2675 and 0.064 < f.calc_center_median().y < 0.1005 and f.normal.y > 0.5]
+    print("GLASS", len(old), "faces off")
+    bmesh.ops.delete(bm, geom=old, context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
 
     def at(u, v):
         x, z = x0 + (x1 - x0) * u, z0 + (z1 - z0) * v
-        h = t.ray_cast(Vector((x, 1.0, z)), Vector((0, -1, 0)))[0]
-        return (x, (h.y if h else 0.0) + 0.0012, z)
+        return (x, float(form(np.float64(x), np.float64(z)) @ fit) + 0.0004, z)
     P = [at(i / nx, j / nz) for j in range(nz + 1) for i in range(nx + 1)]
     F = [(j * (nx + 1) + i + 1, j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1) for j in range(nz) for i in range(nx)]
     scr = Geo(np.array(P), F, "screen", 180)
     front = max(p[1] for p in P)
     tp = plate(np.array([(-33, 0), (33, 0), (33, 13), (-33, 13)], float), 0.25, 0, mat="tape_telly").rot("x", 90).rot("z", 180)
     y = t.ray_cast(Vector((0.08, 1.0, 0.030)), Vector((0, -1, 0)))[0].y * 1000
-    y2 = t.ray_cast(Vector((0.08, 1.0, 0.113 * k)), Vector((0, -1, 0)))[0].y * 1000
     tp = tp.rot("y", 2.2).move(66, y + 0.1, 24)
-    pl = plate(np.array([(-31, 0), (31, 0), (31, 8), (-31, 8)], float), 0.6, 0, mat="vigil").rot("x", 90).rot("z", 180).move(68, y2 - 0.2, 0.108 * k * 1000)
+    pl = plate(np.array([(-36, 0), (36, 0), (36, 8), (-36, 8)], float), 0.7, 0, mat="vigil").rot("x", 90).rot("z", 180).move(99, 93.1, 64.3)          # over the name it came with
     lead = tube(catmull([(-60, -145, 60), (-70, -178, 40), (-30, -205, 5), (60, -200, 4), (130, -215, 4)], 5), 3.2, 6, mat="cable")
     print("SCREEN", [round(q, 4) for q in (x0, x1, z0, z1)], "front", round(front, 4))
     return Prop("crt_monitor", [Part(ob, dens=0.85), Part(scr, maps={"screen": FRONT((x1 - x0) * 1000, (z1 - z0) * 1000, z0 * 1000)}),
-                                Part(mm([tp, pl]), maps={"tape_telly": after(T(66 * MM, 0, 24 * MM) @ R("y", 2.2), FRONT(66, 13)), "vigil": FRONT(62, 8, 0.108 * k * 1000, 68)}, dens=1.6), Part(mm(lead), dens=0.25)],
+                                Part(mm([tp, pl]), maps={"tape_telly": after(T(66 * MM, 0, 24 * MM) @ R("y", 2.2), FRONT(66, 13)), "vigil": FRONT(72, 8, 64.3, 99)}, dens=1.6), Part(mm(lead), dens=0.25)],
                 "Nine inch security monitor. Its glass is a surface of its own, material 'screen', uv 0..1 over the whole picture.", screen=[round(x1 - x0, 3), round(z1 - z0, 3)])
 
 
@@ -118,7 +129,7 @@ def fan():
         g.append(box(3, 0.8, 22, 0, 1, "black_plastic").move(0, -36 - 71.0, 0).move(0, 0, 0).rot("y", 0).move((i - 3) * 6.0, 0, H))
         del a
     # cage: two bowls of wire
-    N = 26
+    N = 22
     for s in (1, -1):
         dy = 24.0 if s > 0 else 20.0
         prof = [(20, dy + 8), (56, dy + 9), (92, dy + 4), (114, dy - 6), (RC, 0)]
@@ -127,8 +138,8 @@ def fan():
             pts = catmull([(q * math.cos(t), s * y, q * math.sin(t)) for q, y in prof], 2)
             g.append(tube(pts, 0.95, 3, mat="wire", caps=False).move(0, 14, H))
         for q, y in ((56, dy + 9), (92, dy + 4)):
-            g.append(torus(q, 1.1, 40, 3, "wire").rot("x", 90).move(0, 14 + s * y, H))
-    g.append(torus(RC, 2.6, 44, 5, "wire").rot("x", 90).move(0, 14, H))
+            g.append(torus(q, 1.1, 32, 3, "wire").rot("x", 90).move(0, 14 + s * y, H))
+    g.append(torus(RC, 2.6, 36, 4, "wire").rot("x", 90).move(0, 14, H))
     g.append(lathe([(0, 2.6), (18, 2.4), (22, 0), (22, -2.5), (0, -2.5)], 24, "fan_enamel", caps=(False, False), ang=40).rot("x", -90).move(0, 14 + 32, H))
     g.append(plate(circle(17.5, 24), 0.3, 0, mat="fan_badge").rot("x", -90).move(0, 14 + 34.6, H))
     g.append(lathe([(21, -1.4), (21, 1.4)], 24, "fan_enamel", caps=(False, False)).rot("x", -90).move(0, 14 - 28, H))
@@ -194,25 +205,25 @@ def ledger():
 
 # ---------------------------------------------------------------- jar
 
-def coin(r, h, m, n=11):
+def coin(r, h, m, n=10):
     return lathe([(0, h * 0.86), (r * 0.82, h * 0.86), (r * 0.88, h), (r, h), (r, 0), (0, 0)], n, m, caps=(False, False), ang=40)
 
 
 def jar():
     q = rng(41)
     r, H = 58.0, 196.0
-    gl = lathe([(0, 1.0), (50, 1.0), (56, 4), (r, 10), (r, 150), (56, 162), (47, 172), (45, 176), (45, H)], 28, "glass_jar", caps=(False, False), ang=60)
+    gl = lathe([(0, 1.0), (50, 1.0), (56, 4), (r, 10), (r, 150), (56, 162), (47, 172), (45, 176), (45, H)], 28, "glass_clear", caps=(False, False), ang=60)
     lid = lathe([(48.6, H - 20), (48.6, H - 1), (47, H + 1), (0, H + 1)], 26, "tin_red", caps=(False, False), ang=40)
     slot = box(34, 4.4, 0.6, 0, 1, "black_plastic").move(4, 0, H + 1.05).rot("z", 12)
     heap = lathe([(0, 4), (52, 4), (54.5, 8), (54.5, 34), (46, 41), (24, 47), (0, 50)], 20, "copper_coin", caps=(False, False), ang=40)
     parts = [Part(mm([gl, lid, slot, heap]), dens={None: 0.45})]
     kinds = ((10.1, 1.65, "copper_coin"), (12.9, 1.85, "copper_coin"), (12.2, 1.85, "silver_coin"), (9.0, 1.7, "silver_coin"))
     at = [[] for _ in kinds]
-    for i in range(30):                                                         # against the glass
+    for i in range(28):                                                         # against the glass
         k = int(q.integers(0, 4))
         a, z = q.uniform(0, TAU), q.uniform(12, 32)
         at[k].append(np.asarray(T(0, 0, z * MM) @ R("z", math.degrees(a)) @ T(52.6 * MM, 0, 0) @ R("y", 90 + q.normal() * 9) @ R("z", q.uniform(0, 360)), float))
-    for i in range(34):                                                         # on top of the heap
+    for i in range(30):                                                         # on top of the heap
         k = int(q.integers(0, 4))
         a, d = q.uniform(0, TAU), 44 * math.sqrt(q.random())
         z = np.interp(d, (0, 24, 46), (50, 47, 41))
@@ -260,9 +271,10 @@ def radio():
     g.append(sweep(catmull([(-W / 2 - 4, 0, H - 10), (-W / 2 + 4, 0, H + 18), (-60, 0, H + 34), (60, 0, H + 34), (W / 2 - 4, 0, H + 18), (W / 2 + 4, 0, H - 10)], 4), [(8, 2.0), (-8, 2.0), (-8, -2.0), (8, -2.0)], up=(0, 1, 0), mat="leatherette", ang=40))
     # a coat hanger where the aerial was
     o = np.array((-W / 2 + 34, -D / 2 + 16, H + 2))
-    hook = [(0, 0, 0), (0, 0, 60), (0, 0, 84), (10, 0, 100), (24, 0, 98), (30, 0, 86)]
-    tri = [(0, 0, 60), (-150, 0, 18), (-162, 0, 6), (-150, 0, -4), (150, 0, -4), (162, 0, 6), (150, 0, 18), (0, 0, 60)]
-    hang = [tube(catmull(hook, 4), 1.2, 5, mat="wire")]
+    hook = [(0, 0, 56), (0, 0, 84), (4, 1, 108), (-3, -1, 130), (0, 0, 153)]          # bent straight and pushed into the hole
+    arc = [(-151 + 11 * math.cos(math.radians(a)), 0, 7 + 11 * math.sin(math.radians(a))) for a in (105, 145, 180, 225, 270)]
+    tri = [(0, 0, 60), (-40, 0, 50)] + arc + [(-x, y_, z) for x, y_, z in arc[::-1]] + [(40, 0, 50), (0, 0, 60)]
+    hang = [tube(catmull(hook, 3), 1.2, 5, mat="wire"), tube([(2.0 * math.cos(i * 1.9), 2.0 * math.sin(i * 1.9), 58 + i * 1.6) for i in range(12)], 1.1, 4, mat="wire")]
     w = [tube([(p[0], p[1], p[2]) for p in tri], 1.2, 5, mat="wire")]
     hang = join(*(hang + w)).rot("x", 180).move(z=150).rot("y", 14).rot("z", 24).move(*(o + (0, 0, -2)))
     g.append(hang)

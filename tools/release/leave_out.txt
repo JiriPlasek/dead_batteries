@@ -1,5 +1,6 @@
 # Files that are not used by the game yet and would only make the download larger. The build script puts them into the
 # export filter and prints them, so that this list cannot be forgotten. Take a line out as soon as something needs it.
+addons/*                                             only for exporting
 assets/characters/crowd/*.glb                        never: the game uses the baked ones
 assets/audio/music/act2*                             0.4
 assets/audio/music/act3*                             0.4
@@ -14,3 +15,14 @@ assets/skies/rogland_clear_night*                    0.4
 assets/skies/wasteland_clouds_puresky*               not used
 assets/characters/crowd/grey*                        0.4
 assets/characters/baked/grey*                        0.4
+assets/packed/landlord*                              0.4
+assets/packed/dustin*                                0.4
+assets/packed/strider*                               0.4
+assets/packed/abductor*                              0.4
+assets/packed/teeth*                                 0.4
+assets/characters/crowd/tall_one*                    0.4
+assets/characters/baked/tall_one*                    0.4
+assets/characters/crowd/infected_soldier*            0.4
+assets/characters/baked/infected_soldier*            0.4
+assets/characters/crowd/plastic*                     0.4
+assets/characters/baked/plastic*                     0.4

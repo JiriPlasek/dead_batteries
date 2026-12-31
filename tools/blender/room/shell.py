@@ -193,6 +193,11 @@ def roof(g):
             clear = (s, i) in ((1, 2), (-1, 5))
             for j, (a, b) in enumerate(((0.05, run * 0.52), (run * 0.50, run))):
                 sheet(s, z0, z1, a, b, 0.012 * (i % 2) - 0.014 * j, "room_skylight" if clear and j == 0 else rng.choice(("room_corrugated", "room_corrugated", "room_corrugated_rust")), i * 3 + j)
+    for s in (-1, 1):                                                   # cap over the gap at the ridge
+        for k in range(12):
+            y0, y1 = -lerp(L0, L1, k / 12), -lerp(L0, L1, (k + 1) / 12)
+            t = L.RIDGE + 0.10 + 0.045 - 0.004 * (k % 2)
+            g.face([(0, y0, t), (0, y1, t), (s * 0.26 * math.cos(sl), y1, t - 0.26 * math.sin(sl)), (s * 0.26 * math.cos(sl), y0, t - 0.26 * math.sin(sl))], "room_corrugated_rust", out=(0, 0, -1))
     # purlins, and the trusses under them
     c, si = math.cos(sl), math.sin(sl)
     for s in (-1, 1):
@@ -488,7 +493,6 @@ def services(g):
         for a, b in ((-0.10, 0.16), (0.24, 0.40)):
             wire(g, [(a, 0.06, 1.53), (a, 0.07, 1.44), (b, 0.07, 1.44), (b, 0.06, 1.56)], 0.007)
         card_pic(g, "danger", 0.44, 2.10, 0.03, 0.15)
-        pic(g, "t_live", -0.12, 1.42, 0.0315, 0.17, -2)
         pic(g, "t_what", 0.18, 1.43, 0.0315, 0.05, 5)
     # bell and red lamp above the shutter door
     with on_front(g, 2.35, 2.72):
