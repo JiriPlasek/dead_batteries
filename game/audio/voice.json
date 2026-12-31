@@ -420,6 +420,10 @@
  {"file": "table_ash_self_1.ogg", "text": "My shop. My ash.", "secs": 2.663},
  {"file": "table_ash_self_2.ogg", "text": "Don't look at me like that. It's my shop.", "secs": 3.688}
 ],
+"table_beer_self": [
+ {"file": "table_beer_self_1.ogg", "text": "I put that down for one second. One.", "secs": 3.887},
+ {"file": "table_beer_self_2.ogg", "text": "That was the last cold one.", "secs": 2.495}
+],
 "table_beer": [
  {"file": "table_beer_1.ogg", "text": "Beer. On the desert. Do you know what that does to sawdust?", "secs": 5.289},
  {"file": "table_beer_2.ogg", "text": "That's a flood. That's a lager flood.", "secs": 3.613}
