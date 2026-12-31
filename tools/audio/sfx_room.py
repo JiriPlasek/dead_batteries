@@ -6,6 +6,90 @@ from sfxlib import *  # noqa: F401,F403
 from sfxlib import at, firm, hit, noloop, seg, sfx, stack, tilt
 
 
+
+@sfx("ash_tap", mix=-15, bus="room", range_m=600, voices=1, pitch_var=.025, end=-95, out=26)
+def ash_tap():
+    takes = []
+    for i, gap in enumerate((.124, .143, .133)):
+        layers = []
+        for j, t in enumerate((0, gap)):
+            a = .12 + .38 * i + .18 * j
+            knock = hit("wood_hard1", 0, .14, 1.12 + .06*i - .09*j, out=75)
+            leaf = seg("paper_crumple", a, a+.28, 1.24, out=115)
+            layers.extend([(lp(knock, 3200), t, -17-2*j), (lp(leaf, 6900), t, -24-j)])
+        takes.append(stack(*layers)[:int(.35*SR)])
+    return takes
+
+
+@sfx("ash_land", mix=-32, bus="room", range_m=90, voices=6, pitch_var=.065, end=-95, out=110)
+def ash_land():
+    takes = []
+    for i in range(4):
+        a = .08 + .52*i
+        b = 1 + 2.2*i
+        body = seg("paper_crumple", a, a+.21, .53+.04*i, out=240)
+        grit = seg("paper_crumple", a+.19, a+.51, 1.31, out=135)
+        steam = seg("air_nail", 1.338, 1.85, .65+.02*i, inn=45, out=390)
+        spit = seg("fire_crackle", b, b+1, 1.15, inn=30, out=320)
+        takes.append(stack((lp(body, 1550), 0, -17), (grit, .043, -23),
+                           (hp(steam, 1450), .095, -26), (spit, .12, -24))[:int(.9*SR)])
+    return takes
+
+
+@sfx("ash_burn_loop", mix=-37, loop=True, bus="room", range_m=45, voices=1, pitch_var=0)
+def ash_burn_loop():
+    embers = dsp.rate(load("fire_crackle", .5, 11), 1.19)
+    return [noloop(lp(hp(embers, 260), 6400), 7.5, .85)]
+
+
+@sfx("table_rattle", mix=-18, lufs=-18, bus="room", range_m=900, voices=1, pitch_var=0, start=-110, end=-100, out=5)
+def table_rattle():
+    """Align the strongest contacts to the steps, with smaller loose objects between them."""
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    from pathlib import Path
+
+    source, sr = sf.read(Path(__file__).with_name("table_rattle_source.wav"), always_2d=True)
+    takes = []
+    for speed, order in ((100, [0, 1, 2, 3, 4]), (85, [2, 0, 4, 1, 3])):
+        x = resample_poly(source.mean(axis=1), SR * 100, sr * speed)
+        grains = []
+        for a, b in ((.25, .6), (1, 1.4), (1.8, 2.4), (3.6, 4.2), (5, 5.7)):
+            lo, hi = [round(t * SR * 100 / speed) for t in (a, b)]
+            peak = lo + np.argmax(abs(x[lo:hi]))
+            grains.append(fade(x[peak - 441:peak + 15435] / abs(x[peak]), 6, 120))
+        y = np.zeros(round(2.45 * SR))
+        def contact(t, i, gain):
+            pos = round(t * SR) - 441
+            grain = grains[order[i % 5]][:len(y) - pos]
+            y[pos:pos + len(grain)] += gain * grain
+
+        for i, t in enumerate((.010, .087, .154, .253, .31, .423, .58, .69, .81, .89, 1.01, 1.05, 1.16,
+                               1.35, 1.48, 1.59, 1.76, 1.79, 1.87, 1.97, 2.09, 2.16, 2.21, 2.26, 2.31, 2.35, 2.39)):
+            contact(t, i + 2, .055 + .32 * (t / 2.45) ** 3)
+        for i, (t, gain) in enumerate(zip((.2, .95, 1.7, 2.431), (.32, .51, .74, 1.1))):
+            contact(t, i, gain)
+            contact(t + .012, i + 1, gain * .58)
+        takes.append(np.pad(fade(y, out_ms=7), (0, 441)))
+    return takes
+
+
+@sfx("sneeze_gale", mix=-18, lufs=-17, bus="room", range_m=900, voices=1, pitch_var=0, start=-110, end=-100)
+def sneeze_gale():
+    takes = []
+    t = np.arange(5 * SR) / SR
+    for r, delay in ((0.71, 0.0), (0.82, 0.23)):
+        air = even(seg("whoosh_gust", 0.1 + delay, 3.6, r * 0.74), 0.18)
+        grit = seg("bike_gravel", delay, 3.4, r + 0.35, inn=170, out=650)
+        x = stack((dsp.lp(air, 3100), 0, -17), (dsp.lp(grit, 5200), 0.19, -26),
+                  (seg("paper_slide", r=r, out=120), 0.52 + delay, -29),
+                  (seg("paper_flick", r=r + 0.25, out=190), 1.64 - delay, -30),
+                  (seg("paper_a4", r=r, out=210), 2.45 + delay, -32))
+        shape = np.interp(t, [0, .38, 1.3, 2.9, 4, 5], [0, 1, .84, .93, .32, 0])
+        takes.append((x[:len(t)] * shape).astype(np.float32))
+    return takes
+
+
 @sfx("neon_buzz_loop", mix=-36, loop=True, bus="room", range_m=8, voices=4, pitch_var=0.0)
 def neon_buzz_loop():
     sec = 6.0
@@ -298,6 +382,35 @@ def camera_dive():
 
 
 # --- shoes ----------------------------------------------------------------------------------------------------------------------
+
+@sfx("stamp_land", mix=-17, range_m=400, voices=1, pitch_var=.025, low=155, end=-95, out=110)
+def stamp_land():
+    takes = []
+    for i, a in enumerate((2.8, 8.2)):
+        layers = [
+            (hit("leather_smack", a, a + .15, .81 + .08*i), 0, -17),
+            (hit("face_slap4", .02, .12, .55 + .07*i), .009, -19),
+            (hp(seg("soil13", .05 + .2*i, 1.2, .88, out=650), 1800), .032, -28),
+        ]
+        for j, t in enumerate((.025, .097, .21, .38, .61, .91, 1.23)):
+            b = (.008, .536, 1.062, 1.56)[(i+j) % 4]
+            board = seg("f_step_loop", b, b + .35, .63 + .04*((j+i) % 3), out=190)
+            layers.append((lp(board, 3600 - 400*j), t, -20 - 3*j))
+        takes.append(reverb(firm(stack(*layers), 14), "room", -14)[:round(1.6*SR)])
+    return takes
+
+
+@sfx("stamp_peel", mix=-21, range_m=150, voices=1, pitch_var=.03, end=-95, out=45)
+def stamp_peel():
+    takes = []
+    for i, a in enumerate((12.9, 2.2)):
+        release = .535 + .035*i
+        gum = pitch_env(hit("y_wriggle", a, a+1, 1, start=-15), [.48, .72, 1.85], [0, .35, release])
+        snap = hit("face_slap4", .02, .12, 1.24 + .18*i)
+        sole = seg("f_step_loop", .536, .86, .83, out=180)[::-1]
+        x = stack((fade(sole, 30, 60), 0, -26), (fade(gum, 1, 7), 0, -18), (snap, release, -21))
+        takes.append(reverb(x, "room", -19)[:round(.7*SR)])
+    return takes
 
 @sfx("footstep_concrete", mix=-27, bus="room", range_m=16, voices=8, pitch_var=0.08)
 def footstep_concrete():

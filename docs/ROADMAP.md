@@ -11,10 +11,11 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Map 2, Area 51½ | done: night, working lamps, places where everything weighs less, a silo with a light that lifts, a tunnel |
 | Six cars with their own specials | done |
 | Guns | all 16 |
-| Items | all 60 |
+| Items | all 63 |
 | Enemies | 10 in act 1, 7 in act 2 |
 | Waves, money, going down, jump-starting | done |
 | Shop, crates, loot vote at the end of an act | done |
+| House rules: enemies' and players' health and damage, set by the host in the lobby | done |
 | Online for up to 8, LAN, joining late, bots | done |
 | Online over the internet with only a code | done, played for real on 31 December 2026: "works very well" |
 | Menus, settings, key binding, credits | done |
@@ -26,10 +27,38 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | The room, eight people to play as, placing the car | done |
 | Fist fight over contested loot, for 2 to 8 people or against Dale, with betting | done |
 | Coming back to one's own car after a lost connection | done |
+| Updates as a small file next to the game, instead of the whole download | done, from 0.4.1 on |
+| Damage with a name: fire, frost, acid, electricity. Every card says what it does and does what it says, and three enemies shrug off one of the four ([below](#042-fire-frost-acid-electricity), [ELEMENTS.md](ELEMENTS.md)) | 0.4.2, before the rest of 0.5 |
+| Eight new things for the shop ([PRE_APPROVED_IDEAS.md](PRE_APPROVED_IDEAS.md)) | 0.5 |
 | Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events, a scoreboard that says who was best | 0.5 |
+| In every act: an optional way down with its own boss, another one high up in the air, enemies that fly from the first act on, a till that runs away with the money ([PLAN_0.5.md](PLAN_0.5.md)) | 0.5 |
 | Something to take home from every run: a currency, things to unlock, permanent upgrades; skins, blister packs | 0.6 |
 | Steam: lobby, invites, relay | after that, needs a Steam app id |
 | Better bots: driving, using the map, helping a friend up, shopping and fighting like people do | last. They fill empty seats and play the tests, and that is enough until the game itself is finished |
+
+## 0.4.2: fire, frost, acid, electricity
+
+The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026 and checked against the code. What it says about today's game is right, and the plan makes sense. The plain mistakes it found on cards (Chemistry Set, Torch, Wasp Nest, glue, Frayed Wiring, stuns and bleeding nobody mentioned) were put right in 0.4.1 already; `tools/dev/hurts.gd` checks them. It comes before the rest of 0.5 because Dustin, the bosses of the ways down, everything that flies and the spilt beer get their attacks from it. The other way round they would have to be made twice.
+
+| Step | What | It is done when |
+|---|---|---|
+| 1 | Every hit carries its element through launch, flight, splash, puddle, burning and the network, next to who did it and what else it does. Nobody resists anything yet | the same fights end with the same numbers as before |
+| 2 | Cards and game agree: every row of *Things to fix together* | each row has a test, and nothing talks of gas, poison or cold as a kind of damage any more |
+| 3 | Buzzards and the Landlord take 25 % less from electricity, the Strider 25 % less from fire, each with a shield one can see | 100 becomes 75 for the host, for a guest and for somebody who sat down late, and eight cars with 200 enemies cost no more than before |
+| 4 | The eight new things, with 0.5.0, together with the marks for the air on the guns' cards | each of them is worth its price when bots play whole acts with it |
+
+**Decided differently from the proposal**
+
+- *Colours.* Its four are the ones our rarities have: lime is next to uncommon, ice blue to rare, violet to epic, orange to legendary. On a card the colour goes on meaning the rarity, and the element is a symbol with its name beside it. In the fight, where there are no rarities, the colours are free.
+- *Plasma* from Greys and the Landlord is green today, which will mean acid. It changes its colour when it becomes electric.
+- *Fly Zapper.* As written it does 4 damage a second to whoever is near, and a Nail Gun on the same mount does 21. It starts with 6 a pulse and 5 m instead of 2 and 4 m.
+- *Four-Way Adaptor.* As written the first one gives a full car 9 % more damage at the price of an epic thing. The Tyre Pump gives 7 % for a sixth of that. It starts with ten points instead of five, which is 19 %.
+- *Copper Coil* helps three guns out of seventeen and *Breakdown Cover* nobody who plays alone. They are only offered to somebody who can use them.
+
+**To be watched**
+
+- A quarter less from one kind of damage may be too little to notice. If nobody changes guns because of a shield, it becomes 40 % for the same three before anybody else gets one.
+- Players have no acid at all, and frost only in the ice cream van. A gun for each is worth having later, for instance a fire extinguisher and a leaking car battery. Not part of this.
 
 ## What stands in for something else
 
@@ -44,6 +73,8 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 - Some of the walking enemies slide a little: how fast their legs go is not set for each kind yet.
 - Starting takes about 11 seconds on the computer this is made on, the very first start 40 (pipelines compiled by the graphics driver). `tools/dev/start.gd` measures it, `tools/dev/profile.sh` says which functions took the time.
 
+- With eight cars and 200 enemies the game runs at 95 to 97 % of real time on the computer this is made on, at 26 to 29 pictures a second. The biggest cost left is how many pieces the map is drawn in; joining them is planned for 0.5.
+
 ## Not checked
 
 - **Every kind of router.** Playing by code works between real homes. There are routers it cannot get through, strict company and mobile networks above all; the Steam version will send those through Steam's relay.
@@ -56,8 +87,12 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 | Check | What it covers |
 |---|---|
-| `tools/dev/flow.gd --full` | title, putting the car down, run, pause, shop, buying, last wave, loot, the fight with Dale, winning, going on, dying, spare battery, results, again, bots; with real key presses |
-| `tools/dev/fight.gd --runs=40` | fights between bots: how long, who wins, what breaks; with `--shots` pictures of one |
+| `tools/dev/flow.gd --full` | title, putting the car down, run, pause, shop, buying, last wave, the mouse at the boss, falling off the table, loot, the fight with Dale, winning, going on, dying, spare battery, results, again, bots, house rules; with real key presses |
+| `tools/dev/fight.gd --runs=40` | fights between bots: how long, who wins, what breaks; with `--shots` pictures of one; with `--left=spam --right=person` whether somebody who only taps can keep somebody else helpless |
+| `tools/dev/hurts.gd` | what a wall, a rammed enemy, the house rules and the things that burn, bleed, stick and arc really cost, against what the cards say |
+| `tools/dev/falls.gd` | cars going over the edge: by hand, alone, bots, in a break, at the boss, on the wreck of the Landlord |
+| `tools/dev/swap.gd`, `tools/dev/hands.gd` | a gun won with all mounts full; whether the main gun is still the main gun afterwards |
+| `tools/dev/menus.gd` | every page of the menu in pictures, with the longest texts; says so when one does not fit on the screen |
 | `tools/dev/bets.gd` | betting on a fight, by key and by pad, with two or more people, rich and broke |
 | `tools/dev/firsts.gd --full` | does everything there is once after a cold start and lists what made the picture stand still, and why |
 | `tools/dev/hitch.gd` | bots play whole acts from a cold start; every slow picture is explained |
@@ -68,7 +103,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | `tools/dev/net_stall.sh` | a guest whose computer freezes, and one whose plug is pulled |
 | `tools/dev/jumps.gd` | every named jump with the real car at every speed; which speeds land it |
 | `tools/dev/doorway.sh` | the way in over the internet, through the real public servers |
-| `tools/dev/net_tour.sh` | several copies of the game play the whole evening: wave, shop, boss, prizes, next round, lobby, another evening with other cars; one joins during the boss fight; compares what everybody saw |
+| `tools/dev/net_tour.sh` | several copies of the game play the whole evening: wave, shop, boss, prizes, next round, lobby, another evening with other cars; one joins during the boss fight; compares what everybody saw; with house rules, and one guest falls off the table |
 | `tools/dev/act.gd` | bots play whole acts, for the balance: how long, who dies of what, where cars get stuck |
 | `tools/dev/ways.gd` | bots drive to places all over the map; lists those that never arrive |
 | `tools/dev/revive.gd` | the circle round a dead car, and pickups next to a full one |

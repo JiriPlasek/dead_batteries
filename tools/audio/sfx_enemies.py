@@ -521,3 +521,216 @@ floor_cue("teeth_windup", .6, ("windup_toy", 1.1, 0, -3), ("latch_thunk", 1.65, 
 floor_cue("teeth_bite", .35, ("king_takes", .65, 0, 0), ("tin_lid", .84, .019, -2), ("king_takes", .8, .095, -5))
 floor_cue("teeth_yelp", .58, ("gear_spin8", 1.8, 0, -3), ("coathanger", 1.28, .034, 0), ("windup3", 2, .073, -4))
 floor_cue("fly_yelp", .4, ("fly2", .78, 0, 0), ("fly2", .61, .15, -4), ("face_slap4", 1.75, .306, -2))
+
+
+# Act 3 floor enemies. Keep the warning transient clear of the lower combat bed.
+def silk_cue(key, duration, level):
+    scatter = key == "roach_scatter"
+
+    @sfx(key, mix=level, voices=3, range_m=90 if scatter else 45, low=220,
+         start=-70, end=-90, out=duration * 160)
+    def variants():
+        result = []
+        for i, speed in enumerate((.95, 1.05) if scatter else (.93, 1., 1.08)):
+            rng = np.random.default_rng(3000 + i)
+            parts = []
+
+            def layer(source, rate, delay, level_db, length):
+                x = hit(source, r=rate * speed)[:round(length * SR)]
+                parts.append((dsp.fade(x, 0, length * 230), delay, level_db))
+
+            if scatter:
+                layer("insect_tex86", 1.35, 0, -20, 1.2)
+                feet = [hit(k, r=2 * speed) for k in ("dice_roll", "king_takes")]
+                for j in range(430):
+                    t = rng.uniform(0, 1.15)
+                    x = dsp.rate(feet[j % 2][:1400], rng.uniform(.72, 1.5))
+                    parts.append((dsp.fade(x, 0, 13), t, -28 - 21*t + rng.uniform(-5, 2)))
+            elif key == "spider_thread":
+                for src, gain in (("insect_tex86", -25), ("tape_measure", -19)):
+                    x = hit(src, r=speed)
+                    y = dsp.pitch_env(np.tile(x, 1 + 4*SR//len(x)), [1.9, 1.6, .58], [0, .6, 1.8])
+                    parts.append((dsp.fade(y, 2, 430), 0, gain))
+            elif key == "spider_drop":
+                layer("l_zither1", 1.65, 0, -14, .31)
+                layer("polysnap", 1.23, 0, -17, .11)
+                layer("whoosh_gust", 1.8, .03, -21, .47)
+                for j in range(8):
+                    layer("ratchet_click", rng.uniform(1, 2), .045 + j*.016, -30, .036)
+            elif key == "web_hit":
+                layer("tin_lid", .89, 0, -21, .24)
+                layer("ss_juicy7", 1.15, 0, -16, .29)
+                layer("l_tape_short", .8, .08, -19, .42)
+                layer("l_zither1", .85, .19, -25, .26)
+            else:
+                layer("l_tape_duct", 1.25, 0, -18, .54)
+                for j, t in enumerate((0, .09, .16, .22, .27, .395)):
+                    layer(("paper_rip2", "l_tape_short")[j % 2], .84 + j*.12, t, -21+j, .19)
+                layer("polysnap", 1.44, .43, -18, .17)
+            y = stack(*parts)
+            size = round(duration * SR)
+            result.append(np.pad(y[:size], (0, max(0, size - len(y)))))
+        return result
+
+
+silk_cue("roach_scatter", 1.2, -17)
+silk_cue("spider_thread", 1.8, -21)
+silk_cue("spider_drop", .5, -12)
+silk_cue("web_hit", .5, -16)
+silk_cue("web_tear", .6, -16)
+
+# Act 3. Keep the same chess-piece attack and wing recording as the loops.
+@sfx("teeth_rundown", mix=-16, voices=4, range_m=45, start=-70, end=-90, out=26)
+def teeth_rundown():
+    result = []
+    for i, times in enumerate(((0, .094, .216, .38, .61, .962), (0, .102, .24, .42, .65, .954))):
+        parts = []
+        for j, t in enumerate(times):
+            a = (.88, 1.97)[(i+j)%2]
+            speed = 1.38 - .14*j
+            jaw = hit("king_takes", a, a+.18, speed, start=-14)
+            parts.append((fade(jaw[:int(SR*(.146 if j == 5 else .072))], .3, 15), t, -17))
+            parts.append((seg("windup_toy", .15+j*.15, .29+j*.15, speed, out=18), t, -27))
+        result.append(stack(*parts)[:round(1.1*SR)])
+    return result
+
+
+@sfx("teeth_key", mix=-20, voices=4, range_m=45, pitch_var=.02, start=-70, end=-90, out=25)
+def teeth_key():
+    return [stack((hit("latch_thunk", 0, 2, speed, start=-16), 0, -19),
+                  (hp(seg("windup_toy", a, a+.24), 900), 0, -25))[:round(.18*SR)]
+            for a, speed in zip((.15, .44, .75, 1.1), (1.72, 1.83, 1.78, 1.69))]
+
+
+@sfx("fly_dart", mix=-18, voices=4, range_m=45, start=-70, end=-90, out=18)
+def fly_dart():
+    t = np.linspace(0, 1, round(.18*SR))
+    wing = load("fly2", .36, .98)
+    result = []
+    for i in range(4):
+        pos = .05*i*SR + np.cumsum(.85 + .08*i + .95*np.sin(np.pi*t))
+        result.append(np.interp(pos, np.arange(len(wing)), wing)*(.35+.65*np.sin(np.pi*t)))
+    return result
+
+
+@sfx("fly_land", mix=-18, voices=4, range_m=45, start=-70, end=-90, out=22)
+def fly_land():
+    result = []
+    for i, speed in enumerate((.94, 1., 1.07)):
+        parts = [(seg("fly2", .36+i*.05, .465+i*.05, 1., out=3), 0, -19),
+                 (hit("car_metal1", 0, .38, 1.2*speed), .103, -25)]
+        for j, t in enumerate((.10, .119, .163, .19, .244, .297)):
+            foot = hit("jelly09", 0, .4, speed*(1.9-.13*j), start=-15)
+            parts.append((fade(foot[:int(.104*SR)], .4, 24), t, -20-j*.8))
+        result.append(stack(*parts)[:round(.4*SR)])
+    return result
+
+
+floor_cue("fly_bite", .35, ("jelly09", 1.45, 0, 0), ("gor_w11", 1.6, .085, -3),
+          ("mud_splat3", 1.7, .19, -1))
+
+
+# Act 3 rat. Keep the warning in sync with the turn even on repeat plays.
+@sfx("trap_sweep", mix=-14, pitch_var=0, voices=2, range_m=65, start=-100, end=-100)
+def trap_sweep():
+    for i, speed in enumerate((.52, .63)):
+        chain = hit("chain_scrape", 23.91-i*.1, 24.31-i*.1, .72, start=-16, out=180)
+        wind = seg("whoosh_gust", 1.57-.65*speed, 1.57+.25*speed, speed)
+        t = np.arange(len(wind))/SR - .65
+        wind *= np.exp(-abs(t)/.105)
+        yield stack((chain, 0, -26), (wind, 0, -15), (dsp.lp(wind, 210), 0, -21))
+
+
+@sfx("rat_sniff", mix=-18, voices=2, range_m=65, start=-100, end=-100)
+def rat_sniff():
+    for i, times in enumerate(((0,.24,.59), (0,.18,.39,.61), (0,.31,.59))):
+        layers = []
+        for j, t in enumerate(times):
+            length = min(.8-t, .16+.025*j)
+            speed = .57+.05*((i+j)%4)
+            a = 3.36+.018*j-.012*i
+            nose = seg("breath_strong", a, a+length*speed, speed, inn=32, out=65)
+            wet = hit("drain_suck", .14+.01*i, .24, .81+.06*j, start=-13, out=35)
+            layers.extend([(nose, t, -17-j%2*3), (wet, t, -23-j)])
+        yield stack(*layers)
+
+
+@sfx("boards_burst", mix=-12, voices=2, range_m=120, start=-100, end=-100)
+def boards_burst():
+    for i, speed in enumerate((.65, .76)):
+        yield stack((seg("fall_wood", 0, speed*1.4, speed, out=220), 0, -19),
+                    (seg("wood_break_small", 13.23, 14, speed, out=190), .012, -15),
+                    (seg("wood_break_small", .8, 1.8, .91+i*.13, out=230), .12, -20),
+                    (seg("f_woodpieces7", r=.84+i*.12), .32+i*.09, -23),
+                    (seg("f_woodpieces7", .12, .62, 1.24, out=140), 1.4-.5/1.24+.028*i, -30))
+
+
+@sfx("trap_drag_loop", mix=-23, loop=True, range_m=90, voices=2, pitch_var=0)
+def trap_drag_loop():
+    layers = [(lp(seg("desk_scrape", .42, 4.65, .76), 3700), 0, -19),
+              (seg("t_chain_heavy", 1.4, 6.5, .89), 0, -25),
+              (seg("t_steel_drag", 12, 16, .83), 0, -30)]
+    for i, t in enumerate((.59, .93, 1.72, 2.26, 2.48, 3.42)):
+        layers.append((hit("wood_hard1", 0, .18, .64 + .07 * (i % 3), out=65), t, -24 - i % 4))
+        if i in (0, 3, 5):
+            layers.append((hit("rd_100sfx:spring_05", .02, .38, 1.35 + .09*i, out=90), t+.032, -32))
+    return [noloop(stack(*layers), 3.72, .38)]
+
+
+@sfx("rat_step", mix=-24, lufs=-19, range_m=80, voices=6, pitch_var=.085,
+     rel=(0, -3, -1, -4, -2), out=105)
+def rat_step():
+    steps = []
+    for i, (r, delay) in enumerate(((.72, .031), (.92, .057), (.81, .045), (.97, .024), (.76, .067))):
+        # Different deck contacts under the pad, with a staggered pair of nail taps.
+        deck = dsp.load("f_socks_wood", i*2, i*2+2)
+        a = max(0, np.argmax(abs(deck)) - int(.014*SR))
+        layers = [(lp(dsp.rate(deck[a:], r), 1800), 0, -19),
+                  (lp(hit("fall_wood", 0, .36, r, start=-16), 470), 0, -18)]
+        for j, p in enumerate((.05, .185)):
+            nail = hit("f_dice_wood2", p, p+.072, 1.6*r, start=-15, out=20)
+            layers.append((nail, delay + j*(.011+.004*i), -25 - 4*j - i%3))
+        steps.append(stack(*layers)[:int(.30*SR)])
+    return steps
+
+
+# Plastic soldiers. Align the floor and shell transients for a single contact.
+def _shell(i, speed, duration):
+    a = (1.640, 3.468, 1.956, 4.124, 2.168)[i % 5]
+    return hit("f_plasticbox", a, a+duration*speed, speed, start=-16, end=-75, out=26)
+
+
+@sfx("plastic_hit", mix=-24, range_m=45, end=-80, out=25)
+def plastic_hit():
+    return [stack((lp(_shell(i, speed, .12), 5800), 0, -19),
+                  (hit("f_little_plastic", .064, .127, speed, out=16), 0, -25))
+            for i, speed in enumerate((1.26, 1.15, 1.32, 1.21, 1.12))]
+
+
+@sfx("plastic_clatter", mix=-21, range_m=45, end=-80, out=42)
+def plastic_clatter():
+    return [stack((_shell(i, speed, .19), 0, -18),
+                  (lp(hit("king_takes", a, a+.18, speed, start=-14, end=-70, out=42), 2200), 0, -21))
+            for i, speed in enumerate((.83, .91, .96, .8, .88))
+            for a in [(.88, 1.97)[i % 2]]]
+
+
+@sfx("rifles_up", mix=-18, voices=3, range_m=45, end=-85, out=55)
+def rifles_up():
+    return [stack(*[(_shell(i+j, .92+.09*((i+j)%4), .21 if j == 5 else .078), t, -17-3*(j%2))
+                    for j, t in enumerate(times)])
+            for i, times in enumerate(((0,.009,.052,.066,.123,.14), (0,.015,.065,.079,.114,.139),
+                                       (0,.012,.043,.058,.129,.143)))]
+
+
+@sfx("plastic_melt", mix=-19, voices=3, range_m=45, end=-85, out=320)
+def plastic_melt():
+    result = []
+    for i in range(2):
+        layers = [(seg("fire_crackle", 2+i*3, 3.5+i*3, inn=8), 0, -22),
+                  (seg("dryice_sizzle", .12, 1.55, .91+.04*i, inn=12, out=440), 0, -19)]
+        for j, t in enumerate((.04, .13, .33, .39, .62, .91, 1.22)):
+            a = (3.048, 3.54, 4.416, 4.86, 13.796, 15.56)[(j+2*i)%6]
+            layers.append((hit("f_blood_drips", a, a+.16, 1.12-.1*j, start=-12, out=45), t, -22))
+        result.append(stack(*layers)[:round(1.5*SR)])
+    return result

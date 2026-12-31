@@ -101,6 +101,11 @@ func _ready() -> void:
 	add_child(burrow)
 
 
+## The same crowd as small as the table it stands on, while people stand round it. Or back again.
+func lay_on_table(on: bool) -> void:
+	view.lay_on_table(on)
+
+
 func open(map: GameMap) -> void:
 	clear()
 	data = map.data
@@ -448,8 +453,9 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 			view.clang(f, dir)
 	if f.boss:
 		dmg *= f.boss.worth(f)
-	if f.stuck > 0.0 and flags & Foe.DOT == 0:
-		dmg *= 1.0 + 0.3 * clampf(f.stuck, 0.0, 1.0)
+	if slot >= 0:
+		dmg *= HouseRules.of("dmg")
+	dmg *= _soaked(f, flags)
 	# A scratch glints, a proper hit lights up.
 	f.flash = maxf(f.flash, clampf(0.3 + 1.7 * dmg / maxf(f.max_hp, 1.0), 0.3, 1.0) if flags & Foe.DOT == 0 else 0.2)
 	f.last_hit = Net.now()
@@ -493,7 +499,7 @@ func _hits_in(d: PackedByteArray) -> void:
 		if f == null or not is_finite(dmg) or not is_finite(knock) or not Net.players.has(slot) or Net.players[slot].peer != from:
 			continue
 		f.flash = maxf(f.flash, 0.7)
-		dmg = clampf(dmg, 0.0, 20000.0)
+		dmg = clampf(dmg, 0.0, 20000.0) * _soaked(f, flags)
 		if f.alive:
 			struck.emit(f, dmg, flags, slot)
 		_take(f, dmg, flags, dir, clampf(knock, 0.0, 200.0), slot)
@@ -512,16 +518,19 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 	f.hit_by = slot
 	if flags & Foe.IGNITE:
 		f.burn = maxf(f.burn, 3.5)
-		f.burn_dps = maxf(f.burn_dps * 0.6, 0.0) + maxf(dmg * 0.35, 6.0)
+		f.burn_dps = maxf(f.burn_dps * 0.6, 0.0) + maxf(dmg * 0.35, 6.0) * lasting(slot)
 		f.burn_by = slot
 	if flags & Foe.BLEED:
 		f.bleed = 3.0
-		f.bleed_dps = maxf(f.bleed_dps, 0.0) + dmg * 0.2
+		f.bleed_dps = maxf(f.bleed_dps, 0.0) + dmg * 0.2 * lasting(slot)
 		f.bleed_by = slot
 	if flags & Foe.SLOW:
 		f.slow = 2.2
 	if flags & Foe.STUCK:
 		f.stuck = 3.5
+		var b: Build = Game.cars.builds.get(slot)
+		if b and b.mark("glue_gun") >= 5:
+			f.soaked = 3.5
 	if flags & Foe.STUN:
 		f.stun = maxf(f.stun, 1.1 if f.def.mass < 1.0 or f.def.brain == "stride" else 0.5)
 	if flags & Foe.FREEZE:
@@ -542,6 +551,18 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 			f.vel += Vector3(dir.x, 0, dir.z) * push
 	elif f.def.flies:
 		f.vel += dir * minf(push, 14.0)
+
+
+## How much worse fire and bleeding are when this car is behind them.
+static func lasting(slot: int) -> float:
+	var b: Build = Game.cars.builds.get(slot)
+	return b.dot if b else 1.0
+
+
+## The best glue goes in deep: whoever stands in it takes more from everything that is not glue itself. Host only, for
+## everybody's hits.
+static func _soaked(f: Foe, flags: int) -> float:
+	return 1.3 if f.soaked > 0.0 and flags & Foe.DOT == 0 else 1.0
 
 
 ## A katana on the bonnet: below this share of their health, one ram is enough.
@@ -566,10 +587,15 @@ func throw(f: Foe, v: Vector3) -> void:
 ## Thrown off a car. It hurts, and whoever does not survive it goes on the driver's account.
 func shaken_off(f: Foe, slot: int, dir: Vector3) -> void:
 	var b: Build = Game.cars.builds.get(slot)
-	_take(f, 26.0 * (b.flip if b else 1.0), Foe.RAM, dir, 0.0, slot)
+	_take(f, 26.0 * (b.flip if b else 1.0) * HouseRules.of("dmg"), Foe.RAM, dir, 0.0, slot)
 
 
 func _kill(f: Foe, slot: int, flags: int, dir: Vector3, power: float) -> void:
+	# What it still had on it can jump to others, and only the host knows.
+	if f.burn > 0.0:
+		flags |= Foe.IGNITE
+	if f.bleed > 0.0:
+		flags |= Foe.BLEED
 	_ev.put_u8(Ev.DEATH)
 	_ev.put_u16(f.id)
 	_ev.put_8(slot)
@@ -1018,6 +1044,7 @@ func _conditions(f: Foe, dt: float) -> void:
 			f.bleed_dps = 0.0
 	f.slow = maxf(0.0, f.slow - dt)
 	f.stuck = maxf(0.0, f.stuck - dt)
+	f.soaked = maxf(0.0, f.soaked - dt)
 	f.frost = maxf(0.0, f.frost - dt)
 	f.stun = maxf(0.0, f.stun - dt)
 
@@ -1403,7 +1430,7 @@ func _bowl(f: Foe) -> void:
 		f.bowled[o.id] = true
 		o.bowled[f.id] = true
 		var dir := (o.pos - f.pos).normalized() * 0.5 + f.vel / sp
-		_take(o, sp * 2.6 * b.fx("bowling") * clampf(f.def.mass / 0.08, 1.0, 4.0), Foe.RAM, dir.normalized(), sp * 5.0, f.hit_by)
+		_take(o, sp * 2.6 * b.fx("bowling") * clampf(f.def.mass / 0.08, 1.0, 4.0) * HouseRules.of("dmg"), Foe.RAM, dir.normalized(), sp * 5.0, f.hit_by)
 		f.vel *= 0.86
 
 
@@ -1634,6 +1661,12 @@ func _runs_over(c: Car, f: Foe) -> bool:
 
 # --- Being run over ----------------------------------------------------------------------------------------------------------
 
+## What the speed at which a car runs into somebody is worth: 33 at 28 m/s, 127 on nitro. Whoever wants more than the small
+## fry out of it has to put something on the front.
+const RAM := 0.042
+const RAM_BIG := 0.05                    ## Into a boss.
+const FLIP_HIT := 32.0
+
 func _ram() -> void:
 	var now := Net.now()
 	for c: Car in Game.cars.all.values():
@@ -1664,10 +1697,10 @@ func _ram() -> void:
 			if closing < 7.0 and c.flipping <= 0.0:
 				continue
 			_ram_rest[key] = now + 0.35
-			var dmg := 0.085 * closing * closing * c.build.ram * sqrt(c.def.mass)
+			var dmg := RAM * closing * closing * c.build.ram * sqrt(c.def.mass)
 			var flags := Foe.RAM
 			if c.flipping > 0.0:
-				dmg = maxf(dmg, 20.0) + 45.0 * c.build.flip
+				dmg = maxf(dmg, 14.0) + FLIP_HIT * c.build.flip
 				flags |= Foe.LIFT
 			if c.build.fx("execute") > 0.0:
 				flags |= Foe.EXECUTE
@@ -1679,7 +1712,7 @@ func _ram() -> void:
 			if heavy > 0.5 and not killed:
 				c.shove(-n * closing * 0.55 * minf(heavy, 1.4) * sqrt(c.def.mass) + Vector3.UP * 1.5)
 			else:
-				c.shove(-v * minf(0.028 * (0.6 + heavy * 5.0), 0.2) * sqrt(c.def.mass))
+				c.shove(-v * minf(0.04 * (0.6 + heavy * 5.0), 0.25) * sqrt(c.def.mass))
 		for f in _walkers:
 			if f.alive and f.doomed <= 0.0 and f.show.distance_squared_to(c.global_position) < 90.0:
 				_trip(c, f, v, now)
@@ -1708,7 +1741,7 @@ func _trip(c: Car, f: Foe, v: Vector3, now: float) -> void:
 	var flags := Foe.RAM
 	if closing > 19.0 or c.flipping > 0.0:
 		flags |= Foe.STUN
-	var killed := hit(f, 0.13 * closing * closing * c.build.ram * sqrt(c.def.mass) + (40.0 * c.build.flip if c.flipping > 0.0 else 0.0), flags, n, closing, c.slot)
+	var killed := hit(f, RAM * 1.7 * closing * closing * c.build.ram * sqrt(c.def.mass) + (FLIP_HIT * c.build.flip if c.flipping > 0.0 else 0.0), flags, n, closing, c.slot)
 	view.rammed(f, c, closing, killed, at)
 	Perks.rammed(c, at)
 	c.shove((-n * closing * 0.6 + Vector3.UP * 2.0) * sqrt(c.def.mass))
@@ -1737,10 +1770,10 @@ func _ram_part(c: Car, v: Vector3, now: float) -> void:
 		return
 	for f in parts:
 		_ram_rest[f.id * 8 + c.slot] = now + 0.5
-	var dmg := 0.085 * closing * closing * c.build.ram * sqrt(c.def.mass)
+	var dmg := RAM_BIG * closing * closing * c.build.ram * sqrt(c.def.mass)
 	var flags := Foe.RAM
 	if c.flipping > 0.0:
-		dmg = dmg * 1.3 + 30.0 * c.build.flip
+		dmg = dmg * 1.3 + 24.0 * c.build.flip
 	hit(best, dmg, flags, n, closing, c.slot)
 	best.boss.rammed(best, c, closing, at - n * best.size)
 	Perks.rammed(c, at - n * best.size)

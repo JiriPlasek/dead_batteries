@@ -347,7 +347,7 @@ func _draw() -> void:
 	var y := m + 88.0 * s
 	var boxes := int(run.crates.get(Net.my_slot, 0))
 	if boxes > 0:
-		_str(Look.bold, Vector2(W - m, y), "%d %s to open in the shop" % [boxes, "crate" if boxes == 1 else "crates"], 24, Content.RARITY_COLOURS[4], 2)
+		_str(Look.bold, Vector2(W - m, y), "%d %s to open in the shop" % [boxes, "crate" if boxes == 1 else "crates"], 24, Look.PAPER, 2)
 		y += 32.0 * s
 	for n in notes:
 		var a := minf(1.0, (4.5 - n.t) * 2.0) * smoothstep(0.0, 0.15, n.t)
@@ -369,7 +369,7 @@ func _draw_riders(c: Car, W: float, H: float) -> void:
 	_str(Look.big, Vector2(W * 0.5, y), "GET THEM OFF" if n > 1 else "GET IT OFF", roundi(54.0 * beat), Look.RED if fmod(_ring, 0.36) < 0.24 else Look.PAPER, 1, 0.9)
 	if _shaken < 6:
 		var j := Inputs.label(&"jump")
-		Coach.draw_line_of(self, Vector2(W * 0.5, y + 50.0 * s), [j, j, "+", "LS" if Inputs.using_pad else Inputs.label(&"throttle")] as Array[String], "Flip. Spinning or slamming down helps too", s, 1.0, false, true)
+		Coach.draw_line_of(self, Vector2(W * 0.5, y + 50.0 * s), [j, j, "+", "LS" if Inputs.using_pad else Inputs.label(&"throttle")] as Array[String], "Flip. Spinning helps too" + (". So does slamming down" if c.build.slams() else ""), s, 1.0, false, true)
 
 
 ## Where they all come from, for as long as it matters.
@@ -401,8 +401,11 @@ func _draw_placing(W: float, _H: float) -> void:
 	var p: Placing.Put = Game.placing.puts.get(Net.my_slot)
 	if p == null or p.state != Placing.H.HOLD:
 		return
-	var left := Game.placing.until - Net.now()
-	_str(Look.big, Vector2(W * 0.5, 122.0 * s), "PUT YOUR CAR DOWN", 64, Look.PAPER, 1, 0.8)
+	var left := p.until - Net.now()
+	if p.fell and Game.run.phase == Run.P.WAVE:
+		var clock := int(Game.run.left())
+		_str(Look.bold, Vector2(W * 0.5, 54.0 * s), "WAVE %d   %d:%02d" % [Game.run.wave + 1, clock / 60, clock % 60], 26, Look.PAPER, 1)
+	_str(Look.big, Vector2(W * 0.5, 122.0 * s), "PUT IT BACK" if p.fell else "PUT YOUR CAR DOWN", 64, Look.PAPER, 1, 0.8)
 	_str(Look.semi, Vector2(W * 0.5, 164.0 * s), "%s   let go" % Inputs.label(&"fire"), 28, Look.AMBER, 1)
 	if left < 6.0:
 		_str(Look.big, Vector2(W * 0.5, 232.0 * s), "%d" % maxi(0, ceili(left)), 54, Look.RED, 1)
@@ -528,13 +531,13 @@ func _draw_world(me: Car) -> void:
 			var t := n.orthogonal()
 			var big_ := (17.0 if o.alive else 26.0) * s
 			draw_colored_polygon(PackedVector2Array([q + n * big_, q - n * big_ * 0.6 + t * big_ * 0.7, q - n * big_ * 0.6 - t * big_ * 0.7]), col if o.alive else (Look.RED if fmod(_ring, 0.5) < 0.3 else Look.PAPER))
-			_str(Look.bold, q - n * 34.0 * s + Vector2(0, 7.0 * s), "%dm" % roundi(o.global_position.distance_to(me.global_position)), 18, Look.PAPER, 1)
+			_str(Look.bold, q - n * 34.0 * s + Vector2(0, 7.0 * s), Units.far(o.global_position.distance_to(me.global_position)), 18, Look.PAPER, 1)
 			continue
 		_str(Look.bold, q, pl.name, 21, col, 1)
 		if not o.alive:
 			_str(Look.big, q - Vector2(0, 26.0 * s), "DEAD BATTERY", 26, Look.RED if fmod(_ring, 0.6) < 0.4 else Look.PAPER, 1)
 			if me.alive and not Cars.in_circle(me, o):
-				_str(Look.bold, q + Vector2(0, 82.0 * s), "%dm   drive into the circle" % roundi(maxf(o.global_position.distance_to(me.global_position) - Cars.REVIVE_REACH, 1.0)), 22, Look.PAPER, 1)
+				_str(Look.bold, q + Vector2(0, 82.0 * s), "%s   drive into the circle" % Units.far(maxf(o.global_position.distance_to(me.global_position) - Cars.REVIVE_REACH, 1.0)), 22, Look.PAPER, 1)
 			draw_arc(q + Vector2(0, 36.0 * s), 20.0 * s, 0, TAU, 32, Color(0, 0, 0, 0.6), 9.0 * s)
 			draw_arc(q + Vector2(0, 36.0 * s), 20.0 * s, -PI * 0.5, -PI * 0.5 + TAU * o.revive, 32, Look.GREEN, 6.0 * s)
 
@@ -549,7 +552,7 @@ func _draw_world(me: Car) -> void:
 		var col := Color(Net.colour(slot), minf(1.0, left))
 		draw_polyline(PackedVector2Array([q + Vector2(0, -r), q + Vector2(r, 0), q + Vector2(0, r), q + Vector2(-r, 0), q + Vector2(0, -r)]), Color(0, 0, 0, col.a * 0.7), 9.0 * s)
 		draw_polyline(PackedVector2Array([q + Vector2(0, -r), q + Vector2(r, 0), q + Vector2(0, r), q + Vector2(-r, 0), q + Vector2(0, -r)]), col, 4.5 * s)
-		_str(Look.bold, q + Vector2(0, 44.0 * s), "%dm" % roundi((pg[0] as Vector3).distance_to(me.global_position)), 20, col, 1)
+		_str(Look.bold, q + Vector2(0, 44.0 * s), Units.far((pg[0] as Vector3).distance_to(me.global_position)), 20, col, 1)
 
 
 var _edge_at := Vector2.ZERO
@@ -603,7 +606,7 @@ func _draw_medkits(me: Car) -> void:
 		draw_rect(Rect2(q - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.96, 0.94, 0.9, a))
 		draw_rect(Rect2(q - Vector2(r * 0.72, r * 0.24), Vector2(r * 1.44, r * 0.48)), Color(0.82, 0.08, 0.05, a))
 		draw_rect(Rect2(q - Vector2(r * 0.24, r * 0.72), Vector2(r * 0.48, r * 1.44)), Color(0.82, 0.08, 0.05, a))
-		_str(Look.bold, q + Vector2(0, r + 23.0 * s), "%dm" % roundi(bd[i]), 19, Color(Look.PAPER, a), 1)
+		_str(Look.bold, q + Vector2(0, r + 23.0 * s), Units.far(bd[i]), 19, Color(Look.PAPER, a), 1)
 
 
 func _draw_reticle(c: Car, W: float, H: float) -> void:
@@ -618,7 +621,7 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		_str(Look.big, o + Vector2(0, -90.0 * s), "DEAD BATTERY", 84, Look.RED, 1)
 		if _killer != "":
 			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
-		if Game.cars.all.size() == 1:
+		if Net.players.size() == 1:
 			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
@@ -688,8 +691,8 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
 	var x := W - m
 	var y := H - m
-	_str(Look.big, Vector2(x, y), str(roundi(c.speed_total() * 2.237 * 1.0)), 76, Look.PAPER, 2)
-	_str(Look.semi, Vector2(x, y - 78.0 * s), "SCALE MPH", 20, Look.DIM, 2)
+	_str(Look.big, Vector2(x, y), str(Units.pace(c.speed_total())), 76, Look.PAPER, 2)
+	_str(Look.semi, Vector2(x, y - 78.0 * s), "SCALE " + Units.pace_name(), 20, Look.DIM, 2)
 	# Special
 	var o := Vector2(x - 232.0 * s, y - 42.0 * s)
 	var sp := c.arsenal.special()
@@ -717,16 +720,21 @@ func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
 
 
 func _draw_team(m: float) -> void:
-	if Game.cars.all.size() < 2:
+	if Net.players.size() < 2:
 		return
 	if Game.run.board.contest():
 		Game.main.board_ui.corner(m, s)
 		return
 	var y := m + 6.0 * s
-	for slot: int in Game.cars.all:
-		var c := Game.cars.all[slot]
-		var pl: Net.Player = Net.players.get(slot)
-		if pl == null:
+	for slot: int in Net.players:
+		var c := Game.cars.get_car(slot)
+		var pl := Net.players[slot]
+		if c == null:
+			if Game.placing.holding(slot):
+				draw_rect(Rect2(m, y, 7.0 * s, 41.0 * s), Net.colour(slot))
+				_str(Look.bold, Vector2(m + 18.0 * s, y + 18.0 * s), pl.name, 23, Look.DIM)
+				_str(Look.semi, Vector2(m + 20.0 * s, y + 38.0 * s), "off the table" if Game.placing.puts[slot].fell else "sitting down", 18, Look.DIM)
+				y += 57.0 * s
 			continue
 		draw_rect(Rect2(m, y, 7.0 * s, 41.0 * s), Net.colour(slot))
 		_str(Look.bold, Vector2(m + 18.0 * s, y + 18.0 * s), pl.name + ("  (you)" if slot == Net.my_slot else ""), 23, Look.PAPER if c.alive else Look.RED)

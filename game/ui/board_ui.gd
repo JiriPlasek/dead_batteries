@@ -347,7 +347,8 @@ func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float)
 		on.draw_texture_rect(ScoreSheet.CAP, Rect2(x, y + 10.0 * s - h * 0.5, w, h), false)
 	# Under it how they are. My own battery and health are large at the bottom; here it says what it takes.
 	if c == null:
-		_put(on, s, Look.semi, Vector2(m + 46.0 * s, y + 36.0 * s), "car in hand", 17, low if taped else Look.PAPER, 0, taped)
+		var put: Placing.Put = Game.placing.puts.get(r.slot)
+		_put(on, s, Look.semi, Vector2(m + 46.0 * s, y + 36.0 * s), "off the table" if put and put.fell else "sitting down", 17, low if taped else Look.PAPER, 0, taped)
 	elif down:
 		Look.bar(on, s, Rect2(m + 48.0 * s, y + 30.0 * s, 150.0 * s, 6.0 * s), c.revive, Look.GREEN)
 	elif me:

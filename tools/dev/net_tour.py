@@ -2,6 +2,7 @@
 import collections, os, re, sys
 
 seen = collections.defaultdict(dict)
+rules = collections.defaultdict(set)
 fought = collections.defaultdict(list)
 for path in sys.argv[1:]:
     name = os.path.basename(path)[:-4]
@@ -14,12 +15,16 @@ for path in sys.argv[1:]:
         m = re.match(r"\S+ FOUGHT (.*)", l)
         if m:
             fought[name].append(m[1])
-        if re.search(r"OVER won|JOIN FAILED|SESSION|joined as| done$|LOBBY view|after a while|was asked|is ready|FOUGHT|had enough|LINE CUT|CAME BACK| back as |at the menu", l):
+        m = re.match(r"(\S+) RULES (.*), foes (\S+), bites (\S+), my car", l)
+        if m:
+            rules[name].add(m[2])
+        if re.search(r"FALLS with|IS BACK|could not fall|OVER won|JOIN FAILED|SESSION|joined as| done$|LOBBY view|after a while|was asked|is ready|FOUGHT|had enough|LINE CUT|CAME BACK| back as |at the menu| eats ", l):
             print("      ", l[:300])
         m = re.match(r"\S+ TOUR (\d+)\|(.*)", l)
         if m:
             seen[int(m[1])][name] = dict(kv.split("=", 1) for kv in m[2].split("|"))
 bad = collections.Counter()
+sizes = collections.Counter()
 off, soff, share = [], [], []
 for t in sorted(seen):
     at = seen[t]
@@ -30,7 +35,8 @@ for t in sorted(seen):
         if name == "host":
             continue
         o = at[name]
-        for k in ("map", "phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit"):
+        sizes.update(o["sizes"].split(","))
+        for k in ("map", "phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit", "sizes"):
             if o[k] != h[k]:
                 bad[k, name] += 1
                 if bad[k, name] <= 3:
@@ -54,6 +60,12 @@ for t in sorted(seen):
                 off.append(((float(ca[k][0]) - float(cb[k][0])) ** 2 + (float(ca[k][1]) - float(cb[k][1])) ** 2) ** 0.5)
                 if off[-1] > 15:
                     print("t %d %s (phase %s): car %s is at %s, host has it at %s" % (t, name, o["phase"], k, ca[k], cb[k]))
+for name in sorted(rules):
+    if rules[name] != rules["host"]:
+        print("%s plays by other rules: %s, host %s" % (name, rules[name], rules["host"]))
+        bad["rules", name] += 1
+print("house rules:", rules["host"])
+print("car=size/wheel, as seen by the guests:", dict(sizes))
 for name in sorted(fought):
     # Somebody who came late has seen fewer of them.
     if fought[name] != fought["host"][-len(fought[name]):]:

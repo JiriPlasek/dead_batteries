@@ -71,8 +71,8 @@ func _ready() -> void:
 	var b: Build = Game.cars.builds[0]
 	for id: String in ["minigun", "shotgun"]:
 		if Content.guns.has(id):
-			run.shops[0].force("gun", id)
-	run.shops[0].force("item", Content.item_ids(Content.Rarity.RARE)[0])
+			run.shops[0].squeeze_in("gun", id)
+	run.shops[0].squeeze_in("item", Content.item_ids(Content.Rarity.RARE)[0])
 	print("on the car before: ", b.pack())
 	for i in 90:
 		await get_tree().process_frame

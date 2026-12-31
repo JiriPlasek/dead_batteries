@@ -2,6 +2,7 @@ class_name Spoils
 extends Node
 ## What a boss leaves behind. Everybody points at one thing; what more than one person wants has to be settled.
 ## The host rolls the prizes and has the last word, everybody sees everybody's finger.
+## Whoever wins a gun and has no mount left for it says which one comes off, and the others wait for that.
 
 signal changed
 
@@ -9,6 +10,7 @@ enum S { NONE, PARTY, VOTE, FIGHT, SETTLE }
 
 const PARTY_SECS := 5.0
 const VOTE_SECS := 26.0
+const SWAP_SECS := 20.0                ## To say which gun comes off. Alone there is no clock.
 
 class Prize:
 	var kind := "item"
@@ -24,6 +26,9 @@ var got: Dictionary[int, Array] = {}   ## What each person goes home with: kind,
 var until := 0.0
 var dale := -1                         ## Alone with Dale: this is the one he would like himself.
 var fought := false                    ## It has been settled by hand.
+var thinking: Array[int] = []          ## Who still has to say which gun comes off.
+var swap := ""                         ## The gun I have won and have no mount for.
+var swap_until := INF
 var _rng := RandomNumberGenerator.new()
 var _bots: Dictionary[int, float] = {}
 
@@ -37,6 +42,8 @@ func clear() -> void:
 	_bots.clear()
 	dale = -1
 	fought = false
+	thinking.clear()
+	swap = ""
 
 
 func left() -> float:
@@ -132,6 +139,8 @@ func _vote(slot: int, i: int, really: bool) -> void:
 
 
 func _physics_process(_dt: float) -> void:
+	if swap != "" and Net.now() > swap_until:
+		choose(Game.run.shops[Net.my_slot].least() if Game.run.shops.has(Net.my_slot) else -1)
 	if state == S.NONE or not multiplayer.is_server() or Game.run.phase != Run.P.SPOILS:
 		return
 	match state:
@@ -157,7 +166,10 @@ func _physics_process(_dt: float) -> void:
 			if left() <= 0.0 or (all and not Net.players.is_empty()):
 				_close()
 		S.SETTLE:
-			if left() <= 0.0:
+			for s: int in thinking.duplicate():
+				if not Net.players.has(s):
+					thinking.erase(s)
+			if left() <= 0.0 and (thinking.is_empty() or Net.now() > swap_until + 2.0):
 				state = S.NONE
 				Game.run.act_done()
 
@@ -211,15 +223,23 @@ func _settle(winners: Dictionary) -> void:
 	for s: int in Net.players:
 		if not happy.has(s) and Game.cars.builds.has(s):
 			sorry[s] = Shop.roll_item(_rng, 1.5 + Game.run.stage, Game.cars.builds[s], Content.Rarity.RARE)
+	# Who has to make room for a gun first. Bots know by themselves.
+	var full: Array[int] = []
+	for i in prizes.size():
+		var s := int(list[i][0])
+		if prizes[i].kind == "gun" and Net.players.has(s) and not Net.players[s].bot and Game.cars.builds.has(s) and Game.cars.builds[s].slot_for_gun(prizes[i].id) < 0:
+			full.append(s)
 	var by_hand := not winners.is_empty()
-	_result.rpc(list, sorry, by_hand, Net.now() + (8.0 if clash and not by_hand else 5.5))
+	_result.rpc(list, sorry, full, by_hand, Net.now() + (8.0 if clash and not by_hand else 5.5))
 
 
 @rpc("authority", "call_local", "reliable")
-func _result(list: Array[Array], sorry: Dictionary, by_hand: bool, t: float) -> void:
+func _result(list: Array[Array], sorry: Dictionary, full: Array[int], by_hand: bool, t: float) -> void:
 	state = S.SETTLE
 	until = t
 	fought = by_hand
+	thinking = full
+	swap_until = t + SWAP_SECS if Net.humans() > 1 else INF
 	if by_hand:
 		Game.fight.done()
 	for i in mini(list.size(), prizes.size()):
@@ -231,9 +251,48 @@ func _result(list: Array[Array], sorry: Dictionary, by_hand: bool, t: float) -> 
 		if Content.items.has(str(sorry[s])):
 			got[s] = ["item", str(sorry[s]), true]
 	for s: int in got:
-		if Game.run.shops.has(s) and Game.cars.builds.has(s):
-			Game.run.shops[s].force(str(got[s][0]), str(got[s][1]))
+		if not Game.run.shops.has(s) or not Game.cars.builds.has(s):
+			continue
+		var kind := str(got[s][0])
+		var id := str(got[s][1])
+		if s == Net.my_slot and thinking.has(s) and Game.run.shops[s].place_for(id) < 0:
+			swap = id
+		else:
+			Game.run.shops[s].squeeze_in(kind, id)
+			if s == Net.my_slot and thinking.has(s):
+				_made_up.rpc(s)
 	changed.emit()
+
+
+## I have won a gun and every mount is taken: this one makes room for it. -1: none of them, Dale buys the new one.
+func choose(at: int) -> void:
+	if swap == "":
+		return
+	var id := swap
+	swap = ""
+	var shop: Shop = Game.run.shops.get(Net.my_slot)
+	if shop:
+		if at >= 0:
+			shop.give("gun", id, at)
+		else:
+			shop.cash_in("gun", id)
+	_made_up.rpc(Net.my_slot)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _made_up(slot: int) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if Net.players.has(slot) and (from == 0 or Net.players[slot].peer == from):
+		thinking.erase(slot)
+		until = maxf(until, Net.now() + 1.8)       # Long enough to see what one has done.
+		changed.emit()
+
+
+## The evening goes on, whatever has been decided until now. Nobody loses what they have won.
+func close_up() -> void:
+	if swap != "":
+		choose(Game.run.shops[Net.my_slot].least() if Game.run.shops.has(Net.my_slot) else -1)
+	state = S.NONE
 
 
 ## Host: somebody has sat down in the middle of the sharing out.

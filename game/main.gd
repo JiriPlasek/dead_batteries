@@ -73,6 +73,9 @@ func _ready() -> void:
 			else:
 				run.catch_up(Net.players[slot].peer, slot))
 	run.phase_changed.connect(func(p: int) -> void:
+		# After the shop and the loot, which close by themselves when their time is up. Whatever comes next, somebody has to
+		# hand the keys and the mouse back: nothing opens or closes when a boss has finished getting up.
+		menu_changed()
 		if p == Run.P.OVER:
 			await get_tree().create_timer(3.2).timeout
 			if run.phase == Run.P.OVER and Run.by_hand():
@@ -396,7 +399,7 @@ func to_table() -> void:
 	if c:
 		arena.cam.follow(c)
 	arena.cam.current = true
-	arena.cam.locked = false
+	arena.cam.locked = run.phase == Run.P.RISE and Game.boss != null         # Then he has the camera.
 	hud.visible = true
 	Sfx.amb(str(Content.ACTS[run.act].get("amb", "amb_desert")))
 	menu_changed()

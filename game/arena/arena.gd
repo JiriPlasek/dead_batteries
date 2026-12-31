@@ -143,8 +143,9 @@ func _drop_next() -> void:
 ## Everything but the map disappears, and the map stands on the table in the room, 64 times smaller. Or back again.
 func show_as_table(on: bool) -> void:
 	for n in get_children():
-		if n is Node3D and n != map and n != next and n != cam:
+		if n is Node3D and n != map and n != next and n != cam and n != horde:
 			(n as Node3D).visible = not on
+	horde.lay_on_table(on)
 	if map:
 		map.put_figure(Game.boss.figure() if on and Game.boss else null)
 		map.set_table_mode(on)

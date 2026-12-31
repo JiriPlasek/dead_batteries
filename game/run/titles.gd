@@ -111,7 +111,7 @@ static func number(v: float, kind := "n") -> String:
 		"t":
 			return "%d seconds" % roundi(v) if v < 60.0 else "%d:%02d" % [int(v) / 60, int(v) % 60]
 		"km":
-			return "%.1f km" % (v / 1000.0)
+			return "%.1f miles" % (v / 1609.34) if Units.imperial() else "%.1f km" % (v / 1000.0)
 		"share", "percent":
 			return "%d%%" % roundi(v)
 		"times":

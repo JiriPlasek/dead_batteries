@@ -46,9 +46,14 @@ func follow(car: Car) -> void:
 	target = car
 	yaw = car.global_basis.get_euler().y
 	pitch = -0.16
-	_focus = car.global_position + car.global_basis.y * MIDDLE
+	_focus = car.global_position + car.global_basis.y * MIDDLE * car.big
 	_lift = Vector3.UP
-	_dist = DIST
+	_dist = _far(car)
+
+
+## A bigger car needs more room in the picture, though not as much more as it is bigger: one should notice.
+func _far(car: Car) -> float:
+	return DIST * sqrt(car.big)
 
 
 ## Where this camera would be behind a car that somebody has just put down: for whoever comes flying in from outside.
@@ -57,7 +62,7 @@ func standard(car: Car) -> Transform3D:
 	var y := atan2(xf.basis.z.x, xf.basis.z.z)
 	var b := Basis.from_euler(Vector3(-0.16, y, 0.0))
 	var big := car.def.size.y - 1.25 * CarModels.SIZE
-	return Transform3D(b, xf.origin + xf.basis.y * MIDDLE + Vector3.UP * (HEIGHT + big * 0.8) + b.z * DIST)
+	return Transform3D(b, xf.origin + xf.basis.y * MIDDLE * car.big + Vector3.UP * (HEIGHT + big * 0.8) + b.z * _far(car))
 
 
 func shake(amount: float, from := Vector3.INF) -> void:
@@ -112,7 +117,7 @@ func _process(dt: float) -> void:
 		pitch = lerpf(pitch, clampf(-0.16 + atan2(vel.y, flat) * 0.4, -0.6, 0.35), 1.0 - exp(-1.6 * k * dt))
 
 	var xf := target.get_global_transform_interpolated()
-	var p := xf.origin + xf.basis.y * MIDDLE
+	var p := xf.origin + xf.basis.y * MIDDLE * target.big
 	# The focus trails a little: speed is felt as distance.
 	_focus = _focus.lerp(p, 1.0 - exp(-24.0 * dt))
 	if _focus.distance_to(p) > 6.0:
@@ -120,7 +125,7 @@ func _process(dt: float) -> void:
 	var sp := clampf(vel.length() / 55.0, 0.0, 1.3)
 	var y := yaw + (PI if look_back else 0.0)
 	var b := Basis.from_euler(Vector3(pitch, y, 0.0))
-	var want_d := (DIST + sp * 1.6 + (1.1 if target.boosting else 0.0)) * (1.0 - zoom * 0.35)
+	var want_d := (_far(target) + sp * 1.6 + (1.1 if target.boosting else 0.0)) * (1.0 - zoom * 0.35)
 	var big := target.def.size.y - 1.25 * CarModels.SIZE
 	# On a wall or a ceiling the camera leans away from it. Straight up would be inside the wall.
 	var lean := Vector3.UP

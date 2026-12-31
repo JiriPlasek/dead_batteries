@@ -12,9 +12,11 @@ const LIFE := 45.0
 ## Per kind: the line around it, the light behind it, how wide that light is, how tall the column above it, how big it is drawn.
 const LINE: Array[Color] = [Color(1.0, 0.93, 0.62), Color(0.93, 1.0, 0.75), Color(0.93, 1.0, 0.75), Color(1.0, 0.95, 0.93), Color(1.0, 0.85, 0.6)]
 const GLOW: Array[Color] = [Color(1.0, 0.66, 0.08), Color(0.5, 1.0, 0.08), Color(0.5, 1.0, 0.08), Color(1.0, 0.16, 0.3), Color(1.0, 0.55, 0.1)]
-const GLOW_WIDE: Array[float] = [1.5, 2.1, 3.0, 3.3, 3.6]
+const GLOW_WIDE: Array[float] = [1.3, 2.1, 3.0, 3.3, 3.6]
 const COLUMN: Array[float] = [0.0, 0.0, 10.0, 16.0, 28.0]
-const DRAWN: Array[float] = [0.86, 0.95, 0.85, 1.1, 1.0]
+const DRAWN: Array[float] = [0.5, 0.95, 0.85, 1.1, 1.0]       ## Money lies about in heaps. It must not hide who is standing behind it.
+const COIN_GLOW := 0.6                 ## How bright the light behind a coin is, next to that of the things one looks for.
+const PER_COIN := 12                   ## Dollars. Dearer coins are a little bigger; there are not more of them.
 
 class Drop:
 	var id := 0
@@ -63,7 +65,7 @@ func _ready() -> void:
 		mi.custom_aabb = AABB(Vector3(-300, -80, -300), Vector3(600, 300, 600))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		mi.material_overlay = Outline.thing(LINE[_mm.size()], 1.25)
+		mi.material_overlay = Outline.thing(LINE[_mm.size()], 1.25 if k != "coin" else 0.8)
 		add_child(mi)
 		_mm.append(mm)
 
@@ -386,7 +388,7 @@ func _taken(id: int, slot: int) -> void:
 				Kind.HEAL:
 					Game.cars.heal(slot, c.max_hp() * 0.25)
 	if d.kind == Kind.CRATE and Game.hud:
-		Game.hud.note("A crate for everybody", Content.RARITY_COLOURS[4])
+		Game.hud.note("A crate for everybody", Look.PAPER)
 	collected.emit(d.kind, slot, d.value)
 
 
@@ -455,7 +457,7 @@ func _physics_process(dt: float) -> void:
 		if not d.still:
 			d.vel.y -= 22.0 * dt
 			d.pos += d.vel * dt
-			var g := data.height(d.pos.x, d.pos.z) + 0.65
+			var g := data.height(d.pos.x, d.pos.z) + (0.65 if d.kind != Kind.COIN else 0.42)
 			if d.pos.y < g and d.vel.y < 0.0 and g - d.pos.y < 4.0:
 				d.pos.y = g
 				if absf(d.vel.y) > 3.0:
@@ -552,7 +554,7 @@ func _process(_dt: float) -> void:
 		n[d.kind] += 1
 		if halos < _halo.instance_count:
 			_halo.set_instance_transform(halos, Transform3D(Basis.from_scale(Vector3.ONE * GLOW_WIDE[d.kind] * s), at))
-			_halo.set_instance_color(halos, Color(GLOW[d.kind], 0.85 + 0.15 * sin(t * 4.0 + d.id * 1.7)))
+			_halo.set_instance_color(halos, Color(GLOW[d.kind], (0.85 + 0.15 * sin(t * 4.0 + d.id * 1.7)) * (COIN_GLOW if d.kind == Kind.COIN else 1.0)))
 			halos += 1
 		if COLUMN[d.kind] > 0.0 and columns < _column.instance_count:
 			_column.set_instance_transform(columns, Transform3D(Basis.from_scale(Vector3(0.55, COLUMN[d.kind], 0.55)), at))

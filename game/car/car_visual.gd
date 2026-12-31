@@ -321,7 +321,7 @@ func _clamp_wheel(car: Car, yes: bool) -> void:
 		for mi in PartPack.pieces(_clamp):
 			for i in mi.mesh.get_surface_count():
 				mi.set_surface_override_material(i, _mat(PartPack.stuff(mi.mesh, i)))
-		_clamp.scale = Vector3.ONE * (car.wheels[1].radius / CarModels.SIZE)
+		_clamp.scale = Vector3.ONE * (car.wheels[1].radius / (CarModels.SIZE * car.big))
 		wheel_nodes[1].add_child(_clamp)
 	_clamp.visible = yes
 
@@ -335,8 +335,8 @@ func animate(car: Car, dt: float) -> void:
 	for i in mini(wheel_nodes.size(), car.wheels.size()):
 		var w := car.wheels[i]
 		var n := wheel_nodes[i]
-		var y := clampf(w.squash - Car.T.SAG, -Car.T.DROOP, 0.16 * CarModels.SIZE)
-		var at := Vector3(w.at.x, w.at.y + y, w.at.z) / CarModels.SIZE
+		var y := clampf(w.squash / car.big - Car.T.SAG, -Car.T.DROOP, 0.16 * CarModels.SIZE)
+		var at := (w.at / car.big + Vector3(0.0, y, 0.0)) / CarModels.SIZE
 		n.position = Vector3(at.x, lerpf(n.position.y, at.y, 1.0 - exp(-28.0 * dt)), at.z)
 		n.rotation = Vector3(0.0, -car.steer_now * (0.5 if w.front else 0.0), 0.0)
 		if i != 1 or car.clamped <= 0.0:    # The one with the clamp on it scrapes along.

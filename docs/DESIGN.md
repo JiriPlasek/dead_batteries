@@ -46,7 +46,7 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 | Shop | up to 50 s |
 | Boss | about 2 to 4 min |
 
-4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight.
+4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight. Whoever wins a gun and has all four mounts full says which one comes off for it, or leaves it lying there and takes its price.
 5. **The table changes** into the next act. Everybody takes their car off, the old world sinks into the table with everything on it, two shutters close over the hole, and the next one comes up from under them. It was built in the background while you were fighting over the loot, so nobody waits for a loading bar. Then you put your car down again.
 6. **Results** come after the last act, or when it is over sooner. They pay out bottle caps and blister packs (cosmetics only, never real money).
 
@@ -54,6 +54,9 @@ A run ends when every car's batteries are dead at the same time.
 
 ### Going down
 At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for three seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. When every car is dead, the table's one **spare battery** per act brings them all back once. Whoever plays alone has two, because there is nobody to come and help.
+
+### Falling off
+The table has an edge, and the floor of the back room is hard. Whoever goes over the rim loses 12 % of their health and has their car in their hand again: the same view as at the start, everything still bolted on, and up to eight seconds to put it down where they like, while the others go on without them. Between two waves nothing else happens to them; the shop is still open with the same things in it.
 
 ## 3. Driving
 
@@ -63,9 +66,10 @@ The reference is Rocket League: the car is a body you throw around, and the grou
 - **Nitro** drains the battery. It pushes along the nose, so it also flies.
 - **Air control** on pitch, yaw and roll. With no input the car gently rights itself for landing (can be turned off).
 - **Drift**: hold the key and the back comes round, let go and it bites. Holding the angle gives battery back.
-- **Slam**: in the air, dive straight down and send out a shock wave that grows with height.
+- **Slam**: in the air, dive straight down and send out a shock wave that grows with height. **No car can do it by itself.** It comes with a Manhole Cover from the shop, or with Earl's Hat. Every further cover makes it hit half as hard again. As long as somebody cannot do it, the cover turns up a little more often in their shop.
 - **Walls** are roads. Quarter pipes, full pipes, loops and the table rim are all drivable at speed.
-- **Ramming** scales with speed. At top speed small enemies simply come apart.
+- **Walls are also walls.** Whoever hits one head-on at 100 km/h or more loses a little: 1.5 % of their health at 100, 5 % at 200, at most once a second. Landings, scrapes, enemies and bosses do not count, and no wall ever takes the last point.
+- **Ramming** is for when they stand in the way, not a weapon of its own. A plain Shambler comes apart from about 96 km/h in the first wave and 128 in the fourth; anything bigger only takes a dent. Whoever wants more of it buys it: Fat Tony, Eat Me, Earl's Boot.
 - **Jumps with a name.** Some gaps have a board in front of them with a name and one to five skulls. Leave the ground in the right place, land in the right place and everybody is paid, once per jump and wave. The hard ones also have something useful at the far end. `tools/dev/jumps.gd` drives every one of them with the real car and prints at which speeds it works; a jump nobody can make does not ship.
 
 Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from drifting and from kills.
@@ -84,7 +88,7 @@ Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at
 | Aim | Mouse | Right stick |
 | Main gun | Left button | RB |
 | Special | Right button | LB |
-| Use, revive / slam in the air | E | Y |
+| Use, revive / slam in the air, with the thing for it | E | Y |
 | Horn and ping | Q | D-pad up |
 | Who carried whom, and turned over with R: who carries what | Tab | View |
 
@@ -92,9 +96,13 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 
 ## 4. Fighting
 
-**Loadout.** One **main gun** on the roof that you aim, and that hits half as hard again as it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V).
+**Loadout.** One **main gun** on the roof that you aim, and that hits 35 % harder than it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V); Mk V hits 2.35 times as hard as Mk I and fires 16 % faster.
+
+**Getting stronger is slow, and they do it too.** A purchase should be felt, and still nobody should reach the point where they stop thinking. So their health grows slowly in the first act (0.92 of the table in `Content`, then 1.08, 1.32, 1.62) and faster than anybody can buy guns in the second (2.0, 2.45, 2.96, 3.54). `tools/dev/act.gd` lets bots play whole acts and prints what they earned, bought and died of. The measure: bots, who drive badly and shop without a plan, reach the boss in about half of their runs. People should do better, and not by standing still.
 
 **A second one of the same.** Before you pay, the card says what two of it do together, and when another one would do nothing at all.
+
+**A card keeps its word.** What it promises, the game does, with the number it says. `tools/dev/hurts.gd` checks the promises that once were not kept.
 
 **Cars.**
 
@@ -115,7 +123,7 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 - **The Plughole.** A small, hungry black hole.
 - **Wasp Nest.** They are not on your side. They just hate the others more.
 
-**Items.** More than forty stackable household objects with effects that combine (crits that arc, landings that explode, money that hurts).
+**Items.** Sixty-three household objects, most of them stackable, with effects that combine (crits that arc, landings that explode, money that hurts). Two of them change the car itself: *Eat Me* makes it 18 % larger, tougher and slower, *Drink Me* 15 % smaller and faster. One sees it, and so does everybody else: a larger car is hit more and reaches further, a smaller one fits through more.
 
 **Rarity** is shown by colour, shape and word: Common, Uncommon, Rare, Epic, Legendary.
 
@@ -232,8 +240,13 @@ On The Floor nobody can bump into the table any more. Dale stamps instead.
 ## 6. Shop, crates, money
 
 - Every pickup pays **every** player in full, so nobody races a friend for coins. What is left on the ground flies in at the end of the wave.
-- The shop opens by itself at each break, wherever you are, and you can close it and keep driving. Guns, items, a crate, a repair, rerolls and locks. Your own car sits on the bench and each purchase is bolted on in front of you.
-- **Crates** drop from elites and are sold in the shop. Opening one is a proper reveal with rarity building up.
+- The shop opens by itself at each break, wherever you are, and you can close it and keep driving. Your own car sits on the bench and each purchase is bolted on in front of you. Its health is on the counter in large figures, next to what a repair costs, because that is the first thing to decide.
+- **Five things and a crate.** Only the crate is always there. How rare each of the five is comes first and then what it is: about three in ten are guns, but there can be none and there can be five. A lock keeps a thing for next time.
+- **Money is tight on purpose.** One cannot have everything on the counter, so buying is choosing. Prices climb by 14 % per visit. New things on the counter cost $25 the first time, $10 more in every later shop, and 60 % more each time within the same one.
+- **Crates** drop from elites and are sold in the shop. Opening one is a proper reveal with rarity building up. The card says what is in how many of them: at the start 74 uncommon, 21 rare, 4 epic and 1 legendary out of a hundred.
+- **The more crates, the dearer.** Every crate bought makes the next one 60 % dearer, and that stays for the rest of the evening: about $80, 130, 205, 330, 525, 840, before prices climb. *Bolt Cutters* take 15 % off and flatten the climb, up to five of them. Whoever wants to live off crates has to collect Bolt Cutters first.
+- **Luck** makes rare things a little likelier, on the counter and in crates. 100 % of it are worth about as much as one shop visit.
+- A gun that finds all mounts full never replaces one by itself. One is asked, always.
 - **Blister packs** are the between-run loot box: paint, wheels, aerial toppers, underglow, horns. Earned by playing. There is no real money anywhere in the game.
 
 ## 7. Boss loot and the fist fight
@@ -247,11 +260,13 @@ On The Floor nobody can bump into the table any more. Dale stamps instead.
 - Losers get a consolation item, so losing stings but does not ruin the run.
 - **House rule:** the host can have a coin settle it instead, for people who do not want to hit their friends.
 
-**The fight.** Punch (tapping goes round a ring of four blows), power punch (hold), kick, headbutt, block, dodge. Arms up at the last moment is a parry and leaves the other one open. Headbutts go through raised arms, kicks go under them. Every blow costs breath, and without breath nothing is worth much.
+**The fight.** Punch (tapping goes round a ring of four blows), power punch (hold), kick, headbutt, block, dodge. Arms up at the last moment is a parry and leaves the other one open, but only if they were down before: flapping them about is not timing. Headbutts go through raised arms, kicks go under them. Every blow costs breath, a blow that meets nothing costs double, and without breath nothing is worth much.
+
+**Whoever is hit always gets an answer.** One-two is quick: whoever is hit by the one gets the two as well. After that every blow leaves about a quarter of a second in which the one who was hit can get their arms up, step out or hit back before the next one can land. Arms held up while one is still reeling go up the moment one can move again, and a dodge, kick or headbutt pressed just before that is not lost. Whoever swings into raised arms or at somebody who has just dodged, or misses with one of the big ones, is **open** for a moment: hit now, they stagger and the whole ring can go in. Two hits in a row stun, a third only hurts, unless the reeling was earned (a parry, a guard knocked down, somebody caught open). So nobody who only taps can keep somebody else helpless, and several people cannot either. Waiting behind raised arms beats somebody who only taps, and loses to somebody who also kicks and uses their head.
 
 Every body part has bones that wear out and break: nose, jaw, ribs, both arms, both legs, and at the very end the skull. A broken arm hits like a pillow, a broken leg limps, broken ribs keep you short of breath. A break is shown in slow motion through the skin. Blood stays on faces, clothes and floor.
 
-A fight takes about 25 seconds for two and 45 for eight. After a minute everything hurts twice as much, after 84 seconds whoever looks better wins. `tools/dev/fight.gd --runs=40` measures this.
+A fight takes about 28 seconds for two and 46 for eight. After a minute everything hurts twice as much, after 84 seconds whoever looks better wins. `tools/dev/fight_table.sh` measures all of this, also with people who only tap, people who answer the way a person can, and beginners who miss half of it (`tools/dev/fight.gd --left=spam --right=person`).
 
 A gore setting can reduce blood or leave it out, and the x-rays can be turned off by themselves.
 
@@ -262,6 +277,7 @@ A gore setting can reduce blood or leave it out, and the x-rays can be turned of
 - The public boards are free test servers without any promise. Good enough for test builds; the Steam version has to use Steam's own lobbies and relay.
 - **Your car is yours.** Each player simulates their own car, so driving never feels laggy. The host runs enemies, waves, money, loot and results. Your hits count when you see them hit; you are hurt only by what reaches you on your screen.
 - Empty seats can be filled with bots, which drive, shoot, shop, vote and fight.
+- **House rules.** Whoever hosts can turn four knobs before a run, from 25 % to 400 %: the enemies' health and damage, the players' health and damage. Everybody at the table sees them in the lobby, and the results page says what was played with. They are for finding the right balance, and for evenings when nobody wants a fair one.
 - Someone leaving never stops the run. Someone joining late gets a car straight away and most of the money the others have made. If the host leaves, everybody keeps what they earned.
 - **A bad line is not a goodbye.** A computer that freezes or a line that drops keeps its chair for 25 seconds; after four seconds the others are told who they are waiting for. Whoever was cut off finds a button "back to the last table" and gets back their own car, guns, money and score, for as long as that evening lasts.
 
@@ -287,7 +303,7 @@ A table of friends wants to know who carried them and who was carried. So the ga
 - **No lessons.** Nobody has to read anything before driving. A key you have not used gets one short line when it would help, and it goes the moment you press it.
 - Electric motor whine rather than engines. Real recorded impacts. Dale on a bad speaker.
 
-**Comfort and access.** Camera shake, flashes, gore, motion blur, field of view, aim assist, subtitles, remapping, outlines, colour-independent rarity marks, separate volumes.
+**Comfort and access.** Camera shake, flashes, gore, motion blur, field of view, aim assist, subtitles, remapping, outlines, colour-independent rarity marks, separate volumes, kilometres or miles.
 
 ## 10. Decisions taken without asking
 
@@ -305,7 +321,9 @@ A table of friends wants to know who carried them and who was carried. So the ga
 | Authority | Own car local, enemies on the host | Driving must feel instant; it is co-op, so cheating matters less |
 | Skins and boxes | Cosmetic, earned only | Adults hate being fleeced |
 | Assets | CC0 scans plus models built by script | Realistic, legal to sell, reproducible |
-| How a side gun compares with the same gun on the roof | A sixth: half the damage, half the rate, and the roof hits 1.5 times as hard | Playtest of 0.3.0: guns that shoot by themselves did all the work |
+| How a side gun compares with the same gun on the roof | Between a fifth and a sixth: half the damage, half the rate, and the roof hits 1.35 times as hard | Playtest of 0.3.0: guns that shoot by themselves did all the work |
+| Speeds on the screen | Of the model: what one feels, not what a radar in the shop would measure. Kilometres unless one asks for miles | "105" is a car, "1.6" is a snail |
+| How much people at a full table earn | Each kill pays less the more people there are; two earn a quarter more than one, four two thirds more, eight twice as much | More people meet more enemies that can take more, and every coin pays everybody. Without it eight would earn seven times as much |
 | Act 2 while act 1 is played | Built in the background during the loot vote | No loading screen between acts |
 | Announcer voice | Synthetic (Kokoro, Apache 2.0) | No voice actor available. Steam requires disclosing this; re-recording with an actor is a drop-in replacement |
 

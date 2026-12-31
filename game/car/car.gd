@@ -7,6 +7,7 @@ signal jumped(kind: String)
 signal landed(fall_speed: float, drop: float)
 signal slammed(power: float)
 signal bumped(strength: float, where: Vector3, normal: Vector3)
+signal crashed(speed: float, lost: float, where: Vector3)       ## Into something that did not give way: how fast it was, how much of that is gone.
 signal flipped(dir: Vector3)
 signal downed
 signal revived
@@ -30,6 +31,7 @@ var build: Build
 var def: Content.CarDef
 var control := CarInput.new()
 var look: Dictionary = {}
+var big := 1.0                      ## How much bigger or smaller it is than it was built. Everything it is measured with follows.
 
 ## True on the machine that decides what this car does.
 var mine := false
@@ -72,6 +74,7 @@ var riders: Array[Foe] = []         ## Who has got hold of it and will not let g
 var light_at := Vector3.INF         ## The middle of the light that is carrying it off, and there is a way out of. INF: none.
 var deck: Deck                      ## What it stands on, when that is going somewhere by itself.
 var clamped := 0.0                  ## Seconds until the clamp on its wheel comes off.
+var crash_at := 0.0                 ## From when on the next wall hurts again.
 
 var wheels: Array[Wheel] = []
 var cols := CollisionShape3D.new()
@@ -101,6 +104,7 @@ var _thud := 0.0
 ## Per unit of mass. Shrinks with the square of the size.
 const INERTIA := Vector3(1.6, 1.8, 0.75) * T.SIZE * T.SIZE
 var _iinv := Vector3.ONE / INERTIA
+var _damp := 1.0                       ## Softer springs want less damping.
 var _last_ground := Vector3.ZERO
 var _free_ground := Vector3.INF
 var _last_ground_t := 0.0
@@ -130,19 +134,12 @@ func setup(slot_: int, build_: Build, mine_: bool) -> void:
 	mine = mine_
 	name = "Car%d" % slot
 	build = build_
-	def = Content.cars[build.car]
-	mass = 10.0 * def.mass
-	inertia = INERTIA * mass
-	var info := CarModels.info(build.car)
 	wheels.clear()
 	for k: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]:
 		var w := Wheel.new()
-		w.at = info["wheels"][k]
-		w.radius = info["radius"]
 		w.front = k.begins_with("wheel_f")
-		w.last = 0.0
 		wheels.append(w)
-	cols.shape = CarModels.hull(build.car)
+	_measure(build.size)
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = not mine
 	_query.collision_mask = 1 | 4 | Boss.DECK
@@ -151,15 +148,53 @@ func setup(slot_: int, build_: Build, mine_: bool) -> void:
 	refresh(true)
 
 
+## Everything about the car that has a length or a weight, for a car this much bigger than it was built. It has to sit on
+## its springs, turn and tip over the way it always did, only larger.
+func _measure(k: float) -> void:
+	big = k
+	def = Content.cars[build.car] if k == 1.0 else Content.cars[build.car].scaled(k)
+	mass = 10.0 * def.mass
+	inertia = INERTIA * k * k * mass
+	_iinv = Vector3.ONE / (INERTIA * k * k)
+	_damp = 1.0 / sqrt(k)
+	center_of_mass = Vector3(0, 0.52 * T.SIZE * k, 0)
+	var info := CarModels.info(build.car)
+	var names: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
+	for i in wheels.size():
+		wheels[i].at = (info["wheels"][names[i]] as Vector3) * k
+		wheels[i].radius = float(info["radius"]) * k
+		wheels[i].last = 0.0
+	cols.shape = CarModels.hull(build.car, k)
+
+
 ## Call after anything changed in the build.
 func refresh(full := false) -> void:
 	var old := hp / maxf(max_hp(), 1.0)
 	build.recompute()
+	if not is_equal_approx(build.size, big):
+		_measure(build.size)
 	hp = max_hp() if full else clampf(maxf(hp, 0.0), 0.0, max_hp())
 	if not full and old >= 0.999:
 		hp = max_hp()
 	battery = build.battery if full else minf(battery, build.battery)
 	_air_jumps = air_jumps()
+
+
+## What it has left and what it has used up, for the car that is put down in its place...
+func left_over() -> Dictionary:
+	return {"hp": hp, "battery": battery, "airbags": airbags, "lives": lives_used, "at": Net.now(),
+		"stock": arsenal.special_stock if arsenal else 1, "cool": arsenal.special_cool if arsenal else 0.0}
+
+
+## ...which goes on where the other one stopped. Its special has been charging in the meantime.
+func take_over(d: Dictionary) -> void:
+	hp = clampf(float(d["hp"]), 1.0, max_hp())
+	battery = minf(float(d["battery"]), build.battery)
+	airbags = int(d["airbags"])
+	lives_used = int(d["lives"])
+	if arsenal:
+		arsenal.special_stock = mini(int(d["stock"]), arsenal.special_max())
+		arsenal.special_cool = maxf(0.0, float(d["cool"]) - (Net.now() - float(d["at"])))
 
 
 ## Half way up the bodywork: where people aim.
@@ -260,14 +295,14 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	var psum := Vector3.ZERO
 	var jumping := _since_jump < 0.09
 	for w in wheels:
-		var top := xf * (w.at + Vector3(0, T.RAY_UP, 0))
-		var reach := T.RAY_UP + w.radius + T.DROOP
+		var top := xf * (w.at + Vector3(0, T.RAY_UP * big, 0))
+		var reach := (T.RAY_UP + T.DROOP) * big + w.radius
 		_query.from = top
 		_query.to = top - up * reach
 		var hit := space.intersect_ray(_query)
 		w.hit = false
 		if hit.is_empty() or jumping:
-			w.squash = move_toward(w.squash, -T.DROOP, dt * 4.0)
+			w.squash = move_toward(w.squash, -T.DROOP * big, dt * 4.0)
 			w.last = 0.0
 			continue
 		var n: Vector3 = hit["normal"]
@@ -278,10 +313,10 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 			continue
 		var p: Vector3 = hit["position"]
 		w.dist = top.distance_to(p)
-		w.squash = T.RAY_UP + w.radius + T.SAG - w.dist
+		w.squash = (T.RAY_UP + T.SAG) * big + w.radius - w.dist
 		w.point = p
 		w.normal = n
-		if w.squash > -T.DROOP * 0.35:
+		if w.squash > -T.DROOP * big * 0.35:
 			w.hit = true
 			wheels_down += 1
 			if hit["collider"] is Deck:
@@ -292,8 +327,8 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		if w.squash > 0.0:
 			var arm := p - com
 			var pv := (v + av.cross(arm)).dot(n)
-			var f := T.SPRING * 0.25 * minf(w.squash, T.TRAVEL) - (T.DAMP_IN if pv < 0.0 else T.DAMP_OUT) * 0.25 * pv
-			if w.squash > T.TRAVEL * 0.8 and pv < 0.0:
+			var f := T.SPRING / big * 0.25 * minf(w.squash, T.TRAVEL * big) - (T.DAMP_IN if pv < 0.0 else T.DAMP_OUT) * _damp * 0.25 * pv
+			if w.squash > T.TRAVEL * big * 0.8 and pv < 0.0:
 				f -= pv * 9.0
 			f = maxf(f, 0.0)
 			v += n * f * dt
@@ -316,7 +351,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		flipping = 0.0
 		if ground_normal.y > 0.75 and speed_total() > 1.0 and deck == null:
 			_last_ground = xf.origin
-			if speed_total() > 9.0 and Engine.get_physics_frames() % 30 == slot and Game.horde and Game.horde.flow.on_land(xf.origin.x, xf.origin.z) \
+			if speed_total() > 9.0 and Engine.get_physics_frames() % 30 == slot and Game.arena and Game.arena.map and Game.horde.flow.on_land(xf.origin.x, xf.origin.z) \
 					and absf(xf.origin.y - Game.ground(xf.origin)) < 1.5:
 				_free_ground = xf.origin
 	else:
@@ -629,10 +664,9 @@ func _jumps(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 				v += up * T.SECOND_JUMP * sqrt(build.jump) * (1.0 + 0.2 * maxf(build.count("antigrav") - 1.0, 0.0))
 				_since_jump = 0.0
 				jumped.emit("double")
-	if c.use_pressed and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 1.8:
-		var cost := T.SLAM_COST * maxf(0.2, 1.0 + build.fx("slam_cost%") / 100.0)
-		if battery >= cost * 0.5:
-			battery = maxf(0.0, battery - cost)
+	if c.use_pressed and build.slams() and not grounded and not slamming and alive and air_time > 0.12 and _air_height(xf.origin) > 1.8:
+		if battery >= T.SLAM_COST * 0.5:
+			battery = maxf(0.0, battery - T.SLAM_COST)
 			slamming = true
 			_slam_from = xf.origin.y
 			flipping = 0.0
@@ -713,6 +747,15 @@ func _contacts(s: PhysicsDirectBodyState3D, v: Vector3) -> void:
 		_slam_done(s.transform.origin.y)
 	if dv.length() > 5.0:
 		bumped.emit(dv.length(), s.get_contact_local_position(0), s.get_contact_local_normal(0))
+	var fast := _prev_v.length()
+	if fast >= T.CRASH_SPEED and not in_pipe:
+		for i in n:
+			var into := -_prev_v.dot(s.get_contact_local_normal(i))
+			# What it stands on does not count, nor what it only scrapes along, nor whatever moves: a boss does his own hurting.
+			var what := s.get_contact_collider_object(i)
+			if into > T.CRASH_INTO and absf(s.get_contact_local_normal(i).y) < 0.6 and what is StaticBody3D and not what is AnimatableBody3D:
+				crashed.emit(fast, into, s.get_contact_local_position(i))
+				break
 
 
 ## Where it last drove freely, on ground from which there is a way to everywhere else.
@@ -803,7 +846,7 @@ func _play_back(_dt: float) -> void:
 	air_time = 0.0 if grounded else air_time + _dt
 	for w in wheels:
 		w.hit = grounded
-		w.squash = T.SAG if grounded else -T.DROOP
+		w.squash = (T.SAG if grounded else -T.DROOP) * big
 
 
 func flags() -> int:

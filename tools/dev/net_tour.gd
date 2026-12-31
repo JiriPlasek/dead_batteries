@@ -8,6 +8,8 @@ extends Node
 ##   --leaves=fight          gets up and goes in the middle of it (or --leaves=change, while the table changes)
 ##   --returns=12            is only cut off, and comes back after so many seconds: with the same car, guns and money?
 ##   --freeze=17             the machine hangs for so many seconds while the table changes
+##   --falls                 drives off the edge in the first wave and puts the car back by hand
+##   --rules=foe_hp:150,...  what the host has changed about everybody's health and damage
 
 var role := ""
 var who := ""
@@ -169,9 +171,47 @@ func _drive() -> void:
 	Game.driver.car = null
 
 
+## Grows or shrinks, as if it had bought something for it.
+func _eat(what: String, n: int) -> void:
+	var b := Game.my_car().build
+	for i in n:
+		b.add_item(what)
+	Game.cars.tell_build(Net.my_slot)
+	print("%s eats %d %s and is %.2f as big" % [who, n, what, Game.my_car().big])
+
+
+## Over the edge in the middle of a wave. Everybody has to see the car go and come back with all it had.
+func _fall() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var c := Game.my_car()
+	if c == null or not c.alive or Game.run.phase != Run.P.WAVE:
+		print(who, " could not fall off")
+		return
+	_eat("eat_me", 2)
+	await get_tree().create_timer(2.0).timeout
+	print("%s FALLS with %s, health %d, at %.1f" % [who, _kit(c.build), roundi(c.hp), Net.now()])
+	c.place(Transform3D(Basis.IDENTITY, Vector3(247.0, 1.0, 31.0)))
+	while not Game.placing.holding(Net.my_slot):
+		await get_tree().process_frame
+	await get_tree().create_timer(2.6).timeout
+	Game.placing.puts[Net.my_slot].clicked = true
+	while Game.my_car() == null:
+		await get_tree().process_frame
+	print("%s IS BACK with %s, health %d, at %.1f" % [who, _kit(Game.my_car().build), roundi(Game.my_car().hp), Net.now()])
+	_drive()
+
+
 func _on_phase(p: int) -> void:
 	print("%s phase %d wave %d stage %d left %.1f spares %d" % [who, p, Game.run.wave, Game.run.stage, Game.run.left(), Game.run.spares])
 	var run := Game.run
+	if p in [Run.P.WAVE, Run.P.BOSS]:
+		print("%s RULES %s, foes x%.2f, bites x%.2f, my car %d" % [who, HouseRules.in_words(), Game.horde.hp_scale, Game.horde.dmg_scale,
+			roundi(Game.my_car().max_hp()) if Game.my_car() else 0])
+		if p == Run.P.WAVE and run.stage == 0 and evening < 2:
+			if App.has("falls"):
+				_fall()
+			elif role == "host" and Game.my_car():
+				_eat("drink_me", 1)
 	match p:
 		Run.P.IDLE:
 			if evening == 0 or not Net.online:
@@ -262,11 +302,12 @@ func _say(t: float) -> void:
 	if b and (b.awake or b.dead):
 		boss = "%.3f,%d,%.1f,%.1f,%s,%d" % [b.share(), b.parts.filter(func(p: Boss.Part) -> bool: return p.broken).size(), b.pos.x, b.pos.z, b.move.kind, int(b.dead)]
 	var s := run.spoils
-	print("%s TOUR %d|map=%s|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|cars=%s" % [who, roundi(t), Game.arena.map.id if Game.arena.map else "-", run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
+	print("%s TOUR %d|map=%s|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|sizes=%s|cars=%s" % [who, roundi(t), Game.arena.map.id if Game.arena.map else "-", run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
 		",".join(_keys(Game.cars.builds).map(func(k: int) -> String: return "%d=%s" % [k, Game.cars.builds[k].car])), ",".join(_keys(Net.players).map(func(k: int) -> String: return "%d=%s" % [k, Net.players[k].car])), boss,
 		s.state, ",".join(s.prizes.map(func(p: Spoils.Prize) -> String: return "%s>%d" % [p.id, p.winner])), _sorted(s.votes),
 		",".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d=%d" % [k, run.money_of(k)])),
 		",".join(_keys(Game.cars.builds).map(func(k: int) -> String: return "%d=%s" % [k, _kit(Game.cars.builds[k])])),
+		",".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d=%.2f/%.2f" % [k, Game.cars.all[k].big, Game.cars.all[k].wheels[1].radius])),
 		" ".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d:%.1f:%.1f:%d:%d" % [k, Game.cars.all[k].global_position.x, Game.cars.all[k].global_position.z, roundi(Game.cars.all[k].hp), int(Game.cars.all[k].alive)]))])
 
 

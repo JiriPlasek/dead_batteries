@@ -1,73 +1,62 @@
 extends Node
-## Films putting the cars on the table, from my own eyes and from outside.  --by-hand [--bots=3] [--eyes] [--close] [--car=repo] [--human=ron]
-const OUT := "C:/github/personal/dead_batteries/shots/dev/hands_%s.jpg"
-var shots := 0
+## Does the car listen when it should? Goes from the shop into a boss's entrance and on, the way it happens in a run, and
+## looks after every change of phase whether the keys and the mouse still reach the car and the camera.
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/hands.gd
+var bad := 0
 
 
 func _ready() -> void:
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	Profile.data["human"] = App.opt("human", "ron")
-	Profile.data["car"] = App.opt("car", "repo")
-	Game.arena.open(0)
-	Game.room.build()
-	Net.host(false)
-	for i in int(App.opt("bots", "3")):
-		Net.add_bot()
-	Game.run.start(0)
-	Game.main.menu.visible = false
-	Game.run.ends = Net.now() + 60.0
-	Game.placing.until = Net.now() + 60.0
-	for i in 40:
-		await get_tree().process_frame
-	await _shot("0_start")
-	var p := Game.placing.puts[Net.my_slot]
-	for step: Array in [["1_near", 0.25, -0.2], ["2_far", -0.6, 0.6], ["3_side", 1.2, -0.1]]:
-		for i in 45:
-			Game.placing._shove(p, float(step[1]) / 45.0, float(step[2]) / 45.0)
-			await get_tree().process_frame
-		for i in 20:
-			await get_tree().process_frame
-		await _shot(step[0])
-		var q: Crew.Seat = Game.crew.seats[Net.my_slot]
-		print("   bow %.2f lie %.2f hand %s wrist %s spot %s" % [q.bow, q.lie, q.hand, q.person.spot("RightHand"), p.spot])
-	if App.has("side"):
-		var q: Crew.Seat = Game.crew.seats[Net.my_slot]
-		Game.placing.set_process(false)
-		q.person.headless(false)
-		var a := Crew.over(q.s, 1.4, 1.75, 2.0)
-		Game.room.cam.free = true
-		Game.room.cam.aim(a, Crew.over(q.s, 0.8, 0.9), 50.0)
-		for i in 10:
-			await get_tree().process_frame
-		await _shot("4_side")
-		Game.placing.set_process(true)
-	p.clicked = true
-	if App.has("close"):
-		# Slowly, and from close by: is the finger on the switch when it clicks?
-		var q: Crew.Seat = Game.crew.seats[Net.my_slot]
-		Engine.time_scale = 0.12
-		var i := 0
-		while p.t < 1.3 and Game.placing.puts.has(Net.my_slot):
-			await get_tree().process_frame
-			if p.t > i * 0.06:
-				await _shot("close_%02d" % i)
-				print("t %.2f flick %.2f miss %.4f" % [p.t, q.flick, q.miss])
-				i += 1
-		get_tree().quit()
-		return
-	for f in 24:
-		for i in 6:
-			await get_tree().process_frame
-		await _shot("5_down%02d" % f)
-	var c := Game.my_car()
-	print("car stands %.3f above the ground, phase %d, cars %d" % [c.global_position.y - Game.ground(c.global_position), Game.run.phase, Game.cars.all.size()])
-	for i in 100:
-		await get_tree().process_frame
-	await _shot("6_later")
-	print("phase %d, cars %d, waiting %d" % [Game.run.phase, Game.cars.all.size(), Game.placing.waiting()])
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Net.by_steps = DisplayServer.get_name() == "headless"
+	for act in Content.ACTS_BUILT:
+		await _act(act)
+	print("HANDS ", "all good" if bad == 0 else "%d bad" % bad)
 	get_tree().quit()
 
 
-func _shot(n: String) -> void:
-	await App.shot(OUT % n)
-	shots += 1
+func _act(act: int) -> void:
+	Game.arena.open(act)
+	Net.host(false)
+	Game.run.start(act)
+	Game.horde.calm = true
+	await _frames(30)
+	var me := Game.my_car()
+	_ok(me != null, "act %d: I have a car" % (act + 1))
+	if me == null:
+		return
+	me.safe = 1e9
+	Game.run._go(Run.P.WAVE, Run.WAVES - 1, 2.0)
+	await _until(func() -> bool: return Game.main.shop.is_open(), 20.0, "the shop is open")
+	_ok(not Game.driver.active, "the keys belong to the shop")
+	Game.run._go(Run.P.RISE, Run.WAVES - 1, Game.boss.wake_secs() if Game.boss else 5.0)
+	await _frames(10)
+	_ok(not Game.main.shop.is_open(), "it closes when the boss gets up")
+	await _until(func() -> bool: return Game.run.phase == Run.P.BOSS, 60.0, "the boss is up")
+	await _frames(20)
+	_ok(Game.driver.active, "the car listens to the keys again")
+	_ok(Game.cam.enabled and not Game.cam.locked, "the camera listens to the mouse again")
+	Game.run.boss_died()
+	await _until(func() -> bool: return Game.main.spoils.is_open(), 30.0, "the loot is laid out")
+	_ok(not Game.driver.active, "the keys belong to the loot")
+	Net.leave()
+	Game.run.stop()
+	await _frames(30)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _until(what: Callable, secs: float, words: String) -> void:
+	var t := 0.0
+	while not what.call() and t < secs:
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+	_ok(bool(what.call()), "%s (%.1f s)" % [words, t])
+
+
+func _ok(good: bool, words: String) -> void:
+	if not good:
+		bad += 1
+	print(("  ok   " if good else "  BAD  ") + words)

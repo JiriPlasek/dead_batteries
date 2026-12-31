@@ -12,7 +12,7 @@ KEYS                          Keyboard and mouse     Gamepad
   Jump, jump again, flip      Space                  A
   Nitro, also in the air      Shift                  B
   Drift (hold), roll in air   Ctrl                   X
-  Slam down, in the air       E                      Y
+  Slam down, in the air       E                      Y           (needs a Manhole Cover from the shop, or a certain hat)
   Gun / special               Left / right button    RB / LB
   Show the others something   Q                      D-pad up
   Who carries what            Tab                    View
@@ -27,6 +27,11 @@ KEYS                          Keyboard and mouse     Gamepad
   Block at the last moment and the other one stands there wide open. Arms in front of the face do nothing against kicks
   and headbutts: get out of the way of those.
   All of it can be changed under Settings.
+
+GOOD TO KNOW
+  Who drives off the table has the car in their hand again and puts it down where they like. It costs a little health.
+  Too hard, too easy? Whoever hosts can change the health and damage of both sides in the lobby, under HOUSE RULES.
+  Speeds are shown in km/h; Settings, Game has miles.
 
 PLAYING OVER THE INTERNET
   1. One of you picks HOST A TABLE and sends the others the green code.
