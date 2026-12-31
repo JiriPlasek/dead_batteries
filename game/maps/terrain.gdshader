@@ -5,7 +5,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D m_normal : filter_linear, repeat_disable;       // xz of the ground normal
 uniform sampler2D m_splat : filter_linear, repeat_disable;        // gravel, mud, dirt track, yard
 uniform sampler2D m_masks : filter_linear, repeat_disable;        // sky view, baked sun, scorch, macro
-uniform sampler2D m_road : filter_linear, repeat_disable;         // signed distance, distance along
+uniform sampler2D m_road : filter_linear, repeat_disable;         // signed distance, distance along; the same for a runway
+uniform sampler2D m_lines : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;      // white paint, yellow paint
 
 uniform sampler2D sand_d : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sand_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -48,6 +49,12 @@ uniform sampler2D paint_map : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float paint_on = 0.0;
 uniform vec3 blood_colour : source_color = vec3(0.20, 0.008, 0.005);
+uniform float lines_on = 0.0;
+uniform float runway_on = 0.0;
+uniform float runway_half = 13.0;
+uniform float slab = 0.0;            // side of the concrete plates a yard is laid from, in metres. They lie diagonally, like everything there
+uniform float wet = 0.0;             // it has rained not long ago
+uniform float ember = 0.0;           // what is badly burnt still glows in the cracks
 
 varying vec3 lp;
 
@@ -81,8 +88,10 @@ void fragment() {
 	vec3 N = normalize(vec3(nxz.x, sqrt(max(0.02, 1.0 - dot(nxz, nxz))), nxz.y));
 	vec4 sp = texture(m_splat, muv);
 	vec4 mk = texture(m_masks, muv);
-	vec2 rd = texture(m_road, muv).rg;
+	vec4 rw = texture(m_road, muv);
+	vec2 rd = rw.xy;
 	vec2 p = lp.xz;
+	float paved = 0.0;
 
 	// Sand is under everything.
 	vec2 uv = p / 4.2;
@@ -123,9 +132,21 @@ void fragment() {
 		uv = p / 5.0;
 		vec3 a = texture(yard_a, uv).rgb;
 		float k = crisp(w, a.r * 0.8 + mk.a * 0.4);
-		c = mix(c, far_mix(yard_d, uv, dist) * yard_tint, k);
+		vec3 d = far_mix(yard_d, uv, dist) * yard_tint;
+		if (slab > 0.0) {
+			vec2 q = vec2(p.x - p.y, p.x + p.y) * (0.70711 / slab);
+			vec2 id = floor(q);
+			float one = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+			d *= mix(0.80, 1.12, one) * (one > 0.93 ? 0.62 : 1.0);
+			vec2 g = (0.5 - abs(q - id - 0.5)) * slab;
+			float soft = clamp(dist * 0.0014, 0.012, 0.25);
+			float seam = 1.0 - smoothstep(0.035, 0.05 + soft, min(g.x, g.y));
+			d = mix(d, vec3(0.022, 0.021, 0.020), seam * 0.85 * (1.0 - smoothstep(60.0, 180.0, dist) * 0.7));
+		}
+		c = mix(c, d, k);
 		n = mix(n, unpack(texture(yard_n, uv).rgb), k);
 		arm = mix(arm, a, k);
+		paved = k;
 	}
 
 	// Road: asphalt that crumbles at the edge, faded paint, sand blown over it.
@@ -148,6 +169,38 @@ void fragment() {
 		c = mix(c, asphalt, k);
 		n = mix(n, unpack(texture(road_n, uv).rgb), k);
 		arm = mix(arm, vec3(a.r, mix(a.g, 0.6, 0.4), 0.0), k);
+		paved = max(paved, k);
+	}
+
+	// Runway: laid in lanes, mended in squares, black from tyres down the middle.
+	ad = abs(rw.z);
+	if (runway_on > 0.5 && ad < runway_half + 1.6) {
+		uv = rw.zw / 7.0;
+		vec3 a = texture(road_a, uv).rgb;
+		vec3 d = far_mix(road_d, uv, dist) * road_tint;
+		float crumble = texture(sand_a, p / 9.0).r * 1.3 + mk.a * 0.6;
+		float k = smoothstep(runway_half + 0.2, runway_half - 0.6, ad + (crumble - 1.0) * 0.9);
+		vec2 plate = vec2(floor((rw.z + runway_half) / 4.34), floor(rw.w / 17.0));
+		float one = fract(sin(dot(plate, vec2(41.3, 289.1))) * 43758.5453);
+		d *= mix(0.86, 1.1, one) * (one > 0.86 ? 0.66 : 1.0);
+		float joint = min(abs(fract((rw.z + runway_half) / 4.34) - 0.5), abs(fract(rw.w / 17.0) - 0.5) * 3.9);
+		d *= mix(1.0, 0.45, smoothstep(0.482, 0.496, max(abs(fract((rw.z + runway_half) / 4.34) - 0.5), 0.5 - (0.5 - abs(fract(rw.w / 17.0) - 0.5)) * 3.9)) * (1.0 - smoothstep(50.0, 140.0, dist)));
+		float skid = texture(noise, vec2(rw.z * 0.21, rw.w * 0.0045)).r * 0.7 + texture(noise, vec2(rw.z * 0.63, rw.w * 0.011)).g * 0.5;
+		d = mix(d, d * 0.30, smoothstep(0.50, 0.80, skid) * smoothstep(9.5, 2.0, ad) * 0.8);
+		c = mix(c, d, k);
+		n = mix(n, unpack(texture(road_n, uv).rgb), k);
+		arm = mix(arm, vec3(a.r, mix(a.g, 0.6, 0.4), 0.0), k);
+		paved = max(paved, k);
+	}
+
+	if (lines_on > 0.5) {
+		vec2 ln = texture(m_lines, muv).rg;
+		if (ln.r + ln.g > 0.01) {
+			float worn = smoothstep(0.30, 0.85, texture(road_a, p / 3.7).r * 0.7 + texture(gravel_a, p / 6.1).r * 0.5);
+			float k = max(ln.r, ln.g) * mix(0.35, 0.9, worn) * paved;
+			c = mix(c, mix(vec3(0.62, 0.61, 0.57), paint_colour, step(ln.r, ln.g)), k);
+			arm.g = mix(arm.g, 0.55, k);
+		}
 	}
 
 	// Rock where it is steep.
@@ -201,6 +254,23 @@ void fragment() {
 			rough = mix(rough, mix(0.6, 0.34, thick), bl * close);
 			shine = mix(shine, 0.12, bl);
 		}
+	}
+	if (wet > 0.0 && paved > 0.05) {
+		// Water stands where the ground is flat and a little low, and darkens what is round it.
+		float low = texture(noise, p * 0.0117 + 0.21).r * 0.62 + texture(noise, p * 0.043).g * 0.38 + (0.5 - arm.r) * 0.10;
+		float flat_ = smoothstep(0.965, 0.995, N.y) * paved * wet;
+		float damp = smoothstep(0.44, 0.60, low) * flat_;
+		float pool = smoothstep(0.575, 0.625, low) * flat_;
+		c *= mix(1.0, 0.50, damp);
+		rough = mix(mix(rough, rough * 0.55, damp), 0.045, pool);
+		shine = mix(mix(shine, 0.5, damp), 0.55, pool);
+		wn = normalize(mix(wn, N, max(pool, damp * 0.35)));
+	}
+	if (ember > 0.0 && mk.b > 0.55) {
+		float crack = 1.0 - texture(mud_a, p / 6.3).r;
+		float breath = 0.65 + 0.35 * sin(TIME * 0.9 + p.x * 0.21 + p.y * 0.17);
+		float hot = smoothstep(0.55, 1.0, mk.b + (mk.a - 0.5) * 0.3);
+		EMISSION = vec3(1.0, 0.20, 0.028) * smoothstep(0.42, 0.85, crack + hot * 0.22) * hot * breath * 5.0 * ember;
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;

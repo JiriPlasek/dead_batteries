@@ -66,6 +66,7 @@ var arsenal: Arsenal
 var gadgets: Gadgets
 var steer_now := 0.0
 var in_pipe := false
+var beamed := 0.0                   ## Seconds since a shaft of light last had it, counted down.
 
 var wheels: Array[Wheel] = []
 var cols := CollisionShape3D.new()
@@ -212,6 +213,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	_contacts(s, v)
 
 	v.y -= T.GRAVITY * dt * _gravity_scale(v)
+	v = _lifted(v, xf.origin, dt)
 	v += _push
 	av += _spin_push
 	_push = Vector3.ZERO
@@ -364,12 +366,35 @@ func _inv_inertia(b: Basis, t: Vector3) -> Vector3:
 	return b * ((b.transposed() * t) * _iinv)
 
 
+const BEAM_SPEED := 31.0
+const BEAM_PULL := 74.0
+
+
+## In a shaft of light: up, and towards the middle of it.
+func _lifted(v: Vector3, at: Vector3, dt: float) -> Vector3:
+	beamed = maxf(0.0, beamed - dt)
+	if Game.arena == null or Game.arena.map == null:
+		return v
+	var b := Game.arena.map.data.beam_at(at)
+	if b.is_empty():
+		return v
+	beamed = 0.25
+	var to := Vector3(float(b["x"]) - at.x, 0.0, float(b["z"]) - at.z)
+	var side := Vector3(v.x, 0.0, v.z).lerp(to * 2.5, 1.0 - exp(-5.0 * dt))
+	return Vector3(side.x, move_toward(v.y, BEAM_SPEED, BEAM_PULL * dt), side.z)
+
+
 func _gravity_scale(v: Vector3) -> float:
+	var w := 1.0
+	if Game.arena and Game.arena.map:
+		w = Game.arena.map.data.weight(global_position)
+	if slamming:
+		w = 1.0
 	if flipping > 0.0 and _flip_t < 0.22:
-		return 0.15
+		return 0.15 * w
 	if hover or (build and build.fx("float") > 0.0 and control.jump and v.y < 0.0 and not grounded and not slamming):
-		return 0.32
-	return 1.0
+		return 0.32 * w
+	return w
 
 
 func _drive(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> void:

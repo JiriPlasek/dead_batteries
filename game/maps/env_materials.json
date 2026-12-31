@@ -57,6 +57,7 @@
  "neon_blue": {"flat": "36a8ff", "glow": 6.0},
  "neon_green": {"flat": "7dff3a", "glow": 6.0},
  "lamp_warm": {"flat": "ffc27a", "glow": 5.0},
+ "lamp_cool": {"flat": "cfe8ff", "glow": 5.0},
  "lamp_cold": {"flat": "cfe6ff", "glow": 5.0},
  "room_floor": {"set": "worn_concrete_floor", "tile": 2.6, "tint": "c4beb0", "desaturate": 0.12, "dust": 0.5},
  "room_dado": {"set": "painted_brick", "tile": 1.8, "tint": "5f7058", "desaturate": 1.0, "dust": 0.8},
@@ -142,5 +143,11 @@
  "room_shade_green": {"flat": "1f6236", "rough": 0.12, "glow": 1.1},
  "room_throw": {"set": "room_throw", "tile": 0.5, "dust": 0.4},
  "room_brass_old": {"flat": "5e431c", "metal": 1.0, "rough": 0.38, "dust": 0.0},
- "room_glow_uv": {"flat": "7f78ff", "glow": 4.5}
+ "room_glow_uv": {"flat": "7f78ff", "glow": 4.5},
+ "floor_grey": {"flat": "8c8a84", "rough": 0.8, "dust": 0.3},
+ "floor_grey_warm": {"flat": "9a8468", "rough": 0.85, "dust": 0.3},
+ "floor_grey_light": {"flat": "b9b4a6", "rough": 0.85, "dust": 0.3},
+ "floor_grey_dark": {"flat": "34343a", "rough": 0.6, "dust": 0.3},
+ "floor_grey_red": {"flat": "8e3a30", "rough": 0.6, "dust": 0.3},
+ "floor_grey_green": {"flat": "39584a", "rough": 0.7, "dust": 0.3}
 }

@@ -59,62 +59,6 @@ h = lerp(-1.6, h, smooth(0.86, 1.25, lake))
 
 # --- Mesas ---------------------------------------------------------------------------------------------------------
 
-def mesa(h, cx, cz, r, top, seed, wall=11.0):
-    a = np.arctan2(Z - cz, X - cx)
-    wob = 1.0 + 0.10 * np.sin(a * 3 + seed) + 0.06 * np.sin(a * 5 + seed * 2.1) + 0.035 * np.sin(a * 11 + seed * 1.7)
-    d = np.hypot(X - cx, Z - cz) / wob
-    # Curved foot so a fast car can ride straight up the wall, crisp lip at the top.
-    t = np.clip((r + wall - d), 0, wall)
-    up = arc_profile(t, wall, top)
-    body = np.where(d < r, top, up)
-    crown = smooth(r - 1.0, r - 10.0, d) * (fbm(22, 2, seed + 70) * 0.8 + 0.5)
-    k = smooth(r + wall + 6, r + wall - 0.5, d)
-    return lerp(h, body + crown + lerp(h, 0.0, k) * (1 - k), np.maximum(k, 0)), d
-
-
-def pillar(h, cx, cz, r, top, floor, seed, lean=5.0):
-    """A needle of rock with a flat head: nearly sheer, with a skirt of rubble at the foot."""
-    a = np.arctan2(Z - cz, X - cx)
-    wob = 1.0 + 0.05 * np.sin(a * 3 + seed) + 0.04 * np.sin(a * 5 + seed * 2.1) + 0.03 * np.sin(a * 9 + seed * 1.3)
-    out = np.hypot(X - cx, Z - cz) / wob - r
-    reach = (top - floor - 3.2) / lean
-    cliff = top - lean * np.maximum(out, 0.0)
-    rubble = np.where(out < reach + 6.0, floor + 3.2 - 0.62 * np.maximum(out - reach, 0.0), -99.0)
-    return np.maximum(h, np.where(out < 0, top + fbm(9, 2, int(seed * 10) + 300) * 0.15, np.maximum(cliff, rubble))), out
-
-
-def earth(h, pts, half, side):
-    """A bank of earth: flat on top along the line through pts (x, y, z), falling off to the sides and round both ends."""
-    p = Path(pts)
-    d, s, _, _ = p.field()
-    t = np.interp(s, p.s, ndimage.gaussian_filter1d(p.y, 5, mode="nearest"))
-    return np.maximum(h, t - np.maximum(d - half, 0.0) * side)
-
-
-def dirt_jump(h, x, z, yaw, shape, half, side=0.9):
-    """Shovelled earth along a straight line from (x, z). shape: pieces of ("up", metres, height) = curved like a skateboard
-    ramp, ("to", metres, height) = straight, ("down", metres, height) = rounded."""
-    a = np.radians(yaw)
-    dx, dz = -np.sin(a), -np.cos(a)
-    u = (X - x) * dx + (Z - z) * dz
-    v = np.abs((X - x) * -dz + (Z - z) * dx)
-    us, ys = [0.0], [0.0]
-    for kind, w, to in shape:
-        n = max(2, int(w * 4))
-        k = np.arange(1, n + 1) / n
-        y0 = ys[-1]
-        if kind == "up":
-            ys += list(y0 + arc_profile(k * w, w, to - y0))
-        elif kind == "down":
-            ys += list(y0 + (to - y0) * (0.5 - 0.5 * np.cos(np.pi * k)) * 0.45 + (to - y0) * k * 0.55)
-        else:
-            ys += list(y0 + (to - y0) * k)
-        us += list(us[-1] + k * w)
-    line = np.interp(u, us, ys, left=0.0, right=0.0)
-    base = 0.4
-    return np.where((u >= 0) & (u <= us[-1]) & (line > 0.01), np.maximum(h, base + line - np.maximum(v - half, 0.0) * side), h)
-
-
 h, m1 = mesa(h, -160, -158, 27, 21.0, 2.0, 12.0)
 h, m2 = mesa(h, 160, -152, 31, 27.0, 5.0, 14.0)
 h, m3 = mesa(h, -176, 46, 17, 14.0, 8.0, 9.0)
@@ -193,17 +137,6 @@ gap = np.where((cd < edge + 0.5), 1.0, 0.0)
 h = np.where(gap > 0, h, lerp(ry + 0.03 * (1 - np.clip(rd / 5.5, 0, 1) ** 2), h, smooth(7.0, 17.0, rd)))
 
 # --- Ramps out of the deep places -----------------------------------------------------------------------------------
-
-def ramp(h, pts, width, blend=5.0):
-    """A constant-ish slope cut through whatever is there. pts: (x, y, z)."""
-    p = Path(pts)
-    d, s, side, _ = p.field()
-    y = ndimage.gaussian_filter1d(p.y, 18)
-    t = np.interp(s, p.s, y)
-    end = np.hypot(X - p.xz[0, 0], Z - p.xz[0, 1]) < width
-    k = 1.0 - smooth(width * 0.5, width * 0.5 + blend, d)
-    return lerp(h, t, k)
-
 
 def lowest(x, z, r):
     return float(np.min(h[np.hypot(X - x, Z - z) < r]))

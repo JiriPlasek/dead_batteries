@@ -1,6 +1,6 @@
 extends Node
 ## Drives every named jump of the map with a real car at several speeds and says where it comes down.
-##   --only=widow,train  --from=-6 --to=8 --step=2  --car=repo  --shots=1 (pictures along the way)  --how=roll|tap|hold|double
+##   --act=1  --only=widow,train  --from=-6 --to=8 --step=2  --car=repo  --shots=1 (pictures along the way)  --how=roll|tap|hold|double
 ##   --run=1: in a real wave, to see whether the money comes
 
 var car: Car
@@ -10,13 +10,13 @@ var data: MapData
 func _ready() -> void:
 	Net.host(false)
 	var a := Game.arena
-	a.open(0)
+	a.open(int(App.opt("act", "0")))
 	data = a.map.data
 	Game.driver.car = null
 	Game.loot.clear()
 	Game.loot.lay_out(data)
 	if App.has("run"):
-		Game.run.start(0)
+		Game.run.start(int(App.opt("act", "0")))
 		while Game.run.phase != Run.P.WAVE:
 			await get_tree().physics_frame
 		Game.run.ends = Net.now() + 36000.0

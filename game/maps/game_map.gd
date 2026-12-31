@@ -57,8 +57,14 @@ func _build_ground() -> void:
 	ground_mat.set_shader_parameter("m_normal", ImageTexture.create_from_image(Image.create_from_data(MapData.N, MapData.N, false, Image.FORMAT_RGH, nimg)))
 	ground_mat.set_shader_parameter("m_splat", ImageTexture.create_from_image(data.splat))
 	ground_mat.set_shader_parameter("m_masks", ImageTexture.create_from_image(data.masks))
+	# Distance from the road and along it; on a map with a runway the same two numbers once more for that.
+	var two := data.road.size() == MapData.N * MapData.N * 2
 	ground_mat.set_shader_parameter("m_road", ImageTexture.create_from_image(
-		Image.create_from_data(MapData.N, MapData.N, false, Image.FORMAT_RGF, data.road.to_byte_array())))
+		Image.create_from_data(MapData.N, MapData.N, false, Image.FORMAT_RGF if two else Image.FORMAT_RGBAF, data.road.to_byte_array())))
+	var lines := "res://maps/%s/lines.png" % data.id
+	if ResourceLoader.exists(lines):
+		ground_mat.set_shader_parameter("m_lines", load(lines))
+		ground_mat.set_shader_parameter("lines_on", 1.0)
 	var look: Dictionary = GROUND.get(data.id, GROUND["desert"])
 	for k: String in look:
 		if look[k] is Array:
@@ -112,6 +118,12 @@ const GROUND: Dictionary[String, Dictionary] = {
 		"sand": ["gravelly_sand", "d9d2c4"], "gravel": ["dry_ground_rocks", "d8cfc0"], "mud": ["mud_cracked_dry_03", "ddd6c8"],
 		"dirt": ["sandy_gravel_02", "cfc4b2"], "yard": ["dirty_concrete", "b9ad9a"], "cliff": ["cliff_side", "e6cdb8"],
 		"road": ["asphalt_02", "8f8a84"], "desat": 0.5, "wash": Color(0.80, 0.72, 0.60),
+	},
+	"area": {
+		"sand": ["gravelly_sand", "cfcabf"], "gravel": ["dry_ground_rocks", "c4bfb6"], "mud": ["mud_cracked_dry_03", "e2ded4"],
+		"dirt": ["sandy_gravel_02", "b9b0a2"], "yard": ["concrete_floor_worn_001", "a8a59c"], "cliff": ["rock_boulder_cracked", "b8b0a4"],
+		"road": ["asphalt_02", "77767a"], "desat": 0.6, "wash": Color(0.72, 0.70, 0.66), "strata": 0.0,
+		"runway_on": 1.0, "slab": 6.0, "wet": 1.0, "ember": 1.0, "paint_colour": Color(0.70, 0.52, 0.10),
 	},
 }
 
@@ -231,7 +243,10 @@ func _build_tunnel() -> void:
 		return
 	var t: Dictionary = data.layout["tunnel"]
 	var r := float(t["radius"])
-	var fl := float(t["floor"])
+	var w: Array = t["window"]
+	var under := data._nearest_in_tunnel(Vector2(w[0], w[1]), 1e12)
+	var fl := under.z                          # The floor under the window in its roof.
+	var lit: Color = TUNNEL_LIGHT.get(data.id, TUNNEL_LIGHT["desert"])
 	var pts := PackedVector3Array()
 	var total := data.tunnel_s[data.tunnel_s.size() - 1]
 	var n := int(total / 1.2)
@@ -250,7 +265,6 @@ func _build_tunnel() -> void:
 		var a := -TAU * k / 32.0 + PI * 0.5
 		outer.append(Vector2(cos(a), sin(a)) * (r + 0.5))
 		outer_n.append(Vector2(cos(a), sin(a)))
-	var w: Array = t["window"]
 	var win := Vector3(w[0], fl + r * 2.0, w[1])
 	var skip := func(p: Vector3) -> bool:
 		var d := Vector2(p.x - win.x, p.z - win.z)
@@ -283,7 +297,7 @@ func _build_tunnel() -> void:
 		var p := data.tunnel_pos(k)
 		var l := OmniLight3D.new()
 		l.position = p + Vector3(0, r * 2.0 - 0.9, 0)
-		l.light_color = Color(1.0, 0.72, 0.42)
+		l.light_color = lit
 		l.light_energy = 13.0
 		l.omni_range = 23.0
 		l.omni_attenuation = 0.75
@@ -295,11 +309,14 @@ func _build_tunnel() -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.35, 0.12, 1.5)
 		bulb.mesh = bm
-		bulb.material_override = Surfaces.get_material("lamp_warm")
+		bulb.material_override = Surfaces.get_material("lamp_warm" if lit.r > lit.b else "lamp_cool")
 		bulb.position = p + Vector3(0, r * 2.0 - 0.16, 0)
 		bulb.rotation.y = atan2(data.tunnel_pos(k + 1.0).x - p.x, data.tunnel_pos(k + 1.0).z - p.z)
 		visual.add_child(bulb)
 		k += 26.0
+
+
+const TUNNEL_LIGHT: Dictionary[String, Color] = {"desert": Color(1.0, 0.72, 0.42), "area": Color(0.70, 0.95, 1.0)}
 
 
 ## A block of concrete around the pipe, from the back of its headwall (front, in metres) to where the earth begins, and a slab
@@ -449,7 +466,7 @@ func _build_structures() -> void:
 	for i in decks.size():
 		Decks.build(decks[i], visual, _body(solid, "DeckBody"), i)
 	for m: Dictionary in data.layout.get("mouths", []):
-		_place({"id": "pipe_mouth", "x": m["x"], "y": m["y"], "z": m["z"], "yaw": m["yaw"]}, shapes)
+		_place({"id": m.get("id", "pipe_mouth"), "x": m["x"], "y": m["y"], "z": m["z"], "yaw": m["yaw"]}, shapes)
 	for s: Dictionary in data.layout.get("structures", []):
 		_place(s, shapes)
 	_build_wires()
