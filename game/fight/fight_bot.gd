@@ -6,8 +6,9 @@ var me: Fighter
 var nerve := 0.55                          ## How keen on hitting.
 var wit := 0.45                            ## How good at not being hit.
 var _t := 0.4                              ## Until the next idea.
-var _taps := 0
+var _taps := 0                             ## So many blows still to come out of this burst.
 var _tap_t := 0.0
+var _step := -1
 var _hold := 0.0                           ## Arms up for this long.
 var _wind := 0.0                           ## Drawing back for this long.
 var _circle := 1.0
@@ -50,11 +51,19 @@ func think(dt: float, f: Fight) -> void:
 			w.block = true
 		return
 	if _taps > 0:
+		if me.state == Fighter.S.HURT:
+			_taps = 0
+			return
+		# Keeps tapping like a person, until as many blows have really gone out.
+		if me.state == Fighter.S.HIT and me.step != _step:
+			_step = me.step
+			_taps -= 1
+		elif me.state != Fighter.S.HIT:
+			_step = -1
 		_tap_t -= dt
 		w.move = Vector2(0, 0.6)
-		if _tap_t <= 0.0:
-			_taps -= 1
-			_tap_t = 0.21
+		if _taps > 0 and _tap_t <= 0.0:
+			_tap_t = 0.17
 			w.punch = true
 		return
 	if gap > close + 0.28:
@@ -100,12 +109,14 @@ func _react(foe: Fighter, gap: float) -> void:
 	if _seen == foe.move or foe.target != me or gap > 2.2 or foe.t < 0.05:
 		return
 	_seen = foe.move
+	# Quicker than a person can be, so it must not happen often: between two blows of a ring there is a moment now, and
+	# whoever used every one of them could not be beaten.
 	var r := randf()
-	if r < wit * 0.62:
+	if r < wit * 0.36:
 		_hold = randf_range(0.25, 0.6)
 		_taps = 0
 		w.block = true
-	elif r < wit * 0.85 and me.breath > 25.0:
+	elif r < wit * 0.52 and me.breath > 25.0:
 		w.dodge = true
 		w.move = Vector2([-1.0, 0.0, 1.0].pick_random(), -0.6)
 		_taps = 0
