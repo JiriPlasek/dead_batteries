@@ -77,7 +77,7 @@ static func rows_of(slim := false, v: ScoreBoard.Verdict = null) -> Array[ScoreB
 
 
 static func alone_on(slim := false, v: ScoreBoard.Verdict = null) -> bool:
-	return v.mvp < 0 if slim and v and v.evening else not Game.run.board.contest()
+	return v.people() < 2 if slim and v and v.evening else not Game.run.board.contest()
 
 
 ## How many lines there are. Alone there is one more, for what is in the book.

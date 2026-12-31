@@ -56,6 +56,9 @@ func _judged(v: ScoreBoard.Verdict) -> void:
 			_more = ahead + ". It wasn't close."
 		else:
 			_more = ahead + "."
+	elif v and v.people() > 1:
+		_who = "MVP: nobody"
+		_more = "Not a single point. Dale keeps his cup."
 	else:
 		_who = "Nobody to beat"
 		_more = "So Dale keeps his cup."

@@ -160,7 +160,7 @@ class Verdict:
 	var act := 0
 	var wave := 0
 	var won := false
-	var mvp := -1                        ## Nobody, when there is only one person at the table.
+	var mvp := -1                        ## Nobody, when there is only one person at the table, or none of them has a single point.
 	var lead := 0
 	var second := ""
 	var bot := ""                        ## A machine that did better than all people.
@@ -172,6 +172,13 @@ class Verdict:
 			if m.slot == slot and not m.gone:
 				return m
 		return null
+
+	## How many could have won.
+	func people() -> int:
+		var n := 0
+		for m in list:
+			n += int(not m.bot and not m.gone)
+		return n
 
 	## Where everybody on the list sits now, in its order. -1: has gone home. Somebody else may have their chair by then, and
 	## whoever comes back may get another one.
@@ -858,7 +865,7 @@ func _judge(evening: bool) -> void:
 		boss += sums[l][N.BOSS]
 		if not l.bot and not away.has(l):
 			people.append(l)
-	if people.size() > 1:
+	if people.size() > 1 and points_of(sums[people[0]]) > 0:
 		d.mvp = people[0].slot
 		d.lead = points_of(sums[people[0]]) - maxi(0, points_of(sums[people[1]]))
 		d.second = people[1].name

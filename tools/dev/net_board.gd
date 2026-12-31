@@ -6,6 +6,8 @@ extends Node
 ##   --cut=word,word      the line goes dead then, and is back after ten seconds
 ##   --goes=word          has had enough then
 ##   --carry=name         the host makes sure that this one is the best in the end
+##   --short              the first wave is the last one
+##   --shots=name         pictures of the end, needs a window: shots/dev/net_<name>_<n>.jpg
 ## Words: wave1 wave2 wave3 boss fight wave4 over, and left: somebody has left after it was over.
 
 var role := ""
@@ -125,6 +127,16 @@ func _drive() -> void:
 	Game.driver.car = null
 
 
+func _pictures() -> void:
+	while not Game.main.finale.on:
+		await get_tree().process_frame
+	var n := 0
+	for s: float in [0.8, 3.8, 5.0]:
+		await get_tree().create_timer(s).timeout
+		n += 1
+		await App.shot(ProjectSettings.globalize_path("res://").path_join("../shots/dev/net_%s_%d.jpg" % [App.opt("shots"), n]).simplify_path())
+
+
 ## Who has the cup, and what the paper says.
 func _end() -> void:
 	var f := Game.main.finale
@@ -197,9 +209,9 @@ func _on_phase(p: int) -> void:
 					for s: int in run.board.lines:
 						if Net.players[s].name == App.opt("carry"):
 							run.board._add(s, ScoreBoard.N.DMG, 200000.0)
-			if run.stage > 0:
+			if run.stage > 0 or App.has("short"):
 				# That is enough. Everybody lies down until it is over.
-				await get_tree().create_timer(20.0).timeout
+				await get_tree().create_timer(20.0 if run.stage > 0 else 9.0).timeout
 				while run.phase == Run.P.WAVE and Net.online:
 					for s: int in Game.cars.all:
 						if Game.cars.all[s].mine and Game.cars.all[s].alive:
@@ -225,6 +237,8 @@ func _on_phase(p: int) -> void:
 				run.spoils.point_at(Net.my_slot, 0 if Net.my_slot < 2 else Net.my_slot % run.spoils.prizes.size(), true)
 		Run.P.OVER:
 			_tell("over")
+			if App.has("shots"):
+				_pictures()
 			if role == "host":
 				await get_tree().create_timer(30.0).timeout
 				_tell("stop")

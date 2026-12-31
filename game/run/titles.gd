@@ -54,6 +54,7 @@ const FIRST: Dictionary[String, Array] = {
 	"paint": ["BY A COAT OF PAINT", "{n} points ahead. Will mention it for years."],
 	"bad_lot": ["BEST OF A BAD LOT", "{n} points. It was not enough, but it was more."],
 	"insufferable": ["INSUFFERABLE", "{n} points. Nobody can talk to them until Thursday."],
+	"technically": ["TECHNICALLY FIRST", "{n} points. The same as everybody else."],
 }
 ## ...and for the last.
 const LAST: Dictionary[String, Array] = {
@@ -97,7 +98,10 @@ static func title(id: String) -> String:
 static func reason(m: ScoreBoard.Merit) -> String:
 	var t := _find(m.title)
 	var kind := str(t[6]) if t.size() > 6 else ("percent" if m.title == "carried" else "n")
-	return str(t[1]).format({"n": number(m.value, kind), "who": m.who})
+	var words := str(t[1])
+	if roundi(m.value) == 1 and kind == "n":
+		words = words.replace("{n} points", "{n} point").replace("{n} kills", "{n} kill")
+	return words.format({"n": number(m.value, kind), "who": m.who})
 
 
 static func number(v: float, kind := "n") -> String:
@@ -148,7 +152,9 @@ static func deal(all: Array[ScoreBoard.Line], people: Array[ScoreBoard.Line], aw
 	var top := people[0]
 	var tp := maxf(0.0, ScoreBoard.points_of(sums[top]))
 	var next := maxf(0.0, ScoreBoard.points_of(sums[people[1]]))
-	if evening and not won:
+	if tp <= 0.0:
+		out[top] = ["technically", 0.0, ""]
+	elif evening and not won:
 		out[top] = ["bad_lot", tp, ""]
 	elif total > 0.0 and tp / total >= (0.6 if people.size() == 2 else 0.42):
 		out[top] = ["carried", tp / total * 100.0, ""]
@@ -172,7 +178,7 @@ static func deal(all: Array[ScoreBoard.Line], people: Array[ScoreBoard.Line], aw
 		rest.erase(bid[0])
 	for l: ScoreBoard.Line in rest:
 		var p := maxf(0.0, ScoreBoard.points_of(sums[l]))
-		if l == people[1]:
+		if l == people[1] and tp > p:
 			out[l] = ["nearly", tp - p, ""]
 		else:
 			var id := _another(MIDDLE.keys(), l, taken)
