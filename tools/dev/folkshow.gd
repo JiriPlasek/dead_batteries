@@ -207,7 +207,7 @@ func _spider() -> void:
 	_park(at + Vector3(0, 0, 9.0))
 	var f := await _hanging(0.5, -2.0)
 	await _secs(3.0)
-	horde.hit(f, f.max_hp * 0.2, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
+	horde.hit(f, f.max_hp * 0.22, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
 	await _film("spider_shot", 7, 0.28)
 	# From the ground, and what comes of it.
 	await _empty()

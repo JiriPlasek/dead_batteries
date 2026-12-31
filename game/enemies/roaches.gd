@@ -10,17 +10,20 @@ const BEAT_DARK := 1.9
 const DUTY_DARK := 0.86
 const BOLD := 1.18                     ## In the dark: so much faster.
 const JUMP := 17.0                     ## How fast they are in the air, along the ground...
-const LEAD := 0.88                     ## ...and how well they judge where the car will be by then.
+const LEAD := Vector2(0.5, 1.0)        ## ...and how well they judge where the car will be by then. The faster it is, the more of them miss.
+const AHEAD := 0.55                    ## They crouch for whoever will be near them so many seconds from now, not for whoever is.
 const FAR_JUMP := 1.4                  ## In the dark they jump from so much further away.
 const OVER := 15.0                     ## A push as hard as this puts it on its back: a car at 14 m/s.
 const HARD := 3                        ## One in so many survives it even if it should not...
 const LEFT := 0.45                     ## ...with so much of its health.
 const ON_BACK := 2.0                   ## For so many seconds it kicks.
 const SOFT := 2.0                      ## The other side of it is not made of the same stuff...
+const SHELL := 1.4                     ## A car goes through the shell better than a bullet does...
 const CRACKED := 8.0                   ## ...and whoever runs over it again finishes it off.
 const TURN := 0.24                     ## The last of them it takes to get back on its feet.
 const PANIC := Vector2(3.0, 4.0)       ## For so long they run when the light goes on.
-const TURNS := Vector2(0.14, 0.34)     ## One at a time: seconds before the next one jumps at the same car.
+const TURNS := Vector2(0.14, 0.34)     ## One at a time: seconds before the next one jumps at the same car...
+const FULL := 1.4                      ## ...and so much longer for each that is on it already: there is not much room.
 const BACK_HIGH := 0.55                ## How high its back is, in the model.
 
 var got_up := 0                        ## For tests.
@@ -53,7 +56,7 @@ func think(f: Foe, dt: float, now: float) -> bool:
 				var c := Game.cars.get_car(f.target)
 				f.ready_at = now + f.def.cooldown * randf_range(0.8, 1.25) * (0.6 if folk.dark else 1.0)
 				if c and c.alive:
-					spring(f, c, JUMP, LEAD)
+					spring(f, c, JUMP, randf_range(LEAD.x, LEAD.y))
 				else:
 					horde._go(f, S.MOVE)
 			return true
@@ -73,10 +76,10 @@ func _move(f: Foe, dt: float, now: float) -> bool:
 	var way := flat(to)
 	var d := way.length()
 	var bold := folk.dark or f.mad
-	if now >= f.ready_at and not horde.calm and d < 16.0 and d > 1.5 and absf(to.y) < 6.5 and now > _next.get(c.slot, -9.0):
-		var reach := f.def.reach * (FAR_JUMP if bold else 1.0)
-		if Horde.car_gap(c, f.pos + Vector3.UP * 0.4) < reach and not horde._blocked_between(f.pos, c.global_position):
-			_next[c.slot] = now + randf_range(TURNS.x, TURNS.y)
+	if now >= f.ready_at and not horde.calm and d < 34.0 and d > 1.5 and absf(to.y) < 6.5 and now > _next.get(c.slot, -9.0):
+		var reach := f.def.reach * (FAR_JUMP if bold else 1.0) + 1.0
+		if (way + flat(c.linear_velocity) * AHEAD).length() < reach and not horde._blocked_between(f.pos, c.global_position):
+			_next[c.slot] = now + randf_range(TURNS.x, TURNS.y) * (1.0 + FULL * c.riders.size())
 			horde._wind(f, c, now, Horde.How.LEAP, f.def.windup * (0.75 if bold else 1.0))
 			return true
 	if not _runs(f, d, now):
@@ -144,8 +147,8 @@ func spared(f: Foe, flags: int, dir: Vector3, knock: float) -> bool:
 
 
 func worth(f: Foe, flags: int, _dir: Vector3) -> float:
-	if f.back and flags & Foe.RAM:
-		return CRACKED
+	if flags & Foe.RAM:
+		return CRACKED if f.back else SHELL
 	return SOFT if f.state == S.FLAT else 1.0
 
 

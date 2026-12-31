@@ -13,7 +13,8 @@ const CEILING := 34.0                  ## at most this much: beyond that nobody 
 const SINK := 16.0                     ## How fast it comes down to there.
 const NEAR := Vector2(10.0, 27.0)      ## Where it comes down, seen from where a car is going to be.
 const APART := 5.0                     ## Not all of them in the same place.
-const UNDER := 7.0                     ## Whoever is going to be this close to the foot of its thread is dropped on.
+const UNDER := 7.0                     ## Whoever is going to be this close to the foot of its thread is dropped on...
+const FROM := 16.0                     ## ...as soon as it is no higher up than this. From up there one has longer to get away.
 const TENSE := 0.5                     ## It pulls itself together first: that, and the fall, is all the warning there is.
 const FALL := 11.0                     ## Half of what things fall with here.
 const WIDE := 1.7                      ## So close to the bodywork is a hit...
@@ -21,8 +22,8 @@ const MARK := 1.9                      ## ...and this is what is painted on the 
 const TURN_EACH := 0.45                ## One at a time: seconds until the next one lets go over the same car,
 const JUMP_EACH := 0.6                 ## or jumps at it.
 const PATIENCE := Vector2(5.0, 7.5)    ## Then it comes down to look for somebody.
-const AT_ONCE := 0.12                  ## So much of its health in one go, and it falls off its thread...
-const IN_ALL := 0.3                    ## ...or so much in all.
+const AT_ONCE := 0.2                   ## So much of its health in one go, and it falls off its thread...
+const IN_ALL := 0.4                    ## ...or so much in all.
 const ON_BACK := 1.7                   ## How long it lies on its back after that...
 const TURN := 0.26                     ## ...of which this is getting up.
 const BACK_HIGH := 1.0
@@ -191,7 +192,7 @@ func _wait(f: Foe, dt: float, now: float) -> void:
 		return
 	if horde.calm:
 		return
-	if f.pos.y - ground < HIGH + 4.5 and _drops(f, l, now):
+	if f.pos.y - ground < FROM and _drops(f, l, now):
 		return
 	if f.t > l.patience:
 		if c and flat(c.global_position - l.foot).length() > 45.0:

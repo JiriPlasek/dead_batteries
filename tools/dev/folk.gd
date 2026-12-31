@@ -208,6 +208,28 @@ func _roach() -> void:
 			horde.hit(f, 9999.0, Foe.RAM, Vector3(0, 0.2, -1).normalized(), 30.0, me.slot)
 			twice += 1 if f.alive else 0
 	_tell(twice == 0, "nobody does it twice")
+	me.build.ram = 1.0
+
+	# Straight through the middle of them, with a dozen on each side.
+	for pace: float in [14.0, 22.0, 30.0, 44.0]:
+		var got := 0
+		var cost := 0.0
+		for n in 4:
+			await _empty()
+			for i in 24:
+				_up(_put("roach", randf_range(3.0, 14.0) * (1.0 if i % 2 == 0 else -1.0), lerpf(room - 24.0, 8.0 - room, i / 23.0)))
+			var sits := horde.riders.held
+			hurt = 0.0
+			_park(at + Vector3(0, 0, room - 6.0), 0.0, pace)
+			var over := Net.now() + (room * 2.0 - 14.0) / pace
+			while Net.now() < over:
+				me.control.throttle = 1.0 if me.speed < pace else 0.0
+				me.control.boost = me.speed < pace - 1.0 and pace > 30.0
+				await get_tree().physics_frame
+			me.control.clear()
+			got += horde.riders.held - sits
+			cost += hurt
+		_tell(got <= 14, "driven through 24 of them at %.0f m/s, %.0f m far: %.1f get hold of the car, %.0f health" % [pace, room * 2.0 - 14.0, got / 4.0, cost / 4.0])
 
 
 ## Two dozen of them in a row, and a car goes over them.
@@ -340,7 +362,7 @@ func _spider() -> void:
 	await _empty()
 	f = await _hanging()
 	l = s._lines[f.id]
-	horde.hit(f, f.max_hp * 0.2, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
+	horde.hit(f, f.max_hp * 0.22, 0, Vector3(0, 0.2, -1).normalized(), 2.0, me.slot)
 	var t1 := Net.now()
 	while f.state != Foe.S.FLAT and Net.now() < t1 + 4.0:
 		await _secs(0.02)

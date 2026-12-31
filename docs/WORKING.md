@@ -55,6 +55,8 @@ For everybody who builds a part of it. What the game is meant to be stands in [D
 | `App.shot("<path>.jpg")` in a script | a picture. Not in headless runs, there it never comes back |
 | `.cache/venv/Scripts/python.exe tools/dev/sheet.py out.jpg <columns> <width> <pictures>` | several pictures on one sheet. **Look at your pictures**, and be hard on them |
 | `tools/dev/net_grab.sh`, `net_tour.sh`, `net_party.sh` | several copies of the game at one table |
+| `tools/dev/folk.gd --who=roach --wave=9` (headless) | what the seven of act three do, in numbers: roach, spider, squad, teeth, fly, rat. `folknet.sh`: the same for a guest and for somebody who comes late |
+| `tools/dev/drape.gd` (headless) | lays a spider's web over every car and writes that down. Has to be run again when a car is new or its bodywork has changed |
 | `tools/dev/flow.gd --full` | the whole evening with real key presses; needs a window, so no `--headless` |
 
 - A test script without `--by-hand` gets cars at once and skips putting them down. In tests that move the car themselves set `Game.driver.car = null`.

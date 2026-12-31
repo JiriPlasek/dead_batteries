@@ -3,7 +3,7 @@ extends Node
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/act.gd --people=4 --seed=1 [--from=boss --money=900] [--stage=0]
 ##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
 ##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
-##   things in between.
+##   things in between, but --without=rent_book.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -20,6 +20,7 @@ var _next := 0.0
 var _count_at := 0.0
 var _move_t0 := -1.0
 var still: Dictionary[int, int] = {}
+var _floor: Dictionary[String, int] = {}
 var stood := 0
 
 
@@ -189,6 +190,7 @@ func _prize(slot: int) -> void:
 	var n := run_prizes.size()
 	if n == 0:
 		run_prizes = Content.TROPHIES[clampi(Game.run.act if Game.run.phase == Run.P.SPOILS else Game.run.stage, 0, Content.TROPHIES.size() - 1)].duplicate()
+		run_prizes.erase(App.opt("without", ""))
 		run_prizes.shuffle()
 		n = run_prizes.size()
 	var id := str(run_prizes.pop_back())
@@ -238,8 +240,21 @@ func _report(p: int) -> void:
 		var up := maxf(a[0] - a[4], 1.0)
 		line += "  %s %.0f m/s, health %.0f%%, crowd %.1f, dead %.0f%%, kills %d, dmg %.0f;" % [Game.cars.builds[s].car, a[1] / up, a[2] / up * 100.0, a[3] / up, a[4] / maxf(a[0], 1) * 100.0, run.score(s).kills, run.score(s).dmg]
 	print(line, "  heals %d, foes %d, holds on cars %d of %d tries" % [healed, Game.horde.count(), Game.horde.riders.held, Game.horde.lunges])
+	if run.act == 2:
+		_on_the_floor()
 	feel.clear()
 	healed = 0.0
+
+
+## What those of act three have tried since the last report, and what came of it.
+func _on_the_floor() -> void:
+	var k := Game.horde.folk
+	var now: Dictionary[String, int] = {"spiders let go": k.spiders.drops, "hit": k.spiders.hits, "were shot down": k.spiders.shot_down, "volleys": k.soldiers.volleys, "shots": k.soldiers.shots,
+		"teeth ran down": k.teeth.run_down, "bit": k.teeth.bitten, "flies got out of the way": k.flies.slipped, "rat bit": k.rats.bites, "swung": k.rats.swings, "ran": k.rats.runs,
+		"into a wall": k.rats.walls, "and hit": k.rats.bitten + k.rats.swept + k.rats.trampled, "roaches got up again": k.roaches.got_up}
+	print("    on the floor: ", ", ".join(now.keys().map(func(w: String) -> String: return "%s %d" % [w, now[w] - int(_floor.get(w, 0))])),
+		"; everybody has: ", ", ".join(Game.cars.builds.values().map(func(b: Build) -> String: return "%.0f health, %d%% armour%s" % [b.max_hp, roundi(b.armour * 100.0), ", the rent book" if b.count("rent_book") > 0 else ""])))
+	_floor = now
 
 
 ## A bot drives the host's car. Every act begins with a new car, so this has to be looked after all the time.

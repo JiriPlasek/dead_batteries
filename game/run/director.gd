@@ -24,13 +24,16 @@ const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustl
 	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
 	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first", "rat": "rat_first"}
 
+## In act three: so many of all packs come up in front of somebody and not just somewhere around him.
+const IN_THE_WAY := 0.75
+
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7
 
 ## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
 ## before it ended, with worse company.
-const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 60.0, 69.0, 78.0, 88.0]
-const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 5.8, 6.7, 7.6, 8.5]
+const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 66.0, 77.0, 88.0, 100.0]
+const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 6.2, 7.2, 8.2, 9.2]
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
 ## their share.
@@ -323,6 +326,13 @@ func _place(e: Content.EnemyDef) -> Vector3:
 		return Game.horde.spot_near(c.global_position, 90.0, 140.0)
 	if e.pack:
 		return Game.horde.spot_near(ahead, 62.0, 95.0)          # One hears them before one sees them.
+	if e.act == 2 and c.speed_total() > 10.0 and rng.randf() < IN_THE_WAY:
+		# Nobody down there is as quick as a car. So most of them come up where it is going.
+		for i in 6:
+			var way := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z).normalized().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
+			var p := Game.horde.spot_near(c.global_position + way * rng.randf_range(44.0, 88.0), 0.0, 6.0)
+			if p != Vector3.INF:
+				return p
 	return Game.horde.spot_near(ahead, 34.0, 72.0)
 
 
