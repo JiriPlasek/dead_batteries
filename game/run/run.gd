@@ -13,7 +13,7 @@ const WAVES := 4                       ## Per act.
 const SHOP_OPENS := 2.6                ## The dead fall over and the coins come in first.
 const NO_CLOCK := 36000.0              ## Alone at the table nobody hurries you.
 
-class Score:
+class Score:                           ## As the board has it, see there.
 	var kills := 0
 	var dmg := 0.0
 	var downs := 0
@@ -39,6 +39,7 @@ var lasted := 0.0
 var director := Director.new()
 var dustin: DustinScore
 var rush := Rush.new()                 ## When they all come at once.
+var board := ScoreBoard.new()          ## Who is how good.
 var bots: Array[BotDriver] = []
 var _purse_t := 0.0
 var ready_slots: Dictionary[int, bool] = {}
@@ -58,13 +59,11 @@ func _init() -> void:
 	spoils.name = "Spoils"
 	add_child(spoils)
 	add_child(rush)
+	add_child(board)
 
 
 func _ready() -> void:
 	Game.horde.died.connect(_on_died)
-	Game.horde.struck.connect(func(_f: Foe, d: float, _fl: int, slot: int) -> void:
-		if slot >= 0:
-			score(slot).dmg += d)
 	Game.cars.went_down.connect(_on_down)
 	Game.cars.came_back.connect(_on_back)
 	Net.player_left.connect(func(slot: int, _who: String) -> void:
@@ -179,6 +178,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	_coats.clear()
 	bots.clear()
 	spoils.clear()
+	board.clear()
 	_dead_t = 0.0
 	Game.fight.wipe()
 	director = Director.new()
@@ -227,7 +227,7 @@ func _got_up(slot: int) -> void:
 	var had: Dictionary = Game.cars.builds[slot].pack() if Game.cars.builds.has(slot) else _kept.get(slot, {})
 	if multiplayer.is_server() and who and not who.bot and who.ticket != "" and not had.is_empty():
 		_coats[who.ticket] = {"build": had, "earned": int(earned.get(slot, 0)), "spent": int(spent.get(slot, 0)),
-			"crates": int(crates.get(slot, 0)), "score": scores.get(slot)}
+			"crates": int(crates.get(slot, 0))}
 	Game.cars.remove(slot)
 	shops.erase(slot)
 	for d: Dictionary in [earned, spent, crates, scores, ready_slots, _rents, _kept]:
@@ -304,14 +304,11 @@ func catch_up(peer: int, slot: int) -> void:
 		earned[slot] = coat["earned"]
 		spent[slot] = coat["spent"]
 		crates[slot] = coat["crates"]
-		if coat["score"]:
-			scores[slot] = coat["score"]
 	_dirty = true
 	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, Game.horde.dmg_scale], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
-	_tally.rpc_id(peer, _pack_scores())
 	Game.loot.catch_up(peer)
 	_seat_late.rpc(slot, Net.now() + Placing.SECS, coat.get("build", {}))
 	spoils.catch_up(peer)
@@ -334,6 +331,7 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	if not Net.active:
 		await Net.joined
 	_begin(act_, [] as Array[int], randi())
+	board.ask()
 	for s: int in kept:
 		_kept[s] = kept[s]
 	# Whoever has a build has a car. The others still hold theirs in their hands.
@@ -566,7 +564,6 @@ func _physics_process(dt: float) -> void:
 				Game.cars.revive(s, 0.6)
 			dale("car_down_solo")
 		elif spares <= 0 and _dead_t > 2.2:
-			_tally.rpc(_pack_scores())
 			_go(P.OVER, wave, 0.0)
 	else:
 		_dead_t = 0.0
@@ -618,7 +615,6 @@ func next_act() -> int:
 
 ## Host: everybody has their share. That was the act. After the last one there are results, after the others the next one.
 func act_done() -> void:
-	_tally.rpc(_pack_scores())
 	if act + 1 < Content.ACTS_BUILT:
 		_on_we_go.rpc(act + 1, stage + 1, Net.now())
 		return
@@ -729,27 +725,6 @@ func _hurry(t: float) -> void:
 	ends = t
 
 
-func _pack_scores() -> Dictionary:
-	var d := {}
-	for s: int in scores:
-		var q := scores[s]
-		d[s] = [q.kills, q.dmg, q.downs, q.revives, q.best]
-	return d
-
-
-## The host counted everything; everybody else only saw their own part.
-@rpc("authority", "call_remote", "reliable")
-func _tally(d: Dictionary) -> void:
-	for s: int in d:
-		var a: Array = d[s]
-		var q := score(s)
-		q.kills = int(a[0])
-		q.dmg = float(a[1])
-		q.downs = int(a[2])
-		q.revives = int(a[3])
-		q.best = maxi(q.best, int(a[4]))
-
-
 func _wave_secs() -> float:
 	return Content.WAVE_SECS[clampi(in_act(), 0, Content.WAVE_SECS.size() - 1)]
 
@@ -797,14 +772,12 @@ static func share_of(people: int) -> float:
 
 func _on_died(f: Foe, slot: int, flags: int) -> void:
 	if slot >= 0:
-		score(slot).kills += 1
 		var c := Game.cars.get_car(slot)
 		if c and c.mine:
 			Perks.killed(c, f, flags)
 		if slot == Net.my_slot:
 			_streak += 1
-			_streak_t = 2.2
-			score(slot).best = maxi(score(slot).best, _streak)
+			_streak_t = ScoreBoard.STREAK
 			if Game.hud:
 				Game.hud.killed(f, flags, _streak)
 			if _streak == 14:
@@ -843,19 +816,13 @@ func _rent(slot: int) -> float:
 	return 1.0 + floorf(_rents[slot] / 25.0)
 
 
-func _on_down(slot: int, _cause: String) -> void:
-	score(slot).downs += 1
+func _on_down(_slot: int, _cause: String) -> void:
 	if Game.cars.all.size() > 1:
 		var up := Game.cars.alive_cars().size()
 		Sfx.dale("last_standing" if up == 1 else "car_down", 2, 8.0)
 
 
-func _on_back(slot: int) -> void:
-	var c := Game.cars.get_car(slot)
-	if c and phase == P.WAVE:
-		for o: Car in Game.cars.alive_cars():
-			if o != c and Cars.in_circle(o, c):
-				score(o.slot).revives += 1
+func _on_back(_slot: int) -> void:
 	if phase == P.WAVE and Game.cars.all.size() > 1:
 		Sfx.dale("revive", 1, 12.0)
 

@@ -99,15 +99,7 @@ func _ready() -> void:
 			pts.append("%d: %d kills %d damage" % [s, Game.run.scores[s].kills, roundi(Game.run.scores[s].dmg)])
 	print("%s in the shop: calm %s, %s" % [who, Game.horde.calm, "; ".join(pts)])
 	if role == "host":
-		Game.run._tally.rpc(Game.run._pack_scores())
 		await get_tree().create_timer(3.0).timeout
-	else:
-		await get_tree().create_timer(1.5).timeout
-		var d: Array[String] = []
-		for s in 8:
-			if Game.run.scores.has(s):
-				d.append("%d: %d" % [s, roundi(Game.run.scores[s].dmg)])
-		print("%s after the host's sums: damage %s" % [who, "; ".join(d)])
 	print(who, " done")
 	get_tree().quit()
 

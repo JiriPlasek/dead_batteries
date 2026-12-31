@@ -128,6 +128,7 @@ func _claim(jump: int, slot: int) -> void:
 	if not paid.has(jump):
 		cash = maxi(1, roundi(PER_SKULL * float(j["skulls"]) * sqrt(Run.share_of(Net.players.size()))))
 		Game.run.bonus(cash)
+		Game.run.board.jumped(slot, float(j["skulls"]))
 	_tell.rpc(jump, slot, cash)
 
 
