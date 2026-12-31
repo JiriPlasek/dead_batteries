@@ -43,7 +43,7 @@ const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 const TENDER: Array[float] = [0.76, 0.80]
 ## One or two are let off lightly for being so few. From the third act on no longer quite so lightly: so many more come, and
 ## they hit so much harder than that.
-const FEW := 1.18
+const FEW := 1.25
 
 var act := 0
 var step := 0                          ## Which wave of this act.

@@ -1,6 +1,6 @@
 extends Node
 ## Those who live on the floor, one kind after the other in front of a car. Checks the trick of each of them by numbers.
-##   GODOT_ARGS="--headless --fixed-fps 120" bash tools/dev/run.sh -t 300 tools/dev/folk.gd [--who=roach,spider] [--car=repo] [--wave=9]
+##   GODOT_ARGS="--headless --fixed-fps 120" bash tools/dev/run.sh -t 300 tools/dev/folk.gd [--who=fair,roach,spider,squad,teeth,fly,rat] [--car=repo] [--wave=9]
 ## Prints one line for every check, GOOD or BAD, and how many were bad. folkshow.gd takes the pictures.
 
 const TRIES := 12                      ## So many volleys for each way of getting out of them: with six it was chance that decided.
@@ -114,6 +114,30 @@ func _up(f: Foe) -> void:
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+# --- All of them ------------------------------------------------------------------------------------------------------------------
+
+## Whoever is healthy survives any single blow, in the last wave, in the weakest car, with any number of people at the table.
+func _fair() -> void:
+	var weak := INF
+	for c: Content.CarDef in Content.cars.values():
+		weak = minf(weak, c.hp)
+	var line := ""
+	var worst := 0.0
+	for n: int in [1, 2, 3, 8]:
+		Director.tune(3 * Run.WAVES - 1, n)
+		var most := 0.0
+		var who := ""
+		for e in Content.enemy_list:
+			var d := maxf(e.dmg, e.shot_dmg) * horde.dmg_scale
+			if e.act == 2 and d > most:
+				most = d
+				who = e.id
+		line += "%s%d: %.0f (%s)" % [", " if line != "" else "", n, most, who]
+		worst = maxf(worst, most)
+	Director.tune(Game.run.wave, 1)
+	_tell(worst < weak, "the hardest single blow of the last wave, by how many are playing: %s; the weakest car has %.0f" % [line, weak])
 
 
 # --- Cockroaches ------------------------------------------------------------------------------------------------------------------
