@@ -29,7 +29,8 @@ const SWING := 0.9                     ## Whoever drives round them by this much
 const ARM := 2.3                       ## This close it is the bayonet.
 const TUBE := 0.8                      ## Seconds from lifting the tube to the rocket being out of it.
 const ROCKET := 5.2                    ## How wide that goes off.
-const SOFT := 2.0                      ## How much more fire does to them than to others.
+const SOFT := 2.0                      ## How much more fire does to them than to others...
+const HOLLOW := 2.5                    ## ...and a car that drives into them.
 const MUZZLE := Vector3(0.188, 1.6, -1.1)
 const TUBE_END := Vector3(0.188, 2.02, -0.46)
 const HEEL := Vector3(0.0, 0.0, 0.3)   ## The edge of what they stand on. Over that they tip.
@@ -387,6 +388,10 @@ func tick(dt: float) -> void:
 	var now := Net.now()
 	for q: Squad in _squads.values():
 		_command(q, now)
+
+
+func worth(_f: Foe, flags: int, _dir: Vector3) -> float:
+	return HOLLOW if flags & Foe.RAM else 1.0
 
 
 ## Their lines. They follow somebody, and then they stop doing that: this is the moment to be somewhere else.

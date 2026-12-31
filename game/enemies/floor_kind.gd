@@ -43,8 +43,8 @@ func worth(_f: Foe, _flags: int, _dir: Vector3) -> float:
 	return 1.0
 
 
-## That should have been the end of it. True: but it was not. Asked on the shooter's machine and on the host, so the answer has
-## to be the same on both.
+## Asked about every hit, when it has been taken off its health. True: that is all it does, even if it ought to have been the
+## end of it. Asked on the shooter's machine and on the host, so the answer has to be the same on both.
 func spared(_f: Foe, _flags: int, _dir: Vector3, _knock: float) -> bool:
 	return false
 

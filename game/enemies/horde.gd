@@ -481,7 +481,7 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 	if f.boss:
 		return false
 	f.hp -= dmg
-	if f.hp <= 0.0 and f.kind and f.kind.spared(f, flags, dir, knock):
+	if f.kind and f.kind.spared(f, flags, dir, knock):
 		return false
 	if f.hp <= 0.0:
 		f.doomed = 0.9
@@ -543,7 +543,7 @@ func _take(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int
 		f.stun = maxf(f.stun, 1.1 if f.def.mass < 1.0 or f.def.brain == "stride" else 0.5)
 	if flags & Foe.FREEZE:
 		f.frost = maxf(f.frost, 3.2 if f.def.mass < 1.0 else 1.4)
-	if f.hp <= 0.0 and f.kind and f.kind.spared(f, flags, dir, knock):
+	if f.kind and f.kind.spared(f, flags, dir, knock):
 		return
 	if f.hp <= 0.0 or (flags & Foe.EXECUTE and f.hp < f.max_hp * _finish_at(slot)):
 		_kill(f, slot, flags, dir, knock)

@@ -1,8 +1,8 @@
 class_name Roaches
 extends FloorKind
 ## The crowd of The Floor. They run, stop dead, and run again, nearly all of them at the same moment: that is what one hears.
-## Close by they jump and climb onto the car. One in three gets up again after it has been run over, once. They are afraid of
-## the light when it goes on, and of nothing while it is off.
+## Close by they jump and climb onto the car. Who is run over and not dead lies on its back, legs in the air, and gets up again:
+## once. The second time it is cracked already. They are afraid of the light when it goes on, and of nothing while it is off.
 
 const BEAT := 1.75                     ## Seconds from one start to the next...
 const DUTY := 0.6                      ## ...and the share of them in which they run.
@@ -11,9 +11,12 @@ const DUTY_DARK := 0.86
 const BOLD := 1.18                     ## In the dark: so much faster.
 const JUMP := 17.0                     ## How fast they are in the air, along the ground.
 const FAR_JUMP := 1.4                  ## In the dark they jump from so much further away.
-const HARD := 3                        ## One in so many gets up again...
-const LEFT := 0.45                     ## ...with so much of its health...
-const ON_BACK := 2.0                   ## ...after so many seconds of kicking.
+const OVER := 15.0                     ## A push as hard as this puts it on its back: a car at 14 m/s.
+const HARD := 3                        ## One in so many survives it even if it should not...
+const LEFT := 0.45                     ## ...with so much of its health.
+const ON_BACK := 2.0                   ## For so many seconds it kicks.
+const SOFT := 2.0                      ## The other side of it is not made of the same stuff...
+const CRACKED := 8.0                   ## ...and whoever runs over it again finishes it off.
 const TURN := 0.24                     ## The last of them it takes to get back on its feet.
 const PANIC := Vector2(3.0, 4.0)       ## For so long they run when the light goes on.
 const TURNS := Vector2(0.14, 0.34)     ## One at a time: seconds before the next one jumps at the same car.
@@ -122,19 +125,27 @@ func _drop_off(f: Foe) -> void:
 # --- Everywhere -------------------------------------------------------------------------------------------------------------------
 
 func spared(f: Foe, flags: int, dir: Vector3, knock: float) -> bool:
-	if f.back or f.id % HARD != 0 or f.state == S.FLAT or flags & Foe.RAM == 0 or flags & (Foe.EXECUTE | Foe.IGNITE | Foe.FREEZE) != 0 \
+	if f.back or f.state == S.FLAT or flags & Foe.RAM == 0 or flags & (Foe.EXECUTE | Foe.IGNITE | Foe.FREEZE) != 0 \
 			or f.burn > 0.0 or f.frost > 0.0 or f.rides >= 0:
 		return false
+	if f.hp > 0.0:
+		if knock < OVER:
+			return false                       # Only pushed out of the way.
+	elif f.id % HARD == 0:
+		f.hp = f.max_hp * LEFT
+	else:
+		return false
 	f.back = true
-	f.hp = f.max_hp * LEFT
 	if horde.multiplayer.is_server():
 		f.due = 1.0
 		horde.throw(f, Vector3(dir.x, 0.0, dir.z).normalized() * clampf(knock * 0.3, 5.0, 13.0) + Vector3.UP * clampf(knock * 0.16, 4.0, 7.0))
 	return true
 
 
-func worth(f: Foe, _flags: int, _dir: Vector3) -> float:
-	return 2.0 if f.state == S.FLAT else 1.0        # The soft side.
+func worth(f: Foe, flags: int, _dir: Vector3) -> float:
+	if f.back and flags & Foe.RAM:
+		return CRACKED
+	return SOFT if f.state == S.FLAT else 1.0
 
 
 ## All these feet. And then, all at once, nothing.

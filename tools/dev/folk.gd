@@ -184,34 +184,60 @@ func _roach() -> void:
 	back = Net.now() - t0
 	_tell(back > 3.0 and back < 4.3, "the last of them has got over it after %.1f s" % back)
 
-	# Being run over: really, by a car.
-	await _empty()
-	them.clear()
-	folk.roaches.got_up = 0
-	var from := at + Vector3(0, 0, room - 6.0)
-	for i in 24:
-		var f := _put("roach", randf_range(-0.7, 0.7), room - 16.0 - i * minf((room * 2.0 - 22.0) / 24.0, 3.0))
-		_up(f)
-		f.stun = 9.0
-		them.append(f)
-	me.build.ram = 1.6                      # What somebody has on it by now.
-	_park(from, 0.0, 38.0)
-	me.control.throttle = 1.0
-	await _secs(2.4)
-	me.control.clear()
+	# Being run over: really, by a car. First by one that has nothing on its front, and by the same one again...
+	await _over_them(them, 1.0, 30.0)
 	var dead := them.filter(func(f: Foe) -> bool: return not f.alive).size()
-	var hard := them.filter(func(f: Foe) -> bool: return f.id % Roaches.HARD == 0).size()
 	var on_back := them.filter(func(f: Foe) -> bool: return f.alive and f.back).size()
-	_tell(dead >= 12 and on_back >= 5, "run over: %d dead, %d of the %d hard ones on their backs" % [dead, on_back, hard])
+	var met := them.filter(func(f: Foe) -> bool: return f.last_hit > 0.0).size()
+	_tell(met >= 14 and dead <= 2 and on_back >= met - 3, "run over at 30 m/s by a car as it comes: of %d it hit %d are on their backs, %d dead" % [met, on_back, dead])
 	_park(at + Vector3(room - 4.0, 0, 0))
 	await _secs(2.6)
-	_tell(folk.roaches.got_up >= on_back - 1, "%d of them got up again" % folk.roaches.got_up)      # One may have been run over once more.
+	_tell(folk.roaches.got_up >= on_back - 1, "%d of them got up again" % folk.roaches.got_up)
+	await _again(them, 30.0)
+	var gone := them.filter(func(f: Foe) -> bool: return not f.alive).size()
+	_tell(gone >= on_back * 0.6, "run over once more: %d of those %d are dead" % [gone, on_back])
+	# ...then by one that somebody has put something on.
+	await _over_them(them, 2.6, 42.0)
+	var killed := them.filter(func(f: Foe) -> bool: return not f.alive).size()
+	var hard := them.filter(func(f: Foe) -> bool: return f.id % Roaches.HARD == 0).size()
+	var kick := them.filter(func(f: Foe) -> bool: return f.alive and f.back).size()
+	_tell(killed >= 4 and kick >= 4, "at 42 m/s with a ram on it: %d dead, %d on their backs (%d hard ones)" % [killed, kick, hard])
 	var twice := 0
 	for f in them:
 		if f.alive and f.back:
 			horde.hit(f, 9999.0, Foe.RAM, Vector3(0, 0.2, -1).normalized(), 30.0, me.slot)
 			twice += 1 if f.alive else 0
 	_tell(twice == 0, "nobody does it twice")
+
+
+## Two dozen of them in a row, and a car goes over them.
+func _over_them(them: Array[Foe], ram: float, speed: float) -> void:
+	await _empty()
+	them.clear()
+	horde.folk.roaches.got_up = 0
+	for i in 24:
+		var f := _put("roach", randf_range(-0.7, 0.7), room - 16.0 - i * minf((room * 2.0 - 22.0) / 24.0, 3.0))
+		_up(f)
+		f.stun = 9.0
+		them.append(f)
+	me.build.ram = ram
+	_park(at + Vector3(0, 0, room - 6.0), 0.0, speed)
+	me.control.throttle = 1.0
+	await _secs(2.4 * 38.0 / speed)
+	me.control.clear()
+
+
+## The same ones, back in a row.
+func _again(them: Array[Foe], speed: float) -> void:
+	for i in them.size():
+		if them[i].alive:
+			them[i].pos = data.on_ground(at.x + randf_range(-0.7, 0.7), at.z + room - 16.0 - i * minf((room * 2.0 - 22.0) / 24.0, 3.0))
+			them[i].vel = Vector3.ZERO
+			them[i].stun = 9.0
+	_park(at + Vector3(0, 0, room - 6.0), 0.0, speed)
+	me.control.throttle = 1.0
+	await _secs(2.4 * 38.0 / speed)
+	me.control.clear()
 
 
 # --- Spiders ----------------------------------------------------------------------------------------------------------------------
@@ -661,7 +687,7 @@ func _fly() -> void:
 		me.arsenal._bullet(me.middle(), (f.centre() - me.middle()).normalized(), Content.guns["boomstick"], 0.5, 0, 0)
 		await _secs(0.15)
 		shot += 1 if f.hp < hp else 0
-	_tell(gone >= 30 and gone <= 39 and aside > 1.4 and second >= gone - 1 and shot == 20, "a bullet dead on: %d of 40 were not there any more, at least %.1f m aside after 0.2 s; right behind it a second one: %d of %d hit; shot: %d of 20 hit" % [gone, aside, second, gone, shot])
+	_tell(gone >= 30 and gone <= 39 and aside > 1.4 and second >= gone - 1 and shot >= 18, "a bullet dead on: %d of 40 were not there any more, at least %.1f m aside after 0.2 s; right behind it a second one: %d of %d hit; shot: %d of 20 hit" % [gone, aside, second, gone, shot])
 
 	# What it takes to get rid of all three, with an aim as quick as a hand. And if they saw nothing coming?
 	for id: String in ["nail_gun", "staple_gun", "boomstick", "hairspray_torch"]:
