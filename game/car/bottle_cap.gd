@@ -18,7 +18,8 @@ var _cap: Node3D
 var _wire: MeshInstance3D
 var _gold: ShaderMaterial
 var _car: Car                          ## The one that has been measured...
-var _gun: GunModel                     ## ...with this on the roof.
+var _gun: GunModel                     ## ...with this on the roof...
+var _size := 0.0                       ## ...when it was this big.
 var _foot := Vector3.ZERO              ## Where the wire begins, seen from the body of the car, in metres of the table.
 var _top := 1.0                        ## The highest thing above that.
 var _wide := WIDE
@@ -69,7 +70,7 @@ func _process(dt: float) -> void:
 		return
 	if want != slot:
 		_leave(want, car)
-	if car != _car or (look.guns[0] if not look.guns.is_empty() else null) != _gun:
+	if car != _car or absf(look.scale.x - _size) > 0.002 or (look.guns[0] if not look.guns.is_empty() else null) != _gun:
 		_measure(car, look)
 	visible = true
 	_gold.set_shader_parameter("glow", 0.7 if Game.arena.sky.night or car.in_pipe else 0.07)
@@ -157,6 +158,7 @@ func _measure(car: Car, look: CarVisual) -> void:
 	_gun = look.guns[0] if not look.guns.is_empty() else null
 	var inv := look.body.global_transform.affine_inverse()
 	var k := look.scale.x
+	_size = k
 	var mount := look.mounts.get("mount_roof") as Node3D
 	_foot = (inv * mount.global_position if mount else Vector3(0.0, look.meshes[0].get_aabb().end.y, 0.0)) * k
 	_top = 0.0

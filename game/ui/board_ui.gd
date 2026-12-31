@@ -104,7 +104,7 @@ func _on_counted() -> void:
 	var b := Game.run.board
 	var here: Array[int] = []
 	for r in b.rows:
-		if not r.gone and Game.cars.all.has(r.slot):
+		if not r.gone and Net.players.has(r.slot):
 			here.append(r.slot)
 	var same := here.size() == _slips.size()
 	for s: int in _slips.keys():
@@ -271,11 +271,11 @@ func _list_now() -> int:
 	var a: Array = [b.seq, b.crown, _list_m, _list_s, _held > 0.4 and not other_page(), Settings.on("access/hud_contrast")]
 	for s: int in _slips:
 		var c: Car = Game.cars.all.get(s)
-		if c:
-			var q := _slips[s]
-			a.append_array([s, q.y, q.up, q.down, c.alive, int(c.hp / maxf(c.max_hp(), 1.0) * 75.0), int(c.revive * 75.0)])
-			for p in q.paid:
-				a.append(p[2])
+		var q := _slips[s]
+		a.append_array([s, q.y, q.up, q.down])
+		a.append_array([c.alive, int(c.hp / maxf(c.max_hp(), 1.0) * 75.0), int(c.revive * 75.0)] if c else [-1])
+		for p in q.paid:
+			a.append(p[2])
 	return a.hash()
 
 
@@ -286,7 +286,7 @@ func _draw_list() -> void:
 	var b := Game.run.board
 	var list: Array[ScoreBoard.Row] = []
 	for r in b.rows:
-		if _slips.has(r.slot) and not r.gone and Game.cars.all.has(r.slot):
+		if _slips.has(r.slot) and not r.gone and Net.players.has(r.slot):
 			list.append(r)
 	# Whoever is passing somebody lies on top.
 	list.sort_custom(func(x: ScoreBoard.Row, y: ScoreBoard.Row) -> bool: return _slips[x.slot].up < _slips[y.slot].up)
@@ -306,7 +306,8 @@ func beside(at: Vector2, rim: Rect2, s: float) -> Vector2:
 
 func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float) -> void:
 	var q := _slips[r.slot]
-	var c := Game.cars.all[r.slot]
+	var c: Car = Game.cars.all.get(r.slot)       # Nobody loses their place because their car is not on the table just now.
+	var down := c != null and not c.alive
 	var y := m + (q.y * ROW + 1.0) * s
 	var me := r.slot == Net.my_slot
 	var plain := Settings.on("access/hud_contrast")
@@ -318,7 +319,7 @@ func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float)
 		Look.draw_tape(on, Rect2(m - 10.0 * s, y - 3.0 * s, WIDE * s, 46.0 * s), Color(Color("a8730f") if not taped else Look.AMBER, 0.94 * minf(1.0, q.up * 1.6)))
 	elif q.down > 0.0:
 		on.draw_rect(Rect2(m - 10.0 * s, y - 3.0 * s, WIDE * s, 46.0 * s), Color(Look.RED, 0.34 * minf(1.0, q.down)))
-	var col := Look.INK if taped else (Look.PAPER if c.alive else Look.RED)
+	var col := Look.INK if taped else (Look.RED if down else Look.PAPER)
 	var low := Color(Look.INK, 0.72) if taped else Look.DIM
 	# The place. Machines have none.
 	if r.bot:
@@ -332,20 +333,22 @@ func _line(on: CanvasItem, r: ScoreBoard.Row, b: ScoreBoard, m: float, s: float)
 	var ps := 26
 	var pw := Look.big.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(ps * s)).x
 	var right := m + (WIDE - 22.0) * s
-	_put(on, s, Look.big, Vector2(right, y + 30.0 * s), words, ps, col if c.alive or taped else Look.PAPER, 2, taped)
+	_put(on, s, Look.big, Vector2(right, y + 30.0 * s), words, ps, Look.PAPER if down and not taped else col, 2, taped)
 	var room := right - pw - 14.0 * s - (m + 46.0 * s)
 	var cap := r.slot == b.crown
 	var wide := room - (34.0 * s if cap else 0.0)
 	var fs := roundi(ScoreSheet.fit(Look.bold, r.name, roundi(23 * s), wide, 0.8) / s)
 	var name_ := ScoreSheet.cut(Look.bold, r.name, roundi(fs * s), wide)
-	_put(on, s, Look.bold, Vector2(m + 46.0 * s, y + 18.0 * s), name_, fs, Look.RED.darkened(0.25) if taped and not c.alive else col, 0, taped)
+	_put(on, s, Look.bold, Vector2(m + 46.0 * s, y + 18.0 * s), name_, fs, Look.RED.darkened(0.25) if taped and down else col, 0, taped)
 	if cap:
 		var x := m + 50.0 * s + Look.bold.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fs * s)).x
 		var w := 31.0 * s
 		var h := w * ScoreSheet.CAP.get_height() / ScoreSheet.CAP.get_width()
 		on.draw_texture_rect(ScoreSheet.CAP, Rect2(x, y + 10.0 * s - h * 0.5, w, h), false)
 	# Under it how they are. My own battery and health are large at the bottom; here it says what it takes.
-	if not c.alive:
+	if c == null:
+		_put(on, s, Look.semi, Vector2(m + 46.0 * s, y + 36.0 * s), "car in hand", 17, low if taped else Look.PAPER, 0, taped)
+	elif down:
 		Look.bar(on, s, Rect2(m + 48.0 * s, y + 30.0 * s, 150.0 * s, 6.0 * s), c.revive, Look.GREEN)
 	elif me:
 		var gap := _gap(r, b, true)

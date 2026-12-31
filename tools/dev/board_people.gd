@@ -89,9 +89,14 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 			ui._slips[z].y = 0.88
 			ui._on_paid(a, ScoreBoard.Why.HELP, 400)
 			ui._slips[a].paid[0][2] = 0.6
+			# The last one is down, and the one before them has only just come, with the car still in their hand.
 			var last := Net.players.size() - 1
 			Game.cars.all[last].alive = false
+			var away := Game.cars.all[last - 1]
+			if last > 1:
+				Game.cars.all.erase(last - 1)
 			await now.call()
+			Game.cars.all[last - 1] = away
 			Game.cars.all[last].alive = true
 			return "drive_town_2.jpg"
 		"tale":
