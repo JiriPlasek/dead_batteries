@@ -193,8 +193,21 @@ def grow(p, J, T, spread=0.022, radius=None, fixed=None, split=None, small=0.4, 
     W[:, used] = X
     W[W < 0.015] = 0
     W = W.astype(float)
-    p.W = W / W.sum(1, keepdims=True)
+    p.W = heels(co, W / W.sum(1, keepdims=True), J)
     return p
+
+
+def heels(co, W, J):
+    """The heel lies behind the ankle, nearest to the end of the shin, but it is a piece of the foot."""
+    W = W.copy()
+    for s in ("Left", "Right"):
+        a, leg, foot = np.asarray(J[s + "Foot"], float), I[s + "LowerLeg"], I[s + "Foot"]
+        h = a[2]
+        t = smoothstep(0.55, -0.35, (co[:, 2] - h) / h) * (np.linalg.norm(co[:, :2] - a[:2], axis=1) < 3.5 * h) * (W[:, leg] > 0)
+        both = W[:, leg] + W[:, foot]
+        f = np.maximum(W[:, foot], t * both)
+        W[:, leg], W[:, foot] = both - f, f
+    return W
 
 
 def rigid(p, bone):

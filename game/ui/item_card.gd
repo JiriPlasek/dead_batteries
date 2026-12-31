@@ -47,6 +47,16 @@ func _init() -> void:
 	_tilt = randf_range(-1.0, 1.0)
 
 
+## Every picture a card can need.
+static func files() -> Array[String]:
+	var out: Array[String] = []
+	for f in ResourceLoader.list_directory("res://assets/icons"):
+		out.append("res://assets/icons/" + f)
+	for i in 6:
+		out.append("res://assets/ui/card_%d.png" % i)
+	return out
+
+
 static func icon_for(what: String) -> Texture2D:
 	if not _icons.has(what):
 		var p := "res://assets/icons/%s.png" % what

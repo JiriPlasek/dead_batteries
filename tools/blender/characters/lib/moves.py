@@ -505,8 +505,8 @@ def raise_hips(c, dz, dy=0.0, sk=CANON):
     return c
 
 
-def stride(c, k, lift=1.0, bounce=1.0, sk=CANON):
-    """Shorter or longer steps at the same rhythm."""
+def stride(c, k, lift=1.0, bounce=1.0, sk=CANON, air=None):
+    """Shorter or longer steps at the same rhythm. air: another factor for the foot that is off the ground (runs with a short contact and long legs)."""
     c = c.copy()
     m = c.p[:, 2].mean()
     c0 = c.copy()
@@ -515,8 +515,8 @@ def stride(c, k, lift=1.0, bounce=1.0, sk=CANON):
     for s in ("Left", "Right"):
         a = I[s + "Foot"]
         t = P[:, a].copy()
-        t[:, 1] *= k
         lo = t[:, 2].min()
+        t[:, 1] *= k if air is None else k + (air - k) * smoothstep(0.03, 0.20, t[:, 2] - lo)
         t[:, 2] = lo + (t[:, 2] - lo) * lift
         c.q = anim.ik_limb(sk, c.q, c.p, s + "Leg", t, None, Q[:, a])
     return c

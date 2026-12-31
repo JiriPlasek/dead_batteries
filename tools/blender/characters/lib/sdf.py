@@ -4,6 +4,7 @@ from .common import np, norm, smoothstep
 from .part import Part
 
 BIG = 1.0
+EXACT = 0.0  # > 0: every shape is worked out at least this far round its box and has no pull at all beyond (no steps in wide blends)
 
 
 def smin(a, b, k):
@@ -24,8 +25,8 @@ class Shape:
     def __call__(self, P):
         q = np.maximum(np.maximum(self.lo - P, P - self.hi), 0)
         far = np.sqrt((q * q).sum(1))
-        near = far < self.m
-        out = np.maximum(far, self.m)
+        near = far < max(self.m, EXACT)
+        out = np.maximum(far, self.m) if EXACT <= 0 else far + BIG
         if near.any():
             out[near] = self.fn(P[near])
         return out

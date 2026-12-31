@@ -107,6 +107,7 @@ static func bake(id: String, glb: String) -> Dictionary:
 		var len_ := ap.get_animation(n).length
 		var frames := maxi(2, roundi(len_ * FPS) + 1)
 		info["anims"][n] = {"at": rows.size(), "n": frames, "len": len_}
+		sk.reset_bone_poses()              # A bone that rests for a whole clip has no track in it: it would keep the pose of the clip before.
 		ap.play(n)
 		for f in frames:
 			ap.seek(len_ * f / (frames - 1), true)

@@ -15,6 +15,8 @@ var blocked: PackedByteArray
 var road: PackedFloat32Array
 var splat: Image
 var masks: Image
+var slopes: Image                          ## The normals as a picture, for the ground's shader.
+var solid_h: PackedFloat32Array            ## The heights once more, with nothing where there is a hole.
 var tunnel: PackedVector2Array
 var tunnel_s: PackedFloat32Array
 var tunnel_y: PackedFloat32Array           ## How deep its floor lies at each of these points.
@@ -38,6 +40,15 @@ static func read(id_: String) -> MapData:
 	m.blocked = _image(dir + "blocked.png").get_data()
 	assert(m.h.size() == N * N, "bad height map for " + id_)
 	m._make_normals()
+	var nimg := PackedByteArray()
+	nimg.resize(N * N * 4)
+	m.solid_h = m.h.duplicate()
+	for i in N * N:
+		nimg.encode_half(i * 4, m.normals[i].x * 0.5 + 0.5)
+		nimg.encode_half(i * 4 + 2, m.normals[i].z * 0.5 + 0.5)
+		if m.holes[i] > 0:
+			m.solid_h[i] = NAN
+	m.slopes = Image.create_from_data(N, N, false, Image.FORMAT_RGH, nimg)
 	if m.layout.has("tunnel"):
 		var t: Dictionary = m.layout["tunnel"]
 		var floors: Array = t.get("floors", [])

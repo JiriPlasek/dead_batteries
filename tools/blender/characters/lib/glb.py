@@ -7,7 +7,7 @@ import struct
 
 import numpy as np
 
-from .common import B2G, mat_from_q, q_continuous, q_from_mat, q_slerp, to_gltf
+from .common import B2G, mat_from_q, q_continuous, q_from_mat, q_mul, q_slerp, to_gltf
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -137,6 +137,11 @@ class Writer:
         sm, ch = [], []
         for i in range(lrot.shape[1]):
             q = q_continuous(lrot[:, i])
+            rest = np.asarray(self.g["nodes"][self.bone_base + i]["rotation"])
+            if np.abs(np.sign(q[0] @ rest) * q - rest).max() < 3e-5:
+                # Godot drops a track that never leaves the rest pose, and whoever samples one clip after the other then keeps
+                # the pose of the clip before. A hundredth of a degree nobody sees keeps the track.
+                q[0] = q_mul(q[0], np.array([1e-4, 0, 0, 1.0]))
             if np.abs(q - q[0]).max() < 1e-6:
                 t1 = self._t01(f, fps)
                 sm.append({"input": t1, "output": self.acc(q[[0, -1]].astype(np.float32), "VEC4"), "interpolation": "LINEAR"})

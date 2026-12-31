@@ -18,6 +18,11 @@ STRIKE = "Idiophones/Struck Idiophones/"
 USED = set()
 
 
+def uses(*keys):
+    """For sounds that come out of the cache: which recordings are inside."""
+    USED.update((k, "") for k in keys)
+
+
 def rec(key, a=0.0, b=None, sp=1.0, hp=None, rev=False):
     """A Sonniss recording that is on this PC (shots/audio/_work/dl or .cache/dl/sonniss_<year>). Stereo, peak 1. Remembers what was used."""
     f = [q for d in (os.path.join(core.ROOT, "shots", "audio", "_work", "dl"),) for q in glob.glob(os.path.join(d, key + ".*"))] + glob.glob(os.path.join(core.DL, "sonniss_*", key + ".*"))

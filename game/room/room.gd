@@ -14,8 +14,14 @@ const LAYER := 1 << 5
 ## Whatever can move is on this one as well: the light of some lamps is painted on the walls and must not be added twice.
 const LOOSE := 1 << 6
 
+## How bright the lamp over the table is for what stands on it, and in which colour. Dale has a blue foil for the night.
+const TABLE_LAMP: Dictionary[String, Array] = {"desert": [1.0, Color.WHITE], "area": [0.34, Color(0.60, 0.78, 1.0)], "floor": [0.8, Color(1.0, 0.9, 0.78)]}
+
 var cam := RoomCam.new()
 var noises := RoomNoises.new()
+var change := SceneChange.new()
+var lamp_level := 1.0
+var lamp_tone := Color.WHITE
 var env := Environment.new()
 var info: Dictionary = {}
 var minis: Dictionary[int, CarVisual] = {}   ## The cars that drive on the table right now, as small as they are.
@@ -39,6 +45,7 @@ func _init() -> void:
 	visible = false
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(cam)
+	add_child(change)
 	cam.environment = env
 	_air()
 
@@ -143,7 +150,7 @@ func _lights() -> void:
 			s.spot_angle_attenuation = 0.6
 			l = s
 		l.light_color = _colour(d["colour"], int(d["group"]))
-		l.light_energy = float(d["energy"]) * (2.6 if str(d["id"]) == "table_spill" else 1.0)
+		l.light_energy = float(d["energy"]) * float({"table_spill": 2.6, "table": 1.2}.get(str(d["id"]), 1.0))
 		l.light_size = float(d.get("size", 0.05)) * 0.5
 		# Chrome would throw every bulb straight back into the lens.
 		l.light_specular = 0.35
@@ -158,6 +165,7 @@ func _lights() -> void:
 			l.light_cull_mask = LOOSE
 		l.set_meta("energy", l.light_energy)
 		l.set_meta("group", int(d["group"]))
+		l.set_meta("colour", l.light_color)
 		if str(d.get("node", "")) == "lamp":
 			lamp.add_child(l)
 			at -= lamp.position
@@ -174,8 +182,10 @@ func _lights() -> void:
 	up.omni_attenuation = 1.4
 	up.light_specular = 0.2
 	up.light_volumetric_fog_energy = 0.0
+	up.light_cull_mask = LAYER | LOOSE        # What the table throws back does not fall on the table.
 	up.set_meta("energy", 6.5)
 	up.set_meta("group", 1)
+	up.set_meta("colour", up.light_color)
 	add_child(up)
 	lamps["bounce"] = up
 	# Somebody holds a lamp for close-ups. Comes and goes with them.
@@ -201,13 +211,29 @@ static func _v(a: Array) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 
+static func lamp_for(map: String) -> Array:
+	return TABLE_LAMP.get(map, TABLE_LAMP["desert"])
+
+
+## The lamp over the table: how bright, and what colour of foil is in front of it.
+func table_lamp(level: float, tone: Color) -> void:
+	lamp_level = level
+	lamp_tone = tone
+	if _built:
+		dim(1, float(levels.get(1, 1.0)))
+
+
 ## How bright a group of lamps is, 1 being normal.
 func dim(group: int, level: float) -> void:
 	levels[group] = level
+	if group == 1:
+		level *= lamp_level
 	for l: Light3D in lamps.values():
 		if int(l.get_meta("group")) == group:
 			l.light_energy = float(l.get_meta("energy")) * level
 			l.visible = level > 0.003
+			if group == 1:
+				l.light_color = (l.get_meta("colour") as Color) * lamp_tone
 	var bake: Dictionary = info.get("bake", {})
 	if group == 3 and bake.has("glow"):
 		RenderingServer.global_shader_parameter_set("room_light_3", Vector4.ONE * float((bake["glow"] as Dictionary)["max"]) * level)
@@ -219,7 +245,7 @@ func dim(group: int, level: float) -> void:
 func _painted(group: int, level: float) -> void:
 	var g: Dictionary = ((info.get("bake", {}) as Dictionary).get("groups", {}) as Dictionary).get(str(group), {})
 	if not g.is_empty():
-		var c := _colour(g["colour"], group)
+		var c := _colour(g["colour"], group) * (lamp_tone if group == 1 else Color.WHITE)
 		var m := float(g["max"]) * level
 		RenderingServer.global_shader_parameter_set("room_light_%d" % group, Vector4(c.r * m, c.g * m, c.b * m, 1.0))
 
@@ -268,6 +294,8 @@ func enter() -> void:
 	if shown:
 		return
 	shown = true
+	var foil := lamp_for(Game.arena.map.id if Game.arena.map else "")
+	table_lamp(foil[0], foil[1])
 	Game.arena.show_as_table(true)
 	Game.crew.giants(false)
 	visible = true

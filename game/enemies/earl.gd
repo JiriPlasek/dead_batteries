@@ -145,6 +145,20 @@ func middle() -> Vector3:
 	return body.spot("spine")
 
 
+func figure() -> Node3D:
+	var f := body.duplicate(0) as Node3D
+	f.transform = transform * body.transform
+	var out := Node3D.new()
+	out.name = "Figure"
+	out.add_child(f)
+	for l in _loose:
+		var piece := l.node.duplicate(0) as MeshInstance3D
+		piece.top_level = false
+		piece.transform = l.node.global_transform
+		out.add_child(piece)
+	return out
+
+
 func toughness() -> float:
 	return 18000.0
 

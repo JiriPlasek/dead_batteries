@@ -189,26 +189,33 @@ def scream(kind, m, sec, bend=((0, 0), (1, 0)), seed=1, vib=0.0, path=None, gate
     return keep("scream", (5, kind, m, round(sec, 5), bend, seed, vib, path, gate, wide, rel, sand, trem), make).astype(np.float64)
 
 
-def hoover(notes, sec, seed=3, rise=7.0, d=9.0, top=9000.0):
-    """Three oscillators with changing pulse width, a pitch that swoops into every note, a chorus: the vacuum cleaner of the nineties."""
+def hoover(notes, sec, seed=3, rise=5.0, swoop=0.025, octs=((0.25, 0.35), (0.5, 0.8), (1.0, 1.2)), d=6.0, d2=5.0, top=9000.0, voices=2, cents=10.0, width=0.25, saw=0.3, talk=0.5):
+    """The vacuum cleaner of the nineties, sharpened: pulses of changing width with a saw inside, a pitch that swoops into every note, a mouth between two clippers.
+    (The first one had a chorus behind it, two octaves below and a long swoop, as the original has; nobody could follow a tune on it.)"""
     def make():
         f, a, s, v = plan(notes, sec, slide=0.02, sus=0.9, rel=0.07)
-        f = f * 2 ** (-rise * np.exp(-s / 0.045) / 12)
+        f = f * 2 ** (-rise * np.exp(-s / swoop) / 12)
         n = len(f)
         t = np.arange(n) / FS
         x = np.zeros((n, 2))
-        for i, (o, lv) in enumerate(((0.25, 0.7), (0.5, 1.0), (1.0, 0.8))):
+        r = rng(seed)
+        for i, (o, lv) in enumerate(octs):
             for c in (0, 1):
-                pw = 0.5 + 0.38 * np.sin(2 * np.pi * (0.9 + 0.31 * i) * t + 1.7 * c + i)
-                z = np.cumsum(f * o * (1 + 0.004 * (c - 0.5))) / FS
-                dt = f * o / FS
-                x[:, c] += lv * (_blep(z % 1.0, dt) - _blep((z + pw) % 1.0, dt) + (2 * pw - 1) * 0)
+                for q in range(voices):
+                    de = 2 ** ((q - (voices - 1) / 2) * cents / 1200)
+                    pw = 0.5 + width * np.sin(2 * np.pi * (0.9 + 0.31 * i + 0.13 * q) * t + 1.7 * c + i + q)
+                    z = np.cumsum(f * o * de) / FS + r.random()
+                    dt = f * o * de / FS
+                    y = _blep(z % 1.0, dt)
+                    x[:, c] += lv * (y - (1 - saw) * _blep((z + pw) % 1.0, dt)) / np.sqrt(voices)
         x = core.eq(x, ("hp", 60, 2), fs=FS)
         x = _clip(x * a[:, None], d, 2.2) * np.clip(a / 0.03, 0, 1)[:, None] ** 0.5
+        y = np.stack([mouth(x[:, c], ((0, "o"), (0.5, "a"), (1, "o")), 3.0, 1.0, 1.2, fs=FS) for c in (0, 1)], axis=1)
+        x = x * (1 - talk) + y / rms(y) * rms(x) * talk
+        x = _clip(eq(x, ("hp", 120, 2), ("bell", 1500, 5, 0.7), fs=FS), d2, 3.0)
         x = down(eq(x, ("bell", 500, 3, 0.8), ("bell", 1700, 4, 0.9), ("lp", top, 2), fs=FS), K)[: int(sec * SR)]
-        x = core.chorus(x, 0.003, 0.010, (0.9, 1.3, 1.7), 0.7)
         return x / rms(x) * 0.25
-    return keep("hoover", (3, [tuple(q) for q in notes], sec, seed, rise, d, top), make).astype(np.float64)
+    return keep("hoover", (5, [tuple(q) for q in notes], sec, seed, rise, d, d2, top, voices, cents, width, saw, talk, octs, swoop), make).astype(np.float64)
 
 
 def _blep(p, d):

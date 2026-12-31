@@ -5,7 +5,7 @@ extends Node
 signal phase_changed(phase: int)
 signal money_changed(slot: int)
 
-enum P { IDLE, INTRO, WAVE, SHOP, RISE, BOSS, SPOILS, OVER, PLACE }
+enum P { IDLE, INTRO, WAVE, SHOP, RISE, BOSS, SPOILS, OVER, PLACE, CHANGE }
 
 const INTRO_SECS := 3.0
 const WAVES := 4                       ## Per act.
@@ -78,6 +78,7 @@ func stop() -> void:
 	phase = P.IDLE
 	Game.fight.wipe()
 	Game.placing.clear()
+	Game.change.stop()
 	bots.clear()
 	shops.clear()
 	ready_slots.clear()
@@ -179,6 +180,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	director.rng.seed = seed_
 	Game.cars.clear()
 	Game.placing.clear()
+	Game.change.stop()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
 	spares = 1
@@ -196,14 +198,14 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Sfx.dale("act%d_start" % (act + 1), 2, 5.0)
 
 
-## Where cars go that nobody puts down.
+## Where cars go that nobody puts down: two and two, looking the way the map wants them to look (east when it does not say).
 func _start_line(i: int, n: int) -> Transform3D:
 	var d := Game.arena.map.data
 	var st: Array = d.layout["start"]
-	var row := i / 2
-	var x := float(st[0]) + (3.2 if i % 2 == 0 else -3.2)
-	var z := float(st[1]) + row * 7.0 - (n / 2) * 2.5
-	return Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(x, d.height(x, z) + 1.2, z))
+	var b := Basis(Vector3.UP, deg_to_rad(float(st[2])) if st.size() > 2 else -PI * 0.5)
+	var at := Vector3(st[0], 0, st[1]) + b.x * ((i / 2) * 7.0 - (n / 2) * 2.5) - b.z * (3.2 if i % 2 == 0 else -3.2)
+	at.y = d.height(at.x, at.z) + 1.2
+	return Transform3D(b, at)
 
 
 ## Where something was going on just now, for a camera that wants to leave.
@@ -217,8 +219,9 @@ func last_place() -> Vector3:
 ## Somebody left. The host keeps their things for them, and the chair is empty for whoever comes next.
 func _got_up(slot: int) -> void:
 	var who := Net.gone
-	if multiplayer.is_server() and who and not who.bot and who.ticket != "" and Game.cars.builds.has(slot):
-		_coats[who.ticket] = {"build": Game.cars.builds[slot].pack(), "earned": int(earned.get(slot, 0)), "spent": int(spent.get(slot, 0)),
+	var had: Dictionary = Game.cars.builds[slot].pack() if Game.cars.builds.has(slot) else _kept.get(slot, {})
+	if multiplayer.is_server() and who and not who.bot and who.ticket != "" and not had.is_empty():
+		_coats[who.ticket] = {"build": had, "earned": int(earned.get(slot, 0)), "spent": int(spent.get(slot, 0)),
 			"crates": int(crates.get(slot, 0)), "score": scores.get(slot)}
 	Game.cars.remove(slot)
 	shops.erase(slot)
@@ -241,7 +244,9 @@ func seat(slot: int, at: Transform3D) -> void:
 	earned[slot] = int(earned.get(slot, 0))
 	spent[slot] = int(spent.get(slot, 0))
 	if Net.owns_slot(slot):
-		shops[slot] = Shop.new(slot, _seed + slot * 101 + 7)
+		# The same shop all evening, or it would offer the same things all over again.
+		if not shops.has(slot):
+			shops[slot] = Shop.new(slot, _seed + slot * 101 + 7)
 		if phase == P.SHOP:
 			shops[slot].open()
 	if p.bot and multiplayer.is_server():
@@ -253,6 +258,20 @@ func seat(slot: int, at: Transform3D) -> void:
 		Game.driver.car = c
 		Game.driver.cam = Game.cam
 		Game.cam.follow(c)
+
+
+## Everybody picks their car up again: the world under it is about to go. What is bolted on stays on.
+func take_cars_off() -> void:
+	for s: int in Game.cars.builds:
+		_kept[s] = Game.cars.builds[s].pack()
+	Game.driver.car = null
+	Game.cam.target = null
+	bots.clear()
+	Game.cars.clear()
+	for s: int in _kept:
+		if Net.players.has(s):
+			Game.crew.park(s, str(_kept[s]["c"]), Net.players[s].worn, first_build(s))
+	Game.crew.rest_all("arms_folded")
 
 
 ## Host: tell somebody who joined in the middle what is going on.
@@ -283,7 +302,7 @@ func catch_up(peer: int, slot: int) -> void:
 		if coat["score"]:
 			scores[slot] = coat["score"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began], earned, spent, packs)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -306,10 +325,12 @@ func seat_bot(slot: int) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, int], spent_: Dictionary[int, int], packs: Dictionary) -> void:
+func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, int], spent_: Dictionary[int, int], packs: Dictionary, kept: Dictionary) -> void:
 	if not Net.active:
 		await Net.joined
 	_begin(act_, [] as Array[int], randi())
+	for s: int in kept:
+		_kept[s] = kept[s]
 	# Whoever has a build has a car. The others still hold theirs in their hands.
 	var held: Array[int] = []
 	for i in order.size():
@@ -319,7 +340,8 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 			Game.cars._build(s, packs[s])
 		elif s != Net.my_slot:
 			held.append(s)
-	Game.placing.begin(held, float(where[4]) if int(where[0]) == P.PLACE else Net.now() + Placing.SECS)
+	if int(where[0]) != P.CHANGE:
+		Game.placing.begin(held, float(where[4]) if int(where[0]) == P.PLACE else Net.now() + Placing.SECS)
 	earned = earned_
 	spent = spent_
 	stage = int(where[1])
@@ -327,6 +349,8 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	won = bool(where[6])
 	began = float(where[7])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]))
+	if phase == P.CHANGE:
+		Game.change.join(act)
 
 
 ## Somebody sat down in the middle of it: they put their car down like everybody did, while the rest goes on.
@@ -336,6 +360,8 @@ func _seat_late(slot: int, t: float, had: Dictionary) -> void:
 		return
 	if not had.is_empty():
 		_kept[slot] = had
+	if phase == P.CHANGE:
+		return                                  # Everybody gets their car into their hand in a moment, and so do they.
 	if by_hand() and phase in [P.PLACE, P.INTRO, P.WAVE, P.SHOP, P.BOSS]:
 		Game.placing.begin([slot] as Array[int], maxf(t, ends if phase == P.PLACE else 0.0))
 	else:
@@ -409,12 +435,19 @@ func _set_phase(p: int, w: int, t0: float, t1: float) -> void:
 				Game.loot.gather()
 				spoils.roll()
 			_everybody_up(host)
+			Game.arena.prepare(next_act())
+		P.CHANGE:
+			Sfx.music("", 2.0)
+			Sfx.dale("transition", 2, 5.0)
+			_dead_t = 0.0
 		P.OVER:
 			lasted = Net.now() - began
 			Sfx.music("victory" if won else "defeat")
 			if not won:
 				Sfx.dale("defeat", 3, 5.0)
 			Game.horde.calm = true
+			# What the table will have to show next, whatever they decide now.
+			Game.arena.prepare(next_act() if won else 0)
 	phase_changed.emit(phase)
 
 
@@ -468,6 +501,14 @@ func _physics_process(dt: float) -> void:
 		# Everybody has let go: here we go. Nobody holds the others up for long.
 		if (Game.placing.waiting() == 0 and not Game.cars.all.is_empty()) or over_by() > 4.0:
 			_go(P.INTRO, wave, INTRO_SECS)
+		return
+	if phase == P.CHANGE:
+		if Game.change.finished():
+			var order: Array[int] = []
+			for s: int in Net.players:
+				order.append(s)
+			order.sort()
+			_hands.rpc(order, Net.now(), Net.now() + Placing.SECS)
 		return
 	if phase == P.WAVE:
 		director.run(dt, clampf((Net.now() - starts) / maxf(ends - starts, 1.0), 0.0, 1.0))
@@ -524,9 +565,17 @@ func boss_died() -> void:
 		_go(P.SPOILS, wave, NO_CLOCK)
 
 
-## Host: everybody has their share. That was the act.
+## Which act the table shows after this one. After the last of them it starts again.
+func next_act() -> int:
+	return (act + 1) % Content.ACTS_BUILT
+
+
+## Host: everybody has their share. That was the act. After the last one there are results, after the others the next one.
 func act_done() -> void:
 	_tally.rpc(_pack_scores())
+	if act + 1 < Content.ACTS_BUILT:
+		_on_we_go.rpc(act + 1, stage + 1, Net.now())
+		return
 	_won.rpc()
 	_go(P.OVER, wave, 0.0)
 
@@ -564,23 +613,42 @@ func _asked_for_lobby(slot: int) -> void:
 ## Host: nobody wants to go home. The next act, or the same table again with worse manners.
 func go_on() -> void:
 	if phase == P.OVER and won and multiplayer.is_server():
-		_on_we_go.rpc((stage + 1) % Content.ACTS_BUILT, stage + 1)
+		_on_we_go.rpc(next_act(), stage + 1, Net.now())
 
 
+## The table changes into another act. Cars come off it and are put down again once the next one stands.
 @rpc("authority", "call_local", "reliable")
-func _on_we_go(act_: int, stage_: int) -> void:
+func _on_we_go(act_: int, stage_: int, t0: float) -> void:
 	act = act_
 	stage = stage_
 	won = false
 	spares = 1
-	for c: Car in Game.cars.all.values():
-		c.lives_used = 0
+	_dead_t = 0.0
 	Game.fight.wipe()
+	Game.main.menu.close()
+	if by_hand():
+		_set_phase(P.CHANGE, stage * WAVES, t0, t0 + NO_CLOCK)
+		Game.change.begin(act, t0)
+		return
+	take_cars_off()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
-	_set_phase(P.INTRO, stage * WAVES, Net.now(), Net.now() + INTRO_SECS)
+	_set_phase(P.INTRO, stage * WAVES, t0, t0 + INTRO_SECS)
+	var order := _kept.keys()
+	for i in order.size():
+		seat(order[i], _start_line(i, order.size()))
 	Game.main.to_table()
+	Sfx.music("act%d" % (act + 1))
 	Sfx.dale("act%d_start" % (act + 1), 2, 5.0)
+
+
+## The next world stands: everybody has their car in their hand again.
+@rpc("authority", "call_local", "reliable")
+func _hands(order: Array[int], t0: float, t1: float) -> void:
+	Game.change.stop()
+	_set_phase(P.PLACE, wave, t0, t1)
+	Game.main.to_placing()
+	Game.placing.begin(order, ends)
 
 
 ## "Get on with it." Once every person has said so, the break is cut short.

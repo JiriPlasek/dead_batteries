@@ -1,0 +1,71 @@
+{
+ "materials": {
+  "body": {
+   "diff": "tall_one_body_diff.jpg",
+   "nor": "tall_one_body_nor.png",
+   "arm": "tall_one_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 3.188,
+ "notes": "Tall one: gaunt armoured giant that broke its restraints. Loose chains and the visitor pass hang on bones of their own (see extra_bones)",
+ "clips": {
+  "idle": {
+   "length_s": 4.0,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 1.467,
+   "loop": true,
+   "speed_mps": 1.65
+  },
+  "run": {
+   "length_s": 1.067,
+   "loop": true,
+   "speed_mps": 5.67
+  },
+  "attack": {
+   "length_s": 1.667,
+   "loop": false,
+   "event_s": 0.7
+  },
+  "attack2": {
+   "length_s": 1.467,
+   "loop": false,
+   "event_s": 0.567
+  },
+  "bash": {
+   "length_s": 1.4,
+   "loop": false,
+   "event_s": 0.533
+  },
+  "throw": {
+   "length_s": 1.467,
+   "loop": false,
+   "event_s": 0.567
+  },
+  "hit": {
+   "length_s": 0.667,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 2.733,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 2.4,
+   "loop": false
+  }
+ },
+ "bones": 31,
+ "triangles": 4958,
+ "extra_bones": [
+  "LeftHandChain",
+  "RightHandChain",
+  "RightFootChain",
+  "ChestPass"
+ ]
+}

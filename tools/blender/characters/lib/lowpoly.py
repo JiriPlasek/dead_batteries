@@ -128,6 +128,50 @@ def neat(part, dist=.0004):
     return q
 
 
+def unpinch(part):
+    """Edges on which two sheets of the surface touch (four faces) get a middle point for each sheet."""
+    co, t, W, ex = part.co, part.lv.reshape(-1, 3), part.W, dict(part.extra)
+    for _ in range(12):
+        n = len(co)
+        e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        f = np.tile(np.arange(len(t)), 3)
+        k = np.sort(e, 1) @ np.array([n, 1])
+        o = np.argsort(k, kind="stable")
+        e, f, k = e[o], f[o], k[o]
+        st = np.nonzero(np.r_[True, k[1:] != k[:-1]])[0]
+        ln = np.diff(np.r_[st, len(k)])
+        used, new, ends, drop = set(), [], [], []
+        for s_, l in zip(st[ln > 2], ln[ln > 2]):
+            g = [(int(e[i][0]), int(e[i][1]), int(f[i])) for i in range(s_, s_ + l)]
+            if any(x[2] in used for x in g):
+                continue
+            a, b = g[0][:2]
+            fw, bw = [x for x in g if x[0] == a], [x for x in g if x[0] != a]
+            ax = norm(co[b] - co[a])
+            inn = lambda q: (lambda d: norm(d - d @ ax * ax))(co[t[q[2]]].mean(0) - co[a])
+            for q in fw:
+                if not bw:
+                    break
+                d1 = inn(q)
+                n1 = np.cross(ax, d1)
+                w = bw.pop(int(np.argmin([np.arctan2(-(inn(x) @ n1), inn(x) @ d1) % (2 * np.pi) for x in bw])))
+                m = n + len(ends)
+                ends.append((a, b))
+                for x in (q, w):
+                    c = [v for v in t[x[2]] if v not in (a, b)][0]
+                    new += [(x[0], m, c), (m, x[1], c)]
+                    drop.append(x[2])
+                    used.add(x[2])
+        if not ends:
+            break
+        E = np.array(ends)
+        co = np.concatenate([co, 0.5 * (co[E[:, 0]] + co[E[:, 1]])])
+        W = np.concatenate([W, 0.5 * (W[E[:, 0]] + W[E[:, 1]])])
+        ex = {q: np.concatenate([v, 0.5 * (v[E[:, 0]] + v[E[:, 1]])]) for q, v in ex.items()}
+        t = np.concatenate([np.delete(t, drop, 0), np.array(new)])
+    return mh.Part(part.name, co, np.full(len(t), 3), t.ravel(), None, W, part.mat, None, ex)
+
+
 def decimate(part, tris, bones, importance=None, planar=None):
     """Edge-collapse to about `tris` triangles. importance: per-vertex 0..1 (1 = keep detail)."""
     if part.ntris() <= tris:
@@ -183,6 +227,19 @@ def decimate(part, tris, bones, importance=None, planar=None):
     return clean(p)
 
 
+def reduce(part, tris, weight=None, **opt):
+    """Like decimate, with the quadric errors of lib/qem.py. weight: per vertex, how much a deviation counts there (1 = normal)."""
+    from . import qem
+    keys = [k for k, v in part.extra.items() if np.ndim(v) == 1 and len(v) == len(part.co)]
+    att = np.concatenate([part.W] + [np.asarray(part.extra[k], float)[:, None] for k in keys], 1)
+    co, t, att, last = qem.reduce(part.co, part.lv[part.tris()], tris, weight, att, **opt)
+    n = part.W.shape[1]
+    W = att[:, :n].astype(float)
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    p = mh.Part(part.name, co, np.full(len(t), 3), t.ravel(), None, W, part.mat, None, {k: att[:, n + i].astype(float) for i, k in enumerate(keys)})
+    return clean(p)
+
+
 def clean(p, area=1e-10):
     t = p.lv[p.tris()] if (p.lt == 3).all() else None
     if t is None:
@@ -194,6 +251,54 @@ def clean(p, area=1e-10):
     one = np.zeros(len(t), bool)
     one[first] = True
     return p.keep_faces(ok & one)
+
+
+def settle(p, base, gap=0.002, rounds=16, step=0.004, facing=0.5, deep=1.0):
+    """Lifts straps and belts until no point of their outer faces lies closer than `gap` over the reduced surface `base`.
+    What stands out further than `deep` is left to poke through."""
+    from mathutils.bvhtree import BVHTree
+    t0 = base.lv[base.tris()]
+    bv = BVHTree.FromPolygons(base.co.tolist(), t0.tolist())
+    bn = base.vnormals()
+    t = p.lv[p.tris()]
+    co = p.co.copy()
+    for r in range(rounds):
+        a, b, c = co[t[:, 0]], co[t[:, 1]], co[t[:, 2]]
+        fn = norm(np.cross(b - a, c - a))
+        L = np.max([np.linalg.norm(a - b, axis=1), np.linalg.norm(b - c, axis=1), np.linalg.norm(c - a, axis=1)], 0)
+        up = np.zeros_like(co)
+        need = np.zeros(len(co))
+        worst = 0.0
+        for i in range(len(t)):
+            m = int(np.clip(np.ceil(L[i] / step), 1, 14))
+            u, v = np.meshgrid(np.arange(m + 1), np.arange(m + 1))
+            k = (u + v) <= m
+            w = np.stack([m - u[k] - v[k], u[k], v[k]], -1) / m
+            for q in w:
+                x = q @ co[t[i]]
+                loc, n_, j, dist = bv.find_nearest(x.tolist())
+                if loc is None:
+                    continue
+                n_ = np.array(n_)
+                s = norm(bn[t0[j]].mean(0))
+                if fn[i] @ s < facing:
+                    continue
+                h = gap - (x - np.array(loc)) @ n_
+                if h <= 1e-5 or h > deep:
+                    continue
+                if h > worst:
+                    worst, spot = h, x
+                e = h * q / max(q @ q, 0.3)
+                for g in range(3):
+                    if e[g] > need[t[i, g]]:
+                        need[t[i, g]] = e[g]
+                        up[t[i, g]] = s
+        if worst < 2e-4:
+            break
+        co += up * (np.minimum(need, 0.006) * 0.9)[:, None]
+    print("  settled %s: %d rounds, %.1f mm left%s" % (p.name, r + 1, worst * 1000, " at (%.2f %.2f %.2f)" % tuple(spot) if worst > 2e-3 else ""))
+    p.co = co
+    return p
 
 
 def join(parts):

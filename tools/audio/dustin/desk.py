@@ -35,7 +35,7 @@ class Song:
         self.map = np.concatenate([[0.0], np.cumsum(60.0 / self.bpm / k)])
         self.len = self.t(bars) + tail
         self.n = int(self.len * SR)
-        self.ch, self.kicks, self.marks, self.tunes = {}, [], [], []
+        self.ch, self.kicks, self.marks, self.tunes, self.audit, self.said = {}, [], [], [], [], []
 
     def t(self, bar, beat=0.0):
         """Seconds of a place in the score."""
@@ -80,14 +80,47 @@ def _stat(x, song):
     return out
 
 
-def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(), rooms=None, room_db=None, sums=None):
-    """Everything through the desk. Returns the sum before mastering, groups, and loudness per channel and bar."""
-    n = song.n
+def talk(song, names=("vox", "voice"), lo=0.12):
+    """0..1: where somebody speaks. Everything else steps back a little there, so that words stay words."""
+    e = np.zeros(song.n)
+    for k in names:
+        if k in song.ch:
+            v = np.abs(song.ch[k]).max(axis=1).astype(np.float64)
+            if v.max() > 0:
+                e = np.maximum(e, v / v.max())
+    w = np.hanning(int(0.09 * SR))
+    e = signal.oaconvolve(e, w / w.sum(), "same")
+    return np.clip((e - 0.02) / lo, 0, 1)
+
+
+def strip(x, s, n):
+    """One channel through its own boxes, at its own level."""
+    x = x.astype(np.float64)
+    for f in s.get("box", ()):
+        x = f(x)
+    if s.get("eq"):
+        x = eq(x, *s["eq"])
+    if "wide" in s:
+        x = core.width(x, s["wide"])
+    if s.get("mono"):
+        x = stereo(mono(x))
+    x = x * g(s["lufs"] - lufs(x))
+    if s.get("auto"):
+        x = x * boxes.auto(n, *s["auto"])[:, None]
+    return x
+
+
+ROOM_FOR_WORDS = {"music": 7.0, "fx": 5.0, "kit": 2.5, "drums": 1.5, "toy": 0.0, "voice": 0.0}                        # dB
+ROOM_DB = dict(arena=0.0, hall=-2.5, plate=0.0, dark=-2.0, small=0.0, echo=0.0)
+
+
+def together(channels, strips, n, hits, speech, echo_s, rooms=None, room_db=None, sums=None, note=None, most=5.0):
+    """Ducking, rooms, groups. channels: (name, sound) one after the other. The channels marked `front` lead; whatever else belongs to the music makes room for them,
+    only in the bands and at the moments where it is in the way."""
     out = {}
     sends = {k: np.zeros((n, 2), np.float32) for k in list(ROOMS) + ["echo"]}
-    table = {}
-    hits = song.kicks
     curves = {}
+    behind = {}
 
     def dc(depth, back, power=1.0, ahead=0.004):
         k = (round(depth, 3), round(back, 3), power, ahead)
@@ -95,39 +128,38 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
             curves[k] = boxes.ducker(n, hits, depth, 0.018, back, ahead=ahead, power=power)
         return curves[k]
 
-    for name in strips:
-        if name not in song.ch or (solo and name not in solo):
-            continue
+    for name, x in channels:
         s = strips[name]
-        x = song.ch[name].astype(np.float64)
-        if np.abs(x).max() < 1e-7:
-            continue
-        for f in s.get("box", ()):
-            x = f(x)
-        if s.get("eq"):
-            x = eq(x, *s["eq"])
-        if "wide" in s:
-            x = core.width(x, s["wide"])
-        if s.get("mono"):
-            x = stereo(mono(x))
-        ref = lufs(x) if s.get("ref") is None else s["ref"]
-        x = x * g(s["lufs"] - ref)
-        if s.get("auto"):
-            x = x * boxes.auto(n, *s["auto"])[:, None]
         for r, d in s.get("send", {}).items():
-            sends[r] += (x * (d(n)[:, None] if callable(d) else g(d))).astype(np.float32)
+            sends[r] += (x * g(d)).astype(np.float32)
         if s.get("duck"):
             x = x * dc(s["duck"], s.get("back", 0.16), s.get("power", 1.0), s.get("ahead", 0.004))[:, None]
-        table[name] = _stat(x, song)
         gr = s.get("group", "music")
+        q = s.get("talk", ROOM_FOR_WORDS.get(gr, 0.0))
+        if q:
+            x = x * (1 - (1 - g(-q)) * speech)[:, None]
+        if note:
+            note(name, x)
+        if s.get("only_rooms"):                             # an echo throw: nobody hears the thing itself, only what the rooms make of it
+            continue
+        if gr == "music":
+            gr = "front" if s.get("front") else "behind"
+        if gr == "behind" and sums is not None:
+            behind[name] = x.astype(np.float32)
+        elif sums is not None:
+            sums[name] = x.astype(np.float32)
         if gr not in out:
             out[gr] = np.zeros((n, 2))
         out[gr] += x
-        if sums is not None:
-            sums[name] = x.astype(np.float32)
+    if "front" in out and "behind" in out and most:
+        out["behind"], single = boxes.space(out["behind"], out["front"], most, bias=3.0, more=list(behind.values()))
+        for k, x in zip(behind, single):
+            sums[k] = x
+    elif sums is not None:
+        sums.update(behind)
     R = dict(ROOMS)
     R.update(rooms or {})
-    rd = dict(arena=0.0, hall=-2.5, plate=0.0, dark=-2.0, small=0.0, echo=0.0)
+    rd = dict(ROOM_DB)
     rd.update(room_db or {})
     w = np.zeros((n, 2))
     if np.abs(sends["echo"]).max() > 0:
@@ -141,16 +173,39 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
                 y = core.width(eq(y, ("bell", 320, -3, 0.8)), 0.8)
             w += y
     w = w * dc(0.86, 0.22, 1.0, 0.030)[:, None]
-    table["(rooms)"] = _stat(w, song)
     out["rooms"] = w
-    total = sum(out.values())
-    if getattr(song, "trim", None):
-        total = total * boxes.auto(n, *song.trim)[:, None]
-    for e in edits:
-        total = e(total)
+    if note:
+        note("(rooms)", w)
+    return out
+
+
+def mix(song, strips, echo_s=None, verbose=True, edits=(), rooms=None, room_db=None, sums=None):
+    """Everything through the desk. Returns the sum before mastering, groups, and loudness per channel and bar."""
+    n = song.n
+    table = {}
+
+    def channels():
+        for name in strips:
+            if name in song.ch and np.abs(song.ch[name]).max() > 1e-7:
+                yield name, strip(song.ch[name], strips[name], n)
+
+    def note(name, x):
+        table[name] = _stat(x, song)
+
+    out = together(channels(), strips, n, song.kicks, talk(song), echo_s, rooms, room_db, sums, note)
+    total = after(song, sum(out.values()), edits)
     if verbose:
         report(song, table)
     return total, out, table
+
+
+def after(song, x, edits=()):
+    """What happens to the whole mix: how loud the quiet parts are, holes, stops."""
+    if getattr(song, "trim", None):
+        x = x * boxes.auto(len(x), *song.trim)[:, None]
+    for e in edits:
+        x = e(x)
+    return x
 
 
 def report(song, table, step=4):
@@ -211,6 +266,27 @@ def close(a, b, f0, f1, mode="lp", q=0.9):
         w[:k] = ease(k)
         w[-k:] = ease(k)[::-1]
         y[i:j] = x[i:j] * (1 - w[:, None]) + z * w[:, None]
+        return y
+    return f
+
+
+def swallow(a, b, howl=None, semis=9.0, f1=2600.0, d=-9.0, curve=2.0, loud=-9.0):
+    """He swallows the music: between two times the whole mix gets faster, higher and thinner, and at the second one it is gone. howl: the machine that does it."""
+    def f(x):
+        y = x.copy()
+        i, j = int(a * SR), int(b * SR)
+        n = j - i
+        u = np.linspace(0, 1, n)
+        p = np.cumsum(2 ** (semis / 12 * u ** curve))
+        k = max(0, i - SR)
+        z = core.read(x[k: j + 16], p - p[-1] + (j - 1 - k))                      # ends exactly where the next bar begins
+        z = core.sweep(z, 45.0 * (f1 / 45.0) ** (u ** 1.25), 1.5, "hp") * g(d * u ** 1.5)[:, None]
+        if howl is not None:
+            h = core.fit(stereo(howl), n)
+            z = z + h / core.rms(h) * core.rms(x[i:j]) * g(loud) * (u ** 1.2)[:, None]
+        w = np.minimum(1, np.arange(n) / (0.012 * SR))[:, None]
+        e = np.clip((n - np.arange(n)) / (0.014 * SR), 0, 1)[:, None]
+        y[i:j] = x[i:j] * (1 - w) + z * w * e
         return y
     return f
 

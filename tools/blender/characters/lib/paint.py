@@ -250,7 +250,41 @@ def drip(c, start, width, length, seed=1, amount=0.95, only=None, dry=0.6, lean=
     return a
 
 
-def grime(c, m, amount=0.6, ground=0.5, seed=11, col=DIRT, dust=DUST, folds=0.6, dust_amount=0.4):
+def runs(c, path, n=12, width=(0.0018, 0.0045), length=(0.02, 0.12), seed=1, only=None, dry=0.4, amount=0.95, wobble=0.004, pool=1.0):
+    """Single runs of liquid that leave a line (x, z of the rest pose) and end in a drop; pool: wet seam along the line itself."""
+    rng = np.random.default_rng(seed)
+    path = np.asarray(path, float)
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    x, z = c.P[:, 0], c.P[:, 2]
+    x = x + wobble * nz.fbm(c.P * [1, 0.3, 1], 34, 3, 0.55, seed + 2)
+    a = np.zeros(len(x))
+    lim = np.ones(len(x)) if only is None else np.asarray(only, float)
+    idx = np.nonzero(lim > 0.01)[0]
+    x, z = x[idx], z[idx]
+    b = np.zeros(len(idx))
+    for u in np.sort(rng.random(n)) * L[-1]:
+        px, pz = np.interp(u, L, path[:, 0]), np.interp(u, L, path[:, 1])
+        w = rng.uniform(*width)
+        l = length[0] + (length[1] - length[0]) * rng.random() ** 1.8
+        s = np.clip((pz - z) / l, 0, 1)
+        r = w * (1.15 - 0.55 * s + 0.45 * smoothstep(0.86, 0.99, s))
+        d = np.hypot(x - px, np.maximum(np.maximum(z - pz, pz - l - z), 0))
+        b = np.maximum(b, smoothstep(r + 0.0009, r - 0.0009, d) * (0.72 + 0.28 * s))
+    if pool:
+        d = np.full(len(idx), 9.0)
+        for p, q in zip(path[:-1], path[1:]):
+            e = q - p
+            t = np.clip(((x - p[0]) * e[0] + (z - p[1]) * e[1]) / max(e @ e, 1e-12), 0, 1)
+            d = np.minimum(d, np.hypot(x - p[0] - t * e[0], z - p[1] - t * e[1]))
+        k = nz.fbm(c.P[idx], 45, 4, 0.6, seed + 3)
+        b = np.maximum(b, pool * smoothstep(0.0125, 0.003, d - 0.008 * k) * 0.85)
+    a[idx] = b
+    soak(c, a * lim * amount, dry, seed + 4)
+    c.rough = np.where(a * lim > 0.4, np.minimum(c.rough, 0.22 + 0.4 * dry), c.rough)
+    return a
+
+
+def grime(c, m, amount=0.6, ground=0.5, seed=11, col=DIRT, dust=DUST, folds=0.6, dust_amount=0.4, settle=1.0):
     """Dirt in folds and patches, dust climbing up from the ground."""
     P = c.P
     f = np.clip(-c.cavity(3.0), 0, 1) * folds + np.clip(1 - c.ao, 0, 1) * 0.5
@@ -260,7 +294,7 @@ def grime(c, m, amount=0.6, ground=0.5, seed=11, col=DIRT, dust=DUST, folds=0.6,
     c.over(a * 0.70, np.asarray(col) * (0.7 + 0.5 * nz.fbm01(P, 60, 3, 0.5, seed + 2)[:, None]), rough=0.95)
     n3 = nz.fbm01(P, 26, 5, 0.65, seed + 3)
     z = smoothstep(ground, 0.0, P[:, 2] + 0.07 * nz.fbm(P, 11, 4, 0.6, seed + 5)) ** 1.3 * (0.35 + 0.9 * n3) * dust_amount * m
-    up = smoothstep(0.25, 0.95, c.N0[:, 2]) * 0.30 * dust_amount * (0.4 + 0.9 * n3) * m  # settles on shoulders and brims
+    up = smoothstep(0.25, 0.95, c.N0[:, 2]) * 0.30 * settle * dust_amount * (0.4 + 0.9 * n3) * m  # settles on shoulders and brims
     c.over(np.maximum(z, up), np.asarray(dust) * (0.75 + 0.45 * nz.fbm01(P, 90, 3, 0.55, seed + 4)[:, None]), rough=0.97)
 
 
@@ -368,7 +402,7 @@ def text_mask(text, size=128, stroke=0.0, spacing=0):
     from PIL import Image, ImageDraw, ImageFont
     f = ImageFont.load_default(size)
     st = int(round(size * stroke))
-    w = int(sum(f.getlength(ch) + spacing for ch in text) + 4 * st + 20)
+    w = int(sum(f.getlength(ch) + spacing + st for ch in text) + 4 * st + 20)
     im = Image.new("L", (w, int(size * 1.35) + 2 * st), 0)
     d = ImageDraw.Draw(im)
     x = 10 + st

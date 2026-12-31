@@ -273,6 +273,10 @@ func _draw() -> void:
 			_draw_title(W, H)
 		_draw_said(W, H, 148.0 if Game.fight.on() else 104.0)
 		return
+	# On the way up to them the cars are left behind.
+	if run.phase == Run.P.CHANGE:
+		_draw_said(W, H, 148.0)
+		return
 	if c:
 		var low := 1.0 - clampf(c.hp / maxf(c.max_hp() * 0.35, 1.0), 0.0, 1.0)
 		var v := maxf(_red * 0.75, low * (0.32 + 0.12 * sin(_ring * 6.0)) if c.alive else 0.5)

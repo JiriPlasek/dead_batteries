@@ -6,7 +6,7 @@ from .common import np, norm
 
 
 class Mesh:
-    def __init__(self, p):
+    def __init__(self, p, groups=None):
         self.t = p.lv.reshape(-1, 3)
         a, b, c = (p.co[self.t[:, k]] for k in range(3))
         n = np.cross(b - a, c - a)
@@ -21,6 +21,8 @@ class Mesh:
         same = np.nonzero(key[o][1:] == key[o][:-1])[0]
         for i in same:
             x, y = int(f[o[i]]), int(f[o[i + 1]])
+            if groups is not None and groups[x] != groups[y]:
+                continue
             self.nb[x].append((y, L[o[i]]))
             self.nb[y].append((x, L[o[i]]))
 
@@ -175,9 +177,9 @@ def tidy(M, faces, lab, limit, small=.0007):
     return np.unique(lab, return_inverse=True)[1]
 
 
-def charts(p, limit=68, small=.0007, kmax=24):
-    """Chart id per triangle."""
-    M = Mesh(p)
+def charts(p, limit=68, small=.0007, kmax=24, groups=None):
+    """Chart id per triangle. groups: a label per triangle; no chart reaches over the border of a group."""
+    M = Mesh(p, groups)
     out = np.zeros(len(M.t), int)
     k = 0
     for f in M.components(range(len(M.t))):

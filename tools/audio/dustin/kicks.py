@@ -5,7 +5,7 @@ kick(kind, note, sec) -> mono, peak 1, starts at sample 0. Notes are midi number
 import numpy as np
 
 import core
-from core import SR, bell, db, down, ease, ends, eq, fit, g, glide, hz, keep, line, lp0, mouth, noise, norm, rms, rng, room_ir, sweep, up
+from core import SR, bell, comp, db, down, ease, ends, eq, fit, g, glide, hz, keep, line, lp0, mouth, noise, norm, rms, rng, room_ir, soft, sweep, up
 from scipy import signal
 
 K = 8                                        # how many times the rate the clippers run at
@@ -94,7 +94,7 @@ def click(n, seed=1, bright=1.0, fs=FS, knock=2600.0):
 
 BASE = dict(
     seed=1, bright=1.0, click=0.62, knock=2600.0,
-    drop=((230.0, 0.052), (620.0, 0.016), (2600.0, 0.0042)),      # the way down
+    drop=((240.0, 0.043), (620.0, 0.016), (2600.0, 0.0042)),      # the way down
     shape=0.0,                                                    # phase modulation of the tail by itself: 0 sine, 1.5 nearly a saw
     punch=(("clip", 10, 3.0, 0.12), ("eq", ("bell", 190, 5, 0.8), ("bell", 420, -7, 0.9), ("bell", 2300, 8, 0.8), ("hp", 45, 2)),
            ("clip", 9, 3.0), ("eq", ("bell", 760, -4, 1.0), ("bell", 4300, 6, 0.8), ("low", 90, -2)), ("clip", 5, 4.0)),
@@ -114,19 +114,19 @@ KINDS = {
     "hammer2": dict(seed=2, tail=(("clip", 16, 2.0, 0.3), ("eq", ("bell", 210, 6, 1.2), ("bell", 380, -9, 1.3), ("bell", 640, 9, 1.4), ("bell", 1100, -8, 1.4), ("bell", 1900, 9, 1.2), ("bell", 3600, 6, 1.0), ("hp", 60, 2)),
                     ("room", -9, 0.32, 160.0, 9500.0), ("clip", 13, 2.6), ("eq", ("bell", 300, -4, 1.0), ("high", 2400, 7), ("bell", 5600, 5, 0.8), ("lp", 13500, 2)), ("sand", -13, 3000), ("clip", 9, 3.5))),
     # nothing but the punch, for rolls and doubles
-    "short": dict(seed=3, meet=(0.06, 0.10), drop=((210.0, 0.040), (620.0, 0.014), (2600.0, 0.004)), level=((0, 1), (0.35, 0.9), (1, 0.0)), gap=0.03, sub_level=((0, 0.7), (0.3, 1), (1, 0.4))),
+    "short": dict(seed=3, meet=(0.06, 0.10), drop=((215.0, 0.035), (620.0, 0.014), (2600.0, 0.004)), level=((0, 1), (0.35, 0.75), (1, 0.0)), gap=0.05, sub_level=((0, 0.7), (0.3, 1), (0.8, 0.6), (1, 0.0))),
     # the tail talks: a rich wave through a moving mouth between two clippers
-    "growl": dict(seed=4, shape=1.35, tail=(("clip", 12, 2.2, 0.2), ("mouth", ((0, "u"), (0.35, "o"), (0.7, "a"), (1, "e")), 5.0, 0.85, 1.0), ("eq", ("low", 200, 3), ("bell", 2600, 5, 1.0), ("hp", 60, 2)),
-                  ("room", -15, 0.2), ("clip", 13, 2.8), ("bell", ((0, 700), (0.6, 2100), (1, 3300)), 11, 2.2), ("eq", ("high", 2200, 8), ("lp", 13500, 2)), ("sand", -16, 3500), ("clip", 8, 3.5))),
+    "growl": dict(seed=4, tail=(("clip", 12, 2.2, 0.2), ("mouth", ((0, "u"), (0.35, "o"), (0.7, "a"), (1, "e")), 4.5, 0.7, 1.0), ("eq", ("low", 200, 3), ("bell", 2600, 5, 1.0), ("hp", 60, 2)),
+                  ("room", -15, 0.2), ("clip", 13, 2.8), ("bell", ((0, 700), (0.6, 2100), (1, 3300)), 8, 2.2), ("eq", ("high", 2200, 8), ("lp", 13500, 2)), ("sand", -16, 3500), ("clip", 8, 3.5))),
     # the same mouth closing
-    "growl2": dict(seed=5, shape=1.6, tail=(("clip", 13, 2.2, 0.25), ("mouth", ((0, "a"), (0.3, "ae"), (0.65, "o"), (1, "u")), 6.0, 0.9, 1.12), ("eq", ("low", 200, 3), ("bell", 3000, 5, 1.0), ("hp", 60, 2)),
-                   ("room", -13, 0.25), ("clip", 14, 2.8), ("bell", ((0, 3600), (0.5, 1500), (1, 520)), 11, 2.4), ("eq", ("high", 2000, 9), ("lp", 13500, 2)), ("sand", -15, 3000), ("clip", 8, 3.5))),
+    "growl2": dict(seed=5, shape=0.4, tail=(("clip", 13, 2.2, 0.25), ("mouth", ((0, "a"), (0.3, "ae"), (0.65, "o"), (1, "u")), 4.5, 0.7, 1.12), ("eq", ("low", 200, 3), ("bell", 3000, 5, 1.0), ("hp", 60, 2)),
+                   ("room", -13, 0.25), ("clip", 14, 2.8), ("bell", ((0, 3600), (0.5, 1500), (1, 520)), 8, 2.4), ("eq", ("high", 2000, 9), ("lp", 13500, 2)), ("sand", -15, 3000), ("clip", 8, 3.5))),
     # a circular saw: more top than bottom, screams a fifth above the third octave
-    "saw": dict(seed=6, shape=2.4, tail=(("fold", 2.6), ("eq", ("bell", 520, -5, 1.0), ("bell", 1250, 7, 1.5), ("bell", 3300, 9, 1.3), ("hp", 70, 2)), ("room", -12, 0.25), ("clip", 13, 2.4, 0.15),
-                ("bell", ((0, 1900), (0.25, 3400), (0.6, 2300), (1, 4200)), 14, 3.0), ("eq", ("high", 2400, 8), ("lp", 14500, 2)), ("clip", 9, 3.2), ("eq", ("bell", 7000, 3, 0.8), ("lp", 14500, 2)))),
+    "saw": dict(seed=6, shape=1.2, tail=(("fold", 1.6), ("eq", ("bell", 520, -5, 1.0), ("bell", 1250, 7, 1.5), ("bell", 3300, 9, 1.3), ("hp", 70, 2)), ("room", -12, 0.25), ("clip", 12, 2.4, 0.15),
+                ("bell", ((0, 1900), (0.25, 3400), (0.6, 2300), (1, 4200)), 10, 2.2), ("eq", ("high", 2400, 8), ("lp", 14500, 2)), ("clip", 9, 3.2), ("eq", ("bell", 7000, 3, 0.8), ("lp", 14500, 2)))),
     # the tail whistles: a narrow peak that drives the last clipper into feedback
-    "scream": dict(seed=7, shape=0.9, tail=(("clip", 14, 2.2, 0.2), ("eq", ("bell", 260, 6, 1.1), ("bell", 520, -8, 1.2), ("bell", 1300, 5, 1.0), ("hp", 60, 2)), ("room", -13, 0.22), ("clip", 11, 2.6),
-                   ("eq", ("low", 300, -7)), ("whistle", ((0, 18), (0.22, 36), (0.5, 32), (0.75, 32), (1, 21.4)), -1.5, 1.1), ("clip", 11, 3.0), ("eq", ("low", 220, 4), ("high", 3000, 4), ("lp", 14000, 2)), ("clip", 5, 3.5))),
+    "scream": dict(seed=7, shape=0.4, tail=(("clip", 14, 2.2, 0.2), ("eq", ("bell", 260, 6, 1.1), ("bell", 520, -8, 1.2), ("bell", 1300, 5, 1.0), ("hp", 60, 2)), ("room", -13, 0.22), ("clip", 11, 2.6),
+                   ("eq", ("low", 300, -7)), ("whistle", ((0, 18), (0.22, 36), (0.5, 32), (0.75, 32), (1, 21.4)), -4, 1.1), ("clip", 11, 3.0), ("eq", ("low", 220, 4), ("high", 3000, 4), ("lp", 14000, 2)), ("clip", 5, 3.5))),
     # a big round one for the hard techno part, less sand, more floor
     "techno": dict(seed=8, click=0.5, knock=1900.0, drop=((260.0, 0.030), (700.0, 0.011), (2600.0, 0.0035)), meet=(0.055, 0.14),
                    punch=(("clip", 9, 2.6, 0.1), ("eq", ("bell", 130, 4, 0.8), ("bell", 380, -5, 0.9), ("bell", 1900, 6, 0.8), ("hp", 38, 2)), ("clip", 8, 3.0), ("eq", ("bell", 700, -3, 1.0), ("bell", 3800, 4, 0.8)), ("clip", 4, 4.0)),
@@ -138,13 +138,13 @@ KINDS = {
                    tail=(("clip", 15, 2.2, 0.25), ("eq", ("bell", 160, 4, 1.0), ("bell", 330, 6, 1.3), ("bell", 620, -9, 1.2), ("bell", 1500, 8, 1.1), ("bell", 3400, 7, 0.9), ("hp", 60, 2)), ("room", -15, 0.16), ("clip", 11, 2.6),
                          ("bell", ((0, 420), (1, 1500)), 7, 1.8), ("eq", ("high", 2600, 7), ("lp", 14000, 2)), ("sand", -16, 4000), ("clip", 8, 3.5))),
     # frenchcore, second half of the finale
-    "french2": dict(seed=10, click=0.78, knock=3300.0, shape=1.2, drop=((360.0, 0.032), (1200.0, 0.010), (3400.0, 0.003)), meet=(0.036, 0.075),
-                    tail=(("clip", 16, 2.0, 0.3), ("mouth", ((0, "o"), (0.5, "a"), (1, "ae")), 4.0, 0.6, 1.05), ("eq", ("low", 220, 3), ("bell", 620, -5, 1.2), ("bell", 3000, 8, 1.0), ("hp", 60, 2)), ("room", -12, 0.2), ("clip", 13, 2.6),
+    "french2": dict(seed=10, click=0.78, knock=3300.0, shape=0.6, drop=((360.0, 0.032), (1200.0, 0.010), (3400.0, 0.003)), meet=(0.036, 0.075),
+                    tail=(("clip", 16, 2.0, 0.3), ("mouth", ((0, "o"), (0.5, "a"), (1, "ae")), 4.0, 0.35, 1.05), ("eq", ("low", 220, 3), ("bell", 620, -5, 1.2), ("bell", 3000, 8, 1.0), ("hp", 60, 2)), ("room", -12, 0.2), ("clip", 13, 2.6),
                           ("bell", ((0, 900), (1, 2600)), 9, 2.0), ("eq", ("high", 2200, 8), ("lp", 14000, 2)), ("sand", -15, 3500), ("clip", 8, 3.5))),
     # everything at once, for the last hit of a section
-    "monster": dict(seed=12, click=0.8, shape=1.5, drop=((260.0, 0.075), (900.0, 0.022), (3200.0, 0.005)), meet=(0.06, 0.13),
-                    tail=(("fold", 1.9), ("eq", ("bell", 220, 6, 1.0), ("bell", 480, -6, 1.1), ("bell", 1000, 8, 1.1), ("bell", 2900, 8, 0.9), ("hp", 50, 2)), ("mouth", ((0, "a"), (0.4, "o"), (0.75, "ae"), (1, "u")), 4.0, 0.5, 0.85), ("room", -8, 0.5),
-                          ("clip", 15, 2.4, 0.2), ("bell", ((0, 3800), (0.5, 1100), (1, 420)), 11, 2.2), ("eq", ("high", 1900, 9), ("lp", 14000, 2)), ("sand", -12, 2500), ("clip", 10, 3.2)),
+    "monster": dict(seed=12, click=0.8, shape=0.7, drop=((270.0, 0.062), (900.0, 0.022), (3200.0, 0.005)), meet=(0.06, 0.13),
+                    tail=(("fold", 1.2), ("eq", ("bell", 220, 6, 1.0), ("bell", 480, -6, 1.1), ("bell", 1000, 8, 1.1), ("bell", 2900, 8, 0.9), ("hp", 50, 2)), ("mouth", ((0, "a"), (0.4, "o"), (0.75, "ae"), (1, "u")), 4.0, 0.35, 0.85), ("room", -8, 0.5),
+                          ("clip", 12, 2.4, 0.2), ("bell", ((0, 3800), (0.5, 1100), (1, 420)), 8, 2.2), ("eq", ("high", 1900, 7), ("lp", 14000, 2)), ("sand", -17, 2500), ("clip", 8, 3.2)),
                     level=((0, 1), (0.6, 0.95), (1, 0.5)), sub_level=((0, 0.6), (0.1, 1), (1, 0.8)), gap=0.12),
 }
 
@@ -168,7 +168,7 @@ def _make(p, f0, sec):
         b = b * p["gate"](n)
     a, b = a / rms(a), b / rms(b)
     y = a * np.sqrt(1 - w) + b * np.sqrt(w)
-    s = np.sin(ph) * line(n, *p["sub_level"]) * (p["gate"](n) * 0.8 + 0.2 if p["gate"] else 1.0)
+    s = np.sin(ph) * line(n, *p["sub_level"]) * (p["gate"](n) * 0.5 + 0.5 if p["gate"] else 1.0)
     y = down(y, K)
     s = down(s, K)
     m = min(len(y), len(s))
@@ -208,7 +208,7 @@ def kick(kind, note, sec, **more):
         f0 = glide(4096, *[(a, hz(b)) for a, b in note])
     else:
         f0 = hz(note)
-    return keep("kick", (11, kind, note, sec, sorted((k, repr(v)) for k, v in p.items() if k != "gate"), p["gate"].key if p["gate"] else None), lambda: _make(p, f0, sec)).astype(np.float64)
+    return keep("kick", (12, kind, note, sec, sorted((k, repr(v)) for k, v in p.items() if k != "gate"), p["gate"].key if p["gate"] else None), lambda: _make(p, f0, sec)).astype(np.float64)
 
 
 class Gate:
@@ -243,9 +243,39 @@ def distant(x, wall=260.0, rt=2.6, level=-4.0):
     return core.stereo(fit(y, len(w))) * 0.7 + w * g(level) * 3.0
 
 
-def rumble(hits, sec, note, seed=5, cut=140.0):
-    """The rolling floor behind a hard techno kick: the kicks through a dark room, clipped, low-passed, and pushed down whenever a kick comes.
-    hits: list of (seconds, sound)."""
+def speaking(name, note, sec, say, at=0.16, until=None, speed=1.0, share=0.75, seed=3, kind="monster", **more):
+    """One kick whose tail has a mouth: the noise of the tail goes through the bands of a spoken line, the bottom stays what it is.
+    say: function(name, speed) -> dry speech, mono, 44.1 kHz. The words begin `at` s after the hit and are stretched so that they end at `until`."""
+    def make():
+        import boxes
+        x = kick(kind, note, sec, **more)
+        n = len(x)
+        m = say(name, speed)
+        if until:
+            m = core.stretch(m, (until - at) / (len(m) / SR))
+        v = np.zeros(n)
+        i = int(at * SR)
+        k = min(len(m), n - i)
+        v[i: i + k] = comp(m[:k] / rms(m), -8, 6, 2, 70)
+        lo = lp0(x, 130.0, 2)
+        hi = x - lo
+        t = np.arange(n) / SR
+        f = up(noise(n, seed), 1)
+        car = hi / (np.sqrt(signal.oaconvolve(hi ** 2, np.hanning(4410) / np.hanning(4410).sum(), "same")) + 1e-3) + 0.12 * f       # the tail at an even level: what moves is only the mouth
+        w = boxes.vocode(v, car, 26, 130, 9500, hiss=0.7)
+        w = soft(w / rms(w) / 3.0, 8, 0.1, 2.4)
+        q = ease(int(0.10 * SR))
+        a = np.concatenate([np.zeros(int(at * 0.6 * SR)), q, np.ones(n)])[:n]                 # first the punch as it is, then the mouth takes over
+        r = rms(hi[int(0.2 * SR): int(1.2 * SR)]) if n > 1.3 * SR else rms(hi)
+        env = np.interp(t, [0, sec * 0.5, until or sec, (until or sec) + 0.12], [1, 0.9, 0.7, 0.0])
+        y = lo + hi * (1 - share * a) + w / rms(w[np.abs(w) > 1e-4]) * r * a * env * 1.25
+        return norm(ends(y, 0.0, 60))
+    return keep("speaking", (3, name, repr(note), sec, at, until, speed, share, seed, kind, sorted((k, repr(v)) for k, v in more.items())), make).astype(np.float64)
+
+
+def rumble(hits, sec, note, seed=5, cut=95.0, dirt=5.0):
+    """The rolling floor behind a hard techno kick: the kicks through a dark room, clipped, low-passed, and pushed down whenever a kick comes. Nothing of it reaches
+    above 200 Hz: there it only covers the others. hits: list of (seconds, sound)."""
     n = int(sec * SR)
     x = np.zeros(n)
     duck = np.ones(n)
@@ -264,9 +294,7 @@ def rumble(hits, sec, note, seed=5, cut=140.0):
         y = w[:, c]
         y = y + 0.9 * eq(y, ("bp", f0 * 2, 0, 3.0)) + 0.7 * eq(y, ("bp", f0, 0, 2.5))
         z = up(y, 4)
-        z = z / (rms(z) * 1.5) * g(9)
+        z = z / (rms(z) * 1.5) * g(dirt)
         z = z / (1 + np.abs(z) ** 2.5) ** 0.4
-        y = down(z, 4)[:n]
-        out[:, c] = eq(y, ("lp", cut, 2), ("hp", 34, 2)) + 0.10 * eq(y, ("hp", 300, 2), ("lp", 1800, 2))
-    out = core.mono_below(out, 130.0)
-    return out * duck[:, None]
+        out[:, c] = eq(down(z, 4)[:n], ("lp", cut, 2), ("lp", cut * 1.3, 2), ("hp", 34, 2))
+    return core.mono_below(out, 130.0) * duck[:, None]

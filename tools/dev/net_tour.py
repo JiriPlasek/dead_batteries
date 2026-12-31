@@ -14,7 +14,7 @@ for path in sys.argv[1:]:
         m = re.match(r"\S+ FOUGHT (.*)", l)
         if m:
             fought[name].append(m[1])
-        if re.search(r"OVER won|JOIN FAILED|SESSION|joined as| done$|LOBBY view|after a while|was asked|is ready|FOUGHT|had enough", l):
+        if re.search(r"OVER won|JOIN FAILED|SESSION|joined as| done$|LOBBY view|after a while|was asked|is ready|FOUGHT|had enough|LINE CUT|CAME BACK| back as |at the menu", l):
             print("      ", l[:300])
         m = re.match(r"\S+ TOUR (\d+)\|(.*)", l)
         if m:
@@ -52,6 +52,8 @@ for t in sorted(seen):
         for k in ca:
             if k in cb:
                 off.append(((float(ca[k][0]) - float(cb[k][0])) ** 2 + (float(ca[k][1]) - float(cb[k][1])) ** 2) ** 0.5)
+                if off[-1] > 15:
+                    print("t %d %s (phase %s): car %s is at %s, host has it at %s" % (t, name, o["phase"], k, ca[k], cb[k]))
 for name in sorted(fought):
     # Somebody who came late has seen fewer of them.
     if fought[name] != fought["host"][-len(fought[name]):]:

@@ -1,5 +1,6 @@
 """Contact sheet of a finished GLB, loaded back from disk with its textures.
-bash run_blender.sh sheet.py <folder>/<id> [clip@0.5 ...] [--closeup z] [--dist m] [--size px]"""
+bash run_blender.sh sheet.py <folder>/<id> [clip@0.5 ...] [--closeup z] [--dist m] [--size px]
+For what does not stand upright: --aspect height/width, --centre y,z of the body, --head y,z,distance of the close-up"""
 import json
 import pathlib
 import sys
@@ -27,6 +28,9 @@ out = opt("--out", None, str)
 mood = opt("--mood", "day", str)
 lib = opt("--lib", None, str)
 dist = opt("--dist", None)
+aspect = opt("--aspect", 1.25)
+nums = lambda t: [float(x) for x in t.split(",")]
+centre, head = opt("--centre", None, nums), opt("--head", None, nums)
 rel, clips = a[0], a[1:]
 glb = OUT_CHARS / (rel + ".glb")
 cid = glb.stem
@@ -81,9 +85,11 @@ H = max(zz)
 D = dist or 2.35 * H
 ims, lab = [], []
 cz = closeup if closeup is not None else H * 0.915
-for nm, ang, dd, z, f in (("front", 18, D, H * 0.52, 30), ("side", 90, D, H * 0.52, 30), ("back", 200, D, H * 0.52, 30), ("close-up", 24, 1.12 * H / 1.8, cz, 24)):
-    view.around(ang, dd, z + (0.12 if nm != "close-up" else 0.02), (0, 0.03 if nm == "close-up" else 0, z), f)
-    ims.append(view.shot(size, int(size * 1.25)))
+cy, mz = centre or (0, H * 0.52)
+hy, cz, hd = head or (0.03, cz, 1.12 * H / 1.8)
+for nm, ang, dd, z, f in (("front", 18, D, mz, 30), ("side", 90, D, mz, 30), ("back", 200, D, mz, 30), ("close-up", 24, hd, cz, 24)):
+    view.around(ang, dd, z + (0.12 if nm != "close-up" else 0.02), (0, hy if nm == "close-up" else cy, z), f)
+    ims.append(view.shot(size, int(size * aspect)))
     lab.append("%s %.2f m" % (cid, H) if nm == "front" else nm)
 for c in clips:
     nm, u = c.split("@") if "@" in c else (c, "0.5")
@@ -91,8 +97,8 @@ for c in clips:
     if ":" in u:
         u, ang = u.split(":")
     pose(nm, float(u))
-    view.around(float(ang), D * 1.12, H * 0.62, (0, 0, H * 0.46), 32)
-    ims.append(view.shot(size, int(size * 1.25)))
+    view.around(float(ang), D * 1.12, mz + 0.10 * H if centre else H * 0.62, (0, cy, mz if centre else H * 0.46), 32)
+    ims.append(view.shot(size, int(size * aspect)))
     lab.append("%s %d%%" % (nm, float(u) * 100))
 S = view.tile(ims, 4 if len(ims) <= 8 else 5 if len(ims) <= 10 else 6, lab)
 p = pathlib.Path(out) if out else SHOTS / (cid + ".png")

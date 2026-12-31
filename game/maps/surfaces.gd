@@ -2,6 +2,8 @@ class_name Surfaces
 ## Turns a material name inside a model ("brick_red", "sign_eat") into the game's own material, once, and shares it.
 
 const TEX: Array[String] = ["res://assets/textures/%s/%s_%s.jpg", "res://assets/room/textures/%s/%s_%s.jpg"]
+## Models that brought their own pictures along.
+const OWN: Array[String] = ["res://assets/room/props/%s_%s.jpg", "res://assets/structures/floor/%s_%s.jpg"]
 const SIGNS: Array[String] = ["res://assets/structures/signs/%s.png", "res://assets/room/signs/%s.png"]
 
 const ROOM_LIGHT := """uniform sampler2D t_light : filter_linear_mipmap, repeat_disable, hint_default_black;
@@ -49,8 +51,11 @@ static func tex(set_: String, kind: String) -> Texture2D:
 		var p := t % [set_, set_, kind]
 		if ResourceLoader.exists(p):
 			return load(p)
-	var own := "res://assets/room/props/%s_%s.jpg" % [set_, kind]
-	return load(own) if ResourceLoader.exists(own) else null
+	for t in OWN:
+		var p := t % [set_, kind]
+		if ResourceLoader.exists(p):
+			return load(p)
+	return null
 
 
 static func _picture(name: String) -> Texture2D:

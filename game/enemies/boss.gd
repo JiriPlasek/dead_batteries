@@ -376,6 +376,12 @@ func _break(p: Part, dir: Vector3) -> void:
 		Game.cam.shake(0.45, at)
 
 
+## What of it there is to see on the table while people stand round it: the way it is standing or lying right now, without
+## life. In the map's own metres.
+func figure() -> Node3D:
+	return null
+
+
 ## The middle of the body, for things that fly away from it.
 func middle() -> Vector3:
 	return pos

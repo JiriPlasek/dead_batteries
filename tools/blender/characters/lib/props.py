@@ -542,3 +542,46 @@ def card(name, w, h, bone="Hips", bend=0.0, n=3, thick=0.0016, color=(0.6, 0.5, 
         a = flip(a)
     b = move(flip(a), t=(0, 0, -thick))
     return merge(name, a, b)
+
+
+def cuff(name, r=0.060, thick=0.018, h=0.064, sides=10, bone="LeftLowerArm", color=STEEL, squash=1.0):
+    """Shackle round a limb along +Y, open at both ends, with a hinge and the lug the chain hangs from (at -Z)."""
+    a = np.arange(sides) / sides * 2 * np.pi + np.pi / sides
+    prof = [(-h / 2, r - 0.004), (-h / 2, r + thick * 0.8), (-h / 2 + 0.006, r + thick), (h / 2 - 0.006, r + thick), (h / 2, r + thick * 0.8), (h / 2, r - 0.004)]
+    P = np.array([np.stack([q * np.cos(a) * squash, np.full(sides, y), q * np.sin(a)], -1) for y, q in prof])
+    m = [flip(grid(name, P, True, bone, color)), move(box(name, (0.024, h * 1.06, 0.022), 0.004, bone, color), t=((r + thick) * squash, 0, 0)),
+         move(box(name, (0.020, h * 0.42, 0.024), 0.004, bone, color), t=(0, 0, -(r + thick) - 0.006))]
+    return merge(name, *m)
+
+
+def outward_from(p, inner):
+    """Winds faces so that they look away from the point `inner` (one per face)."""
+    f = p.lv[p.tris()]
+    n = np.cross(p.co[f[:, 1]] - p.co[f[:, 0]], p.co[f[:, 2]] - p.co[f[:, 0]])
+    k = np.repeat(np.arange(len(p.lt)), p.lt - 2)
+    return p if np.sum(n * (p.co[f].mean(1) - np.asarray(inner)[k])) > 0 else flip(p)
+
+
+def chain_links(name, n, L=0.082, w=0.050, r=0.0085, bone="LeftLowerArm", color=STEEL, seed=0, sides=3, segs=8):
+    """Links hanging straight down (-Z) from the origin; every other one is turned by a quarter."""
+    rng = np.random.default_rng(seed)
+    out, z = [], 0.0
+    for k in range(n):
+        a = np.arange(segs) / segs * 2 * np.pi + np.pi / segs * (segs % 4 == 0) + np.pi / 2 * (segs % 4 != 0)
+        q = np.stack([np.cos(a) * (w / 2 - r) * 1.08, 0 * a, np.sin(a) * (L / 2 - r) * 1.08], -1)
+        t = (np.pi / 2 if k % 2 else 0) + rng.uniform(-0.25, 0.25)
+        R = np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]])
+        q = q @ R.T + [0, 0, z - L / 2]
+        n_ = R @ np.array([0, 1.0, 0])
+        c = q.mean(0)
+        rings = []
+        for i in range(segs):
+            u = norm(q[i] - c)
+            b = np.arange(sides) / sides * 2 * np.pi + np.pi / 2
+            rings.append(q[i] + r * (np.cos(b)[:, None] * n_ + np.sin(b)[:, None] * u))
+        rings.append(rings[0])
+        g = grid(name, np.array(rings), True, bone, color)
+        seg = np.arange(len(g.lt)) // sides
+        out.append(outward_from(g, 0.5 * (q[seg] + q[(seg + 1) % segs])))
+        z -= L - 2.4 * r
+    return merge(name, *out)

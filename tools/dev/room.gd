@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the room.  --people=ron,denise --views=name:x,y,z:x,y,z:fov[:focus];... or names from room.json
-## [--clip=idle_controller] [--t=1.0] [--menu=main|lobby] [--off=lamp,...] [--nofog] [--noglow]
+## [--clip=idle_controller] [--t=1.0] [--menu=main|lobby] [--off=lamp,...] [--nofog] [--noglow] [--dead]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/room_%s.jpg"
 
 
@@ -10,6 +10,11 @@ func _ready() -> void:
 	var room := Game.room
 	var crew := Game.crew
 	crew.open_shop()
+	if App.has("dead"):
+		# The big one has fallen by the time we look up.
+		Game.boss.hear("die", [Net.now(), Game.boss._start, Game.boss.yaw])
+		for i in 420:
+			await get_tree().process_frame
 	room.enter()
 	var who := App.opt("people", "ron,denise,kev,pat").split(",", false)
 	for i in who.size():

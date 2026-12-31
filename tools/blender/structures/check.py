@@ -7,6 +7,7 @@ import glob
 import json
 import os
 import random
+import re
 import struct
 import sys
 
@@ -22,6 +23,8 @@ MATS = MATS.get("materials", MATS)
 NUM = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 DIM = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # pictures that may face any way: tyre marks, road paint, tar, straw, door numbers hanging by one screw, and THIS SIDE UP, which is not
+LAMP = re.compile(r"lamp_\d+_(flood|spot|warm|cool|green|red)$")
+NO_COL = {"rim_lamp"}                           # drawn many times and out of reach
 NO_TEXT = {"skid", "skid_dark", "road", "tar", "straw", "motel_numbers", "this_side"}
 
 
@@ -44,12 +47,32 @@ def accessor(js, bin_, i):
     return np.stack([np.frombuffer(bin_, t, k, o + st * j) for j in range(a["count"])])
 
 
+def place(js):
+    """Puts the world matrix (axes of the file) of every node into it as "world"."""
+    N = js["nodes"]
+
+    def own(n):
+        m = np.eye(4)
+        x, y, z, w = n.get("rotation", (0, 0, 0, 1))
+        m[:3, :3] = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                              [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * np.array(n.get("scale", (1, 1, 1)), float)
+        m[:3, 3] = n.get("translation", (0, 0, 0))
+        return m
+
+    def walk(i, M):
+        N[i]["world"] = M @ own(N[i])
+        for c in N[i].get("children", []):
+            walk(c, N[i]["world"])
+    for i in set(range(len(N))) - {c for n in N for c in n.get("children", [])}:
+        walk(i, np.eye(4))
+
+
 def mesh(js, bin_, node):
     """Points in Blender axes, triangles, material of each triangle."""
     P, T, M, off = [], [], [], 0
-    tr = np.array(node.get("translation", (0, 0, 0)), float)
+    W = node.get("world", np.eye(4))
     for pr in js["meshes"][node["mesh"]]["primitives"]:
-        p = accessor(js, bin_, pr["attributes"]["POSITION"]).astype(float) + tr
+        p = accessor(js, bin_, pr["attributes"]["POSITION"]).astype(float) @ W[:3, :3].T + W[:3, 3]
         t = accessor(js, bin_, pr["indices"]).reshape(-1, 3).astype(int)
         P.append(np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1))
         T.append(t + off)
@@ -235,11 +258,17 @@ def check(sid, step=0.25, only_backs=False):
             bad.append(f"has {k}")
     if "KHR_lights_punctual" in js.get("extensionsUsed", []):
         bad.append("has lights")
-    nodes = {n["name"]: n for n in js["nodes"]}
-    if sid not in nodes or sid + "_col" not in nodes:
+    place(js)
+    nodes = {n["name"]: n for n in js["nodes"] if "mesh" in n}
+    if sid not in nodes or (sid + "_col" not in nodes and sid not in NO_COL):
         bad.append(f"nodes {sorted(nodes)}")
-    for n in js["nodes"]:
-        if any(q in n for q in ("rotation", "scale", "matrix")) or ("translation" in n and n["name"] in (sid, sid + "_col")):
+    lamps = [n["name"] for n in js["nodes"] if "mesh" not in n]
+    bad += [f"empty {q}" for q in lamps if not LAMP.match(q)]
+    if sum(bool(LAMP.match(q)) for q in lamps) > (6 if sid == "hangar_a" else 4):
+        bad.append(f"{len(lamps)} lamps")
+    bad += [f"{k} has no {k}_col: the game makes its collision from what one sees" for k in nodes if not k.endswith("_col") and k + "_col" not in nodes and sid not in NO_COL]
+    for n in nodes.values():
+        if "scale" in n or "matrix" in n or (("translation" in n or "rotation" in n) and n["name"] in (sid, sid + "_col")):
             bad.append(f"transform on {n['name']}")
         if n["name"].endswith("_col"):
             continue
@@ -259,6 +288,9 @@ def check(sid, step=0.25, only_backs=False):
     P = np.concatenate([a for a, _, _ in vis])
     off = np.cumsum([0] + [len(a) for a, _, _ in vis])
     T = np.concatenate([t + o for (_, t, _), o in zip(vis, off)])
+    if sid + "_col" not in nodes:
+        print("CHECK", sid, "| tris", len(T), "| no collision |", "; ".join(bad) or "ok")
+        return bad
     p2, t2, _ = mesh(js, bin_, nodes[sid + "_col"])
     if np.isnan(P).any() or np.isnan(p2).any():
         bad.append("NaN")

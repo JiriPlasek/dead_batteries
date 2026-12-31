@@ -45,31 +45,30 @@ var _go: Array[Thing] = []             ## Those in motion.
 var _data: MapData
 
 
-static func make(m: GameMap) -> Litter:
-	var l := Litter.new()
-	l.name = "Litter"
-	l._data = m.data
+## `breathe` may wait for the next picture between two of them.
+func fill(data: MapData, breathe: Callable) -> void:
+	_data = data
 	var models: Dictionary[String, Node3D] = {}
-	for a: Array in m.data.layout.get("litter", []):
+	for a: Array in data.layout.get("litter", []):
 		var kind := str(a[0])
 		var path := "res://assets/structures/%s.glb" % kind
 		if not KINDS.has(kind) or not ResourceLoader.exists(path):
 			continue
 		if not models.has(kind):
-			models[kind] = _model(path)
-		l._put(kind, models[kind], float(a[1]), float(a[2]), float(a[3]), float(a[4]) if a.size() > 4 and a[4] != null else NAN)
+			models[kind] = await _model(path, breathe)
+		_put(kind, models[kind], float(a[1]), float(a[2]), float(a[3]), float(a[4]) if a.size() > 4 and a[4] != null else NAN)
+		await breathe.call()
 	for k in models:
 		models[k].free()
-	return l
 
 
 ## Dressed, without its collision, and with the shadow in one piece.
-static func _model(path: String) -> Node3D:
+static func _model(path: String, breathe: Callable) -> Node3D:
 	var n: Node3D = (load(path) as PackedScene).instantiate()
 	for c in n.find_children("*_col", "MeshInstance3D", true, false):
 		c.free()
 	var sh := MeshInstance3D.new()
-	sh.mesh = GameMap._shadow_of(n, null)
+	sh.mesh = await GameMap.shadow_of(n, null, breathe)
 	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	Surfaces.dress(n)
 	for c in n.find_children("*", "MeshInstance3D", true, false):

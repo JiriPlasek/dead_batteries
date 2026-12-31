@@ -18,6 +18,7 @@ var fight := Fight.new()
 var fight_ui := FightUi.new()
 var moods := Moods.new()
 var _veil := TextureRect.new()             ## The last picture of where we were, fading away over where we are.
+var _still := SubViewport.new()            ## Holds it. Stays on the graphics card, because fetching it from there takes too long.
 var _veil_t := 0.0
 var _veil_secs := 0.3
 var _scene := 0                            ## Counts directed shots, so that an older one knows when it is no longer wanted.
@@ -42,6 +43,17 @@ func _ready() -> void:
 	_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.visible = false
+	_still.name = "Still"
+	_still.disable_3d = true
+	_still.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_still)
+	var last := TextureRect.new()
+	last.set_anchors_preset(Control.PRESET_FULL_RECT)
+	last.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	last.stretch_mode = TextureRect.STRETCH_SCALE
+	last.texture = get_viewport().get_texture()
+	_still.add_child(last)
+	_veil.texture = _still.get_texture()
 	ui.add_child(_veil)
 	ui.add_child(hud)
 	ui.add_child(fight_ui)
@@ -168,6 +180,8 @@ func warm_up(act: int) -> void:
 	fight.wipe()
 	crew.empty()
 	Early.let_go()
+	Early.soon(Sfx.files())
+	Early.soon(ItemCard.files())
 	load_.done()
 	print("ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 
@@ -176,11 +190,12 @@ func warm_up(act: int) -> void:
 
 ## Changes what there is to see at once and lets the old picture fade away over the new one.
 func cut(change: Callable, secs := 0.3) -> void:
-	var img := get_viewport().get_texture().get_image() if DisplayServer.get_name() != "headless" else null
 	change.call()
-	if img == null or img.is_empty():
+	if DisplayServer.get_name() == "headless":
 		return
-	_veil.texture = ImageTexture.create_from_image(img)
+	# It is drawn before the window is, so what it copies is still the picture before this one.
+	_still.size = get_window().size
+	_still.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_veil.modulate.a = 1.0
 	_veil.visible = true
 	_veil_t = secs
@@ -195,7 +210,6 @@ func _process(dt: float) -> void:
 		_veil.modulate.a = k * k * (3.0 - 2.0 * k)
 		if _veil_t <= 0.0:
 			_veil.visible = false
-			_veil.texture = null
 	if _look_t > 0.0:
 		_look_t -= dt
 		if _look_t <= 0.0 and run.phase == Run.P.IDLE and menu.visible:
@@ -298,6 +312,7 @@ func to_placing() -> void:
 	crew.from_players(true)
 	crew.unpark()
 	crew.tags = true
+	placing.glide = room.shown
 	if not room.shown:
 		cut(func() -> void: room.enter())
 	menu_changed()
@@ -321,7 +336,7 @@ func to_table() -> void:
 	arena.cam.current = true
 	arena.cam.locked = false
 	hud.visible = true
-	Sfx.amb("amb_desert")
+	Sfx.amb(str(Content.ACTS[run.act].get("amb", "amb_desert")))
 	menu_changed()
 
 

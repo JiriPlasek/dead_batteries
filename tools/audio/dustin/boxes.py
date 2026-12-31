@@ -171,3 +171,48 @@ def crush(x, rate=9000.0, bits=7, mix=1.0):
 def auto(n, *pts):
     """Automation in dB between (second, dB)."""
     return g(np.interp(np.arange(n) / SR, [p for p, _ in pts], [v for _, v in pts]))
+
+
+def space(x, key, most=6.0, lo=250.0, hi=9000.0, win=2048, hop=512, att=0.015, rel=0.12, bias=0.0, more=()):
+    """Makes room for `key` in `x`: wherever (in time and in pitch) the key is as loud as x or louder, x steps back, by at most `most` dB. Zero phase, no pumping
+    of the whole signal: only the bands that are really in the way. bias: dB that are added to the key before it is compared.
+    more: the single parts of x, treated with the same curves (for listening to one of them). Returns x and the list of those."""
+    n = len(x)
+    pad = win
+    w = np.hanning(win + 1)[:-1]
+    fr = np.fft.rfftfreq(win, 1 / SR)
+    edge = np.unique(np.concatenate([np.arange(0, 12), np.round(np.geomspace(12, win // 2 + 1, 40))]).astype(int))              # bands a sixth of an octave wide, at least one bin
+    cut = lambda q: np.lib.stride_tricks.sliding_window_view(np.pad(stereo(q), ((pad, pad), (0, 0))), win, axis=0)[::hop]  # noqa: E731
+    k = cut(key)
+    src = [cut(q) for q in [x] + list(more)]
+    outs = [np.zeros((n + 2 * pad, 2)) for _ in src]
+    nrm = np.zeros(n + 2 * pad)
+    a, r = 1 - np.exp(-hop / (att * SR)), 1 - np.exp(-hop / (rel * SR))
+    cen = np.array([fr[edge[i]: edge[i + 1]].mean() for i in range(len(edge) - 1)])
+    shape = np.clip(np.log2(np.maximum(cen, 1) / lo) * 2 + 0.5, 0, 1) * np.clip(np.log2(hi / np.maximum(cen, 1)) * 2 + 0.5, 0, 1)
+    state = np.zeros(len(edge) - 1)
+    B = 256
+    for s in range(0, len(k), B):
+        X = np.fft.rfft(src[0][s: s + B] * w, axis=2)
+        K = np.fft.rfft(k[s: s + B] * w, axis=2)
+        px = np.add.reduceat((np.abs(X) ** 2).sum(axis=1), edge[:-1], axis=1)
+        pk = np.add.reduceat((np.abs(K) ** 2).sum(axis=1), edge[:-1], axis=1) * g(bias) ** 2
+        q = pk / (pk + px + 1e-9)                                            # 0: the key is not there, 0.5: equally loud, 1: the key alone
+        want = np.clip((q - 0.12) / 0.5, 0, 1) * shape[None]
+        gg = np.empty_like(want)
+        for i in range(len(want)):
+            c = np.where(want[i] > state, a, r)
+            state = state + (want[i] - state) * c
+            gg[i] = state
+        full = np.stack([np.interp(fr, cen, row) for row in 10 ** (-most * gg / 20)])
+        for u, (v, out) in enumerate(zip(src, outs)):
+            Y = np.fft.irfft((X if u == 0 else np.fft.rfft(v[s: s + B] * w, axis=2)) * full[:, None, :], win, axis=2) * w
+            for i in range(len(Y)):
+                j = (s + i) * hop
+                out[j: j + win] += Y[i].T
+        for i in range(len(k[s: s + B])):
+            j = (s + i) * hop
+            nrm[j: j + win] += w ** 2
+    nrm = np.maximum(nrm, 1e-3)[:, None]
+    outs = [(q / nrm)[pad: pad + n] for q in outs]
+    return outs[0], [q.astype(np.float32) for q in outs[1:]]

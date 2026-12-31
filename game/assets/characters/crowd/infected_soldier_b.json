@@ -1,0 +1,58 @@
+{
+ "materials": {
+  "body": {
+   "diff": "infected_soldier_b_body_diff.jpg",
+   "nor": "infected_soldier_b_body_nor.png",
+   "arm": "infected_soldier_b_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.839,
+ "notes": "Infected: soldier, bareheaded, spawn all over the skull. The saturated green (g - max(r, b) > 0.25 in the picture) marks what should glow",
+ "clips": {
+  "idle": {
+   "length_s": 4.0,
+   "loop": true
+  },
+  "walk": {
+   "length_s": 1.6,
+   "loop": true,
+   "speed_mps": 1.73
+  },
+  "run": {
+   "length_s": 0.6,
+   "loop": true,
+   "speed_mps": 5.35
+  },
+  "attack": {
+   "length_s": 1.267,
+   "loop": false,
+   "event_s": 0.433
+  },
+  "attack2": {
+   "length_s": 1.1,
+   "loop": false,
+   "event_s": 0.467
+  },
+  "hit": {
+   "length_s": 0.567,
+   "loop": false,
+   "event_s": 0.1
+  },
+  "death_back": {
+   "length_s": 2.033,
+   "loop": false
+  },
+  "death_front": {
+   "length_s": 1.8,
+   "loop": false
+  }
+ },
+ "bones": 28,
+ "triangles": 4794,
+ "extra_bones": [
+  "ChestTag"
+ ]
+}

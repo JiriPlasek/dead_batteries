@@ -90,6 +90,7 @@ def shade(mat, clay=False):
     fine = N.new("ShaderNodeTexNoise", Vector=geo.outputs["Position"], Scale=14.0, Detail=4.0).outputs[0]
     spec = kit.MATERIALS.get(name, {})
     sign = name.startswith("sign_")
+    mat.use_backface_culling = not sign          # the game draws the backs of signs only
     if clay:
         p.inputs["Base Color"].default_value = (0.4, 0.39, 0.37, 1)
         p.inputs["Roughness"].default_value = 0.8
@@ -123,12 +124,17 @@ def shade(mat, clay=False):
         else:
             base = N.image(f, tc.outputs["UV"])
             N.put(p.inputs["Alpha"], N.math("GREATER_THAN", base.node.outputs[1], 0.35))
+            if spec.get("lit"):
+                N.put(p.inputs["Emission Color"], base)
+                p.inputs["Emission Strength"].default_value = spec["lit"] * 1.6
         p.inputs["Roughness"].default_value = 0.62
     elif "set" in spec:
         mp = N.new("ShaderNodeMapping", Vector=tc.outputs["UV"])
         k = 1.0 / spec["tile"]
         mp.inputs["Scale"].default_value = (k, k, k)
         st = os.path.join(TEX, spec["set"], spec["set"])
+        if not os.path.exists(st + "_diff.jpg"):
+            st = os.path.join(kit.ROOT, "game", "assets", "room", "textures", spec["set"], spec["set"])
         base = N.image(st + "_diff.jpg", mp.outputs[0])
         if spec.get("desaturate"):
             hs = N.new("ShaderNodeHueSaturation", Color=base)
@@ -209,7 +215,7 @@ def ground(z=0.0, hole=None, size=420.0):
     return ob
 
 
-def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, k=0.66, col=(0.30, 0.035, 0.02)):
+def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, k=0.66, col=(0.30, 0.035, 0.02), lights=False):
     """A stand-in, facing +Y: 2.8 x 1.25 x 0.9 m, the size of the cars now (k = 1 is the 4.2 m car of the first build)."""
     g = kit.Geo("car")
     with g.at(0, 0, 0):
@@ -221,12 +227,22 @@ def car(x, y, z=0.0, rz=0.0, rx=0.0, ry=0.0, k=0.66, col=(0.30, 0.035, 0.02)):
             for yy in (-1.32, 1.32):
                 g.cyl(0.4, 0.34, (sx * 0.8 - 0.17, yy, 0.4), 18, "rubber", axis=(1, 0, 0), c=0.04)
         g.box(1.4, 0.06, 0.12, (0, 2.1, 0.7), "chrome")
+        if lights:
+            for sx in (-0.62, 0.62):
+                g.box(0.34, 0.05, 0.2, (sx, 2.14, 0.72), "lamp_warm")
+                g.box(0.36, 0.05, 0.14, (sx, -2.12, 0.78), "neon_red")
     ob = kit.mesh_object(g, "car_", colours=False)
     for i, m in enumerate(g.mats):
         c = {"metal_red": (col, 0.35, 0.3), "rubber": ((0.012, 0.012, 0.012), 0.8, 0), "glass_dark": ((0.01, 0.012, 0.014), 0.08, 0.3),
-             "chrome": ((0.7, 0.7, 0.7), 0.1, 1)}[m]
+             "chrome": ((0.7, 0.7, 0.7), 0.1, 1), "lamp_warm": ((1.0, 0.78, 0.5), 0.3, 0), "neon_red": ((1.0, 0.05, 0.02), 0.3, 0)}[m]
         ob.data.materials[i] = simple("car_" + m, *c)
+        if m in ("lamp_warm", "neon_red"):
+            q = next(n for n in ob.data.materials[i].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            q.inputs["Emission Color"].default_value, q.inputs["Emission Strength"].default_value = (*c[0], 1), 9.0 if m == "lamp_warm" else 5.0
     ob.matrix_world = Matrix.Translation((x, y, z)) @ kit.mat_rot(rx, ry, rz) @ Matrix.Scale(k, 4)
+    if lights:
+        l = lamp("spot", ob.matrix_world @ Matrix.Translation((0, 2.3, 0.8)) @ Matrix.Rotation(math.radians(84), 4, "X"), 0.35)
+        l.scale = (1, 1, 1)
     return ob
 
 
@@ -261,6 +277,79 @@ def stage(sun=(-58, 17), power=5.2, sky=0.75, ev=0.0):
     sc.view_settings.exposure = ev
 
 
+# what the endings of the lamps' names mean in the game: kind, colour, reach in metres, opening in degrees
+LAMPS = {"flood": ("SPOT", (0.86, 0.93, 1.0), 45, 54), "warm": ("POINT", (1.0, 0.60, 0.26), 22, 0), "cool": ("POINT", (0.70, 0.90, 1.0), 18, 0), "green": ("POINT", (0.42, 1.0, 0.16), 16, 0),
+         "red": ("POINT", (1.0, 0.08, 0.03), 12, 0), "spot": ("SPOT", (1.0, 0.70, 0.40), 25, 44)}
+WATTS = {"flood": 26000, "warm": 2600, "cool": 1900, "green": 1500, "red": 700, "spot": 7000}
+
+
+def lamp(kind, m, k=1.0):
+    form, col, reach, cone = LAMPS[kind]
+    l = bpy.data.lights.new("lamp", form)
+    l.energy, l.color, l.shadow_soft_size = WATTS[kind] * k, col, 0.12
+    l.use_custom_distance, l.cutoff_distance = True, reach * 1.6
+    if form == "SPOT":
+        l.spot_size, l.spot_blend = math.radians(cone), 0.55
+    o = bpy.data.objects.new("lamp", l)
+    bpy.context.scene.collection.objects.link(o)
+    o.matrix_world = m
+    return o
+
+
+def tarmac():
+    """Wet concrete and tarmac at night."""
+    m = bpy.data.materials.new("tarmac_")
+    N = Nodes(m)
+    out = N.new("ShaderNodeOutputMaterial")
+    p = N.new("ShaderNodeBsdfPrincipled")
+    N.t.links.new(p.outputs[0], out.inputs[0])
+    pos = N.new("ShaderNodeNewGeometry").outputs["Position"]
+    mp = N.new("ShaderNodeMapping", Vector=pos)
+    mp.inputs["Scale"].default_value = (1 / 6.0,) * 3
+    f = os.path.join(TEX, "asphalt_02", "asphalt_02")
+    nz = N.new("ShaderNodeTexNoise", Vector=pos, Scale=0.16, Detail=5.0).outputs[0]
+    wet = N.math("MULTIPLY", N.math("SUBTRACT", nz, 0.42), 6.0, cl=True)
+    N.put(p.inputs["Base Color"], N.mix(wet, N.mix(1.0, N.image(f + "_diff.jpg", mp.outputs[0]), (0.52, 0.50, 0.48), "MULTIPLY"), (0.020, 0.020, 0.022)))
+    N.put(p.inputs["Roughness"], N.math("SUBTRACT", 0.72, N.math("MULTIPLY", wet, 0.55)))
+    nm = N.new("ShaderNodeNormalMap", Color=N.image(f + "_nor.jpg", mp.outputs[0], True))
+    N.put(nm.inputs["Strength"], N.math("SUBTRACT", 1.0, N.math("MULTIPLY", wet, 0.9)))
+    N.put(p.inputs["Normal"], nm.outputs[0])
+    return m
+
+
+def night(shots):
+    """Moon from the north-east, haze, two floodlights somewhere behind the camera's shoulders."""
+    stage(sun=(45, 34), power=1.1, sky=0.26, ev=shots.get("ev", 0.0) + 0.75)
+    sc = bpy.context.scene
+    bpy.data.objects["sun"].data.color = (0.50, 0.66, 1.0)
+    nt = sc.world.node_tree
+    nt.nodes["Environment Texture"].image = bpy.data.images.load(os.path.join(kit.ROOT, "game", "assets", "skies", "rogland_clear_night.hdr"), check_existing=True)
+    if shots.get("haze", True):                 # a box of it, so that the moon and the sky still get through
+        me = bpy.data.meshes.new("haze")
+        c = [(x * 170, y * 170, z) for z in (-22, 46) for y in (-1, 1) for x in (-1, 1)]
+        me.from_pydata(c, [], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
+        o = bpy.data.objects.new("haze", me)
+        sc.collection.objects.link(o)
+        m = bpy.data.materials.new("haze_")
+        N = Nodes(m)
+        v = N.new("ShaderNodeVolumePrincipled")
+        v.inputs["Density"].default_value = 0.0013 * float(shots.get("haze", 1.0))
+        v.inputs["Color"].default_value = (0.50, 0.72, 0.86, 1)
+        v.inputs["Anisotropy"].default_value = 0.35
+        N.t.links.new(v.outputs[0], N.new("ShaderNodeOutputMaterial").inputs["Volume"])
+        me.materials.append(m)
+        sc.eevee.volumetric_end, sc.eevee.volumetric_samples, sc.eevee.volumetric_tile_size = 240, 48, "8"
+        sc.eevee.use_volumetric_shadows = False
+    az, el, dist, at = shots["views"][0][:4]
+    for d, kind, k in shots.get("masts", ((62, "flood", 0.55), (-96, "warm", 2.6))):
+        a = math.radians(az + d)
+        r = max(16.0, dist * 0.62)
+        p = Vector((at[0] + math.sin(a) * r, at[1] + math.cos(a) * r, max(9.0, dist * 0.34)))
+        m = (Vector(at) - p).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        m.translation = p
+        lamp(kind, m, k * (r / 24.0) ** 2)
+
+
 def camera(az, el, dist, at, lens=35.0):
     sc = bpy.context.scene
     c = sc.camera
@@ -280,14 +369,25 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
     """shots: dict(views=[(az, el, dist, (x, y, z)[, lens])], cars=[(x, y, z, rz[, rx[, ry]])], ground=0, hole=None, sun=(az, el),
     with=[(id, (x, y, z, rz))], stage=function that builds something round it into a Geo)"""
     kit.reset()
-    for gid, m in [(name, None)] + list(shots.get("with", ())) + list(extra):
+    dark = bool(shots.get("night")) and not clay and not col
+    for gid, m in [(name, None)] + list(shots.get("with", ())) + list(shots.get("also", ())) + list(extra):
         before = set(bpy.data.objects)
+        if m and not os.path.exists(os.path.join(kit.OUT, gid + ".glb")):
+            print("MISSING", gid)
+            continue
         bpy.ops.import_scene.gltf(filepath=os.path.join(kit.OUT, gid + ".glb"))
         for o in set(bpy.data.objects) - before:
             if o.parent is None and m:
                 o.matrix_world = Matrix.Translation(m[:3]) @ kit.mat_rot(*(m[4:6] if len(m) > 5 else (0, 0)), m[3]) @ o.matrix_world
             if o.type == "MESH":
                 o.hide_render = o.name.split(".")[0].endswith("_col") != col
+        bpy.context.view_layer.update()
+        for o in [q for q in set(bpy.data.objects) - before if dark and q.type == "EMPTY" and q.name.startswith("lamp_")]:
+            kind = o.name.split(".")[0].split("_")[-1]
+            if kind in LAMPS:                    # an exported lamp shines along the node's -Z of the game, which is +Y here
+                q = o.matrix_world.to_quaternion().to_matrix().to_4x4() @ Matrix.Rotation(math.radians(90), 4, "X")
+                q.translation = o.matrix_world.translation
+                lamp(kind, q)
     if shots.get("stage") and not col:           # what the game builds round the piece, only for the picture
         g = kit.Geo("stage_")
         shots["stage"](g)
@@ -303,11 +403,20 @@ def run(name, shots, col=False, clay=False, out=None, keep=False, extra=()):
                 o.data.materials.append(cm)
                 wf = o.modifiers.new("w", "WIREFRAME")
                 wf.thickness, wf.use_replace, wf.use_even_offset = 0.03, False, False
-    stage(sun=shots.get("sun", (-58, 17)), ev=shots.get("ev", 0.0))
+    if dark:
+        night(shots)
+    else:
+        stage(sun=shots.get("sun", (-58, 17)), ev=shots.get("ev", 0.0))
     if shots.get("ground", 0.0) is not None:
-        ground(shots.get("ground", 0.0) - 0.004, shots.get("hole"))
-    for c in shots.get("cars", ()):
-        car(*c)
+        o = ground(shots.get("ground", 0.0) - 0.004, shots.get("hole"))
+        if dark:
+            o.data.materials[0] = tarmac()
+    cars = shots.get("cars", ())
+    for c in cars() if callable(cars) else cars:
+        if shots.get("night"):                   # on the second map the cars are 2.4 m long
+            car(*(tuple(c) + (0.0, 0.0, 0.0, 0.0)[len(c) - 2:])[:6], k=0.57, lights=dark)
+        else:
+            car(*c)
     os.makedirs(kit.SHOTS, exist_ok=True)
     tmp = []
     for i, v in enumerate(shots["views"]):

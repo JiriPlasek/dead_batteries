@@ -452,13 +452,13 @@ static func culprit(cause: String) -> String:
 # --- Acts -----------------------------------------------------------------------------------------------------------
 
 const ACTS: Array[Dictionary] = [
-	{"id": "desert", "name": "Nowhere, Arizona", "sub": "Dale has never been to America.", "boss": "earl", "boss_name": "Big Earl", "boss_sub": "Has been standing there the whole time"},
-	{"id": "area", "name": "Area 51½", "sub": "The half is the bit they don't talk about.", "boss": "landlord", "boss_name": "The Landlord", "boss_sub": "Here about the rent"},
-	{"id": "floor", "name": "The Floor", "sub": "Last swept in 2009.", "boss": "dustin", "boss_name": "Dustin", "boss_sub": "Somebody taped knives to him. Nobody is saying who"},
+	{"id": "desert", "name": "Nowhere, Arizona", "sub": "Dale has never been to America.", "boss": "earl", "boss_name": "Big Earl", "boss_sub": "Has been standing there the whole time", "amb": "amb_desert"},
+	{"id": "area", "name": "Area 51½", "sub": "The half is the bit they don't talk about.", "boss": "landlord", "boss_name": "The Landlord", "boss_sub": "Here about the rent", "amb": "amb_alien_night"},
+	{"id": "floor", "name": "The Floor", "sub": "Last swept in 2009.", "boss": "dustin", "boss_name": "Dustin", "boss_sub": "Somebody taped knives to him. Nobody is saying who", "amb": "amb_floor"},
 ]
 ## Acts that have a map, a crowd and a boss of their own. After the last one it starts again, only worse.
 const BOSSES_FIGHT := true              ## Switched off they stay statues, and the act ends after its last wave.
-const ACTS_BUILT := 1
+const ACTS_BUILT := 2
 const WAVE_SECS: Array[float] = [75.0, 90.0, 105.0, 120.0]
 const SHOP_SECS: Array[float] = [45.0, 45.0, 45.0, 50.0]
 

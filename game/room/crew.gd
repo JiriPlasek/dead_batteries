@@ -225,11 +225,11 @@ var _here: Array[String] = []
 
 
 ## Somebody's car on the rim in front of them, nose towards whoever comes to look at it. "" takes it away.
-func park(slot: int, car: String, worn := {}) -> void:
+func park(slot: int, car: String, worn := {}, build: Build = null) -> void:
 	var q: Seat = seats.get(slot)
 	if q == null:
 		return
-	var key := car + JSON.stringify(worn) if car != "" else ""
+	var key := car + JSON.stringify(worn) + (JSON.stringify(build.pack()) if build else "") if car != "" else ""
 	if q.car_is == key:
 		return
 	q.car_is = key
@@ -240,7 +240,7 @@ func park(slot: int, car: String, worn := {}) -> void:
 		return
 	q.car = CarVisual.make(car, worn)
 	q.car.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	q.car.bolt(Build.start(car))
+	q.car.bolt(build if build else Build.start(car))
 	q.car.shrink_lights(Room.SCALE)
 	add_child(q.car)
 	q.car.transform = Transform3D((way(q.s).basis * Basis(Vector3.UP, PI - 0.75)).scaled(Vector3.ONE * Room.SCALE * CarModels.SIZE * IN_HAND), over(q.s, RIM_IN, Room.RIM_Y))

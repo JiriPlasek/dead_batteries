@@ -13,7 +13,7 @@ from terrainkit import *
 SEED = 151
 rng = np.random.default_rng(SEED)
 OUT = out_dir("area")
-TO_MOON = np.array([0.80, 0.60, -0.38])          # low over the far end of the runway: wet asphalt shines towards whoever starts
+TO_MOON = np.array([0.837, 0.375, -0.398])          # low over the far end of the runway: it can be seen from the start, and wet asphalt shines
 TO_MOON = TO_MOON / np.linalg.norm(TO_MOON)
 
 S2 = np.sqrt(0.5)
@@ -140,14 +140,16 @@ for part in ("silo_shaft", "silo_rim", "silo_door_l", "silo_door_r"):
     put(part, *SILO, LEFT, y=0.0)
 put("crane_ring", *SILO, LEFT, y=0.0)
 put("ski_jump", -3, 0, UP, y=0.0)
-put("control_tower", 73, -21, UP + 18.5, 8, 8, 5, 0.0)
+TOWER = (72.3, -22.4)                             # where a car comes past that took the ski jump along LANE at full nitro
+h[:] = flatten(h, np.where(cut_d > edge + 0.5, uv_box(*TOWER, 8, 8), 99.0), 0.0, 5.0)
+put("control_tower", *TOWER, UP + 22.0, y=-2.9)     # so far sunk into its hill that its cab is as high as that car
 put("saucer_wreck", 40, 125, LEFT, y=0.0)
 ground_ = uv_box(40, 125, 40, 34, 20)
 h[:] = np.where(cut_d > 6.6, flatten(h, ground_, 0.0, 9.0), h)
 put("quarantine_tunnel", -21, 125, UP, 5, 11, 6, 0.0)
-put("tank_v", 104, 125, UP, 16, 16, 8, 0.0)
-put("tank_v", 136, 131, UP, 16, 16, 8, 0.0)
-put("tank_v", 163, 95, LEFT, 16, 16, 8, 0.0)
+TANKS = [(118, 125, -2.0), (150, 108, DOWN), (165, 72, UP)]        # the first where one comes down from the saucer; its ramp points at the second
+for u, v, yaw in TANKS:
+    put("tank_v", u, v, yaw, 16, 16, 8, 0.0)
 for k in range(3):
     put("tank_h", 102 + 18 * k, 66, LEFT, 11, 20, 8, 0.0)
 put("helipad", -170, -62, UP, 27, 27, 9, 0.0)
@@ -170,7 +172,7 @@ for x, z, r, d in [(-140, 150, 7.5, 1.9), (-126, 180, 5.0, 1.3), (-30, 152, 6.0,
 
 tracks = [
     (uv_line((-45, 196), (-72, 176), (-128, 122), (-150, 70), (-158, 14)), 5.0),
-    (uv_line((-45, 206), (2, 206), (66, 196), (112, 168), (168, 122), (196, 80), (212, 12)), 5.0),
+    (uv_line((-45, 206), (2, 206), (66, 196), (112, 168), (168, 122), (192, 104), (212, 12)), 5.0),
     (uv_line((214, -12), (212, -50), (204, -82), (150, -122), (98, -112), (64, -112)), 5.0),
     (uv_line((-128, -22), (-150, -28), (-168, -22)), 5.0),
     (uv_line((-216, -12), (-224, -60), (-196, -100), (-160, -134), (-116, -150), (-104, -196)), 5.0),
@@ -272,8 +274,8 @@ mud = smooth(1.14, 0.94, lake + noise(9, 55) * 0.06)
 dirt = np.clip(track_mask * (0.8 + noise(6, 60) * 0.3), 0, 1)
 dirt = np.maximum(dirt, smooth(9.5, 6.0, np.where(V > 8, rd, 99) + noise(6, 61) * 1.3) * 0.7)
 dirt = np.maximum(dirt, smooth(9.0, 1.0, run_d + noise(7, 62) * 2.0) * 0.6)
-pads = [apron_d, uv_box(SILO[0], SILO[1], 32, 22), uv_box(SILO[0], 45, 13, 34), uv_box(HANG, -85, 30, 30), uv_box(-34, -85, 30, 30), uv_box(143, -62, 60, 15.5), uv_box(73, -21, 9, 9),
-        uv_box(104, 125, 16, 16), uv_box(136, 131, 16, 16), uv_box(163, 95, 16, 16), uv_box(120, 66, 29, 20), uv_box(-170, -62, 27, 27, 9), uv_box(190, 42, 27, 27, 9),
+pads = [apron_d, uv_box(SILO[0], SILO[1], 32, 22), uv_box(SILO[0], 45, 13, 34), uv_box(HANG, -85, 30, 30), uv_box(-34, -85, 30, 30), uv_box(143, -62, 60, 15.5), uv_box(*TOWER, 9, 9),
+        *[uv_box(u, v, 16, 16) for u, v, _ in TANKS], uv_box(120, 66, 29, 20), uv_box(-170, -62, 27, 27, 9), uv_box(190, 42, 27, 27, 9),
         uv_box(118, -106, 26, 18), uv_box(-14, 222, 12, 11), uv_box(-20, 125, 14, 9), np.where((bu > -1), np.maximum(np.abs(bv) - 9, 0) + np.maximum(bu - 26, 0), 99)]
 yard = np.zeros((N, N))
 for d in pads:
@@ -308,7 +310,7 @@ np.stack([road_d, rs, run_v, U + RUN_END], axis=-1).astype("<f4").tofile(OUT + "
 
 # Light. A mast shines the way it faces.
 for u, v, yaw in [(-134, -58, -100), (-66, -57, RIGHT), (-1, -57, 170), (-132, 124, 0), (-62, 71, 100), (-58, 214, -60), (-31, 208, 60), (-2, 98, -100), (-2, 153, -20), (88, 97, 170), (86, 154, 75),
-                  (120, 41, RIGHT), (152, 113, 60), (84, -45, LEFT), (131, -44, LEFT), (180, -44, LEFT), (96, -92, -20), (-198, -44, -90), (214, 64, 90), (16, 72, 60)]:
+                  (120, 41, RIGHT), (136, 98, 60), (84, -45, LEFT), (131, -44, LEFT), (180, -44, LEFT), (96, -92, -20), (-198, -44, -90), (214, 64, 90), (16, 72, 60)]:
     put("floodlight_mast", u, v, yaw)
 for u, v, yaw in [(-62, 236, LEFT), (-28, 236, LEFT), (-238, -20, UP), (238, 24, DOWN), (148, -136, RIGHT), (-142, 146, UP), (196, 88, DOWN)]:
     put("guard_tower", u, v, yaw)
@@ -324,7 +326,7 @@ put("truck_6x6", -36, 186, LEFT + 6)
 put("truck_6x6", 78, 34, 30)
 put("jeep", -58, -44, 20)
 put("jeep", -128, 60, -80)
-put("jeep", 88, -28, 150)
+put("jeep", 90, -34, 150)
 put("jeep", -160, 20, 40)
 put("forklift", -112, -20, 100)
 put("forklift", 104, -92, -30)
@@ -399,16 +401,24 @@ def run_of(*pts):
 
 
 c, s_ = np.cos(np.radians(LANE)), np.sin(np.radians(LANE))
-plan.jump("gap", "MIND THE GAP", 2, [P3(15, 0, 8.0, 13)], [P3(72, 0, 0.3, 15), P3(98, 0, 0.3, 17), P3(126, 0, 0.3, 17), P3(150, 0, 0.3, 17)], run_of((-90, 4), (20, 4)), 32, "roll", sign=beside(-3, 0, UP, 42, 16))
+plan.jump("gap", "MIND THE GAP", 2, [P3(15, 0, 8.0, 13)], [P3(72, 0, 0.3, 15), P3(98, 0, 0.3, 17), P3(126, 0, 0.3, 17), P3(150, 0, 0.3, 17)], run_of((-90, 4), (20, 4)), 32, "roll", sign=beside(-3, 0, UP, 42, -17))
 plan.jump("roof", "EXIT THROUGH THE ROOF", 3, [P3(HANG, -98, 6.6, 8)], [P3(HANG, 4, 0.3, 15), P3(HANG, 28, 0.3, 15), P3(HANG, 52, 0.3, 15)], run_of((HANG, -188), (HANG, -98)), 50, "roll", sign=beside(HANG, -112, RIGHT, 14, 14))
 plan.jump("call", "LONG DISTANCE CALL", 4, [P3(-34, -72, 6.6, 8)], [P3(-34, -195, HILL - 0.4, 19), P3(-34, -178, HILL + 3.4, 12)], run_of((-34, 44), (-34, -72)), 53, "roll", sign=beside(-34, -58, LEFT, 16, 14))
 plan.jump("waiting", "CALL WAITING", 3, [P3(-14, -195, HILL + 11.0, 13)], [P3(35, -195, HILL - 0.4, 19), P3(20, -195, HILL + 5.0, 16)], run_of((-96, -195), (-63, -195), (-13, -195)), 38, "roll", both=True, sign=beside(-66, -195, UP, 6, 17))
-plan.jump("dealer", "TAKE ME TO YOUR DEALER", 3, [P3(73, 125, 10.4, 12)], [P3(104, 125, 11.4, 9)], run_of((-43, 125), (6, 125), (75.5, 125)), 31, "roll", sign=beside(-30, 125, UP, -2, -8))
-plan.jump("smoking", "NO SMOKING", 3, [P3(104, 125, 11.4, 9.5), P3(104, 134, 11.0, 7)], [P3(136, 131, 11.4, 9.5)], run_of((-43, 125), (6, 125), (75.5, 125), (111, 126.4)), 34, "roll", both=True)
+plan.jump("dealer", "TAKE ME TO YOUR DEALER", 3, [P3(73, 125, 10.4, 12)], [P3(118, 125, 11.4, 9.5), P3(150, 108, 11.4, 9.5)], run_of((-43, 125), (6, 125), (75.5, 125)), 31, "roll", sign=beside(-30, 125, UP, -2, -8))
+def off_tank(k, *local):
+    u, v, yaw = TANKS[k]
+    x, z = W(u, v)
+    return [turned(x, z, yaw, lx, lz) for lx, lz in local]
+
+
+wind = [(11.4 * np.cos(np.radians(a)), -11.4 * np.sin(np.radians(a))) for a in range(0, 361, 24)]      # once round and up
+edge_ = off_tank(0, (11.0, -3.0))[0]
+plan.jump("smoking", "NO SMOKING", 3, [P3(118, 125, 11.4, 9.5), (edge_[0], 11.2, edge_[1], 6)], [P3(150, 108, 11.4, 9.5)], off_tank(0, (11.4, 40), *wind, (11.2, -5.0)), 22, "double", both=True)
 plan.jump("countdown", "COUNTDOWN", 3, [P3(*SILO, -15.4, 13)], [], run_of((HANG, 60), (HANG, 90)), 12, "roll", through=P3(*SILO, 20.0, 5.6), sign=beside(HANG, 82, RIGHT, 16, 17))
 plan.jump("step", "ONE SMALL STEP", 2, [(-81, 0.6, 150, 11)], [(-81, 3.0, 180, 24), (-81, 7.0, 184, 24)], [(-81, 118), (-81, 151)], 22, "roll", sign=(-66, 130, 176))
-plan.jump("leap", "GIANT LEAP", 4, [(-81, 9.0, 186, 24), (-81, 3.0, 178, 24)], [], [(-81, 118), (-81, 151), (-81, 186)], 32, "roll", through=(-81, 34.0, 183, 7.0))
-plan.jump("landing", "CLEARED FOR LANDING", 5, [P3(15, -1.6, 8.0, 12)], [], run_of((20 - 145 * c, -3.3 + 145 * s_), (20, -3.3)), 54, "roll", through=P3(73, -21, 22.4, 4.5), sign=beside(20 - 70 * c, -3.3 + 70 * s_, UP + LANE, 0, 8))
+plan.jump("leap", "GIANT LEAP", 4, [(-81, 9.0, 186, 24), (-81, 3.0, 178, 24)], [], [(-81, 118), (-81, 151), (-81, 186)], 30, "roll", through=(-81, 34.0, 187.5, 7.0), lip_y=12.6)
+plan.jump("landing", "CLEARED FOR LANDING", 5, [P3(15, -1.6, 8.0, 12)], [], run_of((20 - 125 * c, -3.3 + 125 * s_), (20, -3.3)), 54, "roll", through=P3(*TOWER, 19.7, 4.5), sign=beside(20 - 70 * c, -3.3 + 70 * s_, UP + LANE, 0, 8))
 plan.jump("landing_site", "SOFT LANDING", 2, [P3(CUT_U, END_V - 2, 4.0, 9)], [P3(CUT_U, 214, 0.5, 16), P3(CUT_U, 238, 1.0, 18)], run_of((CUT_U, 96), (CUT_U, END_V - 0.5)), 31, "roll", sign=beside(CUT_U, 166, RIGHT, 0, 15))
 plan.jump("washboard", "WASHBOARD", 3, [P3(91, -62, 4.6, 9)], [P3(143, -62, 5.4, 11), P3(167, -62, 5.4, 11)], run_of((30 + 34, -62), (91, -62)), 33, "roll", sign=beside(82, -62, UP, 6, -16))
 
@@ -419,10 +429,10 @@ def prize(kind, u, v, y):
     plan.prize(kind, x, y, z)
 
 
-prize(3, 104, 125, 12.3)                          # on the first tank, and more on the next
-prize(2, 136, 131, 12.3)
-prize(4, 163, 95, 12.3)
-prize(2, 73, -21, 22.4)                           # in the tower
+prize(3, 118, 125, 12.3)                          # on the first tank, and more on the next
+prize(2, 150, 108, 12.3)
+prize(4, 165, 72, 12.3)
+prize(2, *TOWER, 19.8)                            # in the tower
 prize(4, *SILO, 24.5)                             # above the crane
 prize(1, HANG, -20, 30.0)
 prize(2, -34, -130, 34.0)

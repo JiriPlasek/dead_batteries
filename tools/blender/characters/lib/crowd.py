@@ -302,8 +302,13 @@ def crowd_frames(J, extra_bones=()):
     return names, np.array(parents), np.stack(R), np.stack(P)
 
 
-def export(cid, clips, out=OUT_CROWD, mat="body", double_sided=False, extra_bones=(), extra_tracks=None, W_extra=None):
-    """clips: {name: anim.Clip} already fitted to this body."""
+def soft(d):
+    """{extra bone: share per vertex (0..1)}; extra["soft"] names the per-vertex arrays."""
+    return {b: np.clip(np.asarray(d["atlas"].extra[k], float), 0, 1) for b, k in d["extra"].get("soft", {}).items()}
+
+
+def export(cid, clips, out=OUT_CROWD, mat="body", double_sided=False, extra_bones=(), extra_tracks=None, W_extra=None, extra_rot=None):
+    """clips: {name: anim.Clip} already fitted to this body. extra_rot(name, clip, sk, d) -> {extra bone: (n,3,3) world rotations}."""
     from . import anim, glb
     from .common import mat_from_q, q_mul, q_exp
     d = load(cid)
@@ -319,6 +324,10 @@ def export(cid, clips, out=OUT_CROWD, mat="body", double_sided=False, extra_bone
             v = np.unique(A.lv[A.tris()][A.pid == d["names"].index(pn)])
             W[v] = 0
             W[v, names.index(bn)] = 1
+        so = soft(d)  # {bone: share per vertex}: cloth that hangs partly on a bone of its own
+        W *= 1 - sum(so.values(), np.zeros(len(W)))[:, None]
+        for bn, k in so.items():
+            W[:, names.index(bn)] += k
     sk = anim.Skeleton(d["J"])
     locked = set(d["extra"].get("locked", ()))
     w = glb.Writer(cid)
@@ -328,8 +337,11 @@ def export(cid, clips, out=OUT_CROWD, mat="body", double_sided=False, extra_bone
     for nm, c in clips.items():
         Q, _ = c.world(sk)
         Rw = np.empty((len(c), len(names), 3, 3))
+        own = extra_rot(nm, c, sk, d) if extra_rot else {}
         for i, n in enumerate(names):
-            if n in locked:
+            if n in own:
+                Rw[:, i] = own[n]
+            elif n in locked:
                 Rw[:, i] = Rw[:, parents[i]] @ (R[parents[i]].T @ R[i])
             elif i < len(CB):
                 s = HI[skel.crowd_source(n)]

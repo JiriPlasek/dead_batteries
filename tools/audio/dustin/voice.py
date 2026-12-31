@@ -66,7 +66,7 @@ def product(name, seed=1):
         n = len(x)
         b = np.sin(2 * np.pi * 50 * np.arange(n) / SR) * 0.02
         return norm(ends(eq(x + b, ("hp", 300, 2), ("lp", 6500, 2)), 2, 20))
-    return keep("product", (3, name, seed), make).astype(np.float64)
+    return keep("product", (4, name, seed), make).astype(np.float64)
 
 
 def whisper(name, seed=3, semis=-2.0, bright=5.0):
@@ -122,3 +122,117 @@ def syllables(x, least=0.09):
         elif low > 1.5 and e[i] < 2.0:
             low = min(low, e[i]) if i / SR - last > 0.04 else 2.0
     return out
+
+
+def giant(name, note=33.0, head=0.84, flat=0.75, speed=1.0, dirt=0.35, seed=5, air=0.25, ring=5.0, doubles=3, low=0.5, top=9500.0):
+    """The big voice, second design: the mouth of the speaker stays as it is (only larger), the vocal cords are thrown away and replaced by new ones that
+    hum the key of the piece. note: midi of his speaking pitch (the octave above carries the words), flat: 1 is a machine on one note, 0 follows
+    the melody of the speaker. dirt: share of the clipped copy. Stereo, peak 1."""
+    def make():
+        x = choir.raw(name)
+        x = x / np.abs(x).max()
+        e, hum, level = choir._envelope(x)
+        T = len(e)
+        on = np.nonzero(level > level.max() - 42)[0]
+        a, b = max(0, on[0] - 6), min(T, on[-1] + 12)
+        e, hum, level = e[a:b], hum[a:b], level[a:b]
+        if speed != 1.0:
+            m = int(len(e) / speed)
+            u = np.linspace(0, len(e) - 1.001, m)
+            k = u.astype(int)
+            f = (u - k)[:, None]
+            e = e[k] * (1 - f) + e[k + 1] * f
+            hum, level = np.interp(u, np.arange(len(hum)), hum), np.interp(u, np.arange(len(level)), level)
+        T = len(e)
+        # the melody of the sentence: falls, with a push on every loud syllable
+        lv = np.convolve(level, np.hanning(17) / 8, "same")
+        push = np.clip((lv - np.percentile(lv, 60)) / 12, -1, 1)
+        fall = np.linspace(1.2, -1.6, T)
+        contour = (1 - flat) * (fall * 1.6 + push * 2.2)
+        j = np.clip(choir.FR / head, 0, choir.FS / 2) / choir.FR[1]
+        k = np.minimum(j.astype(int), choir.NFFT // 2 - 1)
+        env = e[:, k] * (1 - (j - k)) + e[:, k + 1] * (j - k)
+        c = 2500.0
+        env = env + (ring * np.log(10) / 20) * np.exp(-0.5 * (np.log2(np.maximum(choir.FR, 50) / c) / 0.30) ** 2)[None] * np.clip(hum, 0, 1)[:, None]
+        env = env + 0.55 * np.clip(np.log2(np.maximum(choir.FR, 400) / 400), 0, 3)[None] * 0.35
+        r = core.rng(seed)
+        parts = []
+        for d, (oc, cents, w) in enumerate([(12, 0.0, 1.0), (12.0, 9.0, 0.6), (12.0, -8.0, 0.6), (0, 3.0, low), (19, 4.0, 0.22)][: 2 + doubles]):
+            parts.append((_speak(env, hum, note + oc + contour + cents / 100, r, air, seed + d), w, 0.0 if d in (0, 3) else (-0.6 if d == 1 else 0.6)))
+        n = min(len(p) for p, _, _ in parts)
+        y = np.zeros((n, 2))
+        for p, w, pn in parts:
+            y += core.pan(p[:n] / rms(p) * w, pn)
+        m = core.mono(y)
+        z = eq(m, ("hp", 140, 2), ("bell", 900, 4, 0.8), ("bell", 2300, 4, 0.9))
+        z = core.drive(z, 12.0, 0.12, 2.6, post=(("hp", 160, 2), ("lp", 7500, 2)))
+        y = y / rms(y) * (1 - dirt) + stereo_(z / rms(z)) * dirt
+        y = eq(y, ("hp", 75, 2), ("low", 170, 2), ("bell", 330, -2.5, 0.9), ("bell", 1700, 2.5, 0.8), ("high", 4500, 3), ("lp", top, 2))
+        y = comp(y, -5, 3.5, 4, 90)
+        return norm(ends(y, 2, 25))
+    return keep("giant", (1, name, note, head, flat, speed, dirt, seed, air, ring, doubles, low, top), make).astype(np.float64)
+
+
+def stereo_(m):
+    return np.stack([m, m], axis=1)
+
+
+def _speak(env, hum, note, r, air, seed):
+    """Pulses through a moving mouth (same machine as the choir uses). note: midi per frame. 44.1 kHz, mono."""
+    FS, HOP, WIN, NFFT = choir.FS, choir.HOP, choir.WIN, choir.NFFT
+    T = len(env)
+    tt = np.arange(T)
+    f0 = 440 * 2 ** ((np.asarray(note) - 69) / 12) * np.ones(T)
+    f0 = f0 * 2 ** (signal.lfilter([0.03], [1, -0.97], r.standard_normal(T)) * 9 / 1200)
+    f = np.interp(np.arange(T * HOP) / HOP, tt, f0)
+    ph = np.cumsum(f) / FS + r.random()
+    d = f / FS
+    p = ph % 1.0
+    saw = 2 * p - 1
+    u = p / d
+    saw = saw - np.where(u < 1, u + u - u * u - 1, 0)
+    u = (p - 1) / d
+    saw = saw - np.where(u > -1, u * u + u + u + 1, 0)
+    pulse = -np.diff(saw, prepend=saw[0]) / (2 * d) * 0.5
+    pulse = pulse / np.sqrt(np.mean(pulse ** 2)) * np.sqrt(FS / 2 / f)
+    hiss = r.standard_normal(T * HOP)
+    breath = np.clip((choir.FR - 1500) / 5000, 0, 1) * air
+    fold = np.zeros(NFFT)
+    fold[0] = fold[NFFT // 2] = 1
+    fold[1: NFFT // 2] = 2
+    out = np.zeros(T * HOP + NFFT + WIN)
+    pp = np.lib.stride_tricks.sliding_window_view(np.concatenate([np.zeros(WIN // 2), pulse, np.zeros(WIN)]), WIN)[::HOP][:T]
+    hh = np.lib.stride_tricks.sliding_window_view(np.concatenate([np.zeros(WIN // 2), hiss, np.zeros(WIN)]), WIN)[::HOP][:T]
+    H = np.exp(np.fft.rfft(np.fft.irfft(env, NFFT, axis=1) * fold, axis=1))
+    v = hum[:, None]
+    a = np.fft.rfft(pp * choir._w, NFFT, axis=1) * (2 / choir._w.sum()) * v * (1 - breath)
+    b = np.fft.rfft(hh * choir._w, NFFT, axis=1) * (0.75 / np.sqrt(np.sum(choir._w ** 2))) * (1 - v + 0.8 * v * breath)
+    choir._ola(out, (np.arange(T) * HOP).astype(np.int64), np.fft.irfft((a + b) * H, NFFT, axis=1) / (np.sum(choir._w[::HOP]) / 2))
+    return signal.resample_poly(out, 147, 80)
+
+
+def boss(name, semis=-5.0, speed=1.3, dirt=0.28, sub=0.40, double=0.45, seed=5):
+    """The voice he has in the finished track: the speaker on a tape that runs slow (a head a third larger than a human one), two doubles left and right,
+    an octave below that is only felt, and a clipped copy underneath. Stereo, peak 1. (him() is the first design: more broken, less understood.)"""
+    def make():
+        m = dry(name, speed)
+        m = core.tape(m / rms(m), semi(semis))
+        m = eq(m, ("low", 160, 3), ("bell", 350, -3, 0.9), ("bell", 2600, 4, 0.7), ("high", 4500, 6))
+        m = comp(m, -6, 4, 4, 90)
+        m = m / rms(m)
+        n = len(m)
+        y = np.zeros((n, 2))
+        for c, (cents, late) in enumerate(((-13, 0.011), (11, 0.018))):
+            q = core.tape(m, 2 ** (cents / 1200))
+            d = int(late * SR)
+            k = min(len(q), n - d)
+            y[d: d + k, c] += q[:k] * double
+        y += core.stereo(m)
+        if sub:
+            z = core.fit(lower(m, -12, -3), n)
+            y += core.stereo(eq(z / rms(z), ("lp", 1800, 2))) * sub
+        if dirt:
+            z = core.fit(core.drive(eq(m, ("hp", 150, 2), ("bell", 1500, 5, 0.7)), 14, 0.12, 2.6, post=(("hp", 200, 2), ("lp", 7000, 2))), n)
+            y += core.stereo(z / rms(z)) * dirt
+        return norm(ends(y, 2, 20))
+    return keep("boss", (1, name, semis, speed, dirt, sub, double, seed), make).astype(np.float64)

@@ -1,0 +1,196 @@
+{
+ "materials": {
+  "body": {
+   "diff": "spitter_body_diff.jpg",
+   "nor": "spitter_body_nor.png",
+   "arm": "spitter_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.489,
+ "notes": "Spitter: walking acid tank, strapped down, labelled and filled above the mark. The saturated green (g - max(r, b) > 0.35 in the picture) in blisters, belly and throat marks what should glow; the bone Throat swells before it lets go",
+ "clips": {
+  "idle": {
+   "length_s": 3.333,
+   "loop": true,
+   "box": [
+    [
+     -0.941,
+     -0.002,
+     -0.886
+    ],
+    [
+     0.936,
+     1.506,
+     0.838
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 0.7,
+   "loop": true,
+   "speed_mps": 1.5,
+   "box": [
+    [
+     -0.999,
+     -0.002,
+     -1.095
+    ],
+    [
+     1.004,
+     1.516,
+     0.996
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 0.533,
+   "loop": true,
+   "speed_mps": 5.0,
+   "box": [
+    [
+     -0.936,
+     -0.001,
+     -1.024
+    ],
+    [
+     0.932,
+     1.62,
+     0.928
+    ]
+   ]
+  },
+  "throw": {
+   "length_s": 2.0,
+   "loop": false,
+   "event_s": 0.8,
+   "box": [
+    [
+     -0.946,
+     -0.002,
+     -0.979
+    ],
+    [
+     0.948,
+     1.565,
+     0.983
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 1.1,
+   "loop": false,
+   "event_s": 0.433,
+   "box": [
+    [
+     -0.942,
+     -0.001,
+     -1.124
+    ],
+    [
+     0.935,
+     1.51,
+     0.966
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.567,
+   "loop": false,
+   "event_s": 0.1,
+   "box": [
+    [
+     -1.01,
+     -0.001,
+     -0.88
+    ],
+    [
+     0.927,
+     1.505,
+     0.973
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 2.1,
+   "loop": false,
+   "box": [
+    [
+     -1.036,
+     -0.005,
+     -0.906
+    ],
+    [
+     1.638,
+     1.99,
+     1.165
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 2.1,
+   "loop": false,
+   "box": [
+    [
+     -1.036,
+     -0.005,
+     -0.906
+    ],
+    [
+     1.638,
+     1.99,
+     1.165
+    ]
+   ]
+  }
+ },
+ "bones": 23,
+ "triangles": 4993,
+ "extra_bones": [
+  "Hips",
+  "Belly",
+  "Chest",
+  "Head",
+  "HeadLips",
+  "Throat",
+  "SacTop",
+  "SacLeft",
+  "SacRight",
+  "SacBack",
+  "Placard",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "RightHand",
+  "LeftHand",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "RightFoot",
+  "LeftFoot"
+ ],
+ "box": [
+  [
+   -1.036,
+   -0.005,
+   -1.124
+  ],
+  [
+   1.638,
+   1.99,
+   1.165
+  ]
+ ],
+ "muzzle": {
+  "bone": "HeadLips",
+  "throw": [
+   0.0,
+   1.46,
+   -0.718
+  ]
+ }
+}

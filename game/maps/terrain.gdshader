@@ -257,20 +257,23 @@ void fragment() {
 	}
 	if (wet > 0.0 && paved > 0.05) {
 		// Water stands where the ground is flat and a little low, and darkens what is round it.
-		float low = texture(noise, p * 0.0117 + 0.21).r * 0.62 + texture(noise, p * 0.043).g * 0.38 + (0.5 - arm.r) * 0.10;
+		float low = texture(noise, p * 0.0043 + 0.21).r * 0.70 + texture(noise, p * 0.021).b * 0.24 + texture(noise, p * 0.11).b * 0.06 + (0.5 - arm.r) * 0.08;
 		float flat_ = smoothstep(0.965, 0.995, N.y) * paved * wet;
-		float damp = smoothstep(0.44, 0.60, low) * flat_;
-		float pool = smoothstep(0.575, 0.625, low) * flat_;
+		float damp = smoothstep(0.46, 0.64, low) * flat_;
+		float pool = smoothstep(0.635, 0.665, low) * flat_;
 		c *= mix(1.0, 0.50, damp);
 		rough = mix(mix(rough, rough * 0.55, damp), 0.045, pool);
 		shine = mix(mix(shine, 0.5, damp), 0.55, pool);
 		wn = normalize(mix(wn, N, max(pool, damp * 0.35)));
 	}
 	if (ember > 0.0 && mk.b > 0.55) {
-		float crack = 1.0 - texture(mud_a, p / 6.3).r;
-		float breath = 0.65 + 0.35 * sin(TIME * 0.9 + p.x * 0.21 + p.y * 0.17);
-		float hot = smoothstep(0.55, 1.0, mk.b + (mk.a - 0.5) * 0.3);
-		EMISSION = vec3(1.0, 0.20, 0.028) * smoothstep(0.42, 0.85, crack + hot * 0.22) * hot * breath * 5.0 * ember;
+		// Wide cracks, here and there, and only in the middle of the burn all the way down to white hot.
+		float crack = 1.0 - texture(mud_a, p / 17.0).r;
+		float some = smoothstep(0.42, 0.62, texture(noise, p * 0.031).r);
+		float breath = 0.62 + 0.38 * sin(TIME * 0.8 + p.x * 0.11 + p.y * 0.09);
+		float hot = smoothstep(0.58, 1.0, mk.b + (mk.a - 0.5) * 0.3);
+		float open = smoothstep(0.50, 0.80, crack + hot * 0.16) * some * hot;
+		EMISSION = mix(vec3(0.85, 0.07, 0.006), vec3(1.0, 0.42, 0.10), open * hot) * open * breath * 7.0 * ember;
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;

@@ -27,6 +27,8 @@ PATCH = {
                  a_env1_release=-3.5, a_ws_type=24, a_ws_drive=2.0, a_vca_velsense=-8.0),
     "reese": dict(a_osc1_type="classic", a_osc1_param5=0.22, a_osc1_param6=3, a_osc2_type="classic", a_osc2_pitch=0.13, a_mute_o2=0, a_level_o2=0.9, a_osc3_type="sine", a_osc3_octave=-1, a_mute_o3=0, a_level_o3=0.7, a_filter1_type="ladder", a_filter1_cutoff=-3.0,
                   a_filter1_resonance=0.15, a_env1_attack=-5.0, a_env1_release=-3.0, a_ws_type=41, a_ws_drive=6.0, a_volume=0.6),
+    "super": dict(_saw3(0.17, 7, 1, 0.6, 0, 0.55), a_osc3_param0=-1.0, a_osc3_param1=0.42, a_filter1_type="obxd4", a_filter1_cutoff=40.0, a_filter1_resonance=0.08, a_filter1_envmod=22.0, a_filter1_keytrack=0.4, a_env2_decay=-2.4, a_env2_sustain=0.35,
+                  a_env1_attack=-7.5, a_env1_decay=-2.0, a_env1_sustain=0.8, a_env1_release=-3.4, a_ws_type=41, a_ws_drive=4.0, a_vca_velsense=-6.0, a_drift=0.2),
     "toy": dict(a_osc1_type="fm2", a_osc1_param0=0.22, a_osc1_param1=3, a_osc1_param2=0.10, a_osc1_param3=11, a_osc2_type="sine", a_osc2_octave=1, a_mute_o2=0, a_level_o2=0.3, a_env1_attack=-8.0, a_env1_decay=-0.4, a_env1_sustain=0.0, a_env1_release=-0.8, a_drift=1.2,
                 a_volume=0.8, a_vca_velsense=-12.0),
     "organ": dict(a_osc1_type="sine", a_osc2_type="sine", a_osc2_octave=1, a_mute_o2=0, a_level_o2=0.6, a_osc3_type="sine", a_osc3_octave=-1, a_mute_o3=0, a_level_o3=0.8, a_ws_type=41, a_ws_drive=6.0, a_env1_attack=-5.0, a_env1_release=-2.5, a_volume=0.6),

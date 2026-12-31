@@ -66,7 +66,7 @@ def main():
         put("say_" + name, mv.phonemes(text), HIM, speed)
         put("say2_" + name, mv.phonemes(text), "bm_daniel", speed)
     for name, text in SYSTEM.items():
-        put(name, mv.phonemes(text), "bf_emma", 0.95)
+        put(name, mv.phonemes(text), "af_heart", 0.92)                # an American one: "paused" is a word there, and not "pours"
     for name, ps in LATIN.items():
         for v in ("bm_lewis", "af_nicole", "bf_emma", "am_onyx"):
             put("%s_%s" % (name, v), ps, v, 0.8)

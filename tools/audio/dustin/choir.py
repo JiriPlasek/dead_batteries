@@ -11,6 +11,7 @@ from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import core  # noqa: E402
+import font  # noqa: E402
 from core import SR, comp, eq, g, hz, keep, rng  # noqa: E402
 
 RAW = os.path.join(core.WORK, "raw")
@@ -201,8 +202,10 @@ def sing(line, sec, voice, seed=0, shift=1.0, cents=0.0, late=0.0, vib=(5.4, 28.
     return core.fit(signal.resample_poly(out, 147, 80), int(sec * SR))
 
 
-def choir(parts, sec, n=6, seed=0, spread=0.013, tune=6.0, edge=0.45, ring=7.0, air=0.35, dyn=None, vib=1.0, balance=None, whisper=False, shift=1.0):
-    """parts: {"S": line, "A": line, "T": line, "B": line}. n singers each. Stereo, dry."""
+def choir(parts, sec, n=6, seed=0, spread=0.013, tune=6.0, edge=0.45, ring=7.0, air=0.35, dyn=None, vib=1.0, balance=None, whisper=False, shift=1.0, real=None):
+    """parts: {"S": line, "A": line, "T": line, "B": line}. n singers each. Stereo, dry.
+    real: dB of the singers with the words against recorded voices that hold the same notes on "ah" (font.py), for example -6: the words come from the ones, the
+    throats from the others."""
     def make():
         out = np.zeros((int(sec * SR), 2))
         for q, (p, line) in enumerate(parts.items()):
@@ -218,7 +221,17 @@ def choir(parts, sec, n=6, seed=0, spread=0.013, tune=6.0, edge=0.45, ring=7.0, 
             out += s / np.sqrt(n) * g((balance or {}).get(p, 0.0))
         return out / 2
     k = [(p, [(s, [tuple(round(float(z), 5) for z in m) for m in nn]) for s, nn in line]) for p, line in parts.items()]
-    return keep("choir", (2, k, round(sec, 5), n, seed, spread, tune, edge, ring, air, dyn, vib, balance, whisper, shift), make).astype(np.float64)
+    x = keep("choir", (2, k, round(sec, 5), n, seed, spread, tune, edge, ring, air, dyn, vib, balance, whisper, shift), make).astype(np.float64)
+    if real is None:
+        return x
+    y = np.zeros_like(x)
+    for p, line in parts.items():
+        v = 100 * 10 ** ((balance or {}).get(p, 0.0) / 40)
+        y += font.play(font.AAH, [(m, v, max(0.0, t - 0.10), l) for _, nn in line for m, t, l in nn], sec, seed + 7, peak=False)
+    if dyn:
+        y = y * g(np.interp(np.arange(len(y)) / SR, [q[0] for q in dyn], [q[1] for q in dyn]))[:, None]
+    r = core.rms(x)
+    return x * g(real) + y / core.rms(y) * r
 
 
 def words(syls, notes):
@@ -234,7 +247,7 @@ CROWD = ["af_heart", "bf_emma", "af_bella", "af_kore", "bf_alice", "ef_dora", "a
          "am_adam", "am_echo", "am_eric", "hm_omega", "hm_psi", "am_santa"]
 
 
-def crowd(what="crowd", n=60, seed=3, spread=0.016, pitch=0.0, men=True):
+def crowd(what="crowd", n=140, seed=3, spread=0.022, pitch=0.0, men=True):
     """A few hundred people who agree on one word. what: crowd, crowd2, crowdhey, crowdtrash. The loudest vowel sits at the same time for everybody."""
     def make():
         r = rng(seed)
@@ -251,8 +264,7 @@ def crowd(what="crowd", n=60, seed=3, spread=0.016, pitch=0.0, men=True):
             t = 0.35 + r.normal(0, spread)
             i0 = int(t * SR) - a
             x = x / core.rms(x) * r.uniform(0.6, 1.2)
-            x = comp(eq(x, ("hp", 180, 2), ("bell", 1500, 5, 0.8), ("high", 3000, 4)), -14, 5, 2, 60)
-            x = core.soft(x / 2.2, 6, 0.1, 2.2)
+            x = eq(x, ("hp", 180, 2), ("bell", 1500, 3.5, 0.8), ("high", 3000, 3.5))
             far = r.random()
             x = eq(x, ("lp", 9000 - 5500 * far, 1)) * (1 - 0.5 * far)
             th = (r.uniform(-1, 1) + 1) * np.pi / 4
@@ -260,5 +272,5 @@ def crowd(what="crowd", n=60, seed=3, spread=0.016, pitch=0.0, men=True):
             m = min(len(x) - s0, len(out) - d0)
             out[d0: d0 + m, 0] += x[s0: s0 + m] * np.cos(th)
             out[d0: d0 + m, 1] += x[s0: s0 + m] * np.sin(th)
-        return core.norm(out)
-    return keep("crowd", (3, what, n, seed, spread, pitch, men), make).astype(np.float64)               # the word starts 0.35 s in
+        return core.norm(core.soft(out / core.rms(out) / 3.5, 4, 0.05, 2.2))
+    return keep("crowd", (4, what, n, seed, spread, pitch, men), make).astype(np.float64)               # the word starts 0.35 s in

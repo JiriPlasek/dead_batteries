@@ -85,6 +85,14 @@ func dress(f: Foe) -> void:
 			return
 
 
+## Fetches a look before anybody turns up in it.
+static func learn(model: String) -> void:
+	if CrowdModel.exists(model):
+		CrowdModel.fetch(model)
+	elif MachineModel.exists(model):
+		MachineModel.make(model).free()
+
+
 static func has_look(d: Content.EnemyDef) -> bool:
 	for n in d.models:
 		if CrowdModel.exists(n) or MachineModel.exists(n):

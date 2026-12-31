@@ -17,6 +17,8 @@ const DIVE_AT := 0.80
 const DIVE_SECS := 0.85
 const GONE_AT := 1.35                      ## The hand is out of the way.
 const SEND_EVERY := 8                      ## Physics ticks between two messages about a hand.
+const COME_SECS := 1.05                    ## From wherever the camera was into my own eyes. The hand listens from the start.
+const COME_ARC := 0.16
 
 enum H { HOLD, DOWN, DONE }
 
@@ -48,6 +50,10 @@ var _dive_from := Transform3D.IDENTITY
 var _dive_fov := 60.0
 var _eye := Transform3D.IDENTITY
 var _eye_fresh := true
+var glide := false                         ## The camera is in the room already and goes from there. Otherwise it is a cut.
+var _come := 1.0
+var _come_from := Transform3D.IDENTITY
+var _come_fov := 58.0
 var _tick := 0
 var _ring: MeshInstance3D
 var _moved := 0.0
@@ -104,6 +110,9 @@ func begin(slots: Array[int], until_: float) -> void:
 		if s == Net.my_slot:
 			_eye_fresh = true
 			_moved = 0.0
+			_come = 0.0 if glide else 1.0
+			_come_from = Game.room.cam.global_transform
+			_come_fov = Game.room.cam.fov
 			_make_ring()
 			Sfx.ui("car_pickup_from_box", -3.0)
 
@@ -410,20 +419,33 @@ func _look(dt: float) -> void:
 	var q: Crew.Seat = Game.crew.seats.get(Net.my_slot)
 	if q == null or q.person == null:
 		return
-	q.person.headless(true)
 	cam.free = true
-	cam.global_transform = _eye
-	cam.fov = 58.0
-	cam.blur(_eye.origin.distance_to(q.hand), 0.07)
+	if _come < 1.0:
+		_come_home(cam, q, dt)
+	else:
+		q.person.headless(true)
+		cam.global_transform = _eye
+		cam.fov = 58.0
+	cam.blur(cam.global_position.distance_to(q.hand), 0.07)
 	# So that one can see what one is so proud of.
 	Game.room.spotlight(_eye.origin + _eye.basis * Vector3(-0.35, 0.30, 0.10), q.hand, 0.42)
 	if me.state != H.HOLD and me.t >= DIVE_AT and me.seated:
 		Game.room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
 		diving = true
 		_dive = 0.0
-		_dive_from = _eye
+		_dive_from = cam.global_transform
 		_dive_fov = cam.fov
 		Sfx.ui("camera_dive")
+
+
+## Into my own head, from wherever the camera has been looking at us. The head makes room just before it arrives.
+func _come_home(cam: RoomCam, q: Crew.Seat, dt: float) -> void:
+	_come = minf(1.0, _come + minf(dt, 0.04) / COME_SECS)
+	var k := smoothstep(0.0, 1.0, _come)
+	var at := _come_from.origin.lerp(_eye.origin, k) + Vector3.UP * COME_ARC * sin(PI * k)
+	cam.global_transform = Transform3D(Basis(_come_from.basis.get_rotation_quaternion().slerp(_eye.basis.get_rotation_quaternion(), smoothstep(0.1, 1.0, k))), at)
+	cam.fov = lerpf(_come_fov, 58.0, k)
+	q.person.headless(at.distance_to(_eye.origin) < 0.55)
 
 
 ## From the eyes to just behind the car. The closer, the slower, so that it feels like one steady fall.

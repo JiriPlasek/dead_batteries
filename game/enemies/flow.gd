@@ -152,6 +152,14 @@ func busy() -> bool:
 	return _task >= 0
 
 
+## Nobody is on the map yet, or no longer.
+func fresh() -> void:
+	finish()
+	_fresh = false
+	dist.fill(FAR)
+	dirs.fill(Vector2.ZERO)
+
+
 ## Starts a new calculation unless one is running. Results swap in on the next `poll`.
 func request(points: PackedVector2Array) -> void:
 	if _task >= 0 or points.is_empty():

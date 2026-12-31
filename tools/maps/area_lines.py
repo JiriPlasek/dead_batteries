@@ -154,7 +154,8 @@ for k in range(5):
 text("LOST PROPERTY", 118, -91.5, LEFT, 2.0)
 text("NO SMOKING", 120, 88.5, RIGHT, 2.8, img=yellow)
 text("NO, REALLY", 120, 92.6, RIGHT, 2.0, img=yellow)
-for u, v, r in ((104, 125, 15.6), (136, 131, 15.6), (163, 95, 15.6)):
+text("STILL NO", 84, 125, UP, 2.6, img=yellow)
+for u, v, r in ((118, 125, 15.6), (150, 108, 15.6), (165, 72, 15.6)):
     arc(u, v, r, 0, 360, 0.35, dy)
 for u, v in ((-170, -62), (190, 42)):
     arc(u, v, 26.4, 0, 360, 0.4)

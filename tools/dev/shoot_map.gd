@@ -4,6 +4,8 @@ extends Node
 const VIEWS: Dictionary[String, Array] = {
 	"desert": [
 		["overview", Vector3(-190, 150, 230), Vector3(10, -10, -10)],
+		["edge_w", Vector3(-150, 5, -21), Vector3(-224, 6, -37)], ["edge_e", Vector3(172, 5, -33), Vector3(224, 6, -40)],
+		["edge_s", Vector3(20, 8, 150), Vector3(50, 10, 224)], ["edge_n", Vector3(60, 8, -140), Vector3(40, 12, -224)],
 		["town", Vector3(-52, 7, 26), Vector3(10, 2, -14)],
 		["road", Vector3(-10, 3.0, 5.0), Vector3(60, 2, -9)],
 		["canyon", Vector3(122, 3, 30), Vector3(140, -8, -30)],
@@ -24,6 +26,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"area": [
 		["overview", Vector3(-250, 150, 120), Vector3(20, -10, 0)],
 		["start", Vector3(-216, 3.4, 0), Vector3(-150, 2, 0)],
+		["edge_n", Vector3(70, 8, -150), Vector3(120, 12, -224)], ["edge_e", Vector3(150, 8, 20), Vector3(224, 12, 10)],
+		["edge_w", Vector3(-150, 8, 20), Vector3(-224, 12, 6)],
 		["gap", Vector3(-20, 14, 26), Vector3(52, -4, -6)],
 		["trench", Vector3(40, -4, -40), Vector3(40, -5, 60)],
 		["trench_up", Vector3(34, 3, 60), Vector3(42, -2, 140)],

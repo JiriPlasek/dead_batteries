@@ -7,23 +7,31 @@ class Out:
 	var uv := PackedVector2Array()
 	var c := PackedColorArray()
 	var i := PackedInt32Array()
+	var _arrays := []
+	var _faces := PackedVector3Array()
 
 	func mesh(into: ArrayMesh = null, mat: Material = null) -> ArrayMesh:
 		var m := into if into else ArrayMesh.new()
 		if i.is_empty():
 			return m
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = v
-		a[Mesh.ARRAY_NORMAL] = n
-		a[Mesh.ARRAY_TEX_UV] = uv
-		a[Mesh.ARRAY_COLOR] = c
-		a[Mesh.ARRAY_INDEX] = i
-		a[Mesh.ARRAY_TANGENT] = _tangents()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		if _arrays.is_empty():
+			work_out()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays)
 		if mat:
 			m.surface_set_material(m.get_surface_count() - 1, mat)
 		return m
+
+	## The slow part, for whoever wants to have it done on another core beforehand. Nothing may be added afterwards.
+	func work_out() -> Out:
+		_arrays.resize(Mesh.ARRAY_MAX)
+		_arrays[Mesh.ARRAY_VERTEX] = v
+		_arrays[Mesh.ARRAY_NORMAL] = n
+		_arrays[Mesh.ARRAY_TEX_UV] = uv
+		_arrays[Mesh.ARRAY_COLOR] = c
+		_arrays[Mesh.ARRAY_INDEX] = i
+		_arrays[Mesh.ARRAY_TANGENT] = _tangents()
+		_faces = faces()
+		return self
 
 	func _tangents() -> PackedFloat32Array:
 		var acc := PackedVector3Array()
@@ -71,6 +79,8 @@ class Out:
 			i.append_array([a, b, d])
 
 	func faces() -> PackedVector3Array:
+		if not _faces.is_empty():
+			return _faces
 		var f := PackedVector3Array()
 		f.resize(i.size())
 		for k in i.size():
@@ -80,14 +90,14 @@ class Out:
 
 ## frames: Transform3D with x = across, y = up, origin on the line. profile: points across/up, listed so that the
 ## visible side is on the left when walking from the first point to the last with the frame's -z ahead.
+## `run`: how far along the line the first frame is, when this is only a piece of it.
 static func sweep(frames: Array[Transform3D], profile: PackedVector2Array, normals: PackedVector2Array, closed: bool,
-		skip := Callable(), shade := Callable()) -> Out:
+		skip := Callable(), shade := Callable(), run := 0.0) -> Out:
 	var o := Out.new()
 	var pl := PackedFloat32Array()
 	pl.resize(profile.size())
 	for k in range(1, profile.size()):
 		pl[k] = pl[k - 1] + profile[k].distance_to(profile[k - 1])
-	var run := 0.0
 	var np := profile.size()
 	for f in frames.size():
 		var t := frames[f]

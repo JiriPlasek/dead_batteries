@@ -42,7 +42,7 @@ func _process(dt: float) -> void:
 		var c := Game.cars.get_car(s)
 		if c == null:
 			c = _nearest(q)
-		q.look = Room.on_table(c.global_position) if c else Vector3.INF
+		q.look = Room.on_table(c.global_position) if c else (Vector3(0, 0.7, 0) if Game.change.on() else Vector3.INF)
 		_next[s] = float(_next.get(s, randf_range(6.0, 25.0))) - TURN_EVERY
 		if _next[s] <= 0.0:
 			_next[s] = randf_range(14.0, 45.0)

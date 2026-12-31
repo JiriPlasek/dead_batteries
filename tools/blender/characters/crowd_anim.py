@@ -40,7 +40,7 @@ class Skin:
 
     def __init__(self, d, step=2):
         A = d["atlas"]
-        rigid = [d["names"].index(n) for n in d["extra"].get("rigid", {})]
+        rigid = [d["names"].index(n) for n in d["extra"].get("rigid", {}) if n not in d["extra"].get("solid", ())]
         v = np.unique(A.lv[A.tris()][~np.isin(A.pid, rigid)])[::step]
         W = A.W[v]
         self.ix = np.argsort(-W, 1)[:, :4]
@@ -628,6 +628,8 @@ def fitted(cid, d=None):
         if post:
             c = post(k, c, sk, d)
         c = settle(c, sk, skin, k.startswith("death"))
+        if globals().get("after_" + cid):
+            c = globals()["after_" + cid](k, c, sk, d)
         if k in LOOPS:
             c.q[-1], c.p[-1] = c.q[0], c.p[0]
         out[k] = c
@@ -647,7 +649,7 @@ def fitted(cid, d=None):
 def build(cid):
     clips, meta, sk, d = fitted(cid)
     tr = globals().get("tracks_" + cid)
-    r = crowd.export(cid, clips, double_sided=True, extra_tracks=tr() if tr else None)
+    r = crowd.export(cid, clips, double_sided=True, extra_tracks=tr() if tr else None, extra_rot=globals().get("swing_" + cid))
     p = OUT_CROWD / (cid + ".json")
     js = json.load(open(p)) if p.exists() else {"materials": {}}
     js["clips"] = meta

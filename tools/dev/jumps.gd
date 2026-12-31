@@ -1,7 +1,7 @@
 extends Node
 ## Drives every named jump of the map with a real car at several speeds and says where it comes down.
 ##   --act=1  --only=widow,train  --from=-6 --to=8 --step=2  --car=repo  --shots=1 (pictures along the way)  --how=roll|tap|hold|double
-##   --run=1: in a real wave, to see whether the money comes
+##   --run=1: in a real wave, to see whether the money comes  --trace=12: where the car is, every so many steps
 
 var car: Car
 var data: MapData
@@ -41,7 +41,7 @@ func _ready() -> void:
 			if r["ok"]:
 				good.append("%.0f" % (v0 + d))
 			print("   v %4.1f: %s left at %5.1f m/s, %.2f s in the air, top %.1f, came down at %s%s%s" % [v0 + d, "OK  " if r["ok"] else "miss", r["lip"], r["air"], r["top"],
-				"(%.1f, %.1f, %.1f)" % [r["at"].x, r["at"].y, r["at"].z], "  through" if r["through"] else "", ("  got " + ",".join(r["got"])) if not r["got"].is_empty() else ""])
+				"(%.1f, %.1f, %.1f)" % [r["at"].x, r["at"].y, r["at"].z], "  through" if r["through"] else ("  passed %.1f m from it at (%.1f, %.1f, %.1f)" % [r["nearest"], r["nearest_at"].x, r["nearest_at"].y, r["nearest_at"].z] if float(r["nearest"]) < 1e8 else ""), ("  got " + ",".join(r["got"])) if not r["got"].is_empty() else ""])
 			d += float(App.opt("step", "2"))
 		print("   works at: ", " ".join(good) if not good.is_empty() else "NOTHING")
 	get_tree().quit()
@@ -69,6 +69,8 @@ func _try(j: Dictionary, v: float) -> Dictionary:
 	var top := -99.0
 	var speed_at := 0.0
 	var through := false
+	var nearest := 1e9
+	var nearest_at := Vector3.ZERO
 	var pressed := -1.0
 	var got := PackedStringArray()
 	var had := {}
@@ -89,12 +91,18 @@ func _try(j: Dictionary, v: float) -> Dictionary:
 		if j.has("through"):
 			var w: Array = j["through"]
 			through = through or (w.size() == 4 and Stunts.threaded(j, prev, p))
+			var gap := p.distance_to(Vector3(w[0], w[1], w[2]))
+			if gap < nearest:
+				nearest = gap
+				nearest_at = p
 		for k in Game.loot.spots.size():
 			if not had[k] and Horde.car_gap(car, Game.loot.spots[k]) < 1.7:
 				had[k] = true
 				got.append(["coin", "AA", "D", "HEAL", "CRATE"][Game.loot.spot_kind[k]])
 		prev = p
 		var passed := (q - lip).dot(out)
+		if App.has("trace") and Engine.get_physics_frames() % int(App.opt("trace", "12")) == 0 and passed_lip(q, lip, out) > -float(App.opt("before", "30")):
+			print("      %.2f s (%.1f, %.1f, %.1f) %.1f m/s, %.1f m past the lip, %.1f m beside the line, yaw %.0f%s" % [t, p.x, p.y, p.z, car.linear_velocity.length(), passed_lip(q, lip, out), (q - lip).dot(Vector2(-out.y, out.x)), rad_to_deg(car.global_basis.get_euler().y), " ground" if car.grounded else ""])
 		if not left:
 			while i < run.size() - 1 and q.distance_to(Vector2(run[i][0], run[i][1])) < 9.0:
 				i += 1
@@ -107,15 +115,15 @@ func _try(j: Dictionary, v: float) -> Dictionary:
 			c.throttle = 1.0 if car.speed < v else 0.0
 			c.boost = car.speed < v - 0.6 and v > 27.0 and absf(err) < 0.35 and car.grounded
 			car.battery = 100.0
-			if passed > -1.0 and how != "roll" and pressed < 0.0:
+			if passed > -1.0 and how != "roll" and pressed < 0.0 and i >= run.size() - 1:
 				pressed = t
 				c.jump = true
 				c.jump_pressed = true
-			if passed > -3.5 and not car.grounded:
+			if i >= run.size() - 1 and passed > -3.5 and not car.grounded and p.y > float(j.get("lip_y", -99.0)):
 				left = true
 				speed_at = car.linear_velocity.length()
 				air = 0.0
-			if passed > 14.0:
+			if passed > 14.0 and i >= run.size() - 1:
 				break
 		else:
 			c.boost = false
@@ -140,7 +148,11 @@ func _try(j: Dictionary, v: float) -> Dictionary:
 	if Stunts.inside(j["b"], e):
 		ok = left
 	c.clear()
-	return {"ok": ok, "lip": speed_at, "air": air, "top": top, "at": e, "through": through, "got": got}
+	return {"ok": ok, "lip": speed_at, "air": air, "top": top, "at": e, "through": through, "got": got, "nearest": nearest, "nearest_at": nearest_at}
+
+
+func passed_lip(q: Vector2, lip: Vector2, out: Vector2) -> float:
+	return (q - lip).dot(out)
 
 
 func _ticks(n: int) -> void:

@@ -21,7 +21,10 @@ ORDER = ["gas_station", "earl_plinth", "price_sign", "diner", "motel", "pool", "
          "water_tower", "windpump",
          "bridge", "billboard", "billboard_ramp", "drive_in", "projector_booth", "speaker_post", "stunt_ramp", "loop", "ring_of_fire", "grandstand",
          "pipes", "railway", "plane_wreck", "quarry", "dump_truck", "roadside",
-         "flyover", "showground", "car_transporter", "loose_things", "saloon"]
+         "flyover", "showground", "car_transporter", "loose_things", "saloon",
+         # Area 51½
+         "hangar", "radar_dish", "silo", "ski_jump", "fuel_depot", "saucer", "moon_set", "helipad", "control_tower",
+         "base_light", "base_yard", "base_vehicles", "base_odd", "rim_things"]
 
 
 def modules():

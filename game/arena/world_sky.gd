@@ -10,10 +10,10 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"vol_density": 0.0022, "vol_albedo": Color(0.95, 0.80, 0.63), "exposure": 1.02, "white": 6.0, "contrast": 1.16, "saturation": 1.10,
 		"dust": Color(0.56, 0.41, 0.27), "dust_amount": 0.75, "lamps": 0.7},
 	"area": {
-		"sky": "res://assets/skies/rogland_clear_night.hdr", "sky_yaw": 0.0, "sky_energy": 0.32, "ambient": 0.75,
-		"sun": Color(0.55, 0.70, 1.0), "sun_energy": 0.75, "sun_size": 0.6,
-		"fog": Color(0.10, 0.16, 0.20), "fog_density": 0.0028, "fog_sun": 0.12, "fog_sky": 0.25, "aerial": 0.3, "fog_height": 4.0, "fog_height_density": 0.02,
-		"vol_density": 0.006, "vol_albedo": Color(0.55, 0.75, 0.8), "exposure": 1.15, "white": 5.0, "contrast": 1.08, "saturation": 1.1,
+		"sky": "res://assets/skies/rogland_clear_night.hdr", "sky_yaw": 0.0, "sky_energy": 0.30, "ambient": 1.1, "night": true,
+		"sun": Color(0.66, 0.79, 1.0), "sun_energy": 1.9, "sun_size": 0.6, "sun_haze": 0.14,
+		"fog": Color(0.045, 0.062, 0.080), "fog_density": 0.0011, "fog_sun": 0.10, "fog_sky": 0.15, "aerial": 0.15, "fog_height": 2.0, "fog_height_density": 0.012,
+		"vol_density": 0.0045, "vol_albedo": Color(0.72, 0.82, 0.88), "exposure": 1.25, "white": 5.0, "contrast": 1.10, "saturation": 1.1,
 		"dust": Color(0.30, 0.29, 0.27), "dust_amount": 0.5, "lamps": 1.6},
 	"floor": {
 		"sky": "", "sky_yaw": 0.0, "sky_energy": 1.0, "ambient": 1.0,
@@ -23,10 +23,14 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"dust": Color(0.36, 0.32, 0.28), "dust_amount": 0.5, "lamps": 1.2},
 }
 
+const MOON := 104.0                        ## Metres across, seen from 1200 away: ten times as big as the real one.
+
 var env := Environment.new()
 var world := WorldEnvironment.new()
 var sun := DirectionalLight3D.new()
 var look: Dictionary = {}
+var night := false                         ## Headlights on.
+var _moon: MeshInstance3D
 var _flash := 0.0
 
 
@@ -46,6 +50,8 @@ func _ready() -> void:
 func apply(act: String, to_sun: Vector3) -> void:
 	look = LOOKS[act]
 	var L := look
+	night = L.has("night")
+	_hang_moon(to_sun)
 	env.background_mode = Environment.BG_SKY if L["sky"] != "" else Environment.BG_COLOR
 	env.background_color = Color(0.045, 0.030, 0.022)
 	if L["sky"] != "":
@@ -104,6 +110,7 @@ func apply(act: String, to_sun: Vector3) -> void:
 	sun.light_color = L["sun"]
 	sun.light_energy = L["sun_energy"]
 	sun.light_angular_distance = L["sun_size"]
+	sun.light_volumetric_fog_energy = L.get("sun_haze", 1.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
@@ -123,6 +130,29 @@ func apply(act: String, to_sun: Vector3) -> void:
 	RenderingServer.global_shader_parameter_set("fx_sky_colour", Vector4(fc.r, fc.g, fc.b, 1.0) * float(L["ambient"]) * 0.85)
 	RenderingServer.global_shader_parameter_set("fx_flashes", 1.0 if Settings.on("access/flashes") else 0.0)
 	_quality()
+
+
+## The moon over the base is Dale's own work. One can see what it hangs on.
+func _hang_moon(to: Vector3) -> void:
+	if _moon:
+		_moon.queue_free()
+		_moon = null
+	if not night:
+		return
+	_moon = MeshInstance3D.new()
+	_moon.name = "Moon"
+	var q := QuadMesh.new()
+	q.size = Vector2(MOON, MOON * 4.0)
+	q.center_offset = Vector3(0, MOON * 1.5, 0)
+	_moon.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://arena/moon.gdshader")
+	m.set_shader_parameter("moon", preload("res://assets/skies/moon.png"))
+	_moon.material_override = m
+	_moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_moon.extra_cull_margin = 4000.0
+	_moon.set_meta("to", to.normalized())
+	add_child(_moon)
 
 
 ## Where the light comes from.
@@ -165,6 +195,12 @@ func set_inside(want: float, dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	if _moon:
+		# It is always as far away as before.
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var to: Vector3 = _moon.get_meta("to")
+			_moon.look_at_from_position(cam.global_position + to * 1200.0, cam.global_position, Vector3.UP, true)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * (2.0 + _flash * 4.0))
 		sun.light_energy = float(look.get("sun_energy", 1.0)) * (1.0 + _flash * 2.5)

@@ -3,15 +3,16 @@ extends Node
 ## round. After that back to the lobby, where everybody takes another car, and once more to the table.
 ## Several copies of this play together, see net_tour.sh.
 ##   --role=host|client --port=27200 --humans=3 --bots=1 --name=A [--first=14] [--soft=12]
-##   --flag=file             the host writes into it what is going on: boss, fight
+##   --flag=file             the host writes into it what is going on: boss, fight, change
 ##   --late=file --at=boss   sits down when that word turns up
-##   --leaves=fight          gets up and goes in the middle of it
+##   --leaves=fight          gets up and goes in the middle of it (or --leaves=change, while the table changes)
 ##   --returns=12            is only cut off, and comes back after so many seconds: with the same car, guns and money?
 
 var role := ""
 var who := ""
 var done := false
 var away := false
+var cut := false
 var evening := 0                       ## How many times we have sat down at the table.
 
 
@@ -111,10 +112,18 @@ func _on_fight() -> void:
 			print("%s FOUGHT %s | %s" % [who, ",".join(f.quarrels.map(func(q: Fight.Quarrel) -> String: return "%d>%d" % [q.prize, q.winner])), " ".join(line)])
 
 
+## What is on my car, or what was put aside for it while no car is on the table.
+func _mine() -> Build:
+	return Game.cars.builds[Net.my_slot] if Game.cars.builds.has(Net.my_slot) else Game.run.first_build(Net.my_slot)
+
+
 ## The line goes dead. After a while the same person sits down again.
 func _cut_off(secs: float) -> void:
+	if cut:
+		return                             # Once is enough: whoever comes back in the same phase would be cut off again.
+	cut = true
 	away = true
-	print("%s LINE CUT with %s and $%d, score %d" % [who, _kit(Game.cars.builds[Net.my_slot]), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
+	print("%s LINE CUT with %s and $%d, score %d" % [who, _kit(_mine()), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
 	Net._end("The line went dead.", true)
 	await get_tree().create_timer(secs).timeout
 	print(who, " at the menu: view ", Game.main.menu.view, ", cars ", Game.cars.all.size())
@@ -131,7 +140,7 @@ func _cut_off(secs: float) -> void:
 		if Game.placing.puts.has(Net.my_slot):
 			Game.placing.puts[Net.my_slot].clicked = true
 	await get_tree().create_timer(1.0).timeout
-	print("%s CAME BACK with %s and $%d, score %d" % [who, _kit(Game.cars.builds[Net.my_slot]), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
+	print("%s CAME BACK with %s and $%d, score %d" % [who, _kit(_mine()), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
 	away = false
 	_drive()
 
@@ -172,6 +181,15 @@ func _on_phase(p: int) -> void:
 				print("host: everybody is ready, off we go")
 				await get_tree().create_timer(1.0).timeout
 				run.start(0)
+		Run.P.CHANGE:
+			_tell("change")
+			if App.opt("leaves", "") == "change":
+				await get_tree().create_timer(3.0).timeout
+				if App.has("returns"):
+					_cut_off(float(App.opt("returns")))
+					return
+				print(who, " has had enough")
+				done = true
 		Run.P.PLACE:
 			await get_tree().create_timer(1.0 + Net.my_slot * 0.6).timeout
 			if Game.placing.puts.has(Net.my_slot):

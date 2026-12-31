@@ -61,11 +61,12 @@ func _ready() -> void:
 	add_child(view)
 
 
-func open(map: MapData) -> void:
+func open(map: GameMap) -> void:
 	clear()
-	data = map
+	data = map.data
 	flow.finish()
-	flow.setup(map)
+	flow = map.flow
+	flow.fresh()
 
 
 func clear() -> void:

@@ -27,6 +27,7 @@ var _music: Array[AudioStreamPlayer] = []
 var _music_i := 0
 var _music_defs: Dictionary = {}
 var _music_id := ""
+var _music_n := 0
 var _music_fade: Array[Tween] = [null, null]
 var _amb: AudioStreamPlayer
 var _amb_id := ""
@@ -97,6 +98,18 @@ func _add_def(id: String, j: Dictionary) -> void:
 	d.loop = bool(j.get("loop", false))
 	d.bus = {"ui": "Ui", "engine": "Engine", "voice": "Voice", "room": "Room"}.get(str(j.get("bus", "sfx")), "Sfx")
 	defs[id] = d
+
+
+## Every recording there is, except the music. What is heard first comes last.
+func files() -> Array[String]:
+	var out: Array[String] = []
+	for e: String in _voice_defs:
+		for j: Dictionary in _voice_defs[e]:
+			if j.has("file"):
+				out.append("res://assets/audio/voice/" + str(j["file"]).get_file())
+	for id in defs:
+		out.append_array(defs[id].files)
+	return out
 
 
 func _streams(d: Def) -> Array[AudioStream]:
@@ -323,13 +336,22 @@ func music(id: String, fade := 1.6, from := 0.0) -> void:
 	var path := "res://assets/audio/music/" + str(j.get("file", "")).get_file()
 	if not ResourceLoader.exists(path):
 		return
-	var st: AudioStream = load(path)
+	_music_n += 1
+	Early.fetch(path, _music_there.bind(_music_n, j, fade, from, Time.get_ticks_msec()))
+
+
+## A track has come from the disk. Unless something else is wanted by now, it begins, as far in as it would be if it had come
+## at once.
+func _music_there(st: AudioStream, n: int, j: Dictionary, fade: float, from: float, asked: int) -> void:
+	if n != _music_n or _music_id == "":
+		return
 	if st is AudioStreamOggVorbis:
 		(st as AudioStreamOggVorbis).loop = bool(j.get("loop", true))
 		(st as AudioStreamOggVorbis).loop_offset = float(j.get("loop_start", 0.0))
+	var p := _music[_music_i]
 	p.stream = st
 	p.volume_db = -40.0
-	p.play(from)
+	p.play(from + (Time.get_ticks_msec() - asked) * 0.001 if from > 0.0 else 0.0)
 	_music_fade[_music_i] = create_tween()
 	_music_fade[_music_i].tween_property(p, "volume_db", float(j.get("db", 0.0)) - 6.0, fade * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
