@@ -531,6 +531,11 @@ func _watch(dt: float) -> void:
 		if not g.is_empty() and float(g[1]) != float(_horns.get(s, 0.0)):
 			_horns[s] = float(g[1])
 			l.add(N.HORN, 1.0)
+	# Some are over the edge so fast that all there is to see of it is a car in its owner's hand again.
+	for s: int in Game.placing.puts:
+		if run.fighting() and Game.placing.puts[s].fell and lines.has(s) and not Game.cars.all.has(s) and not _over.get(s, false):
+			_over[s] = true
+			lines[s].add(N.EDGE, 1.0)
 
 
 func _sit(slot: int) -> void:

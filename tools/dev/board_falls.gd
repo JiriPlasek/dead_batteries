@@ -56,6 +56,7 @@ func _ready() -> void:
 	await _until(func() -> bool: return Game.my_car() != null and not Game.room.shown, 5.0, "it is back and I am behind it")
 	await _frames(30)
 	_ok(cap.visible and cap._car == Game.my_car(), "and so is the cap")
+	_ok(roundi(b.lines[0].act[ScoreBoard.N.EDGE]) == 1, "the edge was found once, for the titles")
 	print("   over the roof: %.2f, size %.2f" % [cap._cap.global_position.y - Game.my_car().global_position.y, Game.my_car().big])
 	await _shot()
 	print("BOARD FALLS ", "all good" if bad == 0 else "%d bad" % bad)
