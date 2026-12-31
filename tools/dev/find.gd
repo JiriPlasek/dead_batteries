@@ -90,7 +90,7 @@ func _ball() -> void:
 	for f in h.list:
 		if not f.alive or f.under or f.doomed > 0.0:
 			continue
-		if f.def.brain == "burrow":
+		if not f.spine.is_empty():
 			if f.core(p).distance_to(p) < r + f.radius():
 				b[f.id] = 1.0
 			continue
@@ -112,12 +112,14 @@ func _compare(what: String, a: Dictionary, b: Dictionary) -> void:
 	_hits += b.size()
 	for id: int in b:
 		if not a.has(id):
+			var f: Foe = Game.horde.foes.get(id)
+			if f and f.t < 0.12:
+				continue                       # It has only just come, or let itself down on its thread: found from the next step on.
 			_bad += 1
 			if _bad < 20:
-				var f: Foe = Game.horde.foes.get(id)
 				print("MISSED by %s: %s, %.1f m thick, %.1f m/s, state %d, shown at %s, thinks it is at %s" % [what, f.def.id, f.radius(), f.vel.length(), f.state, f.show, f.pos])
 	for id: int in a:
 		if not b.has(id):
 			_bad += 1
 			if _bad < 20:
-				print("TOO MANY in %s: %d" % [what, id])
+				print("TOO MANY in %s: %d, %s" % [what, id, Game.horde.foes[id].def.id if Game.horde.foes.has(id) else "gone"])

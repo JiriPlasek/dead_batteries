@@ -2,6 +2,11 @@ extends Node
 ## What a full table costs. Filled up with enemies before it starts to count.   --act=1 --wave=3 --bots=7 --foes=190 --secs=10
 ## Times every system by calling it by hand, so nothing else should run on the computer meanwhile.
 
+## Who they are, act by act. The big ones of act three are put there once, two of them.
+const MIX: Array[String] = ["shambler shambler shambler shambler shambler shambler sprinter sprinter coyote gunhand bloater",
+	"skitterer skitterer skitterer skitterer infected infected infected infected grey spitter",
+	"roach roach roach roach roach roach roach roach spider spider rifleman rifleman rifleman rifleman rifleman bazooka teeth fly fly"]
+
 var _phys: Array[Array] = []
 var _proc: Array[Array] = []
 var _on := false
@@ -48,7 +53,7 @@ func _ready() -> void:
 	_want = int(App.opt("foes", "80"))
 	Game.run.start(int(App.opt("act", "0")))
 	Game.run.stage = Game.run.act
-	_mix.assign("shambler shambler shambler shambler shambler shambler sprinter sprinter coyote gunhand bloater".split(" ") if Game.run.act == 0 else "skitterer skitterer skitterer skitterer infected infected infected infected grey spitter".split(" "))
+	_mix.assign(MIX[Game.run.act].split(" "))
 	var me := Game.my_car()
 	var b := BotDriver.new()
 	b.car = me
@@ -58,6 +63,8 @@ func _ready() -> void:
 	for c: Car in Game.cars.all.values():
 		c.safe = 1e9
 	await get_tree().create_timer(3.0).timeout
+	for i in 2 if Game.run.act == 2 else 0:
+		Game.horde.spawn("rat", Game.horde.spot_near(me.global_position, 25.0, 60.0))
 	while Game.horde.count() < _want:
 		await get_tree().physics_frame
 		for i in 3:
