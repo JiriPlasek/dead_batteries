@@ -69,7 +69,7 @@ The reference is Rocket League: the car is a body you throw around, and the grou
 - **Slam**: in the air, dive straight down and send out a shock wave that grows with height. **No car can do it by itself.** It comes with a Manhole Cover from the shop, or with Earl's Hat. Every further cover makes it hit half as hard again. As long as somebody cannot do it, the cover turns up a little more often in their shop.
 - **Walls** are roads. Quarter pipes, full pipes, loops and the table rim are all drivable at speed.
 - **Walls are also walls.** Whoever hits one head-on at 100 km/h or more loses a little: 1.5 % of their health at 100, 5 % at 200, at most once a second. Landings, scrapes, enemies and bosses do not count, and no wall ever takes the last point.
-- **Ramming** is for when they stand in the way, not a weapon of its own. A plain Shambler comes apart from about 96 km/h in the first wave and 128 in the fourth; anything bigger only takes a dent. Whoever wants more of it buys it: Fat Tony, Eat Me, Earl's Boot.
+- **Ramming** is for when they stand in the way, not a weapon of its own. A plain Shambler comes apart from about 90 km/h in the first wave and 120 in the fourth; anything bigger only takes a dent. Whoever wants more of it buys it: Fat Tony, Eat Me, Earl's Boot.
 - **Jumps with a name.** Some gaps have a board in front of them with a name and one to five skulls. Leave the ground in the right place, land in the right place and everybody is paid, once per jump and wave. The hard ones also have something useful at the far end. `tools/dev/jumps.gd` drives every one of them with the real car and prints at which speeds it works; a jump nobody can make does not ship.
 
 Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from drifting and from kills.
@@ -98,7 +98,7 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 
 **Loadout.** One **main gun** on the roof that you aim, and that hits 35 % harder than it would anywhere else. Up to three **side mounts** that shoot by themselves, at half the damage and half the rate: help, not a replacement. One **special** on a cooldown. Any number of **items**. Everything you own is bolted visibly to the car. Buying a gun you already have upgrades it (Mk II to Mk V); Mk V hits 2.35 times as hard as Mk I and fires 16 % faster.
 
-**Getting stronger is slow, and they do it too.** A purchase should be felt, and still nobody should reach the point where they stop thinking. So their health grows slowly in the first act (0.92 of the table in `Content`, then 1.08, 1.32, 1.62) and faster than anybody can buy guns in the second (2.0, 2.45, 2.96, 3.54). `tools/dev/act.gd` lets bots play whole acts and prints what they earned, bought and died of. The measure: bots, who drive badly and shop without a plan, reach the boss in about half of their runs. People should do better, and not by standing still.
+**Getting stronger is slow, and they do it too.** A purchase should be felt, and still nobody should reach the point where they stop thinking. So their health grows slowly in the first act (0.88 of the table in `Content`, then 1.02, 1.24, 1.54) and faster than anybody can buy guns in the second (1.93, 2.44, 3.05, 3.78). `tools/dev/act.gd` lets bots play whole acts and prints what they earned, bought and died of. The measure: bots, who drive badly and shop without a plan, reach the boss in about half of their runs. People should do better, and not by standing still.
 
 **A second one of the same.** Before you pay, the card says what two of it do together, and when another one would do nothing at all.
 
@@ -323,7 +323,7 @@ A table of friends wants to know who carried them and who was carried. So the ga
 | Assets | CC0 scans plus models built by script | Realistic, legal to sell, reproducible |
 | How a side gun compares with the same gun on the roof | Between a fifth and a sixth: half the damage, half the rate, and the roof hits 1.35 times as hard | Playtest of 0.3.0: guns that shoot by themselves did all the work |
 | Speeds on the screen | Of the model: what one feels, not what a radar in the shop would measure. Kilometres unless one asks for miles | "105" is a car, "1.6" is a snail |
-| How much people at a full table earn | Each kill pays less the more people there are; two earn a quarter more than one, four two thirds more, eight twice as much | More people meet more enemies that can take more, and every coin pays everybody. Without it eight would earn seven times as much |
+| How much people at a full table earn | Each kill pays less the more people there are; two earn a quarter more than one, four almost twice as much, eight two and a half times | More people meet more enemies that can take more, and every coin pays everybody. Without it eight would earn seven times as much |
 | Act 2 while act 1 is played | Built in the background during the loot vote | No loading screen between acts |
 | Announcer voice | Synthetic (Kokoro, Apache 2.0) | No voice actor available. Steam requires disclosing this; re-recording with an actor is a drop-in replacement |
 

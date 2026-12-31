@@ -1300,6 +1300,23 @@
 "f_rain_glass",
 "f_rain_window"
 ],
+"beer_wave_loop": [
+"can_open_pour",
+"ginger_pour",
+"smartsplash"
+],
+"beer_fizz_loop": [
+"can_open_pour"
+],
+"beer_hit": [
+"car_metal1",
+"ginger_pour",
+"smartsplash"
+],
+"fire_out": [
+"air_nail",
+"dryice_sizzle"
+],
 "punch_light": [
 "f_cloth61",
 "f_shake_cloth",
