@@ -5,6 +5,9 @@
    Whoever plays on this computer comes first: as long as the finished game stands on the real desktop, nothing that needs
    the graphics card is started, and what is running is ended (code 75). Runs with --headless are not affected. PLAYING=1
    in the environment switches this off.
+
+   The save folder of whoever plays on this computer is not ours: a program that would write there (APPDATA is still the real
+   one) gets .cache/devdata instead. Blender is left alone, it has no business there.
    build: gcc -O2 -municode -o .cache/bin/hidden_run.exe tools/win/hidden_run.c -luser32
    usage: hidden_run.exe [-t seconds] program args... */
 #include <windows.h>
@@ -43,6 +46,21 @@ static int somebody_plays(void) {
     return found;
 }
 
+/* Logs, settings and progress of our runs go next to this program's folder, unless the script has said where. */
+static void own_data(void) {
+    static wchar_t now[MAX_PATH], here[MAX_PATH];
+    if (!GetEnvironmentVariableW(L"APPDATA", now, MAX_PATH) || !wcsstr(now, L"\\AppData\\Roaming")) return;
+    if (!GetModuleFileNameW(NULL, here, MAX_PATH)) return;
+    for (int up = 0; up < 2; up++) {
+        wchar_t *cut = wcsrchr(here, L'\\');
+        if (!cut) return;
+        *cut = 0;
+    }
+    wcscat_s(here, MAX_PATH, L"\\devdata");
+    CreateDirectoryW(here, NULL);
+    SetEnvironmentVariableW(L"APPDATA", here);
+}
+
 int wmain(int argc, wchar_t **argv) {
     static wchar_t cmd[32000];
     DWORD timeout = INFINITE;
@@ -52,7 +70,9 @@ int wmain(int argc, wchar_t **argv) {
         i = 3;
     }
     if (i >= argc) return 2;
-    int polite = !_wgetenv(L"PLAYING") && wcsstr(argv[i], L"lender") == NULL;
+    int blender = wcsstr(argv[i], L"lender") != NULL;
+    int polite = !_wgetenv(L"PLAYING") && !blender;
+    if (!blender) own_data();
     for (int k = i; k < argc; k++) {
         quote(cmd, 32000, argv[k]);
         if (!wcscmp(argv[k], L"--headless") || !wcscmp(argv[k], L"--version")) polite = 0;

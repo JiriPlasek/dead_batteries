@@ -482,5 +482,56 @@
 ],
 "du_last": [
  "That isn't music any more. That's a complaint."
+],
+"dv_25": [
+ "Charging. Twenty-five percent."
+],
+"dv_50": [
+ "Charging. Fifty percent. Please do not stand on the charging station."
+],
+"dv_75": [
+ "Charging. Seventy-five percent. Dustin can see you."
+],
+"dv_100": [
+ "Fully charged. Thank you for waiting."
+],
+"dv_wake": [
+ "Good evening. Cleaning has started."
+],
+"dv_charge": [
+ "Obstacle detected. Removing obstacle.",
+ "Please lift your feet."
+],
+"dv_ram": [
+ "Dustin is stuck. Please help Dustin.",
+ "Error four. Wall."
+],
+"dv_knives": [
+ "Side brushes extended.",
+ "Now cleaning the edges."
+],
+"dv_suck": [
+ "Carpet detected. Increasing power.",
+ "Deep clean."
+],
+"dv_dust": [
+ "Bin full. Emptying bin."
+],
+"dv_eaten": [
+ "You have been tidied up.",
+ "Foreign object removed."
+],
+"dv_lid": [
+ "Please do not open the lid during operation.",
+ "Changing the music. One moment."
+],
+"dv_faster": [
+ "Turbo mode."
+],
+"dv_last": [
+ "Battery low. Dustin does not mind."
+],
+"dv_dead": [
+ "Cleaning complete. Good night."
 ]
 }
