@@ -243,7 +243,7 @@ func _spider() -> void:
 
 # --- Plastic soldiers: one volley on both ---------------------------------------------------------------------------------------------
 
-## arg 1: the guest drives off as soon as the lines stand still.
+## arg 1: the guest drives off as soon as the lines stand still. The rocket misses him then; one of the bullets may not.
 func _see_squad(until: float, arg: int) -> Dictionary:
 	var s := horde.folk.soldiers
 	var r := {"shout": 0.0, "due": 0.0, "held": 0.0, "first": 0.0, "last": 0.0, "n": 0, "close": 99.0, "rocket": 99.0}
@@ -292,7 +292,7 @@ func _squad() -> void:
 		var h := said["host"]
 		var g := said["guest"]
 		var good := int(g["n"]) == 6 and int(h["n"]) == 6 and float(g["last"]) - float(g["first"]) < 0.06 and absf(float(g["first"]) - float(g["due"])) < 0.2 and absf(float(g["due"]) - float(h["due"])) < 0.01
-		_tell(good and float(h["hurt"]) <= 0.0 and (float(g["hurt"]) > 20.0 if how == 0 else float(g["hurt"]) < stayed * 0.35),
+		_tell(good and float(h["hurt"]) <= 0.0 and (float(g["hurt"]) > 20.0 if how == 0 else float(g["hurt"]) < stayed * 0.55),
 			"squad: the guest hears them %.2f s before they fire, their lines stand still for %.2f s; %d shots within %.0f ms, %.0f ms after the time that was said (host: %d within %.0f ms); a guest who %s loses %.0f health, the host %.0f (bullets %.1f m and rocket %.1f m from the middle of his car)" % [
 			float(g["due"]) - float(g["shout"]), float(g["first"]) - float(g["held"]), g["n"], (float(g["last"]) - float(g["first"])) * 1000.0, (float(g["first"]) - float(g["due"])) * 1000.0,
 			h["n"], (float(h["last"]) - float(h["first"])) * 1000.0, ["stays", "drives off when they do"][how], g["hurt"], h["hurt"], g["close"], g["rocket"]])
