@@ -335,5 +335,7 @@
 "board_finale_3": {"key": "95536825c40e68ea", "text": "Not by the handles. The handles are glue.", "secs": 4.258, "alike": 1.0, "heard": "Not by the handles. The handles are glue.", "speed": 0.89},
 "board_finale_4": {"key": "197a2f5637c90857", "text": "Enjoy it. I'm having it back in a minute.", "secs": 3.735, "alike": 1.0, "heard": "Enjoy it. I'm having it back in a minute.", "speed": 0.96},
 "board_finale_alone_1": {"key": "5c5345761b24c3fe", "text": "Nobody to give it to. I'll keep it warm, then.", "secs": 4.154, "alike": 1.0, "heard": "Nobody to give it to. I'll keep it warm then.", "speed": 0.96},
-"board_finale_alone_2": {"key": "447a63928b0fc1c2", "text": "Best driver. Still me.", "secs": 2.777, "alike": 1.0, "heard": "Best driver still me", "speed": 0.96}
+"board_finale_alone_2": {"key": "447a63928b0fc1c2", "text": "Best driver. Still me.", "secs": 2.777, "alike": 1.0, "heard": "Best driver still me", "speed": 0.96},
+"table_beer_self_1": {"key": "fbe9e062a7223361", "text": "I put that down for one second. One.", "secs": 3.887, "alike": 1.0, "heard": "I put that down for one second. One.", "speed": 0.96},
+"table_beer_self_2": {"key": "c81c00098bb54cf9", "text": "That was the last cold one.", "secs": 2.495, "alike": 1.0, "heard": "That was the last cold one", "speed": 0.96}
 }

@@ -840,13 +840,14 @@ func _purses(e: Dictionary[int, int]) -> void:
 	money_changed.emit(-1)
 
 
-## What a kill is worth compared with what stands in the table of enemies.
-const PAY := 0.9
+## What a kill is worth compared with what stands in the table of enemies, for one to eight people. More people means more
+## enemies and everybody is paid for all of them, so each one is worth less. Friends are still worth something, because what
+## they meet can take more as well: two earn a quarter more than one, four almost twice as much.
+const PAY: Array[float] = [0.80, 0.57, 0.47, 0.41, 0.365, 0.33, 0.30, 0.28]
 
-## More people means more enemies and everybody is paid for all of them, so each one is worth less. Friends are still worth
-## something, because what they meet can take more as well: two earn a quarter more than one, four two thirds.
+
 static func share_of(people: int) -> float:
-	return PAY * pow(Director.RATE[0] / Director.RATE[clampi(people, 1, Director.RATE.size()) - 1], 0.6)
+	return PAY[clampi(people, 1, PAY.size()) - 1]
 
 
 func _on_died(f: Foe, slot: int, flags: int) -> void:

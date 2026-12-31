@@ -30,7 +30,7 @@ const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 5.8, 6.7, 7.
 const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## ...and nobody, or only one, who picks them up. What hurts them hurts a little less.
-const TENDER: Array[float] = [0.80, 0.83]
+const TENDER: Array[float] = [0.76, 0.80]
 
 var act := 0
 var step := 0                          ## Which wave of this act.
@@ -84,13 +84,14 @@ static func tune(wave_: int, players_: int) -> void:
 ## How much more they can take, wave by wave. Slow at first: the first act is for getting somewhere. Then faster than anybody
 ## can buy guns, so that nobody arrives at the point where they stop thinking.
 static func grit(wave_: int) -> float:
-	return 0.92 + 0.13 * wave_ + 0.035 * wave_ * wave_
+	var late := maxi(wave_ - 3, 0)
+	return 0.88 + 0.10 * wave_ + 0.04 * wave_ * wave_ + 0.015 * late * late
 
 
 ## How much harder everything hits than in the first wave. Steep in the first act; later the company itself is worse.
 static func sting(wave_: int) -> float:
 	var w := mini(wave_, 3)
-	return 1.0 + 0.09 * w + 0.008 * w * w + 0.10 * maxi(wave_ - 3, 0)
+	return 0.88 + 0.09 * w + 0.008 * w * w + 0.12 * maxi(wave_ - 3, 0)
 
 
 ## Chance fills a wave, but it does not introduce anybody. Whoever is new in this wave comes early in it, one kind after

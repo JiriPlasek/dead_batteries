@@ -472,3 +472,41 @@ def room_rain_loop():
     far = noloop(even(load("f_rain_glass", 40.0, 66.0), 1.2), sec, 1.5)
     x = stack((lp(near, 5200), 0, -20), (lp(far, 1600), 0, -23))
     return [lp(reverb(np.tile(x, 3), "room", -13), 6500)[len(x): 2 * len(x)]]
+
+
+@sfx("beer_wave_loop", mix=-20, loop=True, bus="room", range_m=200, voices=1, pitch_var=0)
+def beer_wave_loop():
+    surge = texture(rate(load("ginger_pour", .3, 3.3), .29), 8, 1.5, 140)
+    wash = texture(rate(load("smartsplash", .06, .7), .48), 8, .65, 141, lap=5)
+    foam = texture(load("can_open_pour", 3, 5.5), 8, .6, 142)
+    return [noloop(stack((lp(surge, 190), 0, -19), (wash, 0, -20),
+                         (hp(foam, 1800), 0, -24)), 7, .85)]
+
+
+@sfx("beer_fizz_loop", mix=-36, loop=True, bus="room", range_m=40, voices=1, pitch_var=0)
+def beer_fizz_loop():
+    bubbles = texture(even(load("can_open_pour", 3, 5.5), .18), 7, .34, 143, lap=5)
+    return [noloop(hp(bubbles, 1650, 10), 6, .7)]
+
+
+@sfx("beer_hit", mix=-12, bus="room", range_m=120, voices=4, end=-95, out=100)
+def beer_hit():
+    takes = []
+    for i, a in enumerate((0, 7.42, 3.68)):
+        door = hit("car_metal1", a, a+.32, .91+.06*i, out=180)
+        slap = hit("smartsplash", .06, .7, .83+.08*i, out=440)
+        runoff = seg("ginger_pour", .5+.5*i, 1.6+.5*i, 1.1, inn=35)
+        takes.append(stack((door, 0, -17), (slap, 0, -14),
+                           (runoff, .08, -26))[:int(.9*SR)])
+    return takes
+
+
+@sfx("fire_out", mix=-32, bus="room", range_m=70, voices=4, end=-95, out=90)
+def fire_out():
+    takes = []
+    for i in range(4):
+        hiss = texture(load("dryice_sizzle", .12, 1.55), .7, .13, 144+i)
+        steam = seg("air_nail", 1.338, 1.85, .96+.04*i, inn=50, out=340)
+        x = stack((hp(hiss, 1400), 0, -16), (hp(steam, 2200), .13, -23))
+        takes.append(x[:int(.59*SR)] * np.exp(-np.arange(int(.59*SR))/(.16*SR)))
+    return takes

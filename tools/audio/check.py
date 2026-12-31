@@ -33,6 +33,7 @@ ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown
 whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:4
 crowd_gasp:4 bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
 ash_tap:3 ash_land:4 ash_burn_loop
+beer_wave_loop beer_fizz_loop beer_hit:3 fire_out:4
 neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump table_rattle:2 sneeze_giant sneeze_gale:2 liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
