@@ -110,7 +110,7 @@ func _rehearse_next() -> void:
 			for m in e.models:
 				if CrowdModel.exists(m):
 					var c := CrowdModel.fetch(m)
-					there.append_array([c.near, c.far] as Array[Node])
+					there.append_array([c.near, c.far, c.shade] as Array[Node])
 				elif MachineModel.exists(m):
 					await get_tree().process_frame
 					mine.append(MachineModel.make(m))
