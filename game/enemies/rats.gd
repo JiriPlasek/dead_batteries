@@ -1,7 +1,7 @@
 class_name Rats
 extends FloorKind
 ## A rat as big as a lorry. It took the trap and kept walking: that hangs on its tail now, and it swings it. It comes up
-## through the floorboards, goes for whoever it sees and runs him down. On its left it sees nobody. Whoever gets there is
+## through the lino, goes for whoever it sees and runs him down. On its left it sees nobody. Whoever gets there is
 ## lost to it, until it hurts: then it turns round to where that came from.
 
 ## What is told to everybody, with the time at which it happens: its teeth meet, the trap comes past its nose, it starts to
@@ -73,6 +73,7 @@ class Shown:
 	var foot := 0
 	var said := false
 	var burst := false
+	var hole: RatHole                    ## Where it is about to come through.
 
 ## It fell the way it stood. Nobody carries that away.
 class Carcass:
@@ -545,7 +546,7 @@ func tick(dt: float) -> void:
 			_rising(f, l, now, age)
 		elif f.state == S.FLAT and not l.burst and age > 0.35:
 			l.burst = true
-			_boards(f.show, f.show_yaw, f.size, 0.7)
+			_break_open(f.show, f.show_yaw, f.size, 0.7, null)
 		if f.under or f.doomed > 0.0:
 			continue
 		if f.stun <= 0.0 and f.frost <= 0.0 and (f.state == S.STRIKE or f.state == S.MOVE):
@@ -612,18 +613,22 @@ func _rising(f: Foe, l: Shown, now: float, age: float) -> void:
 		Game.vfx.warn(p, 3.6 * f.size, UP_SECS - age)
 		_say(p, 9.0, "MOVE!", Color(1.0, 0.3, 0.15))
 		Sfx.at("rat_growl", p, 0.0, 0.62)
+		Sfx.at("lino_heave", p)
+		l.hole = _hole(p, f.show_yaw, f.size, UP_SECS - age)
 	if age < UP_SECS:
+		if is_instance_valid(l.hole) and l.hole.position.distance_squared_to(p) > 0.04:
+			l.hole.put(horde.data.on_ground(p.x, p.z), horde.data.normal(p.x, p.z), f.show_yaw)      # It has found a better place in the last moment.
 		if age > 0.15 and randf() < 0.45:
-			# The boards jump, dust comes out of the cracks.
-			var q := p + Vector3(randf_range(-3, 3), 0.1, randf_range(-3, 3)) * f.size
+			# The floor rises, and dust comes out of the cracks.
+			var q := p + Vector3(randf_range(-2, 2), 0.1, randf_range(-3, 3)) * f.size
 			Game.vfx.dust(q, Vector3.UP * randf_range(1.0, 3.5), 0.8, 0.4, 0.6)
 			if randf() < 0.3:
-				Game.vfx.chunks("wood", q, Vector3.UP * 3.0, 1)
+				Game.vfx.chunks("rock", q, Vector3.UP * 3.0, 1)
 			Game.cam.shake(0.035, p)
 		return
 	if not l.burst:
 		l.burst = true
-		_boards(p, f.show_yaw, f.size, 1.0)
+		_break_open(p, f.show_yaw, f.size, 1.0, l.hole)
 		Sfx.at("rat_squeal", p, 3.0, 0.8)
 		if now - l.since > UP_SECS + 0.5:
 			return                              # Somebody who has only just come does not get hurt by it.
@@ -638,16 +643,23 @@ func _rising(f: Foe, l: Shown, now: float, age: float) -> void:
 				c.shove(Vector3.ZERO, Vector3(randf_range(-3, 3), 0.0, randf_range(-3, 3)))
 
 
-func _boards(p: Vector3, yaw: float, size: float, much: float) -> void:
+func _hole(p: Vector3, yaw: float, size: float, heaves: float) -> RatHole:
+	var h := RatHole.make(horde.data.on_ground(p.x, p.z), horde.data.normal(p.x, p.z), yaw, size, heaves)
+	horde.view.add_child(h)
+	return h
+
+
+## Upwards when it comes out, and down when it goes back: then nothing stands up afterwards.
+func _break_open(p: Vector3, yaw: float, size: float, much: float, hole: RatHole) -> void:
 	p.y = horde.data.height(p.x, p.z)
-	Sfx.at("boards_burst" if Sfx.has("boards_burst") else "crash_heavy", p, 3.0 * much, 1.0 if much > 0.9 else 1.15)
-	Game.vfx.chunks("wood", p + Vector3.UP * 0.4, Vector3.UP * 12.0 * much, int(20 * much))
-	Game.vfx.shock(p, 6.0 * size, Color(0.72, 0.52, 0.32, 0.4), 0.5)
+	Sfx.at("lino_burst" if Sfx.has("lino_burst") else "boards_burst", p, 3.0 * much, 1.0 if much > 0.9 else 1.15)
+	Game.vfx.chunks("rock", p + Vector3.UP * 0.4, Vector3.UP * 12.0 * much, int(20 * much))
+	Game.vfx.shock(p, 6.0 * size, Color(0.62, 0.55, 0.46, 0.4), 0.5)
 	for i in int(14 * much):
 		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 14.0)
 		Game.vfx.dust(p + out * 1.8 * size, out * randf_range(3.0, 7.0) + Vector3.UP * randf_range(1.0, 5.0), 2.0, 0.5, 1.2)
 	Game.cam.shake(0.6 * much, p)
-	horde.view.add_child(RatHole.make(p, horde.data.normal(p.x, p.z), yaw, size))
+	(hole if is_instance_valid(hole) else _hole(p, yaw, size, 0.0)).burst(much < 0.9)
 	if horde.multiplayer.is_server():
 		_send_flying(p, 3.0 * size, Vector3.UP * 11.0, 20.0)
 
@@ -742,7 +754,7 @@ func _snap(f: Foe, xf: Transform3D) -> void:
 	if not hit:
 		# Into the floor instead.
 		p.y = horde.data.height(p.x, p.z)
-		Game.vfx.chunks("wood", p + Vector3.UP * 0.2, Vector3.UP * 5.0, 5)
+		Game.vfx.chunks("rock", p + Vector3.UP * 0.2, Vector3.UP * 5.0, 5)
 		Game.vfx.dust(p, Vector3.UP * 2.0, 1.6, 0.45, 0.8)
 
 
@@ -955,3 +967,4 @@ func clear() -> void:
 	for n in horde.view.get_children() if horde.view else []:
 		if n is RatHole:
 			n.queue_free()                   # The next floor has none.
+	RatHole.forget()

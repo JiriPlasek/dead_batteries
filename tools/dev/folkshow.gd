@@ -1,7 +1,8 @@
 extends Node
 ## Those who live on the floor, photographed from the player's camera while they do what they do.
-##   bash tools/dev/run.sh -t 300 tools/dev/folkshow.gd [--who=roach,spider] [--hud] [--wave=8] [--every=0.25] [--n=12]
+##   bash tools/dev/run.sh -t 300 tools/dev/folkshow.gd [--who=roach,spider] [--hud] [--dark] [--wave=8] [--every=0.25] [--n=12]
 ## The pictures are shots/dev/folk_<who>_<what>_<nn>.jpg. tools/dev/sheet.py puts several of them on one sheet.
+## GODOT_ARGS="--fixed-fps 60" and --steps: the game waits while a picture is taken, so that it shows exactly the moment asked for.
 ## With GODOT_ARGS="--headless --fixed-fps 120" it writes down what is there instead, and pencil.py draws it.
 const OUT := "C:/github/personal/dead_batteries/shots/dev/folk_"
 
@@ -16,7 +17,7 @@ var pencil: GDScript = load(App.opt("dev-script", "").get_base_dir() + "/pencil.
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	Net.by_steps = DisplayServer.get_name() == "headless"
+	Net.by_steps = DisplayServer.get_name() == "headless" or App.has("steps")
 	Profile.data["car"] = App.opt("car", "repo")
 	Net.host(false)
 	for i in int(App.opt("bots", "0")):
@@ -35,6 +36,11 @@ func _ready() -> void:
 			me.hp = me.max_hp())
 	if not App.has("hud"):
 		Game.hud.visible = false
+	if App.has("dark"):
+		horde.lights(false)
+		if Game.arena.sky.has_method("lamp"):
+			Game.arena.sky.call("lamp", false)
+			await _secs(6.0)                    # Until one's eyes have got used to it.
 	_widest()
 	for who in App.opt("who", "roach").split(","):
 		await _empty()
@@ -532,6 +538,41 @@ func _rat() -> void:
 	_park(at + Vector3(0, 0, -44.0), PI)
 	horde.calm = false
 	await _film("rat_come", 22, 0.17)
+
+
+## The floor from close by: it rises, it breaks, somebody drives over what is left. Then the rat goes back down.
+func _rat_hole() -> void:
+	horde.calm = true
+	Game.cam.locked = true
+	_park(at + Vector3(0, 0, 40.0))
+	Game.cam.film(at + Vector3(7.0, 3.4, 6.0), at + Vector3(0.0, 0.4, 0.0), 50.0, 0.0)
+	var f := _put("rat", 0.0, 0.0)
+	await _secs(0.2)
+	await _film("rat_floor", 5, 0.22)
+	await _film("rat_floor", 9, 0.15)
+	await _secs(1.2)
+	f.pos = at + Vector3(0, 0, -60.0)
+	await _secs(0.8)
+	await _shot("rat_floor")
+	Game.cam.film(at + Vector3(0.5, 7.5, 5.0), at, 50.0, 0.0)
+	await _secs(0.1)
+	await _shot("rat_floor")
+	Game.cam.film(at + Vector3(-3.0, 1.3, 9.0), at + Vector3(0.0, 0.6, 0.0), 50.0, 0.0)
+	await _secs(0.1)
+	await _shot("rat_floor")
+	_park(at + Vector3(0.6, 0, 9.0), 0.0, 12.0)
+	Game.cam.film(at + Vector3(7.0, 3.4, 6.0), at + Vector3(0.0, 0.4, 0.0), 50.0, 0.0)
+	await _film("rat_floor", 4, 0.22)
+	await _empty()
+	Game.cam.locked = true
+	_park(at + Vector3(0, 0, 40.0))
+	f = await _a_rat()
+	Game.cam.film(at + Vector3(9.0, 3.4, 5.0), at + Vector3(0.0, 0.8, -2.0), 58.0, 0.0)
+	f.state = Foe.S.FLAT
+	f.t = 0.0
+	await _film("rat_dives", 9, 0.12)
+	await _secs(1.0)
+	await _shot("rat_dives")
 
 
 func _rat_bite() -> void:
