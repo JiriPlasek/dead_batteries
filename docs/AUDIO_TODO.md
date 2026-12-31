@@ -111,3 +111,26 @@ python -I tools/audio/watch_queue.py stop
 - Acceptance — every line understandable at the first hearing with `dustin_2` playing at game level, no clipped starts or ends, registered in `game/audio/voice.json`, `tools/audio/check.py` without faults.
 - Audio notes — 2026-12-31. Delivered 19 Dale lines for roach_first, spider_first, plastic_first, teeth_first, fly_first, rat_first, du_charge, du_ram, du_knives, du_suck, du_lid, du_faster, du_last in `game/assets/audio/voice/<event>_<n>.ogg`. Text and registration in `game/audio/dale_lines.json` and `game/audio/voice.json`, takes in `tools/audio/voice_state.json`. Existing Kokoro voice and tannoy processing.
   - Full `tools/audio/check.py` and final voice recheck both reported 0 faults. Whisper checked decoded lines over the first drop of dustin_2 at default gains without ducking. Selected a slower take for du_lid_1 (0.835) to clarify “Lid’s open”. Human listening and live gameplay untested. Trigger hookup stays with the orchestrator.
+
+### AUD-0006 [READY] Dustin's own voice
+- Kind and cue ID — voice, a new speaker with `"who": "dustin"` in `game/audio/voice.json` (the Landlord's lines carry `"who": "landlord"` the same way). Texts in `game/audio/dale_lines.json`, one event per name below, one line of text per string.
+- Trigger — Act 3. The `dv_25` to `dv_100` lines come at the start of its four waves, from his dock. All others come in the fight, played with `Sfx.dale(event)`. I hook them up in `game/enemies/dustin.gd` and `game/run/run.gd`.
+- Brief — Dustin is a robot vacuum with kitchen knives taped to him and hardcore techno coming out of a party speaker on his back. His factory voice does not know about any of that. It is the voice every household gadget has: polite, bright, perfectly even, synthetic, a little too friendly, out of a small cheap loudspeaker. It never shouts, never sounds evil, never jokes. The comedy is that it stays exactly the same while everybody around it dies. Clearly a different person from Dale (dry old man) and the Landlord (pompous). Higher and cleaner than both, so that it cuts through *Lockjaw* without being loud. No real product's voice or start-up melody.
+  - `dv_25`: "Charging. Twenty-five percent."
+  - `dv_50`: "Charging. Fifty percent. Please do not stand on the charging station."
+  - `dv_75`: "Charging. Seventy-five percent. Dustin can see you."
+  - `dv_100`: "Fully charged. Thank you for waiting."
+  - `dv_wake`: "Good evening. Cleaning has started."
+  - `dv_charge`: "Obstacle detected. Removing obstacle." / "Please lift your feet."
+  - `dv_ram`: "Dustin is stuck. Please help Dustin." / "Error four. Wall."
+  - `dv_knives`: "Side brushes extended." / "Now cleaning the edges."
+  - `dv_suck`: "Carpet detected. Increasing power." / "Deep clean."
+  - `dv_dust`: "Bin full. Emptying bin."
+  - `dv_eaten`: "You have been tidied up." / "Foreign object removed."
+  - `dv_lid`: "Please do not open the lid during operation." / "Changing the music. One moment."
+  - `dv_faster`: "Turbo mode."
+  - `dv_last`: "Battery low. Dustin does not mind."
+  - `dv_dead`: "Cleaning complete. Good night."
+- Playback — like the other lines: one file per line, not spatial. Short and dry, no long tail, 1 to 4 s each.
+- Acceptance — every line understandable at the first hearing with `dustin_3` playing at game level, no clipped starts or ends, registered in `game/audio/voice.json`, `tools/audio/check.py` without faults. Nobody here can listen, so measurement is enough to close it.
+- Audio notes —
