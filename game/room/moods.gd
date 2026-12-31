@@ -88,7 +88,7 @@ func _on_phase(p: int) -> void:
 			_everybody(["cheer", "cheer"] if Game.run.won else ["facepalm", "facepalm", "slam_table", ""])
 
 
-func _everybody(what: Array[String]) -> void:
+func _everybody(what: Array) -> void:
 	for s: int in Game.crew.seats:
 		var clip: String = what.pick_random()
 		if clip != "":

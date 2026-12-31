@@ -86,7 +86,7 @@ func begin(slots: Array[int], until_: float) -> void:
 		p.think = randf_range(0.3, 1.0)
 		p.goal = Vector2(p.s, p.depth)
 		p.car = CarVisual.make(pl.car, pl.worn)
-		p.car.bolt(Build.start(pl.car))
+		p.car.bolt(Game.run.first_build(s))
 		p.car.shrink_lights(Room.SCALE)
 		p.car.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		Game.crew.add_child(p.car)

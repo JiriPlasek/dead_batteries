@@ -31,6 +31,8 @@ class Player:
 	var human := "ron"
 	var worn: Dictionary = {}
 	var ping_ms := 0
+	var heard := 0.0                   ## Host: when they last said something.
+	var ticket := ""                   ## Host: who this is, whatever they call themselves today.
 
 	func pack() -> Dictionary:
 		return {"s": slot, "p": peer, "n": name, "b": bot, "r": ready, "c": car, "h": human, "w": worn, "g": ping_ms}
@@ -49,6 +51,7 @@ class Player:
 		return p
 
 var players: Dictionary[int, Player] = {}
+var gone: Player                       ## Whoever the last player_left was about.
 var my_slot := -1
 var online := false
 ## True once the host accepted us (or we are the host).
@@ -75,18 +78,29 @@ var _listen: PacketPeerUDP
 var _stun: Stun
 var _doorman: Doorman
 var _caller: Caller
+var _called := {}                      ## Whom we are calling, and how.
+var lost := false                      ## The last table did not end, we only lost touch with it.
 var _session := 0                      ## Counts tables, so that a slow router's answer never lands on the next one.
 var _close_door := Callable()          ## Undoes what the router was asked to do.
 var _closing := -1
 var _join_deadline := 0.0
+var _heard := 0.0                      ## When the host last said something.
+
+var _frame_at := 0.0
+
+## A slow computer that is busy loading says nothing for quite a while. Nobody loses their chair because of that.
+const PATIENCE := 25.0
+const LINE_PATIENCE := 70.0            ## The line itself waits longer, so that it is always us who decide.
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(_on_peer_here)
 	multiplayer.peer_disconnected.connect(_on_peer_gone)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void: _fail("Nobody answered. Check the code, and that the host is still there."))
-	multiplayer.server_disconnected.connect(func() -> void: _end("The host has gone home."))
+	multiplayer.server_disconnected.connect(func() -> void:
+		_end("The host has gone home."))
 
 
 func _exit_tree() -> void:
@@ -139,7 +153,7 @@ func hold(on: bool) -> void:
 
 
 func my_look() -> Dictionary:
-	return {"n": str(Profile.data["name"]), "c": str(Profile.data["car"]), "h": str(Profile.data["human"]), "w": Profile.data["worn"]}
+	return {"n": str(Profile.data["name"]), "c": str(Profile.data["car"]), "h": str(Profile.data["human"]), "w": Profile.data["worn"], "t": str(Profile.data["ticket"])}
 
 
 # --- Starting and stopping ------------------------------------------------------------------------------------------
@@ -188,8 +202,15 @@ func _may_go_outside() -> bool:
 	return App.has("internet") or not (App.is_test_run() or App.has("no-upnp"))
 
 
+## The table we last sat at, if that was not long ago: for whoever was cut off and wants to go back.
+func last_table() -> Dictionary:
+	var t: Dictionary = Profile.data.get("last_table", {})
+	return t if Time.get_unix_time_from_system() - float(t.get("at", 0.0)) < 3.0 * 3600.0 else {}
+
+
 ## Joins whoever this code or address belongs to, by whatever way there is.
 func call_up(address: String, on_port := PORT, by_code := true) -> Error:
+	_called = {"ip": address, "port": on_port, "code": by_code}
 	if is_private(address) or not address.is_valid_ip_address() or not _may_go_outside():
 		return join(address, on_port)
 	leave()
@@ -257,9 +278,10 @@ func _fail(reason: String) -> void:
 	join_failed.emit(reason)
 
 
-func _end(reason: String) -> void:
+func _end(reason: String, lost_touch := false) -> void:
 	var was := active
 	leave()
+	lost = lost_touch
 	if was:
 		session_ended.emit(reason)
 	else:
@@ -275,6 +297,8 @@ func _make_player(slot: int, peer: int, look: Dictionary) -> Player:
 	p.car = str(look.get("c", "repo"))
 	p.human = str(look.get("h", "ron"))
 	p.worn = look.get("w", {}) if look.get("w", {}) is Dictionary else {}
+	p.ticket = str(look.get("t", "")).left(32)
+	p.heard = _wall()
 	return p
 
 
@@ -359,7 +383,7 @@ func _refused(reason: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _welcome(slot: int, host_now: float) -> void:
 	my_slot = slot
-	_clock_offset = host_now - Time.get_ticks_usec() * 0.000001
+	_clock_offset = host_now - _wall()
 	_join_deadline = 0.0
 
 
@@ -379,20 +403,25 @@ func tell_lobby() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _lobby(all: Array[Dictionary]) -> void:
-	var gone: Array[int] = []
+	var missing: Array[int] = []
 	var next: Dictionary[int, Player] = {}
 	for d in all:
 		var p := Player.unpack(d)
 		next[p.slot] = p
 	for s: int in players:
 		if not next.has(s):
-			gone.append(s)
+			missing.append(s)
 	var old := players
 	players = next
-	for s in gone:
-		player_left.emit(s, old[s].name)
+	for s in missing:
+		gone = old[s]
+		player_left.emit(s, gone.name)
 	if not active and players.has(my_slot):
 		active = true
+		if not _called.is_empty():
+			_called["at"] = Time.get_unix_time_from_system()
+			Profile.data["last_table"] = _called
+			Profile.save()
 		joined.emit()
 	lobby_changed.emit()
 
@@ -431,6 +460,63 @@ func slot_of(peer: int) -> int:
 	return -1
 
 
+## Both ends, as soon as there is a line between them.
+func _on_peer_here(peer: int) -> void:
+	if not multiplayer.is_server() and peer != 1:
+		return                             # Another guest. The host stands between us.
+	_heard = _wall()
+	var e := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var line := e.get_peer(peer) if e else null
+	if line:
+		line.set_timeout(32, int(LINE_PATIENCE * 1000.0), int(LINE_PATIENCE * 1000.0))
+
+
+func _wall() -> float:
+	return Time.get_ticks_usec() * 0.000001
+
+
+## Seconds since the host last said something, for a guest.
+func silence() -> float:
+	return _wall() - _heard if online and not multiplayer.is_server() else 0.0
+
+
+## Who has said nothing for longer than that: on a guest's screen only the host, on the host's everybody.
+func silent(secs: float) -> Array[String]:
+	var out: Array[String] = []
+	if not online or not active:
+		return out
+	if not multiplayer.is_server():
+		if silence() > secs:
+			out.append("the host")
+		return out
+	for p: Player in players.values():
+		if not p.bot and p.peer != 1 and _wall() - p.heard > secs:
+			out.append(p.name)
+	return out
+
+
+## Everybody says something once a second. Whoever has not for a long time is gone.
+func _listen_for_silence() -> void:
+	var t := _wall()
+	var gap := t - _frame_at
+	_frame_at = t
+	if gap > 0.5:
+		# It was us who heard nothing.
+		_heard += gap
+		for p: Player in players.values():
+			p.heard += gap
+	if not online or not active:
+		return
+	if not multiplayer.is_server():
+		if silence() > PATIENCE:
+			_end("Lost touch with the host. If the table is still there, your chair and your things are too.", true)
+		return
+	for s: int in players.keys():
+		var p := players[s]
+		if not p.bot and p.peer != 1 and t - p.heard > PATIENCE:
+			remove_player(s, "The table has not heard from you for too long.")
+
+
 func _on_peer_gone(peer: int) -> void:
 	if not multiplayer.is_server():
 		return
@@ -439,14 +525,15 @@ func _on_peer_gone(peer: int) -> void:
 		remove_player(s)
 
 
-func remove_player(slot: int) -> void:
+func remove_player(slot: int, why := "The host has shown you the door.") -> void:
 	if not multiplayer.is_server() or not players.has(slot) or slot == my_slot:
 		return
 	var p := players[slot]
 	players.erase(slot)
 	if online and not p.bot and multiplayer.get_peers().has(p.peer):
-		_refuse(p.peer, "The host has shown you the door.")
+		_refuse(p.peer, why)
 	_push_lobby()
+	gone = p
 	player_left.emit(slot, p.name)
 
 
@@ -494,6 +581,7 @@ func _process(dt: float) -> void:
 		_fail("Nobody answered. Check the code, and that the host is still there.")
 		return
 	door_secs += dt
+	_listen_for_silence()
 	# Held here because any of them can be the reason that we leave, and then nobody else holds them.
 	var caller := _caller
 	var stun := _stun
@@ -511,7 +599,7 @@ func _process(dt: float) -> void:
 		_ping_t -= dt
 		if _ping_t <= 0.0:
 			_ping_t = 0.25 if _best_rtt > 900.0 else 1.0
-			_ping.rpc_id(1, Time.get_ticks_usec() * 0.000001, int(minf(_best_rtt, 9.0) * 1000.0))
+			_ping.rpc_id(1, _wall(), int(minf(_best_rtt, 9.0) * 1000.0))
 
 
 @rpc("any_peer", "call_remote", "unreliable")
@@ -521,12 +609,14 @@ func _ping(sent: float, rtt_ms: int) -> void:
 		var s := slot_of(peer)
 		if s >= 0:
 			players[s].ping_ms = rtt_ms
+			players[s].heard = _wall()
 		_pong.rpc_id(peer, sent, now())
 
 
 @rpc("authority", "call_remote", "unreliable")
 func _pong(sent: float, host_now: float) -> void:
-	var t := Time.get_ticks_usec() * 0.000001
+	var t := _wall()
+	_heard = t
 	var rtt := t - sent
 	# The quickest round trips say most about the true offset. Let the record fade so the clock can follow drift.
 	_best_rtt = minf(_best_rtt + 0.002, rtt) if _best_rtt < 900.0 else rtt

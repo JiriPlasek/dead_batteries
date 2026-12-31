@@ -370,7 +370,8 @@ func go_home(reason: String) -> void:
 	run.stop()
 	hud.visible = false
 	to_room("menu")
-	menu.open(Menu.V.MAIN)
+	menu.open(Menu.V.JOIN if Net.lost and reason != "" else Menu.V.MAIN)
+	Net.lost = false
 	if reason != "":
 		menu.say(reason)
 	Sfx.music("menu")

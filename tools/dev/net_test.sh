@@ -8,7 +8,7 @@ H=$1; B=$2; S=$3; shift 3
 P=$((27200 + $$ % 500))
 D="$(cygpath -m "$PWD/tools/dev/netplay.gd")"
 mkdir -p .cache/net
-one() { timeout $((S + 60)) "$G" --headless --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --port=$P "$@" 2>&1 | grep -v "^Godot Engine\|^$"; }
+one() { .cache/bin/hidden_run.exe -t $((S + 60)) "$(cygpath -w "$G")" --headless --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --port=$P "$@" 2>&1 | grep -v "^Godot Engine\|^$"; }
 one --role=host --name=Host --humans=$H --bots=$B --secs=$S "$@" > .cache/net/host.log &
 i=1
 while [ $i -lt $H ]; do one --role=client --name=C$i --secs=$S "$@" > .cache/net/c$i.log & i=$((i + 1)); done

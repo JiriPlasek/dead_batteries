@@ -38,7 +38,7 @@ const CHARGE_SECS := 0.85
 const BREAK_SECS := 1.35                   ## How long time crawls for two people when something snaps.
 const CRAWL := 0.20
 ## How much of it there is before it gives.
-const BONES: Dictionary[String, float] = {"nose": 26.0, "jaw": 40.0, "ribs": 46.0, "arm_l": 40.0, "arm_r": 40.0, "leg_l": 36.0, "leg_r": 40.0}
+const BONES: Dictionary[String, float] = {"nose": 26.0, "jaw": 42.0, "ribs": 31.0, "arm_l": 27.0, "arm_r": 27.0, "leg_l": 27.0, "leg_r": 27.0}
 const NAMES: Dictionary[String, String] = {"nose": "NOSE", "jaw": "JAW", "ribs": "RIBS", "arm_l": "LEFT ARM", "arm_r": "RIGHT ARM", "leg_l": "LEFT LEG", "leg_r": "RIGHT LEG", "skull": "SKULL"}
 
 static var all: Dictionary[String, Move] = {}

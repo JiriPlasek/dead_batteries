@@ -598,6 +598,11 @@ func _on_lobby() -> void:
 func _join() -> void:
 	Net.leave()
 	_heading("JOIN A TABLE", "Type or paste the code your friend sent you. That is all it takes. An address works too, if you like doing things the hard way.")
+	var last := Net.last_table()
+	if not last.is_empty():
+		var again := func() -> void: _connect_to(str(last["ip"]), int(last["port"]), bool(last["code"]))
+		_choice("BACK TO THE LAST TABLE", again, "If the same evening is still going, your car, your guns and your money wait for you.", 30)
+		_space(_left, 6)
 	var row := HBoxContainer.new()
 	var e := LineEdit.new()
 	e.placeholder_text = "ABCDE-FGHJK"
@@ -621,7 +626,8 @@ func _join() -> void:
 	_car_panel(true)
 	Net.start_listening()
 	_games_t = 0.0
-	e.grab_focus.call_deferred()
+	if last.is_empty():
+		e.grab_focus.call_deferred()
 
 
 func _try_join(text: String) -> void:

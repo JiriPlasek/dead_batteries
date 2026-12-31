@@ -46,9 +46,9 @@ func _physics_process(dt: float) -> void:
 
 func _think() -> void:
 	var p := car.global_position
-	# Friends first
+	# Friends first, however far away: people put their cars down all over the table.
 	for o: Car in Game.cars.all.values():
-		if not o.alive and o.down_t > 0.5 and o.global_position.distance_to(p) < 160.0 and _my_turn(o):
+		if not o.alive and o.down_t > 0.5 and _my_turn(o):
 			goal = o.global_position
 			_hold = 4.0
 			return

@@ -45,6 +45,8 @@ var _streak := 0
 var _streak_t := 0.0
 var _seed := 0
 var _rents: Dictionary[int, int] = {}  ## Kills with the rent book in the glove box.
+var _kept: Dictionary[int, Dictionary] = {}         ## What somebody who came back had on their car. It is back on once the car is on the table.
+var _coats: Dictionary[String, Dictionary] = {}     ## Host: what people had who got up or were cut off, by who they are.
 
 
 func _init() -> void:
@@ -63,8 +65,7 @@ func _ready() -> void:
 	Game.cars.came_back.connect(_on_back)
 	Net.player_left.connect(func(slot: int, _who: String) -> void:
 		if phase != P.IDLE:
-			Game.cars.remove(slot)
-			shops.erase(slot)
+			_got_up(slot)
 			_all_ready())
 	Game.loot.collected.connect(func(kind: int, _slot: int, _value: int) -> void:
 		if kind == Loot.Kind.CRATE:
@@ -168,6 +169,8 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	shops.clear()
 	scores.clear()
 	_rents.clear()
+	_kept.clear()
+	_coats.clear()
 	bots.clear()
 	spoils.clear()
 	_dead_t = 0.0
@@ -211,12 +214,30 @@ func last_place() -> Vector3:
 	return Game.boss.pos if Game.boss else Vector3.ZERO
 
 
+## Somebody left. The host keeps their things for them, and the chair is empty for whoever comes next.
+func _got_up(slot: int) -> void:
+	var who := Net.gone
+	if multiplayer.is_server() and who and not who.bot and who.ticket != "" and Game.cars.builds.has(slot):
+		_coats[who.ticket] = {"build": Game.cars.builds[slot].pack(), "earned": int(earned.get(slot, 0)), "spent": int(spent.get(slot, 0)),
+			"crates": int(crates.get(slot, 0)), "score": scores.get(slot)}
+	Game.cars.remove(slot)
+	shops.erase(slot)
+	for d: Dictionary in [earned, spent, crates, scores, ready_slots, _rents, _kept]:
+		d.erase(slot)
+
+
+## What is on a car when it comes to the table.
+func first_build(slot: int) -> Build:
+	return Build.unpack(_kept[slot]) if _kept.has(slot) else Build.start(Net.players[slot].car)
+
+
 ## A car is on the table from now on, with whoever drives it. On every machine.
 func seat(slot: int, at: Transform3D) -> void:
 	var p: Net.Player = Net.players.get(slot)
 	if p == null or phase == P.IDLE or Game.cars.all.has(slot):
 		return
-	var c := Game.cars.spawn(slot, Build.start(p.car), at)
+	var c := Game.cars.spawn(slot, first_build(slot), at)
+	_kept.erase(slot)
 	earned[slot] = int(earned.get(slot, 0))
 	spent[slot] = int(spent.get(slot, 0))
 	if Net.owns_slot(slot):
@@ -236,6 +257,11 @@ func seat(slot: int, at: Transform3D) -> void:
 
 ## Host: tell somebody who joined in the middle what is going on.
 func catch_up(peer: int, slot: int) -> void:
+	var coat: Dictionary = _coats.get(Net.players[slot].ticket, {})
+	_coats.erase(Net.players[slot].ticket)
+	if not coat.is_empty():
+		Net.players[slot].car = str(coat["build"]["c"])
+		Net.tell_lobby()
 	var order: Array[int] = []
 	for s: int in Net.players:
 		order.append(s)
@@ -249,14 +275,21 @@ func catch_up(peer: int, slot: int) -> void:
 		if s != slot:
 			rich = maxi(rich, int(earned[s]))
 	earned[slot] = int(rich * 0.85)
+	spent[slot] = 0
+	if not coat.is_empty():
+		earned[slot] = coat["earned"]
+		spent[slot] = coat["spent"]
+		crates[slot] = coat["crates"]
+		if coat["score"]:
+			scores[slot] = coat["score"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares], earned, spent, packs)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began], earned, spent, packs)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
 	_tally.rpc_id(peer, _pack_scores())
 	Game.loot.catch_up(peer)
-	_seat_late.rpc(slot, Net.now() + Placing.SECS)
+	_seat_late.rpc(slot, Net.now() + Placing.SECS, coat.get("build", {}))
 	spoils.catch_up(peer)
 	Game.fight.catch_up(peer)
 
@@ -266,8 +299,9 @@ func seat_bot(slot: int) -> void:
 	var rich := 0
 	for s: int in earned:
 		rich = maxi(rich, int(earned[s]))
-	_seat_late.rpc(slot, Net.now() + Placing.SECS)
+	_seat_late.rpc(slot, Net.now() + Placing.SECS, {})
 	earned[slot] = int(rich * 0.85)
+	spent[slot] = 0
 	_dirty = true
 
 
@@ -290,14 +324,18 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	spent = spent_
 	stage = int(where[1])
 	spares = int(where[5])
+	won = bool(where[6])
+	began = float(where[7])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]))
 
 
 ## Somebody sat down in the middle of it: they put their car down like everybody did, while the rest goes on.
 @rpc("authority", "call_local", "reliable")
-func _seat_late(slot: int, t: float) -> void:
+func _seat_late(slot: int, t: float, had: Dictionary) -> void:
 	if Game.cars.all.has(slot):
 		return
+	if not had.is_empty():
+		_kept[slot] = had
 	if by_hand() and phase in [P.PLACE, P.INTRO, P.WAVE, P.SHOP, P.BOSS]:
 		Game.placing.begin([slot] as Array[int], maxf(t, ends if phase == P.PLACE else 0.0))
 	else:

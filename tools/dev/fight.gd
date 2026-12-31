@@ -192,6 +192,9 @@ func _balance(runs: int, n: int) -> void:
 		while f.phase != Fight.F.COUNT:
 			await get_tree().physics_frame
 		_bots(f)
+		if App.has("even"):
+			for x: Fighter in f.all.values():
+				x.bot = FightBot.new(x, 0.6, 0.5)
 		if App.has("silent"):
 			f.all[Net.my_slot].bot.nerve = 0.0
 		while f.phase != Fight.F.OVER:

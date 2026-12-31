@@ -19,6 +19,8 @@ static func fresh() -> Dictionary:
 		"owned": ["paint_factory", "wheel_stock", "topper_none", "glow_none", "horn_a"],
 		"worn": {"paint": "paint_factory", "wheel": "wheel_stock", "topper": "topper_none", "glow": "glow_none", "horn": "horn_a"},
 		"seen_tips": [], "pity": 0,
+		# So that a host knows who comes back after being cut off. Nobody else gets to see it.
+		"ticket": Crypto.new().generate_random_bytes(8).hex_encode(),
 		"stats": {"runs": 0, "wins": 0, "kills": 0, "fights": 0, "fights_won": 0, "bones": 0, "best_act": 0, "earned": 0, "seconds": 0},
 	}
 

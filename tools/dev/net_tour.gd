@@ -2,11 +2,16 @@ extends Node
 ## One player of a networked game that goes the whole way round: a wave, the shop, the boss, the prizes and on to the next
 ## round. After that back to the lobby, where everybody takes another car, and once more to the table.
 ## Several copies of this play together, see net_tour.sh.
-##   --role=host|client --port=27200 --humans=3 --bots=1 --name=A [--late=boss] [--first=14] [--soft=12]
+##   --role=host|client --port=27200 --humans=3 --bots=1 --name=A [--first=14] [--soft=12]
+##   --flag=file             the host writes into it what is going on: boss, fight
+##   --late=file --at=boss   sits down when that word turns up
+##   --leaves=fight          gets up and goes in the middle of it
+##   --returns=12            is only cut off, and comes back after so many seconds: with the same car, guns and money?
 
 var role := ""
 var who := ""
 var done := false
+var away := false
 var evening := 0                       ## How many times we have sat down at the table.
 
 
@@ -20,7 +25,10 @@ func _ready() -> void:
 		print(who, " JOIN FAILED ", why)
 		get_tree().quit(1))
 	Net.session_ended.connect(func(why: String) -> void: print(who, " SESSION ENDED ", why))
+	Net.player_left.connect(func(s: int, n: String) -> void: print("%s: %s (%d) left at %.1f" % [who, n, s, Net.now()]))
+	Net.player_joined.connect(func(s: int) -> void: print("%s: %s (%d) sat down at %.1f" % [who, Net.players[s].name, s, Net.now()]))
 	Game.run.phase_changed.connect(_on_phase)
+	Game.fight.changed.connect(_on_fight)
 	Game.cars.went_down.connect(func(s: int, c: String) -> void: print(who, " sees down ", s, " ", c))
 	var port := int(App.opt("port", "27200"))
 	if role == "host":
@@ -31,20 +39,25 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await get_tree().create_timer(0.5).timeout
 		Game.run.start(0)
+		while Game.run.phase in [Run.P.PLACE, Run.P.INTRO]:
+			await get_tree().process_frame
 		for s: int in Game.run.earned:
 			Game.run.earned[s] = 700
 		Game.run._dirty = true
 		Game.run._go(Run.P.WAVE, 3, float(App.opt("first", "14")))
 	else:
 		if App.has("late"):
-			# The host's log says when it is time.
-			while not FileAccess.file_exists(App.opt("late")):
+			while not _told(App.opt("late"), App.opt("at", "boss")):
 				await get_tree().create_timer(0.3).timeout
 		Net.join("127.0.0.1", port)
 		await Net.joined
 		print(who, " joined as ", Net.my_slot)
+		if App.has("late"):
+			evening = 1
 	while Game.my_car() == null:
-		await get_tree().process_frame
+		await get_tree().create_timer(0.8).timeout
+		if Game.placing.puts.has(Net.my_slot):
+			Game.placing.puts[Net.my_slot].clicked = true
 	_drive()
 	var next := (floorf(Net.now() / 2.0) + 2.0) * 2.0
 	var began := Time.get_ticks_msec()
@@ -53,12 +66,74 @@ func _ready() -> void:
 		if Net.now() > next:
 			_say(next)
 			next += 2.0
-		if not Net.online:
+		if not Net.online and not away:
 			break
 	if role == "host":
 		await get_tree().create_timer(3.0).timeout          # So that nobody is cut off in the middle of a line.
 	print(who, " done")
 	get_tree().quit()
+
+
+func _told(file: String, word: String) -> bool:
+	return FileAccess.file_exists(file) and FileAccess.get_file_as_string(file).contains(word)
+
+
+func _tell(word: String) -> void:
+	if role == "host" and App.has("flag"):
+		var f := FileAccess.open(App.opt("flag"), FileAccess.READ_WRITE if FileAccess.file_exists(App.opt("flag")) else FileAccess.WRITE)
+		f.seek_end()
+		f.store_line(word)
+
+
+## My fists do what a bot's would. Everybody has to have seen the same fight.
+func _on_fight() -> void:
+	var f := Game.fight
+	print("%s fight %d, %d in it, %d looking on" % [who, f.phase, f.all.size(), f.lookers.size()])
+	match f.phase:
+		Fight.F.COUNT, Fight.F.GO:
+			if f.me() and f.me().bot == null:
+				f.me().bot = FightBot.new(f.me(), 0.6, 0.5)
+			if f.phase == Fight.F.GO:
+				_tell("fight")
+				if App.opt("leaves", "") == "fight":
+					await get_tree().create_timer(3.0).timeout
+					if App.has("returns"):
+						_cut_off(float(App.opt("returns")))
+						return
+					print(who, " has had enough")
+					done = true
+		Fight.F.OVER:
+			await get_tree().create_timer(1.0).timeout
+			var line: Array[String] = []
+			for s: int in _keys(f.all):
+				var x := f.all[s]
+				line.append("%d:%d:%s:%d" % [s, roundi(x.hp), "+".join(_keys(x.broken)), int(x.alive())])
+			print("%s FOUGHT %s | %s" % [who, ",".join(f.quarrels.map(func(q: Fight.Quarrel) -> String: return "%d>%d" % [q.prize, q.winner])), " ".join(line)])
+
+
+## The line goes dead. After a while the same person sits down again.
+func _cut_off(secs: float) -> void:
+	away = true
+	print("%s LINE CUT with %s and $%d, score %d" % [who, _kit(Game.cars.builds[Net.my_slot]), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
+	Net._end("The line went dead.", true)
+	await get_tree().create_timer(secs).timeout
+	print(who, " at the menu: view ", Game.main.menu.view, ", cars ", Game.cars.all.size())
+	Profile.data["last_table"] = {"ip": "127.0.0.1", "port": int(App.opt("port", "27200")), "code": false, "at": Time.get_unix_time_from_system()}
+	Game.main.menu.open(Menu.V.JOIN)
+	for b: Node in Game.main.menu.find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("BACK TO THE LAST"):
+			(b as Button).pressed.emit()
+			break
+	await Net.joined
+	print(who, " back as ", Net.my_slot, " in phase ", Game.run.phase)
+	while Game.my_car() == null:
+		await get_tree().create_timer(0.8).timeout
+		if Game.placing.puts.has(Net.my_slot):
+			Game.placing.puts[Net.my_slot].clicked = true
+	await get_tree().create_timer(1.0).timeout
+	print("%s CAME BACK with %s and $%d, score %d" % [who, _kit(Game.cars.builds[Net.my_slot]), Game.run.money_of(Net.my_slot), Game.run.score(Net.my_slot).kills])
+	away = false
+	_drive()
 
 
 func _drive() -> void:
@@ -97,6 +172,10 @@ func _on_phase(p: int) -> void:
 				print("host: everybody is ready, off we go")
 				await get_tree().create_timer(1.0).timeout
 				run.start(0)
+		Run.P.PLACE:
+			await get_tree().create_timer(1.0 + Net.my_slot * 0.6).timeout
+			if Game.placing.puts.has(Net.my_slot):
+				Game.placing.puts[Net.my_slot].clicked = true
 		Run.P.INTRO:
 			if run.stage == 0:
 				evening += 1
@@ -112,8 +191,7 @@ func _on_phase(p: int) -> void:
 				run.say_ready()
 		Run.P.BOSS:
 			if role == "host":
-				if App.has("flag"):
-					FileAccess.open(App.opt("flag"), FileAccess.WRITE).store_line("now")
+				_tell("boss")
 				await get_tree().create_timer(float(App.opt("soft", "14"))).timeout
 				if Game.boss and not Game.boss.dead:
 					Game.boss.hp = minf(Game.boss.hp, Game.boss.max_hp * 0.10)

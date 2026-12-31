@@ -4,6 +4,9 @@ extends Control
 
 var lines: Array[Dictionary] = []
 var box := LineEdit.new()
+var _quiet := ""                       ## Who has not been heard for a while.
+
+const QUIET := 4.0
 
 
 func _init() -> void:
@@ -71,6 +74,10 @@ func _input(e: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	var quiet := ", ".join(Net.silent(QUIET))
+	if quiet != _quiet:
+		_quiet = quiet
+		queue_redraw()
 	if lines.is_empty():
 		return
 	for i in range(lines.size() - 1, -1, -1):
@@ -81,6 +88,12 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	if _quiet != "":
+		var words := "Nothing heard from %s. Waiting..." % _quiet
+		var w := Look.semi.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var at := Vector2((size.x - w) * 0.5, 210.0)
+		draw_rect(Rect2(at + Vector2(-20, -32), Vector2(w + 40, 46)), Color(0, 0, 0, 0.7))
+		draw_string(Look.semi, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.AMBER)
 	var y := size.y - 350.0
 	for i in range(lines.size() - 1, -1, -1):
 		var l := lines[i]

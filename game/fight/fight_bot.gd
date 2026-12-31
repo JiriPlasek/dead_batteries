@@ -79,11 +79,11 @@ func think(dt: float, f: Fight) -> void:
 	elif r < 0.52 * nerve + 0.22:
 		_taps = 1 + int(randf() * randf() * 4.99)
 		_tap_t = 0.0
-	elif r < 0.62:
+	elif r < 0.66:
 		w.kick = true
-	elif r < 0.70:
+	elif r < 0.73:
 		_wind = randf_range(0.35, 0.95)
-	elif r < 0.76 and gap < close + 0.1:
+	elif r < 0.79 and gap < close + 0.1:
 		w.head = true
 	elif r < 0.88:
 		_hold = randf_range(0.4, 0.9)
