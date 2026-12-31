@@ -356,7 +356,7 @@ func _draw() -> void:
 	var busy := main.menu.visible
 	if not busy and (c == null or c.alive or run.phase == Run.P.OVER):
 		_draw_title(W, H)
-	_draw_said(W, H, 262.0)
+	_draw_said(W, H, 172.0 if main.board_ui.has_card() else 262.0)
 	if main.board_ui.other_page():
 		_draw_builds(W, H)
 

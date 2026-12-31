@@ -245,7 +245,7 @@ func _draw() -> void:
 		pass
 	elif run.phase == Run.P.SHOP:
 		_draw_best(s)
-	elif run.phase == Run.P.SPOILS and run.spoils.state == Spoils.S.PARTY and _card and not _card.evening:
+	elif has_card():
 		_draw_card(s)
 	elif _minutes > 0.0 and _card and _card.list.size() > 1:
 		_draw_minutes(s)
@@ -468,6 +468,11 @@ func shop_line(on: CanvasItem, at: Vector2, width: float) -> void:
 
 
 # --- After a boss ------------------------------------------------------------------------------------------------------------------------
+
+## The card and the titles are there, or will be in a moment. What Dale says goes under them.
+func has_card() -> bool:
+	return Game.run.phase == Run.P.SPOILS and Game.run.spoils.state == Spoils.S.PARTY and _card != null and not _card.evening
+
 
 ## The card and the titles, side by side at the right, while everybody is still picking up money.
 func _draw_card(s: float) -> void:

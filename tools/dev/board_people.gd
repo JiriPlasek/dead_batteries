@@ -127,7 +127,11 @@ func scene(what: String, ui: Control, hud: Control, now: Callable) -> String:
 			hud._sub = "Somebody should go through the pockets."
 			hud._title_col = Look.GREEN
 			hud._title_t = 1.2
+			hud._said = "It's Marcus. Don't ask him about it. Somebody's asked him about it."
+			hud._said_by = "dale"
+			hud._said_t = 3.0
 			await now.call()
+			hud._said_t = 0.0
 			return "change_00.jpg"
 		"minutes":
 			run.phase = Run.P.CHANGE
