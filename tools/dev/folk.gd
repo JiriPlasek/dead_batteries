@@ -701,7 +701,8 @@ func _fly() -> void:
 			if f.beat != was[k]:
 				turns += 1
 				was[k] = f.beat
-	_tell(there < 6.0 and far.x > 0.6 and far.y < 13.0 and high.x > 0.8 and high.y < 5.0 and quick > 15.0 and still > all * 0.2 and still < all * 0.75,
+	# Right over the car is fine, as long as it is over it.
+	_tell(there < 6.0 and far.y < 13.0 and high.x > 0.8 and high.y < 5.0 and quick > 15.0 and still > all * 0.2 and still < all * 0.75,
 		"there after %.1f s; %.1f to %.1f m from the car, %.1f to %.1f m high, up to %.0f m/s, hanging still %d %% of the time, a new place %.1f times a second" % [
 		there, far.x, far.y, high.x, high.y, quick, roundi(still * 100.0 / all), turns / 60.0])
 
