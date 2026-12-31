@@ -45,6 +45,7 @@ func _ready() -> void:
 				Game.room.enter()
 				main.finale.begin())
 			main.menu.open(Menu.V.OVER)
+			Sfx.said.emit("Nineteen ninety-four, that was. There were three of us. One had a flat.", 60.0, "")
 			var t := 0.0
 			for at in App.opt("at", "0.8,4.4").split(","):
 				await get_tree().create_timer(maxf(0.01, float(at) - t)).timeout

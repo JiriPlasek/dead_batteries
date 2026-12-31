@@ -14,6 +14,7 @@ var _t := 0.0
 var _at := 0.0                         ## When it is stuck on.
 var _who := ""
 var _more := ""
+var _said := ""                        ## By Dale. The Hud, which would write it down, is not here any more.
 
 
 func _init() -> void:
@@ -86,6 +87,9 @@ func _process(dt: float) -> void:
 		Sfx.ui("board_mvp")
 	if _t >= _at and before < _at + 1.0:
 		_top.queue_redraw()
+	if Game.hud.words_now() != _said:
+		_said = Game.hud.words_now()
+		_top.queue_redraw()
 
 
 func _draw() -> void:
@@ -98,13 +102,20 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(size.x, h), size, Vector2(0, size.y)]), PackedColorArray([b, b, a, a]))
 
 
-## Who it is about, in the tape that Dale mends hoses with.
+## Who it is about, in the tape that Dale mends hoses with. And what he has to say about it.
 func _draw_strip() -> void:
+	var s := size.y / 1080.0
+	ScoreSheet.sharp(1.0)
+	if _said != "":
+		var left := 610.0 * s                   # Of the buttons.
+		var wide := size.x - 34.0 * s - left
+		var ss := ScoreSheet.fit(Look.hand, _said, roundi(30 * s), wide - 60.0 * s)
+		var w0 := Look.hand.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x + 60.0 * s
+		Look.draw_tape(_top, Rect2(left + (wide - w0) * 0.5, size.y - 104.0 * s, w0, 52.0 * s), Color(Look.TAPE, 0.94))
+		ScoreSheet.say(_top, Look.hand, Vector2(left + wide * 0.5, size.y - 68.0 * s), _said, ss, Look.INK, 1)
 	if _t < _at or _who == "":
 		return
-	var s := size.y / 1080.0
 	var r := sheet.paper()
-	ScoreSheet.sharp(1.0)
 	var fs := ScoreSheet.fit(Look.hand, _who, roundi(48 * s), r.size.x * 0.60)
 	var w := Look.hand.get_string_size(_who, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 56.0 * s
 	_piece(r.position + Vector2(26.0 * s + w * 0.5, -25.0 * s), Vector2(w, 66.0 * s), -0.018, _who, fs, STRIP, _t - _at)
