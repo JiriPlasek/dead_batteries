@@ -175,15 +175,22 @@ func _shout(slot: int, i: int) -> void:
 			Game.room.cam.go(RoomCam.View.of(at - fwd * 0.18, head - Vector3.UP * 0.12, 42.0, 1.4), 1.2)
 			Game.crew.act(slot, "slam_table")
 			_fist(slot)
+			Game.room.spotlight(head + fwd * 1.1 - side * 1.6 + Vector3.UP * 0.7, head - Vector3.UP * 0.1, 1.2)
+		elif slot == DALE:
+			# Past his microphone. The shirt is white: a third of the light does.
+			side = p.global_basis.x.normalized() * 0.95
+			var at := head + fwd * 1.0 + side + Vector3.UP * 0.04
+			var to := head - Vector3.UP * 0.13
+			Game.room.cam.go(RoomCam.View.of(at, to, 34.0, 1.35), 0.0)
+			Game.room.cam.go(RoomCam.View.of(at.lerp(head, 0.15), to, 31.0, 1.15), 1.2)
+			p.play("point", 0.1, 1.0)
+			Game.room.spotlight(head + fwd * 1.5 + side * 0.25 + Vector3.UP * 0.55, head + fwd * 0.1 - Vector3.UP * 0.1, 0.42, 0.25)
 		else:
 			var at := head + fwd * 1.35 + side - Vector3.UP * 0.10
 			Game.room.cam.go(RoomCam.View.of(at, head - Vector3.UP * 0.08, 40.0, 1.35), 0.0)
 			Game.room.cam.go(RoomCam.View.of(at - fwd * 0.22, head - Vector3.UP * 0.06, 36.0, 1.15), 1.2)
-			if slot == DALE:
-				p.play("point", 0.1, 1.0)
-			else:
-				Game.crew.act(slot, "point")
-		Game.room.spotlight(head + fwd * 1.1 - side * 1.6 + Vector3.UP * 0.7, head - Vector3.UP * 0.1, 1.2), 0.12)
+			Game.crew.act(slot, "point")
+			Game.room.spotlight(head + fwd * 1.1 - side * 1.6 + Vector3.UP * 0.7, head - Vector3.UP * 0.1, 1.2), 0.12)
 	Sfx.at("pain_f" if _woman(p.id) else "grunt_m", p.global_position + Vector3.UP * 1.5, 0.0)
 
 

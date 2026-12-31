@@ -1,6 +1,6 @@
 extends Node
 ## Photographs every menu screen, with the room behind it.
-##   --by-hand --views=main,person,car,join,lobby,settings,pause,over,won,credits --tab=video [--human=pat] [--car=repo] [--bots=4]
+##   --by-hand --views=main,person,car,join,lobby,settings,pause,over,won,credits --tab=video [--scroll=600] [--human=pat] [--car=repo] [--bots=4]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/"
 
 
@@ -37,6 +37,10 @@ func _ready() -> void:
 			"settings":
 				m.menu._tab = App.opt("tab", "video")
 				m.menu.open(Menu.V.SETTINGS)
+				if App.has("scroll"):
+					await get_tree().create_timer(0.3).timeout
+					for sc: ScrollContainer in m.menu.find_children("*", "ScrollContainer", true, false):
+						sc.scroll_vertical = int(App.opt("scroll", "0"))
 			"credits":
 				m.menu.open(Menu.V.CREDITS)
 			"alone":

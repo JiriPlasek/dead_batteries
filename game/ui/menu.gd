@@ -21,6 +21,8 @@ var _games: VBoxContainer
 var _games_t := 0.0
 var _car_box: VBoxContainer
 var _tab := "video"
+var _page: ScrollContainer                 ## The settings of that tab.
+var _start_at := ""                        ## Name of the button that gets the focus next. Empty: the first one.
 var _listening: StringName = &""
 var _listening_pad := false
 var _ready_on := false
@@ -161,6 +163,11 @@ func open(v: V) -> void:
 func _focus_first() -> void:
 	if not visible:
 		return
+	var at := _left.find_child(_start_at, true, false) as Button if _start_at != "" else null
+	_start_at = ""
+	if at:
+		at.grab_focus()
+		return
 	for b in _left.find_children("*", "Button", true, false):
 		var n := b as Button
 		if n.is_visible_in_tree() and not n.disabled:
@@ -192,6 +199,17 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed(&"ui_cancel") or e.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()
 		back()
+	elif view == V.SETTINGS and e is InputEventJoypadButton and e.is_pressed():
+		var b := (e as InputEventJoypadButton).button_index
+		var d := int(b == JOY_BUTTON_RIGHT_SHOULDER) - int(b == JOY_BUTTON_LEFT_SHOULDER)
+		if d != 0:
+			get_viewport().set_input_as_handled()
+			var i := 0
+			while str(TABS[i][0]) != _tab:
+				i += 1
+			_tab = TABS[posmod(i + d, TABS.size())][0]
+			Sfx.ui("ui_click")
+			_again("tab_" + _tab)
 
 
 func back() -> void:
@@ -790,18 +808,34 @@ func _credits() -> void:
 const TABS: Array[Array] = [["video", "PICTURE"], ["audio", "SOUND"], ["game", "DRIVING"], ["access", "COMFORT"], ["keys", "CONTROLS"]]
 
 
+## The same page once more, with the focus and the list where they were.
+func _again(start_at: String, down := 0) -> void:
+	var keep := _back
+	_start_at = start_at
+	open(V.SETTINGS)
+	_back = keep
+	if down > 0:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if is_instance_valid(_page):
+			_page.scroll_vertical = down
+
+
 func _settings() -> void:
 	var tabs := HBoxContainer.new()
 	for t in TABS:
 		var b := Look.button(t[1], func() -> void:
 			_tab = t[0]
-			var keep := _back
-			open(V.SETTINGS)
-			_back = keep, 28)
+			_again("tab_" + _tab), 28)
+		b.name = "tab_" + str(t[0])
 		b.toggle_mode = true
 		b.button_pressed = _tab == str(t[0])
 		tabs.add_child(b)
+	if Inputs.using_pad:
+		tabs.add_child(Look.label("   LB   RB", 22, Look.DIM))
 	_left.add_child(tabs)
+	if _start_at == "":
+		_start_at = "tab_" + _tab
 	_space(_left, 6)
 	var p := PanelContainer.new()
 	_left.add_child(p)
@@ -809,6 +843,7 @@ func _settings() -> void:
 	s.custom_minimum_size = Vector2(960, 700)
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.follow_focus = true
+	_page = s
 	p.add_child(s)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -827,9 +862,7 @@ func _settings() -> void:
 			Inputs.reset_bindings()
 		else:
 			Settings.reset(_tab)
-		var keep := _back
-		open(V.SETTINGS)
-		_back = keep, 24))
+		_again("tab_" + _tab), 24))
 	_left.add_child(foot)
 
 
@@ -902,22 +935,28 @@ func _setting(list: VBoxContainer, k: String) -> void:
 			row.add_child(l)
 
 
-## The fist fight arrives in a later version; its keys show up here once they do something.
-const NOT_YET: Array[StringName] = [&"punch", &"power", &"kick", &"headbutt", &"block", &"dodge"]
-
-
 func _keys(list: VBoxContainer) -> void:
 	list.add_child(Look.label("Pick one, then press what it should be. Escape leaves it alone.", 22, Look.DIM))
 	var st := Sticky.notice()
 	if st:
 		list.add_child(st)
 	Sticky.look()
+	list.add_child(Look.label("DRIVING", 24, Look.AMBER, Look.bold))
 	for a: StringName in Inputs.DEFS:
-		if a in Inputs.HIDDEN or a in NOT_YET:
+		if a in Inputs.HIDDEN:
 			continue
-		var row := _row(list, Inputs.DEFS[a][0], "")
+		if a == Inputs.FISTS[0]:
+			_space(list, 12)
+			list.add_child(Look.label("FISTS", 24, Look.AMBER, Look.bold))
+		var twice: Array[String] = []
+		for pad: bool in [false, true]:
+			var other := Inputs.clash(a, pad)
+			if other != &"" and not twice.has(str(Inputs.DEFS[other][0])):
+				twice.append(str(Inputs.DEFS[other][0]))
+		var row := _row(list, Inputs.DEFS[a][0], "Same key as: " + ", ".join(twice) if not twice.is_empty() else "")
 		for pad: bool in [false, true]:
 			var b := Look.button("", func() -> void: pass, 24)
+			b.name = "key_%s_%d" % [a, int(pad)]
 			b.custom_minimum_size.x = 190
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.text = _key_name(a, pad)
@@ -951,7 +990,6 @@ func _input(e: InputEvent) -> void:
 			return
 		Inputs.rebind(_listening, Inputs.encode(e), is_pad)
 		Sfx.ui("lock")
+	var at := "key_%s_%d" % [_listening, int(_listening_pad)]
 	_listening = &""
-	var keep := _back
-	open(V.SETTINGS)
-	_back = keep
+	_again(at, _page.scroll_vertical)

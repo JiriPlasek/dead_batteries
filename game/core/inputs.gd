@@ -31,14 +31,16 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"pause": ["Menu", "Escape", "b6"],
 	&"chat": ["Chat", "Enter", ""],
 	# Fist fight. Same fingers, different job.
-	&"punch": ["Fight: punch", "m1", "b2"],
-	&"power": ["Fight: power punch (hold)", "m2", "b3"],
-	&"kick": ["Fight: kick", "F", "b1"],
-	&"headbutt": ["Fight: headbutt", "E", "b10"],
-	&"block": ["Fight: block", "Shift", "b9"],
-	&"dodge": ["Fight: dodge", "Space", "b0"],
+	&"punch": ["Punch", "m1", "b2"],
+	&"power": ["Power punch (hold)", "m2", "b3"],
+	&"kick": ["Kick", "F", "b1"],
+	&"headbutt": ["Headbutt", "E", "b10"],
+	&"block": ["Block", "Shift", "b9"],
+	&"dodge": ["Dodge", "Space", "b0"],
 }
 const HIDDEN: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down", &"pause"]
+const FISTS: Array[StringName] = [&"punch", &"power", &"kick", &"headbutt", &"block", &"dodge"]
+const TWINS: Array[Array] = [[&"throttle", &"pitch_down"], [&"brake", &"pitch_up"]]      ## On the ground and in the air.
 const PAD_NAMES: Dictionary[String, String] = {
 	"b0": "A", "b1": "B", "b2": "X", "b3": "Y", "b4": "View", "b6": "Menu", "b7": "L3", "b8": "R3", "b9": "LB", "b10": "RB",
 	"b11": "D-pad up", "b12": "D-pad down", "b13": "D-pad left", "b14": "D-pad right",
@@ -84,6 +86,18 @@ func rebind(action: StringName, code: String, pad: bool) -> void:
 	_apply()
 	bindings_changed.emit()
 	Settings.save()
+
+
+## Another job the same key has at the same time, or nothing.
+func clash(action: StringName, pad: bool) -> StringName:
+	var i := 1 if pad else 0
+	var code: String = binds[action][i]
+	if code == "":
+		return &""
+	for a: StringName in binds:
+		if a != action and binds[a][i] == code and FISTS.has(a) == FISTS.has(action) and not TWINS.has([action, a]) and not TWINS.has([a, action]):
+			return a
+	return &""
 
 
 func reset_bindings() -> void:
