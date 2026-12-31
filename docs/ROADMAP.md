@@ -23,10 +23,10 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | The room, eight people to play as, placing the car | done |
 | Fist fight over contested loot, for 2 to 8 people or against Dale | done, never played with real hands |
 | Coming back to one's own car after a lost connection | done |
-| Act 2 Area 51½, act 3 The Floor, how the table changes | 0.4 |
-| The last boss plays hardstyle and fights on the beat | 0.4 |
-| Skins, blister packs, table events | 0.5 |
-| Steam: lobby, invites, relay | after 0.5, needs a Steam app id |
+| Act 2 Area 51½ with its enemies and The Landlord, how the table changes | 0.4 |
+| Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events | 0.5 |
+| Skins, blister packs, progress from run to run | 0.6 |
+| Steam: lobby, invites, relay | after that, needs a Steam app id |
 
 ## What stands in for something else
 

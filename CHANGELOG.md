@@ -37,7 +37,7 @@ The table now stands somewhere: in the back room of Dale's Hobby Hole. The eveni
 **Good to know**
 - Nobody has played the fist fight with real hands yet. It was tuned with hundreds of fights between bots, so tell me how it feels: too long, too short, too hard to see what is going on?
 - Nobody has listened to the new sounds, the fight music or Dale's new lines either.
-- Going on after a win still deals the same map again, harder. Area 51½ and The Floor come in 0.4, together with the last boss and his music.
+- Going on after a win still deals the same map again, harder. Area 51½ comes in 0.4, The Floor with the last boss and his music in 0.5. They were planned as one release; one after the other you get each of them sooner.
 - Everybody at a table needs 0.3.0.
 
 ## 0.2.0: Big Earl (2026-12-31)
