@@ -38,6 +38,7 @@ const SPEC: Dictionary[String, Array] = {
 	"game/drift_key": [0, "Drift key", "choice", ["Hold", "Press on / off"], "Hold: you drift for as long as the key is down."],
 	"game/numbers": [true, "Damage numbers", "bool", [], ""],
 	"game/hints": [true, "Key reminders", "bool", [], "One short line about a key you have not used yet."],
+	"game/loot_rows": [0, "Two people want the same loot", "choice", ["Fists", "A coin"], "How it is settled at your table. The host decides."],
 	"access/outline": [1, "Outlines", "choice", ["Off", "Subtle", "Strong"], "A thin line around enemies and things to pick up."],
 	"access/outline_colour": [0, "Enemy outline", "choice", ["Red", "White", "Yellow", "Blue"], "Take whatever stands out best for you."],
 	"access/shake": [100, "Camera shake", "range", [0, 100, 10, "%"], ""],

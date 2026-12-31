@@ -6,17 +6,7 @@ import numpy as np
 
 import dsp
 from sfxlib import *  # noqa: F401,F403
-from sfxlib import hit, noloop, seg, sfx, stack, tilt
-
-
-def firm(x, want=18.5):
-    """A crack of 5 ms reads much quieter than its peak. Press it until the peak is no more than `want` dB above the loudness."""
-    x = np.asarray(x, dtype=np.float32)
-    for _ in range(14):
-        if dsp.peak_db(x) - loud(x) <= want:
-            break
-        x = sat(x, 3.0)
-    return x
+from sfxlib import at, firm, hit, noloop, seg, sfx, stack, tilt
 
 
 def dry(x, wet=-19, kind="tiny", more=0.07):
@@ -299,18 +289,16 @@ def brawl_bell_over():
 
 
 # --- eight people who should be working ------------------------------------------------------------------------------------
+# One pub, one stag night and one small room full of laughing friends. Their voices are only sped up or slowed down like tape:
+# stretched, re-pitched or muffled, a group of people turns into one large animal.
 
-def shout(k, a, b, semis=0.0, longer=1.0, inn=20, out=180, cut=0):
-    """One group of people shouting once. Another pitch makes other people of them: throat and all."""
-    x = load(k, a, b)
-    if semis or longer != 1.0:
-        x = stretch(x, longer, semi(semis), "formant=shifted:transients=smooth:pitchq=quality")
-    return fade(lp(x, cut) if cut else x, inn, out)
+def shout(k, a, b, r=1.0, inn=20, out=180):
+    return seg(k, a, b, r, out=out, inn=inn)
 
 
-def _room(x, more=0.3, wet=-13):
+def _room(x, more=0.3, wet=-16):
     """The same bare walls for everybody, so that three recordings from three places stand in one."""
-    return reverb(bell(hp(x, 110), 420, 1.5, 0.8), "room", wet)[: len(x) + int(more * SR)]
+    return reverb(bell(hp(x, 120), 420, 1.0, 0.8), "room", wet)[: len(x) + int(more * SR)]
 
 
 def claps(times, seed, sec=2.5, lu=-20):
@@ -324,28 +312,253 @@ def claps(times, seed, sec=2.5, lu=-20):
 OOH = (("pub_boo", 0.50, 1.76), ("pub_boo", 4.83, 5.45), ("pub_boo", 1.93, 3.02), ("pub_boo", 3.06, 4.14))
 
 
-@sfx("crowd_ooh", mix=-18, lufs=-16, range_m=90, voices=2, pitch_var=0.03, low=90, start=-34)
+@sfx("crowd_ooh", mix=-19.5, lufs=-16, range_m=90, voices=2, pitch_var=0.03, low=90, start=-34, rel=(-6, -3, 0))
 def crowd_ooh():
     """What everybody in the room says when somebody else gets hit. Three files, in the order of how much it must have hurt."""
-    a = stack((shout(*OOH[1], -1.0, 1.35, 45, 260, 3200), 0.0, -18), (shout("f_laugh9", 2.18, 2.62, -2, 1.3, 40, 200), 0.05, -24), (shout(*OOH[1], 4.5, 1.2, 60, 220, 3000), 0.07, -26), (seg("breath_int", 6.72, 6.95, 0.95, out=80, inn=30), 0.0, -30))
-    b = stack((shout(*OOH[0], 0, 1.0, 50, 350, 4200), 0.0, -17), (shout(*OOH[2], -2.5, 1.1, 70, 350, 3800), 0.06, -20), (shout(*OOH[0], 5, 0.92, 70, 300, 4200), 0.09, -25), (shout("f_laugh22", 0.45, 1.1, -1, 1.15, 50, 250), 0.16, -26))
-    c = stack((shout(*OOH[0], 1.5, 1.12, 30, 420, 6000), 0.0, -17), (shout(*OOH[2], 0.5, 1.2, 40, 400, 6000), 0.03, -18), (shout(*OOH[1], -2.5, 1.7, 40, 400, 5000), 0.08, -20), (shout("lads_downit", 6.44, 7.18, -2, 1.25, 40, 350, 6500), 0.05, -21), (shout(*OOH[0], 6, 1.05, 50, 350, 6000), 0.10, -24),
-              (shout("hiphip", 4.55, 5.25, -3, 1.4, 60, 300), 0.12, -25), (claps((0.55, 1.18), 3, 1.8), 0.0, -29))
-    return [_room(a, 0.25), _room(b, 0.3), _room(c, 0.4, -12)]
+    a = stack((shout(*OOH[1], 0.93, 40, 260), 0.0, -18), (shout("f_laugh9", 2.18, 2.75, 1.0, 40, 200), 0.02, -21), (seg("breath_int", 6.72, 6.95, 0.95, out=80, inn=30), 0.0, -30))
+    b = stack((shout(*OOH[0], 0.97, 50, 350), 0.0, -17), (shout("f_laugh22", 0.36, 1.25, 1.0, 50, 300), 0.02, -19.5), (shout(*OOH[2], 0.9, 70, 350), 0.10, -23))
+    c = stack((shout(*OOH[0], 1.03, 25, 420), 0.0, -17), (shout("f_laugh22", 0.36, 1.6, 0.95, 30, 350), 0.0, -18), (shout("f_laugh9", 0.42, 1.9, 1.04, 30, 400), 0.04, -19), (shout(*OOH[2], 0.95, 40, 400), 0.06, -20), (shout("lads_downit", 6.44, 7.18, 0.94, 40, 350), 0.08, -22), (claps((0.75, 1.32), 3, 2.0), 0.0, -29))
+    return [_room(a, 0.2), _room(b, 0.25), _room(c, 0.35, -15)]
 
 
 @sfx("crowd_boo", mix=-18.5, lufs=-16, range_m=90, voices=2, pitch_var=0.03, low=90, start=-34)
 def crowd_boo():
     """They had money on it."""
     out = []
-    for i, V in enumerate((((0, -1, 1.45, 0.0, -17), (2, -3, 1.6, 0.10, -19), (0, 3.5, 1.35, 0.16, -24)), ((2, 0, 1.7, 0.0, -17), (3, -2.5, 1.5, 0.13, -19), (1, 4, 2.2, 0.2, -25)),
-                           ((3, 0.5, 1.6, 0.0, -17.5), (0, -4, 1.3, 0.06, -18.5), (2, 3, 1.4, 0.22, -23)), ((0, 1.5, 1.2, 0.0, -17), (1, -1, 2.1, 0.09, -18), (3, -4, 1.5, 0.28, -20)))):
-        L = []
-        for j, (o, s, l, t, lu) in enumerate(V):
-            v = shout(*OOH[o], s, l, 8, 420)
-            v = lp(lp(v, 1500), 2600)                                                   # lips forward: "oo" has nothing up there
-            b = bp(noise(0.03, 900 + 10 * i + j), 90, 420) * np.hanning(int(0.03 * SR))        # and the lips had to open first
-            L += [(v, t + 0.012, lu), (b.astype(np.float32), t, lu - 4)]
-        L.append((shout(*(("f_men_cheer", 13.6, 14.8), ("hiphip", 4.5, 5.3), ("f_men_cheer", 21.5, 22.8), ("f_laugh14", 0.4, 1.4))[i], -2, 1.2, 120, 350, 2500), 0.35, -27))
-        out.append(_room(stack(*L), 0.35))
+    for i, V in enumerate((((0, 1.0, 0.0, -18), (2, 0.92, 0.22, -19.5), (3, 1.06, 0.62, -20)), ((2, 1.0, 0.0, -18), (0, 0.93, 0.12, -18.5), (1, 0.94, 0.95, -20)),
+                           ((3, 0.95, 0.0, -18), (2, 1.08, 0.15, -19.5), (0, 0.96, 0.50, -18.5)), ((0, 1.07, 0.0, -18), (0, 0.9, 0.09, -19), (3, 0.93, 0.55, -20)))):
+        L = [(shout(OOH[o][0], OOH[o][1] - (0.10 if o == 0 else 0.06), OOH[o][2], r, 6, 420), t, lu) for o, r, t, lu in V]
+        m = (16.35, 21.45, 17.6, 0.25)[i]
+        L.append((tilt(shout("f_men_cheer", m, m + 1.55, 0.95, 60, 500), -2), 0.05, -19.5))
+        out.append(_room(stack(*L), 0.3, -15))
     return out
+
+
+@sfx("crowd_cheer", mix=-18, lufs=-16, range_m=90, voices=2, pitch_var=0.03, low=90, start=-34)
+def crowd_cheer():
+    """Eight people, one of them with a pint in each hand."""
+    r = np.random.default_rng(12)
+    out = []
+    sets = (
+        ([("lads_downit", 6.42, 9.4, 1.0, 0.0, -17), ("f_laugh22", 0.35, 2.0, 1.03, 0.25, -23)], 9, 2.8),
+        ([("hiphip", 7.55, 9.05, 0.97, 0.0, -18.5), ("f_men_cheer", 17.55, 19.3, 1.0, 0.0, -18.5), ("lads_downit", 7.36, 9.0, 0.93, 0.06, -19), ("g_fem_party", 16.4, 18.0, 0.86, 0.1, -26)], 5, 1.7),
+        ([("aud_cheers13", 0.35, 3.0, 0.96, 0.0, -19), ("lads_downit", 8.24, 9.75, 1.05, 0.0, -18), ("f_laugh9", 0.4, 2.0, 1.0, 0.4, -22)], 8, 2.4),
+        ([("f_men_cheer", 20.12, 21.45, 1.0, 0.0, -18), ("lads_downit", 6.84, 8.3, 0.98, 0.03, -18.5), ("f_laugh14", 0.4, 1.8, 1.0, 0.3, -23)], 0, 1.4),
+        ([("club50", 0.45, 2.6, 1.0, 0.0, -20), ("hiphip", 5.95, 6.95, 0.95, 0.0, -19), ("lads_downit", 7.38, 9.45, 1.04, 0.12, -18)], 7, 2.1))
+    for i, (parts, n, sec) in enumerate(sets):
+        L = [(shout(k, a, b, q, 15, 600), t, lu) for k, a, b, q, t, lu in parts]
+        if n:
+            L.append((claps(sorted(r.uniform(0.35, sec, n)), 20 + i, sec + 0.3), 0.0, -24))
+        out.append(_room(stack(*L), 0.3))
+    return out
+
+
+@sfx("crowd_gasp", mix=-19, lufs=-17, range_m=90, voices=2, pitch_var=0.03, low=100, start=-36)
+def crowd_gasp():
+    """Eight people breathing in at the same time. Two or three of them say something."""
+    air = (("owen_gasp17", 0.18, 0.55, 1.0), ("police_gasp", 0.0, 0.3, 1.1), ("kb_gasp4", 0.0, 0.22, 0.95), ("brit_det_pain", 0.0, 0.42, 0.95), ("breath_int", 6.72, 6.95, 1.0), ("owen_gasp17", 0.18, 0.55, 0.88), ("kb_gasp4", 0.0, 0.22, 0.82), ("breath_int", 7.64, 7.95, 1.1))
+    bed = (("f_laugh9", 2.18, 2.9, 0.95), ("pub_boo", 4.83, 5.45, 0.9), ("f_laugh22", 0.36, 1.1, 0.92), ("pub_boo", 1.93, 3.02, 1.12), ("f_laugh14", 0.45, 1.3, 1.0))
+    out = []
+    for i, order in enumerate(((0, 1, 2, 4, 3), (6, 5, 1, 0, 7), (2, 3, 0, 7, 6), (1, 6, 4, 5, 2), (5, 2, 7, 3, 1))):
+        L = [(hp(seg(*air[j][:3], air[j][3], out=60, inn=5), 180), 0.03 * k + 0.012 * ((k * i) % 3), -19 - 1.1 * k) for k, j in enumerate(order)]
+        L.append((shout(*bed[i][:3], bed[i][3], 90, 350), 0.17, (-24, -22, -22, -24.5, -23)[i]))
+        out.append(_room(stack(*L), 0.3, -14))
+    return out
+
+
+@sfx("crowd_chant_loop", mix=-21, loop=True, range_m=80, voices=1, pitch_var=0.0, low=60)
+def crowd_chant_loop():
+    """"Down him! Down him!" (it was "down it" when it was recorded, and about beer.) 0.76 s a go, eight goes: fists on a table on the first beat, hands on the second."""
+    P, N = 0.76, 8
+    n = int(round(P * N * SR))
+    y = np.zeros(n)
+
+    def put(x, t):
+        k = (int(round(t * SR)) + np.arange(len(x))) % n
+        np.add.at(y, k, x)
+
+    word = [(0.955, 1.68), (1.900, 2.58), (2.790, 3.45), (3.585, 4.18), (4.315, 4.93), (5.000, 5.60)]
+    went = (0.90, 0.88, 0.79, 0.745, 0.70, 0.68)                                                     # they got faster; here they do not
+    r = np.random.default_rng(5)
+    for i in range(N):
+        a = (2, 3, 4, 5, 3, 2, 5, 4)[i]
+        b = (4, 1, 2, 3, 5, 0, 1, 2)[i]
+        for w, t, lu, q in ((a, 0.0, -17, 1.0), (b, float(r.uniform(0.02, 0.05)), -21, 0.94 if i % 2 else 1.06)):
+            v = stretch(load("lads_downit", *word[w]), P / went[w], 1.0, "transients=crisp") if abs(P / went[w] - 1) > 0.02 else load("lads_downit", *word[w])
+            put(at(fade(rate(v, q), 8, 60), lu), i * P + t)
+        wood = hit("f_fist_door", (1.46, 2.13, 2.47)[i % 3], (1.62, 2.29, 2.63)[i % 3], (0.72, 0.68, 0.76, 0.7)[i % 4], start=-12, end=-34, out=60)
+        put(at(wood, -23 + float(r.uniform(-1, 1))), i * P + 0.035)
+        put(at(hit("f_mug_wood", (8.29, 13.04, 19.23)[i % 3], (8.45, 13.2, 19.4)[i % 3], 0.8, start=-12, out=50), -29), i * P + 0.05)
+        put(at(claps((0.0, 0.015, 0.03), 40 + i, 0.3), -25 + float(r.uniform(-1, 1))), i * P + 0.47 * P - 0.02)
+    for t, k, a, b, q, lu in ((1.35, "f_laugh22", 0.4, 1.9, 1.0, -28), (3.9, "f_laugh9", 0.4, 1.9, 0.95, -28), (5.2, "hiphip", 5.95, 6.9, 0.95, -28), (2.6, "f_laugh14", 0.5, 2.2, 1.0, -30)):
+        put(at(shout(k, a, b, q, 80, 300), lu), t)
+    z = np.tile(y, 3).astype(np.float32)
+    return [reverb(bell(z, 420, 1.0, 0.8), "room", -15)[n: 2 * n]]
+
+
+# --- what comes loose ------------------------------------------------------------------------------------------------------
+
+def tick(i, r=1.0, wood=False):
+    """A tooth meets a floor. Small stones on concrete, slowed down until they are the size of a tooth, and the corner of a die."""
+    a = (0.200, 1.772, 4.376, 6.936, 10.096, 13.036)[i % 6]
+    x = hit("g_stones_conc", a, a + 0.045, 0.40 * r, start=-12, end=-34, out=15)
+    y = hit(("f_dice_wood2", "f_dice_board", "f_woodpieces7")[i % 3], *((0.05, 0.10), (0.195, 0.24), (0.028, 0.075))[i % 3], (1.55, 1.7, 1.9)[i % 3] * r, start=-12, end=-30, out=12)
+    L = [(hp(x, 900), 0, -20 if not wood else -25), (hp(y, 1100), 0, -20)]
+    if wood:
+        L.append((lp(hit("f_mug_wood", 8.29, 8.42, 1.7 * r, start=-12, out=35), 3000), 0, -24))
+    return stack(*L)
+
+
+def bounces(times, start, seed, r=1.0, wood=False, drop=5.0):
+    """One tooth: the first landing, and then smaller ones."""
+    g_ = np.random.default_rng(seed)
+    return [(tick(seed + j, r * float(g_.uniform(0.93, 1.09)), wood), start + t, -18 - drop * j) for j, t in enumerate(times)]
+
+
+@sfx("tooth", mix=-22, lufs=-18, range_m=25, voices=3, pitch_var=0.06, start=-34)
+def tooth():
+    """It leaves with a small wet click, and is heard again when it lands: 0.7 s later, a bounce of 0.4 s, a short one, and still."""
+    out = []
+    for i, starts in enumerate(((0.70, 0.77), (0.66, 0.73, 0.81), (0.72,), (0.68, 0.79))):
+        k, a, b_ = (("crep_fingers", 0.15, 0.24), ("crep_knuckles", 0.10, 0.17), ("crep_flex", 0.80, 0.88), ("crep_fingers", 0.87, 0.94))[i]
+        L = [(hit(k, a, b_, 1.25, start=-14, out=20), 0, -21), (tick(i, 0.8), 0.004, -25), (seg("jelly09", 0.0, 0.16, 1.5, out=80), 0.01, -30)]
+        for j, s in enumerate(starts):
+            L += bounces((0, 0.40, 0.54, 0.59), s, 7 * i + 3 * j, (1.0, 1.12, 0.92)[j % 3])
+        out.append(reverb(firm(stack(*L), 20), "room", -17)[: int((max(starts) + 0.85) * SR)])
+    return out
+
+
+@sfx("tooth_tick", mix=-24, lufs=-20, range_m=20, voices=6, pitch_var=0.1)
+def tooth_tick():
+    """One landing by itself, for teeth that are really flying about."""
+    return [reverb(firm(tilt(tick(i, r), tl), 19.5), "room", -18)[: int(0.14 * SR)] for i, (r, tl) in enumerate(((1.0, 0), (1.15, 2), (0.85, -3), (1.05, -1), (0.92, 3), (1.25, 0)))]
+
+
+@sfx("tooth_on_table", mix=-23, lufs=-18, bus="room", range_m=20, voices=3, pitch_var=0.06)
+def tooth_on_table():
+    """The same tooth, on wood, in front of everybody."""
+    out = []
+    for i, T in enumerate(((0, 0.19, 0.30, 0.37, 0.415, 0.445), (0, 0.24, 0.38, 0.46, 0.51), (0, 0.15, 0.25, 0.31, 0.35, 0.375, 0.39), (0, 0.21, 0.33, 0.41))):
+        L = bounces(T, 0.0, 11 * i, (1.0, 0.93, 1.1, 1.04)[i], True, 3.2)
+        if i in (1, 3):
+            L.append((hp(seg("f_marble5", 0.47, 1.35, 1.5, out=300, inn=20), 700), T[-1] + 0.02, -36))              # it thinks about rolling off
+        out.append(reverb(firm(stack(*L), 19), "tiny", -18)[: int((T[-1] + (0.7 if i in (1, 3) else 0.2)) * SR)])
+    return out
+
+
+@sfx("bullet_casing_drop", mix=-23, lufs=-19, range_m=30, voices=6, pitch_var=0.07)
+def bullet_casing_drop():
+    """9 mm brass on a concrete floor, one at a time."""
+    return [reverb(firm(tilt(hit("g_case9", a, a + sec, 1.0 - 0.03 * (i % 3), start=-12, end=-52, out=90), -3 + (i % 4)), 19.5), "room", -20)[: int((sec + 0.1) * SR)]
+            for i, (a, sec) in enumerate(((0.190, 0.60), (2.346, 0.75), (8.006, 0.45), (10.722, 0.62), (13.786, 0.65), (17.902, 0.50), (28.142, 0.55)))]
+
+
+@sfx("glass_tinkle", mix=-23, lufs=-19, range_m=30, voices=8, pitch_var=0.08)
+def glass_tinkle():
+    """One splinter each."""
+    return [reverb(lp(hit("g_shards16", a, a + sec, r, start=-12, end=-42, out=80), 13000), "room", -20)[: int((sec / r + 0.06) * SR)]
+            for a, sec, r in ((4.222, 0.26, 1.0), (4.502, 0.20, 1.05), (8.390, 0.18, 0.85), (10.850, 0.12, 0.8), (13.238, 0.13, 0.75), (16.166, 0.16, 0.8), (17.206, 0.18, 1.0))]
+
+
+# --- time standing still ------------------------------------------------------------------------------------------------------
+# These four go to the interface bus, so that everything else can be turned down or muffled around them.
+
+def _gone(sec, seed, f=(5200, 5236, 7870)):
+    """What is left when a room is taken away: a very thin ringing."""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    x = sum(a * np.sin(2 * np.pi * h * t + p) for h, a, p in ((f[0], 1.0, 0), (f[1], 0.8, 1), (f[2], 0.3, 2)))
+    return (x * np.minimum(t / 0.05, 1) * np.exp(-t / (sec * 0.38))).astype(np.float32)
+
+
+@sfx("bone_xray", mix=-14, lufs=-15, bus="ui", range_m=60, voices=1, pitch_var=0.02, limit_db=9, low=22, out=300)
+def bone_xray():
+    """The picture turns into an x-ray: one dull crack from the inside, the floor drops out of the sound, and nothing else is there. 1.35 s, as long as the break."""
+    out = []
+    for i, (k, a, b_, r, f0) in enumerate((("bonecrack34", 0.50, 0.66, 0.36, 92), ("wood_crack", 0.0, 0.3, 0.42, 84), ("g_celery_jse", 15.10, 15.3, 0.34, 98))):
+        n = int(1.35 * SR)
+        t = np.arange(n) / SR
+        f = 27 + (f0 - 27) * np.exp(-t / 0.16)
+        drop = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(t / 0.004, 1) * np.exp(-t / 0.42)
+        crack = lp(hit(k, a, b_, r, start=-14, end=-40, out=120), 1500)
+        inside = lp(hit("head_hit2", 0.12, 0.34, 0.42, start=-12, out=120), 700)
+        beat = lp(seg("heart_throb", 0.0, 0.3, 0.8, out=120), 300)
+        x = stack((sat(drop.astype(np.float32), 5), 0, -15), (crack, 0, -17), (inside, 0, -18), (lp(hit("crep_flex", 0.80, 0.90, 0.4, start=-14, out=40), 2200), 0.05, -25), (_gone(1.35, i, (5200 - 180 * i, 5236 - 180 * i, 7870)), 0.03, -36), (beat, 0.62, -23), (beat, 0.86, -26))
+        out.append(reverb(x, "hall", -20)[: int(1.45 * SR)])
+    return out
+
+
+@sfx("slowmo_in", mix=-18, lufs=-16, bus="ui", range_m=60, voices=1, pitch_var=0.02, low=24, start=-40, out=150)
+def slowmo_in():
+    """Time gets thick: everything runs down in 0.45 s, like a record with a thumb on it."""
+    out = []
+    for i, (k, a, r0) in enumerate((("whoosh_titan", 0.10, 1.25), ("swing3large", 0.05, 1.6))):
+        body = pitch_env(load(k, a, a + (1.2 if i == 0 else 0.6)), [r0, 0.9, 0.35, 0.16], [0, 0.12, 0.32, 0.50])
+        body = body * np.interp(np.arange(len(body)) / SR, [0, 0.03, 0.3, 0.50], [0.3, 1, 0.7, 0])
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        f = 190 * np.exp(-t / 0.17) + 34
+        down = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(t / 0.02, 1) * np.interp(t, [0, 0.25, 0.5], [1, 0.8, 0])
+        x = stack((body.astype(np.float32), 0, -18), (down.astype(np.float32), 0, -19), (thump(60, 30, 0.4, 0.1), 0.0, -23))
+        out.append(reverb(x, "hall", -19)[: int(0.75 * SR)])
+    return out
+
+
+@sfx("slowmo_out", mix=-18, lufs=-16, bus="ui", range_m=60, voices=1, pitch_var=0.02, low=30, start=-44, out=60)
+def slowmo_out():
+    """And lets go again: 0.40 s of being pulled back up, then the room returns with a small bump. Start it 0.40 s before the time does."""
+    out = []
+    for i, (k, a, b_) in enumerate((("whoosh_titan", 0.10, 1.1), ("whoosh_gust", 0.7, 1.7))):
+        up = pitch_env(load(k, a, b_)[::-1], [0.25, 0.6, 1.5 + 0.2 * i], [0, 0.22, 0.40])
+        up = up * np.interp(np.arange(len(up)) / SR, [0, 0.38, 0.40], [0.03, 1, 0.2]) ** 1.5
+        n = int(0.40 * SR)
+        t = np.arange(n) / SR
+        rise = np.sin(2 * np.pi * np.cumsum(36 * np.exp(t / 0.22)) / SR) * np.interp(t, [0, 0.39, 0.40], [0, 1, 0]) ** 1.6
+        x = stack((up.astype(np.float32), 0, -18), (rise.astype(np.float32), 0, -21), (thump(120, 55, 0.12, 0.03), 0.395, -20), (hp(hit("swing_norm39", 0.05, 0.3, 1.5, start=-20, out=90), 500), 0.39, -26))
+        out.append(reverb(x, "tiny", -18)[: int(0.62 * SR)])
+    return out
+
+
+# --- the rest of them ------------------------------------------------------------------------------------------------------------
+
+@sfx("blood_drip_wood", mix=-29, lufs=-19, bus="room", range_m=14, voices=4, pitch_var=0.1)
+def blood_drip_wood():
+    """Not water: it lands flat and stays there."""
+    out = []
+    for i, (a, r) in enumerate(((3.048, 0.8), (3.540, 0.75), (4.416, 0.85), (4.860, 0.7), (13.796, 0.8), (15.560, 0.9))):
+        wood = lp(hit("f_guts_wood", (0.940, 1.128, 6.292, 7.796, 10.868, 12.344)[i], (0.940, 1.128, 6.292, 7.796, 10.868, 12.344)[i] + 0.12, 1.1, start=-12, end=-32, out=40), 3500)
+        x = stack((hit("f_blood_drips", a, a + 0.16, r, start=-12, end=-34, out=45), 0, -20), (wood, 0, -21), (thump(210 - 12 * i, 120, 0.05, 0.012), 0, -24))
+        out.append(reverb(firm(x, 17), "tiny", -20)[: int(0.22 * SR)])
+    return out
+
+
+@sfx("cloth_rustle", mix=-33, lufs=-20, bus="room", range_m=12, voices=5, pitch_var=0.1, start=-30)
+def cloth_rustle():
+    """A jacket, a sleeve, somebody changing their mind."""
+    return [reverb(seg(k, a, a + sec, r, out=110, inn=18), "tiny", -22)[: int((sec / r + 0.03) * SR)] for k, a, sec, r in (
+        ("f_softshell", 8.00, 0.46, 1.0), ("f_jacket_off", 0.02, 0.48, 1.0), ("f_softshell", 14.20, 0.46, 0.93), ("f_jacket_off", 0.55, 0.50, 0.95), ("f_softshell", 12.10, 0.46, 1.06), ("kenney_rpg:cloth2", 0.0, 0.42, 0.9), ("f_softshell", 5.95, 0.42, 0.95))]
+
+
+@sfx("stumble", mix=-25, lufs=-17, bus="room", range_m=20, voices=3, pitch_var=0.07, limit_db=8)
+def stumble():
+    """Feet looking for the rest of the body: two or three steps that are too close together, and a sole that drags."""
+    out = []
+    for i, (steps, drag) in enumerate((((0.0, 0.19, 0.43), 0.24), ((0.0, 0.26), 0.05), ((0.0, 0.14, 0.31, 0.60), 0.36), ((0.0, 0.33, 0.47), 0.10))):
+        L = []
+        for j, t in enumerate(steps):
+            a, c = ((2.626, 7.218), (10.090, 3.770), (18.134, 13.962), (20.658, 18.290), (24.130, 8.462), (28.654, 22.010))[(i + 2 * j) % 6]
+            L += [(seg("g_boot_conc", a, a + 0.30, 0.92 + 0.05 * (j % 3), out=60), t, -19 + 1.5 * (j == len(steps) - 1)), (seg("g_asphalt", c, c + 0.34, 0.9 + 0.06 * (j % 2), out=60), t, -18.5)]
+        s = (15.93, 20.03, 16.30, 17.10)[i]
+        L += [(hp(seg("f_socks_lino", s, s + 0.36, 0.9, out=120, inn=30), 250), drag, -23), (hp(seg("g_asphalt", 1.90, 2.14, 0.7, out=90, inn=30), 500), drag + 0.04, -24), (sleeve(i + 2, 0.9, 0.3), 0.02, -27), (sleeve(i + 4, 0.9, 0.3), steps[-1], -29)]
+        out.append(reverb(firm(stack(*L), 18), "room", -18)[: int((steps[-1] + 0.45) * SR)])
+    return out
+
+
+@sfx("ko_bell", mix=-14, lufs=-15, range_m=90, voices=1, pitch_var=0.0, low=160, limit_db=8)
+def ko_bell():
+    """One of several quarrels is settled: somebody hits what is nearest. A frying pan twice, or the little bell from the shop counter."""
+    pan = lambda a, r: stack((hit("rd_100sfx:gong_01", 0.0, 1.4, r, start=-12, end=-50, out=500), 0, -16), (hit("f_tray", 11.98, 12.9, 0.92 * r, start=-12, end=-46, out=300), 0, -18), (hit("g_cowbell", a, a + 0.5, 0.62 * r, start=-10, end=-46, out=250), 0, -20))      # noqa: E731
+    ding = lambda r: stack((seg("rd_100sfx:bell_03", 0.27, 1.75, r, out=900), 0, -16), (hit("kenney_rpg:metalLatch", None, None, 1.2, start=-12, end=-26)[: int(0.04 * SR)], 0, -25))      # noqa: E731
+    a = mix((firm(pan(12.09, 1.0), 18), 0.0, -0.8), (firm(pan(16.69, 1.015), 18), 0.24, 0.0))
+    b_ = mix((firm(ding(0.8), 18), 0.0, 0.0), (firm(ding(0.8), 18), 0.36, -0.5))
+    return [fade(reverb(a, "room", -16)[: int(1.6 * SR)], 0, 500), fade(reverb(b_, "room", -16)[: int(2.1 * SR)], 0, 700)]

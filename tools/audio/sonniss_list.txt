@@ -876,3 +876,8 @@ g_trans49|2017|Whoosh Transition 049
 g_rising|2018|Long Rising Whoosh
 g_tanja_panic|2024|Female, Breathe, Growing Panic
 g_fem_party|2015|EXT GROUP Female Celebration Scream 01 A
+g_case9|2020|9 mm x 21  - Casings Shell
+g_stones_conc|2019|props stones small multiple dropped on the concrete floor
+g_shell_land|2016|ShotgunShell_Land_Concrete_02
+g_sawblade|2017|Sawblade Drop
+g_hubcap|2020|Metal Impact Hubcap Rolling Ring Out 03 C

@@ -12,8 +12,9 @@
  "act3_b": {"key": "patapsco_tim", "s": 10.398, "e": 80.875, "xf": 25, "bpm": 205.6, "tone": [["shelf", 6000, 1.5]]},
  "shop": {"key": "km_local_forecast_elevator", "s": 38.982, "e": 179.4698, "xf": 60, "bpm": 82, "squeeze": 0.2},
  "shop_b": {"key": "congus_mustard", "s": 26.521, "e": 108.6184, "xf": 60, "bpm": 70},
- "brawl": {"key": "km_malt_shop_bop", "s": 4.945, "e": 90.414, "xf": 25, "bpm": 146},
- "brawl_b": {"key": "patapsco_check_record", "s": 32.737, "e": 124.415, "xf": 25, "bpm": 155.8, "tone": [["shelf", 5000, 2.0]]},
+ "brawl": {"key": "bogart_german_industrial", "a": 4.139, "s": 7.137, "e": 120.9148, "xf": 12, "bpm": 135, "bell": 3.0, "tone": [["shelf", 110, 3.0, false]]},
+ "brawl_b": {"key": "km_metalmania", "pad": 1.3755, "s": 36.200, "e": 125.800, "xf": 25, "bpm": 150, "bell": 3.0},
+ "brawl_c": {"key": "km_noise_attack", "a": 41.3312, "s": 44.330, "e": 132.9454, "xf": 12, "bpm": 130, "bell": 3.0, "wall": 420, "tone": [["shelf", 110, 4.5, false], ["bell", 3400, -2.0, 0.8]]},
  "defeat": {"key": "km_night_on_the_docks_sax", "a": 11.9, "e": 77.7, "once": 5, "bpm": 0, "squeeze": 0.3},
  "victory": {"key": "km_hot_swing", "a": 1.6, "e": 49.8, "once": 1.5, "bpm": 143.5}
 }

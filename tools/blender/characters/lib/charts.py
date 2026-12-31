@@ -188,6 +188,45 @@ def charts(p, limit=68, small=.0007, kmax=24):
     return out
 
 
+def crumbs(p, chart, small=.0020):
+    """Pieces of a given division that hang together; those smaller than `small` go to the neighbour they touch most."""
+    M = Mesh(p)
+    lab, k = np.zeros(len(M.t), int), 0
+    for c in np.unique(chart):
+        for f in M.components(np.nonzero(chart == c)[0].tolist()):
+            lab[f] = k
+            k += 1
+    area = np.bincount(lab, M.a, k)
+    B = [dict() for _ in range(k)]
+    for i in range(len(lab)):
+        for j, l in M.nb[i]:
+            if lab[i] != lab[j]:
+                B[lab[i]][lab[j]] = B[lab[i]].get(lab[j], 0) + l
+    to = np.arange(k)
+
+    def root(x):
+        while to[x] != x:
+            x = to[x]
+        return x
+    for c in np.argsort(area):
+        c = root(c)
+        while area[c] < small:
+            n = {}
+            for o, l in B[c].items():
+                o = root(o)
+                if o != c:
+                    n[o] = n.get(o, 0) + l
+            if not n:
+                break
+            o = max(n, key=n.get)
+            to[c] = o
+            area[o] += area[c]
+            for x, l in B[c].items():
+                B[o][x] = B[o].get(x, 0) + l
+            c = o
+    return np.unique([root(x) for x in lab], return_inverse=True)[1]
+
+
 def split(p, chart, bad, limit):
     """Divides the listed charts once more."""
     M = Mesh(p)

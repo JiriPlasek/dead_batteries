@@ -275,8 +275,8 @@ static func level(p: Node, amount: float, pitch := 1.0) -> void:
 
 # --- Music ---------------------------------------------------------------------------------------------------------
 
-## Crossfades to a track. Variants ("act1_b") are picked at random.
-func music(id: String, fade := 1.6) -> void:
+## Crossfades to a track. Variants ("act1_b") are picked at random. `from`: so many seconds into it.
+func music(id: String, fade := 1.6, from := 0.0) -> void:
 	if id == _music_id:
 		return
 	_music_id = id
@@ -304,7 +304,7 @@ func music(id: String, fade := 1.6) -> void:
 		(st as AudioStreamOggVorbis).loop_offset = float(j.get("loop_start", 0.0))
 	p.stream = st
 	p.volume_db = -40.0
-	p.play()
+	p.play(from)
 	_music_fade[_music_i] = create_tween()
 	_music_fade[_music_i].tween_property(p, "volume_db", float(j.get("db", 0.0)) - 6.0, fade * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -340,11 +340,18 @@ func amb(id: String, fade := 2.0) -> void:
 # --- Dale ----------------------------------------------------------------------------------------------------------
 
 ## Dale says something about `event`. Low priority lines are dropped when he is already talking; nothing repeats soon.
-func dale(event: String, priority := 1, cooldown := 20.0) -> void:
+## Lines with one of the words in `not_this` do not fit what has happened.
+func dale(event: String, priority := 1, cooldown := 20.0, not_this := PackedStringArray()) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	if now < float(_voice_cool.get(event, -1.0)):
 		return
 	var pool: Array = _voice_defs.get(event, [])
+	if not not_this.is_empty():
+		pool = pool.filter(func(j: Dictionary) -> bool:
+			for w in not_this:
+				if str(j.get("text", "")).contains(w):
+					return false
+			return true)
 	if pool.is_empty():
 		return
 	if (talking() or not _voice_q.is_empty()) and priority < 2:

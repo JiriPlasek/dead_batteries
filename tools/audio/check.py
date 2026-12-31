@@ -16,7 +16,7 @@ J = os.path.join(dsp.ROOT, "game", "audio")
 WANT = {}
 for line in """
 motor_loop motor_load_loop tyre_gravel_loop tyre_skid_loop tyre_hard_loop nitro_start nitro_loop nitro_end jump double_jump flip land_soft land_hard slam_dive slam_impact crash_light crash_heavy
-scrape_loop supersonic battery_empty_click horn_a horn_b horn_c horn_d horn_e horn_f horn_g horn_h servo_twitch switch_on car_place_on_table car_death jumpstart_loop jumpstart_done
+scrape_loop supersonic battery_empty_click horn_a horn_b horn_c horn_d horn_e horn_f horn_g horn_h servo_twitch switch_on car_place_on_table:4 car_death jumpstart_loop jumpstart_done
 shot_nail:3 shot_shotgun:3 shot_staple:3 shot_rocket:3 torch_loop shot_glue:3 shot_saw:3 beam_loop zap:3 rail_charge rail_shot mortar_shot finger_descend finger_squash lens_burn_loop paper_shot
 plughole_loop wasps_loop explosion_small:3 explosion_medium:3 explosion_big:3 bullet_impact_dirt:3 bullet_impact_metal:3 bullet_impact_flesh:3 ricochet:3 special_ready missile_fly_loop freeze_blast
 shatter_ice bass_drop coffin_open
@@ -25,19 +25,21 @@ alien_death:4 alien_shot saucer_loop tractor_beam_loop insect_skitter_loop insec
 giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop vacuum_rev vacuum_beep knife_scrape vacuum_powerdown
 coin_pickup:8 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
 ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown_go boss_intro_sting boss_dead vote_cast vote_clash level_up combo_up headline_sting defeat_sting victory_sting ping
-whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:3
-crowd_gasp bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
-neon_buzz_loop fridge_hum_loop lamp_swing chair_scrape beer_open table_bump sneeze_giant liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
+whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 block_hit:4 bone_break:5 xray_zoom body_fall:3 grunt_m:6 grunt_f:6 pain_m:5 pain_f:5 ko_bell round_bell crowd_cheer:4
+crowd_gasp:4 bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
+neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump sneeze_giant liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
+crowd_ooh:3 crowd_boo:4 crowd_chant_loop footstep_concrete:6 footstep_wood:6 car_set_down:4 car_switch_click:4 car_motor_start:4 strip_light_hum_loop strip_light_flicker:4 camera_rise camera_dive
+tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
 # these are meant to begin quietly
 SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze_giant", "giant_fall", "table_collapse", "crate_open_drum", "coffin_open", "vacuum_rev", "table_creak", "crowd_cheer",
-        "crowd_gasp", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive"}
+        "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive"}
 # voices and scrapes take a moment to open up
-SOFT = {"horn_g", "zombie_attack", "zombie_death", "alien_chatter", "knife_scrape", "sprinter_scream", "grunt_m", "grunt_f", "pain_m", "pain_f"}
+SOFT = {"horn_g", "zombie_attack", "zombie_death", "alien_chatter", "knife_scrape", "sprinter_scream", "grunt_m", "grunt_f", "pain_m", "pain_f", "cloth_rustle"}
 # separate ticks laid out on a circle: silence against tick is not a bad join
 SPARSE = {"insect_skitter_loop", "chatter_teeth_loop", "heartbeat_loop"}
 bad = []
@@ -263,6 +265,19 @@ def contrast(k, e, x):
     return "drops %.1f LUFS, breaks %.1f LUFS, true peak %.2f dB" % (lv["drop"], lv["break"], tp)
 
 
+def on_bell(m, bell):
+    """Where the clear hit closest to `bell` really starts, and how much louder the second after it is."""
+    import music_lab as lab
+    a = int((bell - 1.0) * dsp.SR)
+    o = np.convolve(lab.onsets(m[a: a + 2 * dsp.SR]), np.ones(8), "full")      # everything that starts within 8 ms counts together
+    o = o[700:1300]
+    i = np.nonzero(o > 0.45 * o.max())[0]                                  # a fill before it may be as hard: the clear hit closest to the bell
+    near = i[np.argmin(np.abs(i - 309))]
+    i = 700 + max(0, near - 12) + int(np.argmax(o[max(0, near - 12): near + 13]))
+    lv = [10 * np.log10(np.mean(v ** 2) + 1e-9) for v in (m[a: a + dsp.SR], m[a + dsp.SR: a + 2 * dsp.SR])]
+    return bell - 1.0 + (i - 7) * 44 / dsp.SR, lv[1] - lv[0]
+
+
 MUSIC = "menu act1 boss1 act2 boss2 act3 boss3 shop brawl victory defeat".split()
 
 
@@ -301,7 +316,7 @@ def music():
         n = int(0.1 * sr)
         r = 20 * np.log10(np.sqrt(np.mean(m[: len(m) // n * n].reshape(-1, n) ** 2, axis=1)) + 1e-9)
         first = float(np.nonzero(r > r.max() - 40)[0][0] * 0.1)
-        if first > 0.4:
+        if first > (e.get("bell", 1.0) - 0.6 if "bell" in e else 0.4):     # before the bell the room may hold its breath
             fault(k, "starts with %.1f s of near silence" % first)
         low = np.nonzero(r < r.max() - 50)[0]
         text = ""
@@ -346,6 +361,11 @@ def music():
         if len(low) and low[0] * 0.1 > 1 and low[0] < len(r) - 15:
             text += "  (silent at %.1f s)" % (low[0] * 0.1)
         print("  %-9s %6.1f s  %.1f LUFS  range %4.1f  peak %5.1f  %s" % (k, len(x) / sr, i, lra, pk, text), flush=True)
+        if "bell" in e:
+            t, up = on_bell(m, e["bell"])
+            print("            the band comes in at %.3f s, %+.1f dB against the second before" % (t, up), flush=True)
+            if abs(t - e["bell"]) > 0.012:
+                fault(k, "the band misses the bell by %.0f ms" % (1000 * (t - e["bell"])))
         if "sections" in e:
             print("            " + boss, flush=True)
             print("            " + on_beat(k, e, m), flush=True)

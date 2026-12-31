@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "dale_far_diff.jpg",
+   "nor": "dale_far_nor.png",
+   "arm": "dale_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.696,
+ "hips_height_m": 0.919,
+ "motion_scale": 1.009,
+ "notes": "dale for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as dale.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5866,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

@@ -108,10 +108,29 @@
 "switch42"
 ],
 "car_place_on_table": [
+"f_mug_wood",
 "rd_100sfx:spring_05",
 "remote_drop",
 "tackle_box",
 "wood_hard1"
+],
+"car_set_down": [
+"f_little_plastic",
+"f_mug_wood",
+"f_pawns4",
+"f_plasticbox",
+"remote_drop"
+],
+"car_switch_click": [
+"g_click5",
+"g_slideswitch",
+"lightswitch19",
+"remote_drop"
+],
+"car_motor_start": [
+"rc_crash",
+"rc_steer",
+"remote_drop"
 ],
 "jumpstart_loop": [
 "weld_micro"
@@ -592,8 +611,10 @@
 "rd_metalwood:tools_07",
 "rd_metalwood:tools_08",
 "rd_metalwood:wood_falling_03",
+"rd_metalwood:wood_falling_05",
 "soil13",
 "warehouse_crate",
+"wood_debris13",
 "wood_debris2",
 "wood_hard1"
 ],
@@ -606,7 +627,8 @@
 "gear_spin8",
 "kenney_casino:card-place-1",
 "kenney_casino:card-place-2",
-"kenney_casino:card-place-3"
+"kenney_casino:card-place-3",
+"kenney_casino:card-place-4"
 ],
 "reveal_common": [
 "kenney_rpg:bookClose",
@@ -861,25 +883,6 @@
 "rd_100sfx:bell_03",
 "rd_100sfx:gong_01"
 ],
-"ko_bell": [
-"kenney_rpg:metalLatch",
-"rd_100sfx:bell_02",
-"rd_100sfx:bell_03",
-"rd_100sfx:gong_01"
-],
-"crowd_cheer": [
-"aud_cheers13",
-"club50",
-"hiphip",
-"lads_downit"
-],
-"crowd_gasp": [
-"brit_det_pain",
-"kb_gasp4",
-"owen_gasp17",
-"police_gasp",
-"pub_boo"
-],
 "bottle_smash": [
 "glass_beer",
 "glass_bottle5",
@@ -890,14 +893,19 @@
 "bottle_throw": [
 "swing_low31",
 "swing_norm39",
-"whoosh_rod22"
+"whoosh_rod22",
+"whoosh_short6"
 ],
 "bottle_hit": [
 "beer_knock",
 "bz_glass2",
+"deep_punch2",
 "glass_beer",
+"glass_bottle5",
 "glass_champ",
-"head_hit2"
+"glass_messy",
+"head_hit2",
+"punch_body3"
 ],
 "heartbeat_loop": [
 "heart_throb"
@@ -908,8 +916,18 @@
 "fridge_hum_loop": [
 "fridge_rhythm"
 ],
+"strip_light_hum_loop": [
+"g_school_light",
+"g_tube"
+],
+"strip_light_flicker": [
+"g_school_light",
+"kenney_rpg:metalClick"
+],
 "lamp_swing": [
-"metal_creak13"
+"g_barn_chain",
+"metal_creak13",
+"t_chain_move"
 ],
 "chair_scrape": [
 "chair_fiber"
@@ -924,8 +942,12 @@
 "table_bump": [
 "boom_dist2",
 "dice_roll",
+"f_dice_wood2",
+"f_mug_wood",
+"fall_wood",
 "plank_drop2",
 "rebuild_ducts",
+"wood_door9",
 "wood_hard1"
 ],
 "sneeze_giant": [
@@ -977,6 +999,49 @@
 "cat_blue14",
 "cat_fiona31",
 "cat_fiona63"
+],
+"camera_rise": [
+"g_rising",
+"g_trans49"
+],
+"camera_dive": [
+"boom_dist2",
+"g_doppler",
+"whoosh_gust"
+],
+"footstep_concrete": [
+"g_asphalt",
+"g_boot_conc"
+],
+"footstep_wood": [
+"f_step_c3",
+"f_step_c5",
+"f_step_loop",
+"g_boot_conc"
+],
+"controller_drop": [
+"f_little_plastic",
+"f_pad1",
+"f_pad3",
+"f_phone_drop",
+"rd_100sfx:spring_05",
+"remote_drop",
+"wood_hard1"
+],
+"car_pickup_from_box": [
+"f_box_manip",
+"f_box_open4",
+"f_box_slide4",
+"f_pad1",
+"f_pad3",
+"f_phone_drop",
+"rc_steer",
+"rd_100sfx:spring_05",
+"remote_drop"
+],
+"room_rain_loop": [
+"f_rain_glass",
+"f_rain_window"
 ],
 "punch_light": [
 "f_cloth61",
@@ -1274,5 +1339,123 @@
 "rd_100sfx:bell_03",
 "socket5",
 "t_pipe_hit"
+],
+"crowd_ooh": [
+"breath_int",
+"f_laugh22",
+"f_laugh9",
+"g_clap20",
+"lads_downit",
+"pub_boo"
+],
+"crowd_boo": [
+"f_men_cheer",
+"pub_boo"
+],
+"crowd_cheer": [
+"aud_cheers13",
+"club50",
+"f_laugh14",
+"f_laugh22",
+"f_laugh9",
+"f_men_cheer",
+"g_clap20",
+"g_fem_party",
+"hiphip",
+"lads_downit"
+],
+"crowd_gasp": [
+"breath_int",
+"brit_det_pain",
+"f_laugh14",
+"f_laugh22",
+"f_laugh9",
+"kb_gasp4",
+"owen_gasp17",
+"police_gasp",
+"pub_boo"
+],
+"crowd_chant_loop": [
+"f_fist_door",
+"f_laugh14",
+"f_laugh22",
+"f_laugh9",
+"f_mug_wood",
+"g_clap20",
+"hiphip",
+"lads_downit"
+],
+"tooth": [
+"crep_fingers",
+"crep_flex",
+"crep_knuckles",
+"f_dice_board",
+"f_dice_wood2",
+"f_woodpieces7",
+"g_stones_conc",
+"jelly09"
+],
+"tooth_tick": [
+"f_dice_board",
+"f_dice_wood2",
+"f_woodpieces7",
+"g_stones_conc"
+],
+"tooth_on_table": [
+"f_dice_board",
+"f_dice_wood2",
+"f_marble5",
+"f_mug_wood",
+"f_woodpieces7",
+"g_stones_conc"
+],
+"bullet_casing_drop": [
+"g_case9"
+],
+"glass_tinkle": [
+"g_shards16"
+],
+"bone_xray": [
+"bonecrack34",
+"crep_flex",
+"g_celery_jse",
+"head_hit2",
+"heart_throb",
+"wood_crack"
+],
+"slowmo_in": [
+"swing3large",
+"whoosh_titan"
+],
+"slowmo_out": [
+"swing_norm39",
+"whoosh_gust",
+"whoosh_titan"
+],
+"blood_drip_wood": [
+"f_blood_drips",
+"f_guts_wood"
+],
+"cloth_rustle": [
+"f_jacket_off",
+"f_softshell",
+"kenney_rpg:cloth2"
+],
+"stumble": [
+"f_cloth61",
+"f_shake_cloth",
+"f_socks_lino",
+"f_softshell",
+"g_asphalt",
+"g_boot_conc",
+"kenney_rpg:cloth2",
+"kenney_rpg:cloth3"
+],
+"ko_bell": [
+"f_tray",
+"g_cowbell",
+"kenney_rpg:metalLatch",
+"rd_100sfx:bell_03",
+"rd_100sfx:gong_01"
 ]
 }

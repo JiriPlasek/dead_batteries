@@ -19,6 +19,12 @@ for d, _, files in os.walk(os.path.join(root, "assets")):
                 want["compress/normal_map"] = "1"
             if os.sep + "ui" in d or "/ui" in d:
                 want["compress/mode"] = "0"
+            if base.startswith(("light_", "glow_")) and os.path.basename(d) == "room":
+                # Light painted on the walls: smooth ramps, so no blocks in it.
+                want["compress/mode"] = "2"
+                want["compress/high_quality"] = "true"
+                want["mipmaps/generate"] = "true"
+                want["detect_3d/compress_to"] = "0"
         elif base.endswith(".glb"):
             want["nodes/use_name_suffixes"] = "false"
             want["nodes/use_node_type_suffixes"] = "false"

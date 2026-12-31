@@ -331,6 +331,11 @@ def radiator(g, w, h=0.62, z0=0.14, mat="room_cream"):
         g.lathe([(0.018, 0), (0.024, 0.01), (0.022, 0.028), (0.0004, 0.032)], 10, "room_black")
 
 
+def fridge_at(g):
+    x0, x1, _, _, z0, z1 = L.SOLID["drinks_fridge"]
+    return stand(g, (x0 + x1) / 2, (z0 + z1) / 2 - 0.02, "front")
+
+
 def fridge(g):
     """Glass-fronted drinks fridge, half of its light, half of its stock."""
     W, D, H = 0.62, 0.60, 1.84
@@ -361,7 +366,7 @@ def fridge(g):
                     continue
                 y = 0.17 - j * 0.085
                 if k in (0, 2):
-                    bottle(g, x, y, z + 0.003, 0.215, 0.031, "room_glass", False, rng.choice(("room_red", "room_brass")), rng.choice(("room_ivory", "room_red", "room_yellow")), 10)
+                    bottle(g, x, y, z + 0.003, 0.215, 0.031, "room_bottle", False, rng.choice(("room_red", "room_brass")), rng.choice(("room_ivory", "room_red", "room_yellow")), 10)
                 else:
                     with g.at(x, y, z + 0.003):
                         c = rng.choice(("room_blue", "room_blue", "room_red", "room_green"))
@@ -401,8 +406,7 @@ def backwall(g):
             for k in range(9):
                 a, q = r.uniform(0, 6.28), r.uniform(0.05, 0.12)
                 g.tube([(0, 0, 0), (q * 0.4 * math.cos(a), q * 0.4 * math.sin(a), 0.10), (q * math.cos(a), q * math.sin(a) * 0.5, r.uniform(-0.02, 0.10))], 0.0022, 4, "room_cloth2", radii=[0.003, 0.0022, 0.004])
-    x0, x1, _, _, z0, z1 = L.SOLID["drinks_fridge"]
-    with stand(g, (x0 + x1) / 2, (z0 + z1) / 2 - 0.02, "front"):
+    with fridge_at(g):
         fridge(g)
     # corner: mop, bucket, broom, heater that does not
     with g.at(6.02, 5.66, 0):

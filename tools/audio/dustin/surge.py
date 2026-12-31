@@ -91,7 +91,31 @@ def state(patch, mod=(), bpm=174.0):
     return b"VC2!" + (len(d) - 1).to_bytes(4, "little") + d
 
 
-_names = {}
+_hosts = {}
+
+
+def _host(fs, block):
+    """One engine and one Surge per sample rate, kept alive: starting the plugin takes seconds, a new patch does not."""
+    if (fs, block) not in _hosts:
+        import dawdreamer as dd
+        e = dd.RenderEngine(fs, block)
+        p = e.make_plugin_processor("s", VST)
+        e.load_graph([(p, [])])
+        _hosts[(fs, block)] = (e, p, {p.get_parameter_name(i): i for i in range(780)})
+    return _hosts[(fs, block)]
+
+
+def _load(e, p, data):
+    """Surge takes a patch over in its next audio block, and DawDreamer then writes the old values back. So: load, run, load."""
+    f = os.path.join(core.WORK, "patch_%d.state" % os.getpid())
+    with open(f, "wb") as h:
+        h.write(data)
+    p.clear_midi()
+    p.load_state(f)
+    e.render(0.03)
+    p.load_state(f)
+    e.render(0.03)
+    os.remove(f)
 
 
 def play(patch, notes, sec, mod=(), auto=None, bpm=174.0, block=64, os_=1):
@@ -100,42 +124,31 @@ def play(patch, notes, sec, mod=(), auto=None, bpm=174.0, block=64, os_=1):
     auto = auto or {}
 
     def make():
-        import dawdreamer as dd
         fs = SR * os_
-        e = dd.RenderEngine(fs, block)
+        e, p, names = _host(fs, block)
         e.set_bpm(bpm)
-        p = e.make_plugin_processor("s", VST)
-        f = os.path.join(core.WORK, "patch_%d.state" % os.getpid())
-        with open(f, "wb") as h:
-            h.write(state(patch, mod, bpm))
-        p.load_state(f)
-        os.remove(f)
-        if auto and not _names:
-            _names.update({p.get_parameter_name(i): i for i in range(780)})
+        _load(e, p, state(patch, mod, bpm))
         n = int(sec * fs)
         for k, c in auto.items():
             c = np.asarray(c, dtype=np.float64)
-            p.set_automation(_names[k], np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(c)), c).astype(np.float32))
+            p.set_automation(names[k], np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(c)), c).astype(np.float32))
         for m, v, t, d in sorted(notes, key=lambda q: q[2]):
             p.add_midi_note(int(m), int(v), float(t), float(d))
-        e.load_graph([(p, [])])
         e.render(sec)
         y = e.get_audio().T.astype(np.float64)
         return core.down(y, os_)
     a = tuple((k, core.tag(np.asarray(v, dtype=np.float32))) for k, v in sorted(auto.items()))
-    return keep("surge", (2, sorted((k, v) for k, v in patch.items()), tuple(mod), [tuple(round(float(q), 6) for q in n) for n in notes], round(sec, 6), a, bpm, block, os_), make).astype(np.float64)
+    return keep("surge", (3, sorted((k, v) for k, v in patch.items()), tuple(mod), [tuple(round(float(q), 6) for q in n) for n in notes], round(sec, 6), a, bpm, block, os_), make).astype(np.float64)
 
 
 def text(patch, names):
     """What Surge itself shows for these host parameters, to check that a patch means what it should mean."""
-    import dawdreamer as dd
-    e = dd.RenderEngine(SR, 64)
-    p = e.make_plugin_processor("s", VST)
-    f = os.path.join(core.WORK, "patch_%d.state" % os.getpid())
-    with open(f, "wb") as h:
-        h.write(state(patch))
-    p.load_state(f)
-    os.remove(f)
-    if not _names:
-        _names.update({p.get_parameter_name(i): i for i in range(780)})
-    return {n: p.get_parameter_text(_names[n]) for n in names}
+    e, p, ix = _host(SR, 64)
+    _load(e, p, state(patch))
+    return {n: p.get_parameter_text(ix[n]) for n in names}
+
+
+def value(patch, name):
+    e, p, ix = _host(SR, 64)
+    _load(e, p, state(patch))
+    return p.get_parameter(ix[name])

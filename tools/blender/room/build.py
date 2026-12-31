@@ -16,7 +16,7 @@ import plan as L  # noqa: E402
 
 # zone: (module, what grime sees around it: reach, rays)
 ZONES = {"shell": ("shell", 0.9, 20), "roof": ("shell", 0.8, 14), "fit": ("shell", 0.5, 16), "table": ("table", 0.5, 18), "counter": ("back", 0.5, 16), "shelves": ("back", 0.35, 14), "backwall": ("back", 0.5, 16),
-         "left": ("sides", 0.45, 16), "right": ("sides", 0.45, 16), "fight": ("fight", 0.5, 18), "corner": ("fight", 0.5, 18), "singles": ("singles", 0.4, 24)}
+         "left": ("sides", 0.45, 16), "right": ("sides", 0.45, 16), "fight": ("fight", 0.5, 18), "corner": ("fight", 0.5, 18), "wall_l": ("walls", 0.4, 18), "wall_r": ("walls", 0.4, 18), "panes": ("walls", 0.2, 4), "singles": ("singles", 0.4, 24)}
 
 
 def surroundings():

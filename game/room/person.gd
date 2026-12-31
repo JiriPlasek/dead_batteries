@@ -23,6 +23,7 @@ var over_w := 0.0
 var fingers := ""                        ## The right hand's fingers do what they do in this clip.
 var rate := 1.0
 var alive := true                        ## Blinks.
+var faded := 0.0
 var after := Callable()                  ## Last word on the pose, for arms that have to be somewhere.
 var held: Dictionary[String, Node3D] = {}
 var _face: MeshInstance3D
@@ -53,6 +54,13 @@ static func clips() -> AnimationLibrary:
 			_lib.get_animation(c).loop_mode = Animation.LOOP_LINEAR if bool(d.get("loop", false)) else Animation.LOOP_NONE
 		root.free()
 	return _lib
+
+
+## What is known about a clip, whoever plays it.
+static func facts(c: String) -> Dictionary:
+	clips()
+	var all: Dictionary = _about.get("clips", {})
+	return all.get(c, {})
 
 
 static func make(id_: String) -> Person:
@@ -293,6 +301,15 @@ func turn_hand(side: String, to: Basis, w := 1.0) -> void:
 	var b := body.bone(side + "Hand")
 	var now := body.at(b).basis.orthonormalized()
 	body.bend(b, Quaternion.IDENTITY.slerp((to.orthonormalized() * now.inverse()).get_rotation_quaternion(), w))
+
+
+## 0: here. 1: not in the way any more.
+func fade(k: float) -> void:
+	if is_equal_approx(k, faded):
+		return
+	faded = k
+	for m: MeshInstance3D in body.meshes.values():
+		m.transparency = k
 
 
 func spot(bone: String) -> Vector3:

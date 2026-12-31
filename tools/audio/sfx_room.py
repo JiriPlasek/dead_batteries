@@ -3,7 +3,7 @@ import numpy as np
 
 import dsp
 from sfxlib import *  # noqa: F401,F403
-from sfxlib import at, hit, noloop, seg, sfx, stack, tilt
+from sfxlib import at, firm, hit, noloop, seg, sfx, stack, tilt
 
 
 @sfx("neon_buzz_loop", mix=-36, loop=True, bus="room", range_m=8, voices=4, pitch_var=0.0)
@@ -26,11 +26,50 @@ def fridge_hum_loop():
     return [a]
 
 
-@sfx("lamp_swing", mix=-28, bus="room", range_m=12, voices=2, pitch_var=0.05)
-def lamp_swing():
+@sfx("strip_light_hum_loop", mix=-37, loop=True, bus="room", range_m=9, voices=4, pitch_var=0.0)
+def strip_light_hum_loop():
+    """A pair of tubes on British mains: 100 hertz and what sits on top of it, and the choke fizzing."""
+    sec = 10.0
+    hum = noloop(even(load("g_school_light", 5.0, 16.6), 0.8), sec, 1.2, True)
+    n = len(hum)
+    fizz = noloop(even(hp(load("g_tube", 30.0, 42.0), 2600, 4), 0.25), n / SR, 1.0)
+    t = np.arange(n) / SR
+    comb = sum(a * np.sin(2 * np.pi * round(f * n / SR) * SR / n * t + p) for f, a, p in ((100, 0.7, 0.2), (200, 1.0, 1.3), (300, 0.35, 0.4), (400, 0.4, 2.2), (600, 0.22, 0.9), (800, 0.12, 0.1), (1200, 0.07, 1.7)))
+    return [stack((hum, 0, -20), (fizz, 0, -29), (comb.astype(np.float32), 0, -25))]
+
+
+@sfx("strip_light_flicker", mix=-28, bus="room", range_m=14, voices=2, pitch_var=0.05, start=-34)
+def strip_light_flicker():
+    """The tube goes out and has to be asked twice. Tinks of the starter, and hum in between."""
+    k = "g_school_light"
+    tink = lambda r, a=2.284: hp(hit(k, a, a + 0.14, r, start=-14, end=-34, out=50), 900)      # noqa: E731
+    r = np.random.default_rng(31)
     out = []
-    for a, b, r in ((0.0, 1.5, 1.0), (2.6, 4.9, 1.1), (0.0, 1.5, 0.88)):
-        out.append(reverb(seg("metal_creak13", a, b, r, out=250, inn=20), "room", -15)[: int((b - a) / r * SR) + int(0.15 * SR)])
+    for i, tinks in enumerate(((0.0, 0.17, 0.52), (0.0, 0.08, 0.13, 0.61), (0.0, 0.36), (0.0, 0.05, 0.29, 0.34, 0.83))):
+        L = []
+        for j, t in enumerate(tinks):
+            L.append((hit("kenney_rpg:metalClick", None, None, 1.7 + 0.12 * j, start=-12, end=-30)[: int(0.05 * SR)], t, -27 - 1.5 * (j % 2)))
+            L.append((tink(1.25 + 0.1 * j + 0.05 * i), t + 0.004, -25 - 2.0 * (j % 3)))
+            n = float(r.uniform(0.05, 0.11))
+            m = int(n * SR)
+            buzz = sum(a * np.sign(np.sin(2 * np.pi * f * np.arange(m) / SR)) for f, a in ((100, 1.0), (200, 0.6)))
+            L.append((fade(bp(buzz.astype(np.float32), 180, 3200), 3, 25), t + 0.01, -31))
+        x = stack(*L, (seg(k, 2.80, 3.35, 1.0, out=250, inn=20), tinks[-1] + 0.04, -29))
+        out.append(reverb(firm(x, 17.5), "room", -17)[: int((tinks[-1] + 0.75) * SR)])
+    return out
+
+
+@sfx("lamp_swing", mix=-27, bus="room", range_m=14, voices=2, pitch_var=0.05, start=-36)
+def lamp_swing():
+    """Something hit the lamp over the table: the chain takes it up, and the hook complains until it hangs still again."""
+    out = []
+    for i, (a, b, r, clinks) in enumerate(((0.0, 1.5, 1.0, ((0.0, 0.40, 1.0), (0.55, 1.12, 0.85))), (2.6, 4.9, 1.1, ((0.0, 1.27, 0.8), (0.8, 0.42, 0.9), (1.55, 0.70, 0.8))), (0.0, 1.5, 0.86, ((0.0, 1.12, 0.72), (0.9, 1.29, 0.95))),
+                                           (3.1, 4.7, 0.92, ((0.0, 0.41, 0.8), (0.32, 1.12, 1.05), (1.1, 0.78, 0.8))), (0.3, 1.55, 1.12, ((0.0, 1.28, 1.0), (0.62, 0.41, 0.75))))):
+        L = [(seg("metal_creak13", a, b, r, out=300, inn=40), 0.05, -20)]
+        for j, (t, c, q) in enumerate(clinks):
+            L.append((lp(hit("g_barn_chain", c - 0.02, c + 0.2, q, start=-16, end=-40, out=90), 7000), t, -20 - 2.5 * j))
+        L.append((seg("t_chain_move", (0.0, 4.15, 10.0, 3.65, 8.0)[i], (0.55, 5.1, 10.8, 4.4, 8.6)[i], 0.9, out=300, inn=5), 0.0, -25))
+        out.append(reverb(stack(*L), "room", -16)[: int(((b - a) / r + 0.25) * SR)])
     return out
 
 
@@ -44,19 +83,25 @@ def beer_open():
     cap = stack((seg("beercap", 1.44, 1.62, 1.0, out=60), 0, -18), (hit("bottlecaps", 0.24, 0.5, 1.0, start=-16), 0.32, -27))
     can = stack((hit("cola_open", 0.0, 0.5, 1.0, start=-20, out=200), 0, -18), (seg("can_open_pour", 1.0, 1.6, 1.0, out=200), 0.05, -24))
     big = seg("bf002", 0.0, 0.95, 1.0, out=250)
-    return [reverb(x, "room", -17)[: len(x) + int(0.12 * SR)] for x in (cap, can, big)]
+    # the opener slips once before the cap gives in, and a can that is opened slowly
+    slip = stack((seg("beercap", 0.05, 0.30, 0.95, out=40), 0, -21), (seg("beercap", 1.44, 1.62, 1.1, out=70), 0.24, -18), (hit("bottlecaps", 0.24, 0.5, 1.12, start=-16), 0.62, -28))
+    slow = seg("can_open_pour", 0.94, 1.62, 0.94, out=220)
+    return [firm(reverb(x, "room", -17)[: len(x) + int(0.12 * SR)], 16.5) for x in (cap, can, big, slip, slow)]
 
 
 # --- table events: everything here is heard from the size of a toy car ---------------------------------------------
 
 @sfx("table_bump", mix=-13, lufs=-14, bus="room", range_m=600, voices=1, pitch_var=0.04, limit_db=8, low=24)
 def table_bump():
+    """Somebody walks into the table, heard from the tabletop: the slab, everything that hangs under it, and what stands on it."""
+    src = (("wood_hard1", 0.0, 1.2, 0.45, "dice_roll", 0.1, 0.7, 0.6), ("plank_drop2", 0.0, 1.2, 0.51, "dice_roll", 0.1, 0.7, 0.6), ("wood_hard1", 0.0, 1.2, 0.57, "dice_roll", 0.1, 0.7, 0.6),
+           ("wood_door9", 4.69, 5.25, 0.62, "f_mug_wood", 0.0, 1.0, 0.8), ("fall_wood", 0.0, 0.9, 0.7, "f_dice_wood2", 0.0, 0.9, 0.7))
     out = []
-    for i, k in enumerate(("wood_hard1", "plank_drop2", "table")):
-        slab = hit("wood_hard1" if k == "table" else k, 0.0, 1.2, 0.45 + 0.06 * i, start=-12, out=300)
-        rattle = seg("rebuild_ducts", 4.0 + 6 * i, 5.4 + 6 * i, 0.9, out=700) * np.exp(-np.arange(int(1.4 / 0.9 * SR) + 1)[: len(seg("rebuild_ducts", 4.0 + 6 * i, 5.4 + 6 * i, 0.9))] / SR / 0.5)
-        things = seg("dice_roll", 0.1, 0.7, 0.6, out=300)
-        x = stack((slab, 0, -14), (thump(74 - 4 * i, 25, 1.0, 0.26), 0, -12), (seg("boom_dist2", 0, 2.0, 0.9, out=1100), 0, -18), (rattle, 0.03, -24), (things, 0.10, -27))
+    for i, (k, a, b, r, t, ta, tb, tr) in enumerate(src):
+        slab = hit(k, a, b, r, start=-12, out=300)
+        rattle = seg("rebuild_ducts", 4.0 + 6 * i, 5.4 + 6 * i, 0.9, out=700)
+        rattle = rattle * np.exp(-np.arange(len(rattle)) / SR / 0.5)
+        x = stack((slab, 0, -14), (thump(74 - 4 * (i % 3), 25, 1.0, 0.26), 0, -12), (seg("boom_dist2", 0, 2.0, 0.9, out=1100), 0, -18), (rattle, 0.03, -24), (seg(t, ta, tb, tr, out=300), 0.10, -27))
         out.append(reverb(x, "big", -14)[: int(2.2 * SR)])
     return out
 
@@ -153,3 +198,121 @@ def cat_meow_giant():
         y = stack((tilt(x, -1), 0, -14), (fade(sub, 20, 200), 0, -20))
         out.append(reverb(y, "big", -11)[: int((b - a) / r * SR) + int(1.3 * SR)])
     return out
+
+
+# --- in and out of the table ------------------------------------------------------------------------------------------------
+
+def _air(sec, f, amp, seed, q=0.9):
+    """Air going past, with its pitch and its loudness drawn as curves: f and amp are [(seconds, value), ...]."""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    fc = np.exp(np.interp(t, [a for a, _ in f], [np.log(b) for _, b in f]))
+    am = np.interp(t, [a for a, _ in amp], [b for _, b in amp])
+    out = np.zeros(n)
+    w = noise(sec, seed, 0.4).astype(np.float64)
+    step = 512
+    win = np.hanning(2 * step)
+    fr = np.fft.rfftfreq(2 * step, 1 / SR)
+    for i in range(0, n - 2 * step, step):
+        c = fc[i + step]
+        m = 1 / (1 + ((fr / c - c / np.maximum(fr, 1)) / q) ** 2) ** 1.1
+        out[i:i + 2 * step] += np.fft.irfft(np.fft.rfft(w[i:i + 2 * step] * np.sqrt(win)) * m) * np.sqrt(win) / np.sqrt(np.mean(m ** 2) + 1e-9)
+    return (out / (np.std(out) + 1e-9) * am).astype(np.float32)
+
+
+@sfx("camera_rise", mix=-20, lufs=-17, bus="sfx", voices=1, pitch_var=0.02, low=30, start=-40, out=400)
+def camera_rise():
+    """Up and out of the table. The camera gathers speed for 1.15 s, then the picture is the room: the wind stops, and it is small and close in here."""
+    out = []
+    for i, (kr, seed) in enumerate(((1.0, 501), (1.05, 502))):
+        up = 1.15
+        air = _air(1.45, ((0, 170 - 20 * i), (0.5, 420), (up - 0.03, 2300 + 500 * i), (1.45, 700)), ((0, 0), (0.18, 0.08), (0.7, 0.5), (up - 0.05, 1.0), (up + 0.05, 0.28), (1.45, 0)), seed)
+        rec = seg("g_trans49", 0.05, 1.32, kr, out=140, inn=60)                            # its own peak is at 1.10 s
+        low = seg("g_rising", 0.0, 1.1, 1.0 - 0.04 * i, out=60, inn=30)
+        glide = _air(1.0, ((0, 520), (0.5, 380 - 60 * i), (1.0, 210)), ((0, 0), (0.12, 0.5), (0.4, 0.4), (1.0, 0)), seed + 10, 0.7)
+        x = stack((air, 0, -17), (rec, 0.06, -19.5), (low, 0.04, -20), (thump(74, 38, 0.3, 0.07), up, -23), (glide, up, -28))
+        dry_ = x.copy()
+        k = int((up + 0.02) * SR)
+        big = reverb(x[:k], "canyon", -15)[: len(x)]
+        big[k:] *= np.linspace(1, 0, max(1, len(big) - k)) ** 3                                                     # the big world is left behind...
+        dry_[: len(big)] = np.where(np.arange(len(big)) < k, big, dry_[: len(big)] + 0.6 * big)
+        out.append(reverb(dry_, "tiny", -18)[: int(2.15 * SR)])                                                      # ...and the walls come closer
+    return out
+
+
+@sfx("camera_dive", mix=-19, lufs=-17, bus="sfx", voices=1, pitch_var=0.02, low=26, start=-40, out=500)
+def camera_dive():
+    """From somebody's eyes down to a car the size of a finger. It takes 0.85 s; on the way everything else becomes enormous."""
+    out = []
+    for i, seed in enumerate((511, 512)):
+        d = 0.85
+        air = _air(1.5, ((0, 2100 + 500 * i), (0.35, 2900), (d, 420), (1.5, 130)), ((0, 0.02), (0.15, 0.2), (0.42, 0.75), (0.74, 1.0), (d + 0.08, 0.6), (1.5, 0)), seed)
+        rec = seg("g_doppler", 0.16, 1.3, 0.86 + 0.08 * i, out=350, inn=25)                                          # goes past at 0.3
+        low = seg("whoosh_gust", 0.35, 2.4, 1.15, out=700, inn=60)
+        x = stack((air, 0, -17), (rec, 0.33, -19), (low, 0.05, -21), (thump(68, 27, 0.8, 0.2), d - 0.02, -18), (seg("boom_dist2", 0.0, 1.0, 1.1, out=600), d - 0.03, -24))
+        out.append(reverb(x, "canyon", -13)[: int(2.0 * SR)])
+    return out
+
+
+# --- shoes ----------------------------------------------------------------------------------------------------------------------
+
+@sfx("footstep_concrete", mix=-27, bus="room", range_m=16, voices=8, pitch_var=0.08)
+def footstep_concrete():
+    """Work boots on a painted concrete floor that nobody has swept. Whole steps, heel to toe: cut short they turn into a hammer."""
+    out = []
+    for i, (a, b, r) in enumerate(((0.606, 1.586, 1.0), (2.626, 7.218, 0.95), (10.090, 3.770, 1.05), (18.134, 13.962, 0.92), (24.130, 8.462, 1.0), (28.654, 22.010, 1.07), (17.126, 15.834, 0.97), (20.658, 18.290, 1.03))):
+        x = stack((seg("g_boot_conc", a, a + 0.40, r, out=60), 0, -21), (seg("g_asphalt", b, b + 0.40, r, out=60), 0, -18))
+        out.append(reverb(firm(x, 17), "room", -18)[: int(0.5 * SR)])
+    return out
+
+
+@sfx("footstep_wood", mix=-27, bus="room", range_m=16, voices=8, pitch_var=0.08)
+def footstep_wood():
+    """Boards with nothing underneath them."""
+    out = []
+    for i, (a, k, b, r, tl) in enumerate(((0.008, "g_boot_conc", 1.106, 1.0, 0), (0.536, "f_step_c3", 0.0, 0.95, 1), (1.062, "g_boot_conc", 3.122, 1.05, -2), (1.560, "f_step_c5", 0.0, 1.0, 2), (0.536, "g_boot_conc", 21.138, 0.9, 2), (0.008, "f_step_c5", 0.0, 1.1, -1), (1.560, "g_boot_conc", 12.110, 1.08, 0))):
+        L = [(seg("f_step_loop", a, a + 0.42, r, out=80), 0, -18), (seg(k, b, b + 0.42, r, out=80), 0.006, -20 if k[0] == "g" else -18.5)]
+        if k[0] == "f":
+            L.append((seg("g_boot_conc", 25.138, 25.5, r, out=80), 0.008, -23))
+        out.append(reverb(firm(tilt(stack(*L), tl), 17), "room", -19)[: int(0.5 * SR)])
+    return out
+
+
+# --- things in hands ---------------------------------------------------------------------------------------------------------------
+
+def _plastic(i, r=1.0):
+    k, a = (("remote_drop", 0.152), ("f_pad3", 0.940), ("f_phone_drop", 0.280), ("remote_drop", 0.404), ("f_pad1", 3.816), ("f_pad3", 2.112), ("remote_drop", 0.588))[i % 7]
+    return hit(k, a, a + 0.18, r, start=-14, end=-38, out=50)
+
+
+@sfx("controller_drop", mix=-20, lufs=-16, bus="room", range_m=25, voices=2, pitch_var=0.05)
+def controller_drop():
+    """A radio transmitter, let go of over a table: the case, the aerial, and the batteries inside it finding a new place."""
+    out = []
+    for i, T in enumerate(((0.0, 0.17, 0.26), (0.0, 0.13, 0.30, 0.37), (0.0, 0.21), (0.0, 0.09, 0.19, 0.25))):
+        L = [(_plastic(i + 2 * j, 0.82 + 0.07 * j), t, -17.5 - 3.5 * j) for j, t in enumerate(T)]
+        L += [(lp(hit("wood_hard1", 0.0, 0.2, 0.8 + 0.05 * i, start=-14, out=60), 2200), 0, -19), (thump(110, 62, 0.14, 0.035), 0, -20),
+              (hit("rd_100sfx:spring_05", 0.02, 0.4, 2.1, start=-16, out=90), T[1] + 0.01, -30), (seg("f_little_plastic", 0.064, 0.40, 1.25, out=100), 0.05 + T[1], -27)]
+        out.append(reverb(firm(stack(*L), 18), "room", -19)[: int((T[-1] + 0.40) * SR)])
+    return out
+
+
+@sfx("car_pickup_from_box", mix=-25, lufs=-17, bus="room", range_m=16, voices=2, pitch_var=0.05, start=-32, limit_db=8)
+def car_pickup_from_box():
+    """Flaps, a hand between the cardboard, and a car that comes out of it."""
+    out = []
+    for i, (o, m, lift) in enumerate(((0.300, 9.604, 0.52), (1.720, 13.740, 0.48), (4.680, 17.252, 0.60), (7.236, 18.272, 0.50))):
+        x = stack((seg("f_box_open4", o, o + 0.42, 1.0, out=120, inn=5), 0, -19), (seg("f_box_manip", m, m + 0.50, 1.05, out=160, inn=20), 0.26, -20), (seg("f_box_slide4", 0.1, 0.55, 1.15, out=180, inn=40), lift - 0.08, -25),
+                  (hit("rd_100sfx:spring_05", 0.02, 0.4, 1.7 + 0.1 * i, start=-16, out=120), lift + 0.06, -31), (_plastic(i + 1, 0.95), lift + 0.03, -25), (_plastic(i + 3, 1.1), lift + 0.17, -29), (seg("rc_steer", *((0.62, 0.78), (0.8, 0.97), (0.38, 0.56), (0.0, 0.16))[i], 0.8, out=40), lift + 0.12, -34))
+        out.append(reverb(firm(x, 18.5), "room", -20)[: int((lift + 0.55) * SR)])
+    return out
+
+
+@sfx("room_rain_loop", mix=-39, loop=True, bus="room", range_m=14, voices=1, pitch_var=0.0)
+def room_rain_loop():
+    """Rain on the one high window of the back room, heard from under the lamp. Somebody should fix the gutter."""
+    sec = 24.0
+    near = noloop(even(load("f_rain_window", 74.0, 100.0), 1.5), sec, 1.5)
+    far = noloop(even(load("f_rain_glass", 40.0, 66.0), 1.2), sec, 1.5)
+    x = stack((lp(near, 5200), 0, -20), (lp(far, 1600), 0, -23))
+    return [lp(reverb(np.tile(x, 3), "room", -13), 6500)[len(x): 2 * len(x)]]

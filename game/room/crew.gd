@@ -8,9 +8,11 @@ const ROUND := 1.30                        ## ...and round its corners like this
 const LEG := (WAY - ROUND) * 2.0 + PI * 0.5 * ROUND        ## Once round is four of these; 0 is the middle of the back.
 const ONCE := LEG * 4.0
 ## Where the seats are, in the order they fill up: first the ones that face the menu's camera.
-const SPOTS: Array[float] = [0.0, 2.3, LEG * 3.0 + 1.3, LEG + 1.6, -2.3, LEG - 1.3, LEG * 3.0 - 1.6, LEG * 2.0]
+const SPOTS: Array[float] = [0.0, 2.3, LEG * 3.0 + 1.3, LEG + 1.6, -2.3, LEG - 1.3, LEG * 3.0 - 1.6, LEG * 2.0 - 1.25]
 const RIM_IN := 0.47                       ## From the feet to the middle of the rim.
 const PACE := 1.7                          ## Metres a second round the table.
+const COMPANY := 4                         ## Never fewer people than this round a table where something is going on.
+const GUESTS := 20                         ## Whoever only watches has a number from here on.
 const DALE_AT := Vector3(-5.75, 0, -4.1)
 ## Off the map a car is as long as a finger, 7 cm. On the map it is smaller. Nobody notices it shrink.
 const IN_HAND := 1.04 / CarModels.SIZE
@@ -49,6 +51,7 @@ class Seat:
 var seats: Dictionary[int, Seat] = {}
 var dale: Person
 var big := false
+var lent := false                          ## Somebody else tells them what to do: there is a fight on.
 var tags := false                          ## Names over the heads.
 var _tags: Dictionary[int, Label3D] = {}
 var _t := 0.0
@@ -177,13 +180,29 @@ func person(slot: int) -> Person:
 	return seats[slot].person if seats.has(slot) else null
 
 
-## Everybody who is sitting at this table, and nobody else.
-func from_players() -> void:
+## Everybody who is playing. With `company` there are a few more who only came to watch, so that nobody plays in an
+## empty room.
+func from_players(company := false) -> void:
+	var used: Array[String] = []
+	for s: int in Net.players:
+		used.append(Net.players[s].human)
+	var more: Array[String] = []
+	if company:
+		if _here.is_empty():
+			_here = Content.human_ids()
+			_here.shuffle()
+		var pool := _here + Content.human_ids()
+		for id in pool:
+			if more.size() + Net.players.size() < COMPANY and not used.has(id) and not more.has(id):
+				more.append(id)
 	for s: int in seats.keys():
-		if not Net.players.has(s):
+		if not Net.players.has(s) and s - GUESTS not in range(more.size()):
 			send_home(s)
 	for s: int in Net.players:
 		seat(s, Net.players[s].human)
+	for i in more.size():
+		seat(GUESTS + i, more[i], SPOTS.size() - 1 - i)
+		rest(GUESTS + i, ["arms_folded", "idle_stand"][i % 2])
 
 
 ## Nobody has sat down yet: me, and whoever is here every Thursday anyway.
@@ -259,7 +278,7 @@ func giants(on: bool) -> void:
 
 func _shadows(p: Person) -> void:
 	for m: MeshInstance3D in p.body.meshes.values():
-		m.layers |= Room.LAYER
+		m.layers |= Room.LAYER | Room.LOOSE
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if big else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -310,8 +329,33 @@ func give_pad(q: Seat, on: bool) -> void:
 	q.person.hold(q.pad, "transmitter")
 
 
+## The fight is over: back to where they were.
+func take_back() -> void:
+	if not lent:
+		return
+	lent = false
+	for q: Seat in seats.values():
+		if q.person == null:
+			continue
+		q.person.alive = true
+		q.person.feel("blink", 0.0)
+		q.person.after = _after.bind(q)
+		q.acting = 0.0
+		q.person.play(q.base, 0.0)
+	if dale:
+		dale.alive = true
+		dale.feel("blink", 0.0)
+		dale.position = DALE_AT
+		dale.rotation.y = -PI * 0.5 - 0.35
+		dale.play("arms_folded", 0.0)
+		dale.visible = not big
+
+
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():
+		return
+	_name_tags()
+	if lent:
 		return
 	_t += dt
 	for q: Seat in seats.values():
@@ -321,7 +365,6 @@ func _process(dt: float) -> void:
 		_mind(q, dt)
 	if dale and dale.visible:
 		dale.look_to = out(Vector3(0.0, 1.0, 0.0))
-	_name_tags()
 
 
 func _walk(q: Seat, dt: float) -> void:

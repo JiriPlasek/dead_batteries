@@ -163,7 +163,18 @@ class Hold:
     def prop(self):
         """The car in the hand's axes; divided by the player's size, because the game multiplies it by that."""
         r = lambda v: [round(float(a), 4) for a in v]
-        return dict(bone="RightHand", position=r(self.R.T @ self.off / self.K), basis_x=r(self.R.T @ self.A[:, 0]), basis_y=r(self.R.T @ UP), basis_z=r(-self.R.T @ self.A[:, 1]))
+        return dict(bone="RightHand", position=r(self.R.T @ self.off / self.K), basis_x=r(self.R.T @ self.A[:, 0]), basis_y=r(self.R.T @ UP), basis_z=r(-self.R.T @ self.A[:, 1]), nose_deg=round(float(self.x[3]), 1))
+
+    def path(self, c):
+        """Per frame where the wrist is in the car's axes (x its right, y up, z its back; real metres) and how the hand is turned in them (x, y, z, w)."""
+        Q, P = where(c, self.who)
+        B = np.stack([self.A[:, 0], UP, -self.A[:, 1]], 1)
+        i = I["RightHand"]
+        q = q_from_mat(B.T @ mat_from_q(Q[:, i]))
+        for f in range(1, len(q)):
+            if np.dot(q[f], q[f - 1]) < 0:
+                q[f] = -q[f]
+        return [[round(float(v), 4) for v in (*(B.T @ (P[f, i] - self.car)), *q[f])] for f in range(len(c))]
 
 
 _holds = {}
@@ -236,10 +247,10 @@ def flick_switch(idle, Out, who=None):
     push = h.A[:, 1] * .005 - UP * .0003  # the lever goes over
     w0 = h.car - h.off
     back = norm(V(*(-h.R[:2, 1]), 0))  # where the hand came from
-    P = [(0, *w0), (3, *(w0 + UP * .004)), (9, *(w0 + UP * (.030 + .032 * K) + back * .020)), (14, *(on + UP * .036 + back * .010)), (17, *(on + UP * .028 + back * .004)), (20, *on, "!"), (22, *(on + push)),
+    P = [(0, *w0), (3, *(w0 + UP * .003)), (8, *(w0 + UP * (.034 + .034 * K) + back * .012)), (14, *(on + UP * .036 + back * .010)), (17, *(on + UP * .028 + back * .004)), (20, *on, "!"), (22, *(on + push)),
          (26, *(on + UP * .040 + back * .02)), (33, *(on + UP * .105 + back * .085)), (n - 1, *(on + UP * .125 + back * .125))]
     pos = track(P, n)
-    rk = [(0, h.R), (3, h.R), (13, Rp), (24, Rp), (n - 1, hand_axes(h.phi - 10, h.th - 14))]
+    rk = [(0, h.R), (7, h.R), (15, Rp), (24, Rp), (n - 1, hand_axes(h.phi - 10, h.th - 14))]
     u = track([(k[0], i) for i, k in enumerate(rk)], n)[:, 0]
     i = np.clip(np.floor(u).astype(int), 0, len(rk) - 2)
     qk = q_from_mat(np.stack([k[1] for k in rk]))
@@ -247,14 +258,15 @@ def flick_switch(idle, Out, who=None):
     c = arm(c, who, "Right", pos, POLE_R, R)
     x0 = h.x
     open_ = x0.copy()
-    open_[4:20:4] -= (15, 14, 12, 10)
+    open_[4:20:4] -= (20, 20, 19, 18)
     open_[6:20:4] -= 8
-    open_[20:25] += (0, -6, 0, -8, -4)
+    open_[20:25] += (0, -9, 0, -8, -4)
     shapes = dict(hold=x0, open=np.concatenate([x0[:4], open_[4:]]), press=xp, away=angles(AWAY, AWAY_T))
-    c = grip_with(c, "Right", [(0, "hold"), (4, "open"), (8, "open"), (15, "press"), (24, "press"), (32, "away"), (n - 1, "away")], lambda name, side: G.local(G.unpack(shapes[name])))
+    c = grip_with(c, "Right", [(0, "hold"), (4, "open"), (10, "open"), (16, "press"), (24, "press"), (32, "away"), (n - 1, "away")], lambda name, side: G.local(G.unpack(shapes[name])))
     c = eyes_on(c, who, h.car)
     g = lambda v: [round(float(a), 4) for a in (v[0], v[2], -v[1])]
-    return Out(c, events=[(3, "the fingers let go of the car", None), (20, "the finger is on the switch", sw / h.K), (22, "click", (sw + push) / h.K)], prop="car, standing where grip_car holds it", **info(h, switch_in_car=g(SWITCH)))
+    return Out(c, events=[(3, "the fingers let go of the car", None), (20, "the finger is on the switch", sw / h.K), (22, "click", (sw + push) / h.K)], prop="car, standing where grip_car holds it",
+               **info(h, impact=round(22 / 30, 3), switch_in_car=g(SWITCH), hand_in_car=h.path(c)))
 
 
 def into_car(c, who, h, frames=None):

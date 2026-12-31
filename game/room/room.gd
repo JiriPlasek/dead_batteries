@@ -11,6 +11,8 @@ const DIR := "res://assets/room/"
 ## What stands in the room is on this render layer too, so that a lamp can throw the shadows of the room alone and leave out
 ## the thousands of small things on the table.
 const LAYER := 1 << 5
+## Whatever can move is on this one as well: the light of some lamps is painted on the walls and must not be added twice.
+const LOOSE := 1 << 6
 
 var cam := RoomCam.new()
 var env := Environment.new()
@@ -120,6 +122,8 @@ func _lights() -> void:
 			n.position = _v(d["at"])
 			n.rotation.y = deg_to_rad(float(d.get("yaw", 0.0)))
 			loose[id] = n
+		for q in n.find_children("*", "VisualInstance3D", true, false):
+			(q as VisualInstance3D).layers |= LOOSE
 	for d: Dictionary in info.get("lamps", []):
 		var at := _v(d["at"])
 		var l: Light3D
@@ -138,12 +142,17 @@ func _lights() -> void:
 		l.light_color = _colour(d["colour"], int(d["group"]))
 		l.light_energy = float(d["energy"]) * (2.6 if str(d["id"]) == "table_spill" else 1.0)
 		l.light_size = float(d.get("size", 0.05)) * 0.5
+		# Chrome would throw every bulb straight back into the lens.
+		l.light_specular = 0.35
 		l.shadow_enabled = bool(d.get("shadow", false))
 		l.shadow_bias = 0.02
 		l.shadow_normal_bias = 0.6
-		l.light_volumetric_fog_energy = 1.0 if int(d["group"]) == 1 else 0.5
+		# The dust in the air shows the cone of the big lamp. Round a small bulb it would only be a white ball.
+		l.light_volumetric_fog_energy = [1.0, 0.35, 0.03][clampi(int(d["group"]) - 1, 0, 2)]
 		if int(d["group"]) != 1:
 			l.shadow_caster_mask = LAYER
+		if bool(d.get("static", false)) and not (info.get("bake", {}) as Dictionary).is_empty():
+			l.light_cull_mask = LOOSE
 		l.set_meta("energy", l.light_energy)
 		l.set_meta("group", int(d["group"]))
 		if str(d.get("node", "")) == "lamp":
@@ -170,6 +179,7 @@ func _lights() -> void:
 	_key.light_color = Color(1.0, 0.93, 0.84)
 	_key.spot_angle = 24.0
 	_key.spot_angle_attenuation = 0.7
+	_key.light_specular = 0.4
 	_key.light_volumetric_fog_energy = 0.0
 	_key.light_energy = 0.0
 	_key.visible = false
@@ -195,7 +205,11 @@ func dim(group: int, level: float) -> void:
 		if int(l.get_meta("group")) == group:
 			l.light_energy = float(l.get_meta("energy")) * level
 			l.visible = level > 0.003
-	var g: Dictionary = ((info.get("bake", {}) as Dictionary).get("groups", {}) as Dictionary).get(str(group), {})
+	var bake: Dictionary = info.get("bake", {})
+	if group == 3 and bake.has("glow"):
+		RenderingServer.global_shader_parameter_set("room_light_3", Vector4.ONE * float((bake["glow"] as Dictionary)["max"]) * level)
+		return
+	var g: Dictionary = (bake.get("groups", {}) as Dictionary).get(str(group), {})
 	if not g.is_empty():
 		var c := _colour(g["colour"], group)
 		var m := float(g["max"]) * level
@@ -205,18 +219,22 @@ func dim(group: int, level: float) -> void:
 ## Game materials for something that came with the room. What is baked says so in its name.
 func _dress(root: Node) -> void:
 	var files: Dictionary = (info.get("bake", {}) as Dictionary).get("atlases", {})
+	var glows: Dictionary = (info.get("bake", {}) as Dictionary).get("glow", {})
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		var which := str(mi.name).get_slice("_", 0)
 		var atlas: Texture2D = null
+		var glow: Texture2D = null
 		if files.has(which) and ResourceLoader.exists(DIR + str(files[which])):
 			atlas = load(DIR + str(files[which]))
+			if glows.has(which) and ResourceLoader.exists(DIR + str(glows[which])):
+				glow = load(DIR + str(glows[which]))
 		else:
 			which = ""
 		mi.layers |= LAYER
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
-			mi.set_surface_override_material(i, Surfaces.room(src.resource_name if src else "", atlas, which))
+			mi.set_surface_override_material(i, Surfaces.room(src.resource_name if src else "", atlas, glow, which))
 
 
 # --- In and out -----------------------------------------------------------------------------------------------------------------

@@ -360,6 +360,27 @@ def export(cid, hair, mats, notes="", out=OUT_HUMANS):
     return js
 
 
+def finished(cid):
+    """What a finished glb is made of, read back: {material: [dict(co, no, ta, uv, tri, W, morphs)]}, Blender axes, v up."""
+    from . import glb
+    g, b = glb.load(OUT_HUMANS / (cid + ".glb"))
+    back = lambda v: np.stack([v[:, 0], -v[:, 2], v[:, 1]], -1).astype(float)
+    names = [g["nodes"][j]["name"] for j in g["skins"][0]["joints"]]
+    out = {}
+    for m in g["meshes"]:
+        shapes = m.get("extras", {}).get("targetNames", [])
+        for p in m["primitives"]:
+            a = {k: glb.accessor(g, b, i) for k, i in p["attributes"].items()}
+            W = np.zeros((len(a["POSITION"]), len(HB)))
+            for k in range(4):
+                np.add.at(W, (np.arange(len(W)), [HI[names[j]] for j in a["JOINTS_0"][:, k]]), a["WEIGHTS_0"][:, k])
+            uv = a["TEXCOORD_0"].astype(float)
+            out.setdefault(g["materials"][p["material"]]["name"], []).append(dict(
+                co=back(a["POSITION"]), no=back(a["NORMAL"]), ta=np.concatenate([back(a["TANGENT"][:, :3]), a["TANGENT"][:, 3:4]], 1), uv=np.stack([uv[:, 0], 1 - uv[:, 1]], -1),
+                tri=glb.accessor(g, b, p["indices"]).reshape(-1, 3).astype(int), W=W, morphs={s: back(glb.accessor(g, b, t["POSITION"])) for s, t in zip(shapes, p.get("targets", []))}))
+    return out
+
+
 def _offsets(p, A, k):
     """Blend shape offsets and normal changes for the split vertices of a primitive (found again by position)."""
     if "mx_" + k not in A.extra:

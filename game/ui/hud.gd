@@ -49,8 +49,6 @@ var _ring := 0.0
 var _boss := 1.0
 var _boss_ghost := 1.0
 var _boss_hit := 0.0
-var _vig: Texture2D
-var _plain := false                 ## High contrast: solid black behind every word.
 var s := 1.0
 
 
@@ -59,17 +57,6 @@ func _init() -> void:
 	Game.hud = self
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.08, 0.5)
-	var gr := Gradient.new()
-	gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1)])
-	gr.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
-	g.gradient = gr
-	g.width = 256
-	g.height = 256
-	_vig = g
 
 
 func _ready() -> void:
@@ -246,25 +233,11 @@ func _process(dt: float) -> void:
 
 
 func _str(f: Font, p: Vector2, words: String, size_: int, col: Color, align := 0, shadow := 0.7) -> void:
-	size_ = maxi(6, roundi(size_ * s))
-	var w := f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
-	p.x -= w * 0.5 if align == 1 else (w if align == 2 else 0.0)
-	if _plain:
-		draw_rect(Rect2(p.x - 6.0 * s, p.y - size_ * 0.92, w + 12.0 * s, size_ * 1.16), Color(0, 0, 0, 0.8 * col.a))
-	elif shadow > 0.0:
-		draw_string(f, p + Vector2(1.5, 3.0) * s, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Color(0, 0, 0, shadow * 0.6 * col.a))
-		draw_string_outline(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, maxi(3, roundi(size_ * 0.14)), Color(0.03, 0.026, 0.02, shadow * col.a))
-	draw_string(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, col)
+	Look.write(self, s, f, p, words, size_, col, align, shadow)
 
 
 func _bar(r: Rect2, k: float, col: Color, ghost := 0.0, cuts := 0) -> void:
-	draw_rect(r.grow(3.0 * s), Color(0.03, 0.028, 0.025, 0.82))
-	if ghost > k:
-		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(ghost, 0, 1), r.size.y)), Color(1, 1, 1, 0.55))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0, 1), r.size.y)), col)
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0, 1), r.size.y * 0.3)), Color(1, 1, 1, 0.16))
-	for i in range(1, cuts):
-		draw_rect(Rect2(r.position + Vector2(r.size.x * i / cuts - 1.0 * s, 0), Vector2(2.0 * s, r.size.y)), Color(0.03, 0.028, 0.025, 0.7))
+	Look.bar(self, s, r, k, col, ghost, cuts)
 
 
 func _on_screen(p: Vector3) -> Vector2:
@@ -279,7 +252,6 @@ func _draw() -> void:
 	if run == null or run.phase == Run.P.IDLE:
 		return
 	s = Settings.pct("access/hud_scale") * size.y / 1080.0
-	_plain = Settings.on("access/hud_contrast")
 	modulate.a = 0.16 if Game.main.menu.visible and run.phase != Run.P.OVER else 1.0
 	var W := size.x
 	var H := size.y
@@ -299,13 +271,13 @@ func _draw() -> void:
 			_draw_placing(W, H)
 		elif run.phase == Run.P.OVER and not main.menu.visible:
 			_draw_title(W, H)
-		_draw_said(W, H, 104.0)
+		_draw_said(W, H, 148.0 if Game.fight.on() else 104.0)
 		return
 	if c:
 		var low := 1.0 - clampf(c.hp / maxf(c.max_hp() * 0.35, 1.0), 0.0, 1.0)
 		var v := maxf(_red * 0.75, low * (0.32 + 0.12 * sin(_ring * 6.0)) if c.alive else 0.5)
 		if v > 0.01:
-			draw_texture_rect(_vig, Rect2(-W * 0.02, -H * 0.02, W * 1.04, H * 1.04), false, Color(0.55, 0.02, 0.0, v))
+			draw_texture_rect(Look.vignette(), Rect2(-W * 0.02, -H * 0.02, W * 1.04, H * 1.04), false, Color(0.55, 0.02, 0.0, v))
 		_draw_world(c)
 		if run.phase != Run.P.OVER:
 			_draw_reticle(c, W, H)

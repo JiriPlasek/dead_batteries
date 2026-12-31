@@ -140,8 +140,6 @@ def glass_case(g):
         g.box(W - 0.04, 0.006, H - 0.64, (0, -D / 2 + 0.004, 0.52 + (H - 0.64) / 2), "room_cloth2", faces="Y")
         g.box(W - 0.06, D - 0.05, 0.004, (0, 0, 0.564), "room_green", faces="Z")
         g.rod((-W / 2 + 0.08, D / 2 - 0.06, H - 0.135), (W / 2 - 0.08, D / 2 - 0.06, H - 0.135), 0.012, 8, "lamp_warm")
-        for z in (0.98, 1.38):
-            g.box(W - 0.05, D - 0.09, 0.008, (0, -0.02, z), "room_glass", c=0.0)
         # glass front and sides
         z0_, z1_ = 0.56, H - 0.12
         for a, b in ((-W / 2 + 0.03, -0.016), (0.016, W / 2 - 0.03)):

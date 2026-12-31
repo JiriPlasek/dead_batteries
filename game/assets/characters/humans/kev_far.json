@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "kev_far_diff.jpg",
+   "nor": "kev_far_nor.png",
+   "arm": "kev_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.79,
+ "hips_height_m": 0.9539,
+ "motion_scale": 1.0473,
+ "notes": "kev for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as kev.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5947,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

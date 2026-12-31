@@ -18,6 +18,7 @@ static var hud: Hud
 static var room: Room
 static var crew: Crew
 static var placing: Placing
+static var fight: Fight
 static var boss: Boss                    ## The big one of this act, asleep until its time comes. Null when there is none.
 
 

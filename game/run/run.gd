@@ -75,6 +75,7 @@ func _ready() -> void:
 ## Back to nobody at the table.
 func stop() -> void:
 	phase = P.IDLE
+	Game.fight.wipe()
 	Game.placing.clear()
 	bots.clear()
 	shops.clear()
@@ -170,6 +171,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	bots.clear()
 	spoils.clear()
 	_dead_t = 0.0
+	Game.fight.wipe()
 	director = Director.new()
 	director.rng.seed = seed_
 	Game.cars.clear()
@@ -255,6 +257,8 @@ func catch_up(peer: int, slot: int) -> void:
 	_tally.rpc_id(peer, _pack_scores())
 	Game.loot.catch_up(peer)
 	_seat_late.rpc(slot, Net.now() + Placing.SECS)
+	spoils.catch_up(peer)
+	Game.fight.catch_up(peer)
 
 
 ## Host: a bot that was asked to join in the middle.
@@ -533,6 +537,7 @@ func _on_we_go(act_: int, stage_: int) -> void:
 	spares = 1
 	for c: Car in Game.cars.all.values():
 		c.lives_used = 0
+	Game.fight.wipe()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
 	_set_phase(P.INTRO, stage * WAVES, Net.now(), Net.now() + INTRO_SECS)

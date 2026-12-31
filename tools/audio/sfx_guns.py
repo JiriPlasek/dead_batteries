@@ -62,7 +62,7 @@ def shot_glue():
     for i, (n, r) in enumerate((("slime_05", 1.0), ("slime_09", 1.15), ("slime_13", 0.9), ("slime_01", 0.95), ("slime_05", 0.8))):
         s = hit("rd_water:" + n, None, None, r, start=-9, end=-34)
         p = hit("rd_100sfx:plop_0%d" % (1 + i % 2), None, None, 0.62 + 0.05 * i)
-        out.append(stack((p, 0, -18), (s[: int(0.35 * SR)], 0.008, -18), (thump(190, 70, 0.14, 0.035), 0, -18)))
+        out.append(firm(stack((p, 0, -18), (s[: int(0.35 * SR)], 0.008, -18), (thump(190, 70, 0.14, 0.035), 0, -18)), 15))
     return out
 
 
@@ -95,7 +95,7 @@ def zap():
     for i, (k, a, b, r) in enumerate((("hv_water", 0.16, 0.42, 1.0), ("hv_water", 2.29, 2.5, 1.0), ("hv_water", 3.29, 3.55, 1.1), ("hv_weld", 11.02, 11.21, 0.9), ("hv_water", 4.3, 4.58, 1.05))):
         x = seg(k, a, b, r, out=90)
         body = lp(seg("zap14", 0.0, 0.32, 1.25 + 0.08 * i, out=200), 6000)
-        out.append(stack((x, 0, -17), (body, 0, -20), (thump(160, 60, 0.15, 0.035), 0, -20)))
+        out.append(firm(stack((x, 0, -17), (body, 0, -20), (thump(160, 60, 0.15, 0.035), 0, -20))))
     return out
 
 

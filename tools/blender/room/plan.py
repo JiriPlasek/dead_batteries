@@ -41,12 +41,14 @@ SOLID = {
     "paint_rack": (5.45, 5.95, 0.0, 1.72, -0.75, -0.25),
     "right_shelves": (5.92, 6.40, 0.0, 2.45, 0.30, 3.10),
     "coin_machine": (5.72, 6.38, 0.0, 1.84, 4.90, 5.60),
+    "extinguishers": (6.14, 6.40, 0.0, 0.75, 4.08, 4.48),
+    "standard_lamp": (5.84, 6.20, 0.0, 1.70, 8.54, 8.90),
     "sofa": (5.42, 6.36, 0.0, 0.84, 6.20, 8.35),
     "crate_table": (4.66, 5.10, 0.0, 0.42, 6.85, 7.70),
     "pallets": (4.62, 6.30, 0.0, 1.35, 9.15, 10.55),
-    "cartons_front": (2.35, 3.60, 0.0, 1.0, 9.95, 10.58),
-    "stacked_chairs": (-2.78, -2.18, 0.0, 1.5, 9.92, 10.55),
-    "stacked_stools": (-3.42, -2.98, 0.0, 1.2, 10.05, 10.50),
+    "cartons_front": (2.35, 3.60, 0.0, 1.0, 10.06, 10.60),
+    "stacked_chairs": (-2.78, -2.18, 0.0, 1.5, 10.03, 10.60),
+    "stacked_stools": (-3.42, -2.98, 0.0, 1.2, 10.08, 10.53),
     "bar": (-4.82, -4.47, 0.0, 1.08, 5.10, 8.30),
     "sideboard": (-6.40, -5.95, 0.0, 0.90, 4.85, 6.55),
     "cartons_rack": (-6.40, -5.90, 0.0, 2.45, 1.90, 4.30),
@@ -59,7 +61,7 @@ HORNS = (((-6.12, 3.06, -2.55), (1, -0.35, 0.55)), ((6.10, 3.02, 9.45), (-1, -0.
 # Single files. id: (file, x, y, z, yaw in degrees about y)
 NODES = {
     "lamp": ("lamp.glb", 0.0, 3.66, 0.0, 0.0),
-    "shutter_door": ("shutter_door.glb", WICKET[0], 0.06, ZF - 0.04, 0.0),
+    "shutter_door": ("shutter_door.glb", WICKET[0], 0.06, ZF + 0.01, 0.0),
     "stool_a": ("stool_a.glb", -5.22, 0.0, 5.75, 20.0),
     "stool_b": ("stool_b.glb", -5.30, 0.0, 7.45, -35.0),
     "chair": ("chair.glb", 4.98, 0.0, 6.02, 205.0),
@@ -67,7 +69,7 @@ NODES = {
 
 # Where people stand: x, z, looking at (x, z)
 STAND = {
-    "table": [(-2.3, -4.05), (0.0, -4.05), (2.3, -4.05), (-4.05, -1.3), (-4.05, 1.6), (4.05, -1.3), (4.05, 1.6), (0.0, 4.05)],
+    "table": [(-2.3, -4.05), (0.0, -4.05), (2.3, -4.05), (-4.05, -1.3), (-4.05, 1.6), (4.05, -1.3), (4.05, 1.6), (-1.25, 4.05)],
     "dale": (-5.75, -4.1),
 }
 
@@ -75,7 +77,7 @@ STAND = {
 # distance (omni_attenuation / spot_attenuation = 2). Blender's watts = energy * 4 * pi^2 (point, spot).
 # id: kind, position, direction, colour (sRGB hex), energy, range, cone (half angle), group, extra
 LAMPS = [
-    dict(id="table", kind="spot", at=(0.0, 2.58, 0.0), dir=(0, -1, 0), colour="ffc98a", energy=16.0, range=9.0, cone=64.0, group=1, shadow=True, node="lamp", size=0.05),
+    dict(id="table", kind="spot", at=(0.0, 2.50, 0.0), dir=(0, -1, 0), colour="ffc98a", energy=16.0, range=9.0, cone=64.0, group=1, shadow=True, node="lamp", size=0.05),
     dict(id="table_spill", kind="omni", at=(0.0, 2.42, 0.0), dir=(0, -1, 0), colour="ffbf7c", energy=1.4, range=9.0, cone=180.0, group=1, shadow=False, node="lamp", size=0.4),
     dict(id="strip_1", kind="tube", at=(-1.9, 3.22, 6.1), dir=(0, -1, 0), along=(0, 0, 1), length=1.5, colour="dcf0dc", energy=9.0, range=9.0, cone=78.0, group=2, shadow=True, size=0.1),
     dict(id="strip_2", kind="tube", at=(1.9, 3.22, 6.1), dir=(0, -1, 0), along=(0, 0, 1), length=1.5, colour="dcf0dc", energy=6.0, range=9.0, cone=78.0, group=2, shadow=True, size=0.1),
@@ -91,10 +93,41 @@ LAMPS = [
     dict(id="counter", kind="omni", at=(-5.20, 1.32, -4.50), dir=(0, -1, 0), colour="ffce8a", energy=0.7, range=3.0, cone=180.0, group=3, shadow=False, size=0.12),
     dict(id="bench", kind="spot", at=(5.80, 1.52, -3.35), dir=(0.12, -1, 0.05), colour="ffdca8", energy=1.3, range=3.2, cone=58.0, group=3, shadow=True, size=0.06),
     dict(id="ale", kind="omni", at=(6.14, 2.14, -0.52), dir=(-1, 0, 0), colour="ff9a3c", energy=0.8, range=4.5, cone=180.0, group=3, shadow=False, size=0.5),
+    dict(id="sofa", kind="spot", at=(5.90, 2.92, 7.30), dir=(0.16, -1, 0), colour="ffc27c", energy=3.2, range=6.0, cone=74.0, group=3, shadow=False, size=0.12),
+    dict(id="standard", kind="omni", at=(6.02, 1.54, 8.72), dir=(-1, 0, 0), colour="ffac5c", energy=1.5, range=6.0, cone=180.0, group=3, shadow=False, size=0.4),
+    dict(id="mirror", kind="spot", at=(-6.20, 2.13, 5.70), dir=(0.22, -1, 0), colour="ffc27c", energy=1.2, range=4.5, cone=74.0, group=3, shadow=False, size=0.5),
+    dict(id="cigs", kind="spot", at=(-6.10, 1.60, 7.10), dir=(1, -0.08, 0), colour="ff9a5a", energy=0.7, range=4.0, cone=78.0, group=3, shadow=False, size=0.6),
+    dict(id="notices", kind="spot", at=(4.05, 2.42, 10.18), dir=(0, -0.86, 0.50), colour="ffc27c", energy=1.5, range=5.0, cone=70.0, group=3, shadow=False, size=0.12),
     dict(id="coin_machine", kind="spot", at=(5.68, 1.35, 5.25), dir=(-1, -0.1, 0), colour="ffb45a", energy=0.9, range=4.0, cone=75.0, group=3, shadow=False, size=0.4),
     dict(id="battery_box", kind="omni", at=(0.0, 0.60, 3.98), dir=(0, 0, 1), colour="a6ff3a", energy=0.13, range=2.4, cone=180.0, group=3, shadow=False, size=0.15),
     dict(id="darts", kind="spot", at=(-5.35, 2.52, 9.75), dir=(0, -0.68, 0.73), colour="ffe0b0", energy=1.6, range=3.0, cone=40.0, group=3, shadow=False, size=0.06),
 ]
+
+for _q in LAMPS:                                   # their light on the room is baked, direct light too: in the game they are for people
+    if _q["group"] == 3:
+        _q["static"] = True
+
+# What group 3 is made of when its light is baked: the bulbs and tubes where they really are. id: kind, at, dir, colour, energy, then cone
+# (spot), length and along (tube), size. Glowing glass (neon, slime, lit panels) shines by itself: GLOW is the energy of all its
+# surfaces together, or a factor on what the material says.
+BAKED = [
+    dict(kind="spot", at=(3.9, 3.8, -9.3), dir=(-0.10, -0.42, 0.90), colour="ffb066", energy=9.0, cone=34.0, size=0.12),
+    dict(kind="spot", at=(3.95, 3.75, -9.3), dir=(-0.1, -1, 0.25), colour="ffb066", energy=5.0, cone=80.0, size=0.15),
+    dict(kind="tube", at=(-3.2, 3.045, -5.19), dir=(0, -0.90, 0.30), along=(1, 0, 0), length=1.52, colour="ffcf92", energy=4.0, size=0.06),
+    dict(kind="tube", at=(-0.2, 3.045, -5.19), dir=(0, -0.90, 0.30), along=(1, 0, 0), length=1.52, colour="ffcf92", energy=4.0, size=0.06),
+    dict(kind="tube", at=(-6.015, 1.845, -1.35), dir=(-0.42, -0.9, 0), along=(0, 0, 1), length=1.40, colour="ffd39a", energy=1.5, size=0.03),
+    dict(kind="spot", at=(-6.10, 2.575, 3.35), dir=(0.30, -0.95, -0.12), colour="ffc27c", energy=2.4, cone=72.0, size=0.05),
+    dict(kind="spot", at=(5.86, 1.475, -3.09), dir=(-0.10, -0.95, -0.15), colour="ffdca8", energy=1.5, cone=66.0, size=0.04),
+    dict(kind="tube", at=(-5.31, 1.325, -4.56), dir=(0, -1, 0), along=(0, 0, 1), length=0.20, colour="ffce8a", energy=0.7, size=0.03),
+    dict(kind="omni", at=(-5.31, 1.50, -4.56), dir=(0, -1, 0), colour="d8e08a", energy=0.10, size=0.05),
+    dict(kind="spot", at=(5.90, 2.79, 7.30), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
+    dict(kind="spot", at=(5.90, 2.79, 6.28), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
+    dict(kind="omni", at=(6.02, 1.52, 8.72), dir=(0, -1, 0), colour="ffac5c", energy=1.1, size=0.05),
+    dict(kind="tube", at=(-6.23, 2.095, 5.70), dir=(-0.30, -0.95, 0), along=(0, 0, 1), length=0.58, colour="ffc27c", energy=1.3, size=0.03),
+    dict(kind="spot", at=(4.05, 2.375, 10.16), dir=(0, -0.90, 0.44), colour="ffc27c", energy=1.7, cone=68.0, size=0.05),
+    dict(kind="spot", at=(-5.35, 2.465, 9.80), dir=(0, -0.70, 0.71), colour="ffe0b0", energy=1.8, cone=46.0, size=0.04),
+]
+GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_green": 0.16, "room_glow_amber": 0.05, "room_glow_red": 0.03, "room_shade": 0.35, "room_frost": 0.25}
 
 # Good places for the camera: position, what it looks at, vertical field of view
 CAMERAS = {
@@ -107,5 +140,5 @@ CAMERAS = {
     "fight_right": ((3.9, 1.85, 9.3), (-1.2, 0.9, 6.3), 58),
     "fight_low": ((0.6, 0.42, 9.7), (-0.2, 1.25, 5.2), 60),
     "fight_table": ((0.0, 2.35, 3.9), (0.0, 0.75, 8.0), 62),
-    "whole_room": ((-5.4, 2.6, 9.9), (1.0, 0.7, -0.6), 55),
+    "whole_room": ((-4.55, 2.75, 9.85), (0.9, 0.6, -0.6), 58),
 }

@@ -321,7 +321,7 @@ def unwrap(parts, scales, size=1024, pad=5, smart=(), angle=66, sew=True, tight=
     done = []
     for p in parts:
         if getattr(p, "chart", None) is not None:
-            q, nc, nb_ = _flatten(p)
+            q, nc, nb_ = _flatten(p, getattr(p, "flatten", "MINIMUM_STRETCH"))
             if nb_:
                 print("  %s: %d of %d charts still fold" % (p.name, nb_, nc))
             o = _obj(q, None)

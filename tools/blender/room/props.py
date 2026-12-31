@@ -1,0 +1,102 @@
+"""Puts the small things (game/assets/room/props, made by somebody else) where people left them. What has not arrived yet is left out.
+
+  blender -b --factory-startup -P props.py        writes .cache/room_env/props.glb and props_placed.json for room.json"""
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "structures")]
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Matrix  # noqa: E402
+
+import common as K  # noqa: E402
+import kit  # noqa: E402
+
+DIR = os.path.join(kit.ROOT, "game", "assets", "room", "props")
+RIM, BAR, SIDE, CRATE, COUNTER, BENCH = 0.92, 1.081, 0.861, 0.417, 1.051, 0.931
+
+# id, x, y, z, yaw, then what turns it over: pitch about its own x, roll about its own z (degrees)
+PLACE = [
+    # rim of the table, front right: what the menu looks across
+    ("mug_kaput", 2.62, RIM, 3.585, 140), ("ashtray_cigarette", 2.86, RIM, 3.58, 200), ("cigarette_packet_open", 3.02, RIM, 3.575, 100), ("lighter", 2.99, RIM, 3.62, 30),
+    ("beer_bottle", -2.72, RIM, 3.58, 20), ("tin_overtime", -2.60, RIM, 3.60, 70), ("beer_mat_tab", 0.98, RIM, 3.58, 12), ("tin_pils", 0.98, RIM + 0.003, 3.58, 60),
+    ("mug_tape", 3.58, RIM, 2.55, 40), ("beer_bottle_b", -3.58, RIM, 2.75, 10), ("ashtray_full", -3.585, RIM, 0.12, 0), ("cigarette_packet", -3.58, RIM, 0.30, 60),
+    ("tin_deputy", 3.58, RIM, 0.10, 100), ("bottle_caps", 3.58, RIM, 0.30, 0), ("mug_bowls", -1.15, RIM, -3.58, 210), ("tin_deputy_flat", 1.10, RIM, -3.59, 0), ("plastic_cup", 1.24, RIM, -3.57, 0),
+    # the bar
+    ("beer_bottle", -4.60, BAR, 5.36, 30), ("beer_bottle_b", -4.71, BAR, 5.47, 190), ("plastic_cup", -4.57, BAR, 5.74, 0), ("ashtray_full", -4.67, BAR, 6.10, 0), ("cigarette_ends", -4.58, BAR, 6.19, 40),
+    ("cigarette_packet_open", -4.60, BAR, 6.32, 65), ("lighter", -4.72, BAR, 6.36, 120), ("beer_mat", -4.60, BAR, 6.96, 20), ("beer_bottle", -4.60, BAR + 0.003, 6.96, 250), ("whisky_bottle", -4.73, BAR, 7.08, 100),
+    ("plastic_cup", -4.59, BAR, 7.17, 0), ("crisps_open", -4.64, BAR, 7.42, 74), ("tin_deputy", -4.71, BAR, 7.66, 200), ("tin_deputy_flat", -4.57, BAR, 7.71, 40), ("beer_mat_tab", -4.63, BAR, 7.88, 60),
+    ("beer_bottle_b", -4.72, BAR, 8.00, 140), ("beer_bottle", -4.61, BAR, 8.10, 60), ("bottle_caps", -4.56, BAR, 7.98, 10), ("plastic_cup_crushed", -4.70, BAR, 5.92, 40),
+    # sideboard under the mirror
+    ("whisky_bottle", -6.23, SIDE, 5.50, 100), ("whisky_bottle", -6.13, SIDE, 5.59, 70), ("beer_bottle", -6.26, SIDE, 5.70, 90), ("beer_bottle_b", -6.20, SIDE, 5.78, 80), ("vending_cup_stack", -6.08, SIDE, 5.74, 0),
+    ("vending_cup", -6.05, SIDE, 5.86, 30), ("mug_bowls", -6.12, SIDE, 6.00, 250), ("ashtray_cigarette", -6.10, SIDE, 6.18, 120), ("tin_pils", -6.25, SIDE, 6.10, 90), ("tin_pils", -6.24, SIDE, 6.19, 60), ("crisps_onion", -6.16, SIDE, 6.38, 80),
+    # crates by the darts
+    ("beer_crate_empty", -6.12, 0.0, 8.62, 86), ("beer_crate", -6.11, 0.262, 8.63, 93), ("beer_crate", -6.13, 0.0, 9.10, 82), ("beer_bottle", -5.90, 0.0, 8.36, 0), ("beer_bottle_b", -5.86, 0.0, 8.30, 0), ("tin_pils_crushed", -5.72, 0.0, 9.35, 60),
+    # crate table and sofa
+    ("pizza_box_open", 4.90, CRATE, 7.05, 82), ("tin_pils", 4.74, CRATE, 7.30, 0), ("tin_pils_crushed", 4.79, CRATE, 7.42, 130), ("ashtray_full", 4.95, CRATE, 7.44, 0), ("cigarette_packet", 5.03, CRATE, 7.33, 60),
+    ("beer_bottle", 4.80, CRATE, 7.60, 0), ("plastic_cup", 5.02, CRATE, 7.60, 0), ("crisps_open", 5.72, 0.462, 6.62, 200), ("tin_deputy", 5.36, 0.0, 8.44, 0), ("tin_pils_crushed", 5.12, 0.0, 6.60, 0), ("plastic_cup_crushed", 5.22, 0.0, 8.02, 70),
+    ("pizza_box", 5.90, 0.0, 9.02, 12),
+    # fruit machine, front corner
+    ("plastic_cup", 6.02, 1.842, 5.08, 0), ("tin_deputy", 6.10, 1.842, 5.22, 0), ("ashtray_full", 5.96, 1.842, 5.42, 0), ("vending_cup", 2.55, 0.0, 10.36, 0),
+    # Dale's counter
+    ("mug_kaput", -5.30, COUNTER, -4.33, 250), ("ashtray_cigarette", -5.13, COUNTER, -3.93, 40), ("cigarette_packet", -5.06, COUNTER, -4.05, 30), ("tin_overtime", -5.02, COUNTER, -4.72, 0), ("beer_mat", -5.0, COUNTER, -3.92, 0),
+    # bench
+    ("mug_tape", 5.80, BENCH, -2.42, 0), ("tin_overtime", 6.05, BENCH, -3.98, 0), ("tin_overtime", 5.98, BENCH, -4.06, 0), ("ashtray_full", 5.80, BENCH, -3.62, 0), ("crisps_onion", 5.92, BENCH, -1.36, 100),
+    # here and there
+    ("mug_bowls", 3.05, 0.864, -5.915, 160), ("vending_cup", 3.85, 0.864, -5.915, 0), ("mug_tape", -6.31, 0.864, 0.30, 90), ("vending_cup", -6.31, 0.864, 1.02, 0), ("tin_pils", 6.08, 0.0, 4.72, 0),
+]
+
+
+def main():
+    kit.reset()
+    info = {p["id"]: p for p in json.load(open(os.path.join(DIR, "props.json"), encoding="utf-8"))["props"]}
+    lib, missing, made, placed = {}, set(), [], []
+    for q in PLACE:
+        pid, x, y, z, yaw = q[:5]
+        pitch, roll = (tuple(q[5:]) + (0.0, 0.0))[:2]
+        f = os.path.join(DIR, pid + ".glb")
+        if pid not in lib:
+            if not os.path.exists(f):
+                missing.add(pid)
+                continue
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=f)
+            new = [o for o in bpy.data.objects if o not in before]
+            lib[pid] = [(o.data, o.matrix_world.copy()) for o in new if o.type == "MESH"]
+            for o in new:
+                bpy.data.objects.remove(o, do_unlink=True)
+        elif pid in missing:
+            continue
+        m = Matrix.Translation((x, -z, y)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(pitch), 4, "X") @ Matrix.Rotation(math.radians(roll), 4, "Y")
+        for me, mw in lib[pid]:
+            c = me.copy()
+            o = bpy.data.objects.new(pid, c)
+            o.matrix_world = m @ mw
+            bpy.context.scene.collection.objects.link(o)
+            made.append(o)
+        placed.append({"id": pid, "at": [x, y, z], "yaw": yaw})
+    for o in made:
+        o.data.transform(o.matrix_world)
+        o.matrix_world.identity()
+        for a in list(o.data.color_attributes):
+            o.data.color_attributes.remove(a)
+        at = o.data.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
+        at.data.foreach_set("color", np.tile(np.array([0.86, 0.0, 0.5, 1.0], np.float32), len(o.data.loops)))
+        o.data.uv_layers[0].name = "UVMap"
+    for o in bpy.context.scene.objects:
+        o.select_set(o in made)
+    bpy.context.view_layer.objects.active = made[0]
+    bpy.ops.object.join()
+    ob = made[0]
+    ob.name = ob.data.name = "props"
+    kit.OUT = K.WORK
+    kit.export("props", [ob])
+    json.dump(placed, open(os.path.join(K.WORK, "props_placed.json"), "w"))
+    print("PROPS", len(placed), "placed,", len(set(info) - {p["id"] for p in placed}), "kinds not used:", sorted(set(info) - {p["id"] for p in placed}), "missing:", sorted(missing), kit.tris(ob), "tris")
+
+
+if __name__ == "__main__":
+    main()

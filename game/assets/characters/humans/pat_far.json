@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "pat_far_diff.jpg",
+   "nor": "pat_far_nor.png",
+   "arm": "pat_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.573,
+ "hips_height_m": 0.8071,
+ "motion_scale": 0.8862,
+ "notes": "pat for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as pat.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5991,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

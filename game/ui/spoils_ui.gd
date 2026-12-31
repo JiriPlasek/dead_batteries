@@ -56,14 +56,41 @@ func _on_changed() -> void:
 	if sp.state != _state:
 		_state = sp.state
 		_state_t = 0.0
-		if _state == Spoils.S.VOTE:
-			_show()
-		elif _state == Spoils.S.SETTLE:
-			_settle()
-	_refresh()
+		match _state:
+			Spoils.S.VOTE:
+				_lay_out()
+				_show()
+				Sfx.ui("reveal_legendary")
+				Sfx.dale("loot_vote", 2, 5.0)
+				if not _cards.is_empty():
+					_cards[0].grab_focus()
+			Spoils.S.FIGHT:
+				_lock()
+				Sfx.ui("vote_clash", 3.0)
+			Spoils.S.SETTLE:
+				if _cards.is_empty():
+					_lay_out()
+				_lock()
+				if not _open:
+					_show()
+	_page.queue_redraw()
 
 
 func _show() -> void:
+	_open = true
+	visible = true
+	_in = 0.0
+	_fit()
+	Game.main.menu_changed()
+
+
+func _lock() -> void:
+	for c in _cards:
+		c.disabled = true
+		c.release_focus()
+
+
+func _lay_out() -> void:
 	for c in _cards:
 		c.queue_free()
 	_cards.clear()
@@ -72,10 +99,6 @@ func _show() -> void:
 		_sorry = null
 	_shown.clear()
 	_mine = -1
-	_open = true
-	visible = true
-	_in = 0.0
-	_fit()
 	var sp := Game.run.spoils
 	var n := sp.prizes.size()
 	var w := minf(318.0, 1840.0 / n)
@@ -91,11 +114,6 @@ func _show() -> void:
 		c.deal(0.35 + 0.22 * i)
 		c.pressed.connect(_point.bind(i))
 		_cards.append(c)
-	Sfx.ui("reveal_legendary")
-	Sfx.dale("loot_vote", 2, 5.0)
-	Game.main.menu_changed()
-	if not _cards.is_empty():
-		_cards[0].grab_focus()
 
 
 func _mark(kind: String, id: String) -> int:
@@ -122,17 +140,6 @@ func _point(i: int) -> void:
 	_mine = i
 
 
-func _refresh() -> void:
-	_page.queue_redraw()
-
-
-func _settle() -> void:
-	var sp := Game.run.spoils
-	for i in _cards.size():
-		_cards[i].disabled = true
-		_cards[i].release_focus()
-
-
 func _process(dt: float) -> void:
 	if not _open:
 		return
@@ -141,7 +148,17 @@ func _process(dt: float) -> void:
 	(_back.material as ShaderMaterial).set_shader_parameter("amount", 1.0 - pow(1.0 - _in, 3.0))
 	_page.modulate.a = clampf(_in * 1.6, 0.0, 1.0)
 	var sp := Game.run.spoils
-	if _state == Spoils.S.SETTLE:
+	if _state == Spoils.S.FIGHT:
+		# Somebody is pulling at both ends of it.
+		for i in mini(_cards.size(), sp.prizes.size()):
+			var many := sp.wanting(i).size() > 1
+			_cards[i].rotation = sin(_state_t * 47.0 + i) * 0.022 if many else 0.0
+			_cards[i].modulate.a = 1.0 if many else 0.35
+	elif _state == Spoils.S.SETTLE:
+		for c in _cards:
+			c.rotation = 0.0
+			if _sorry == null:
+				c.modulate.a = 1.0
 		# One after the other, so that everybody can enjoy everybody else's luck.
 		for i in mini(_cards.size(), sp.prizes.size()):
 			var p := sp.prizes[i]
@@ -180,7 +197,7 @@ func _when(i: int) -> float:
 	var sp := Game.run.spoils
 	var t := 0.4
 	for k in mini(i + 1, sp.prizes.size()):
-		var many := sp.prizes[k].rivals.size() > 1
+		var many := sp.prizes[k].rivals.size() > 1 and not sp.fought
 		if k == i:
 			return t + (2.4 if many else 0.0)
 		t += 2.8 if many else 0.3
@@ -204,7 +221,11 @@ func _draw_page() -> void:
 	var sub := "Take one."
 	if many:
 		sub = "One finger each. Two fingers on the same thing means trouble."
-	if _state == Spoils.S.SETTLE:
+	elif sp.dale >= 0:
+		sub = "Take one. Dale has his eye on something, too."
+	if _state == Spoils.S.FIGHT:
+		sub = "That means trouble."
+	elif _state == Spoils.S.SETTLE:
 		sub = "That's that, then."
 	var said := Game.hud.words_now()
 	if said != "":
@@ -222,10 +243,7 @@ func _draw_page() -> void:
 		var c := _cards[i]
 		var x := c.position.x + c.size.x * 0.5
 		var y := c.position.y + c.size.y + 46.0
-		var who: Array[int] = []
-		for s: int in sp.votes:
-			if sp.votes[s] == i and Net.players.has(s):
-				who.append(s)
+		var who := sp.wanting(i)
 		var fight := who.size() > 1
 		if fight and not _shown.has(i):
 			var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
@@ -233,12 +251,14 @@ func _draw_page() -> void:
 		for s in who:
 			var won: bool = _shown.has(i) and sp.prizes[i].winner == s
 			var lost: bool = _shown.has(i) and not won
-			var spin := fight and _state == Spoils.S.SETTLE and not _shown.has(i)
+			var spin := fight and _state == Spoils.S.SETTLE and not sp.fought and not _shown.has(i)
 			var lit := not spin or int(Time.get_ticks_msec() / 110) % who.size() == who.find(s)
-			var name_ := Net.players[s].name + ("  (you)" if s == Net.my_slot and Net.players.size() > 1 else "")
+			var name_ := Game.fight.title_of(s) + ("  (you)" if s == Net.my_slot and many else "")
+			if s == Fight.DALE and not fight:
+				name_ = "Dale wants this one"
 			var tw := Look.bold.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 34.0
 			var r := Rect2(x - tw * 0.5, y - 27.0, tw, 38.0)
-			var col := Net.colour(s)
+			var col := Fight.tint(s)
 			_page.draw_rect(r, Color(col, 0.95 if lit and not lost else 0.22))
 			_page.draw_string(Look.bold, Vector2(r.position.x + 17.0, y + 1.0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Look.INK if lit and not lost else Look.DIM)
 			if sp.sure.has(s) and not _shown.has(i):
@@ -246,6 +266,8 @@ func _draw_page() -> void:
 			y += 48.0
 		if fight and not _shown.has(i):
 			_words(Look.big, Vector2(x, y + 14.0), "MINE. NO, MINE.", 28, Look.RED)
+			if _state == Spoils.S.VOTE and who.has(Net.my_slot):
+				_words(Look.semi, Vector2(x, y + 44.0), "Fists." if Spoils.fists() or not Net.is_host() else "Dale tosses a coin.", 26, Look.PAPER)
 	if _state == Spoils.S.VOTE:
 		var hint := "Press again if you mean it" if _mine >= 0 and not sp.sure.has(Net.my_slot) else ("Waiting for the others" if sp.sure.has(Net.my_slot) and many else "")
 		_words(Look.bold, Vector2(960, 1030), hint, 34, Look.GREEN)

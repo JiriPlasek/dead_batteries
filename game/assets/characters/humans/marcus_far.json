@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "marcus_far_diff.jpg",
+   "nor": "marcus_far_nor.png",
+   "arm": "marcus_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.848,
+ "hips_height_m": 1.0047,
+ "motion_scale": 1.1031,
+ "notes": "marcus for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as marcus.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5559,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

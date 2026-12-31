@@ -16,8 +16,6 @@ def sofa(g):
     m = "room_leather"
     with stand(g, (x0 + x1) / 2, (z0 + z1) / 2, "left"):
         g.box(W - 0.10, D - 0.10, 0.17, (0, -0.01, 0.185), m, c=0.02, step=0.35)
-        for x in (-0.5, 0.45):
-            g.box(0.28, 0.0015, 0.10, (x, D / 2 - 0.0595, 0.185), "room_black", faces="Y") if False else None
         arm = 0.22
         for s in (-1, 1):
             cushion(g, arm, D - 0.06, 0.40, (s * (W / 2 - arm / 2), 0.0, 0.40), m, 0.012, 6, 0.07, 3 + s, piping=None)
@@ -37,7 +35,7 @@ def sofa(g):
                 g.ball(0.014, (0, 0.098, 0.03), 8, 5, m)
         for s in (-1, 1):
             for y in (-0.34, 0.34):
-                g.lathe([(0.0, 0.0)], 3) if False else g.cyl(0.028, 0.10, (s * (W / 2 - 0.13), y * D / 0.94, 0), 12, "room_wood", r2=0.036)
+                g.cyl(0.028, 0.10, (s * (W / 2 - 0.13), y * D / 0.94, 0), 12, "room_wood", r2=0.036)
         # repairs: tape over a tear, a spring that has had enough
         for x, y, r, n in ((0.52, 0.17, 25, 0.24), (0.55, 0.15, -38, 0.19), (0.47, 0.22, 6, 0.21)):
             with g.at(x, y, 0.4185, rz=r, ry=-1.0):
@@ -47,8 +45,8 @@ def sofa(g):
         # blanket over the back
         f = lambda u, v: (-0.72 + 0.62 * u + 0.012 * math.sin(v * 7), (lerp(-0.105, -0.30, min(1, v / 0.38)) if v < 0.38 else lerp(-0.30, -0.455, min(1, (v - 0.38) / 0.24)) if v < 0.62 else -0.462) + 0.006 * math.sin(u * 17 + v * 3),       # noqa: E731
                           (lerp(0.62, 0.90, v / 0.38) if v < 0.38 else 0.905 - 0.02 * abs(v - 0.5) if v < 0.62 else lerp(0.90, 0.35, (v - 0.62) / 0.38)) + 0.006 * math.sin(u * 23))
-        g.grid(f, [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_carpet", uv=lambda u, v: (u * 0.62, v * 1.2))
-        g.grid(lambda u, v: tuple(Vector(f(u, v)) + Vector((0, 0.004 if v < 0.4 else -0.004, -0.004))), [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_carpet", uv=lambda u, v: (u * 0.62, v * 1.2), flip=True)
+        g.grid(f, [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_rug", uv=lambda u, v: (0.18 + u * 0.30, 0.10 + v * 0.75))
+        g.grid(lambda u, v: tuple(Vector(f(u, v)) + Vector((0, 0.004 if v < 0.4 else -0.004, -0.004))), [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_rug", uv=lambda u, v: (0.18 + u * 0.30, 0.10 + v * 0.75), flip=True)
 
 
 def crate_table(g):
@@ -70,7 +68,7 @@ def crate(g, col="room_red", fill=0, h=0.39 / 1.0, seed=1):
         for (sx, sy, a) in ((0, s, W), (s, 0, D)):
             for z, hh in ((0.03, 0.06), (h * 0.5, h * 0.42), (h - 0.03, 0.06)):
                 g.box(a if sx == 0 else t, t if sx == 0 else a, hh, (sx * (W / 2 - t / 2), sy * (D / 2 - t / 2), z), col, c=0.003)
-            for q in (-0.46, -0.16, 0.16, 0.46):
+            for q in (-0.46, 0.46) if sx == 0 else (-0.46, -0.16, 0.16, 0.46):         # the lettering needs the long side free
                 p = (q * a * 0.98, sy * (D / 2 - t / 2 + 0.003), h / 2) if sx == 0 else (sx * (W / 2 - t / 2 + 0.003), q * a * 0.98, h / 2)
                 g.box(0.022 if sx == 0 else t + 0.004, t + 0.004 if sx == 0 else 0.022, h, p, col, c=0.003)
     g.box(W - 0.02, D - 0.02, 0.01, (0, 0, 0.012), col)
@@ -82,7 +80,7 @@ def crate(g, col="room_red", fill=0, h=0.39 / 1.0, seed=1):
         for i in range(4):
             for j in range(3):
                 if rng.random() < fill:
-                    bottle(g, -0.142 + i * 0.095, -0.095 + j * 0.095, 0.02, 0.255, 0.032, "room_glass", False, "room_brass" if rng.random() < 0.4 else None, "room_ivory", 9)
+                    bottle(g, -0.142 + i * 0.095, -0.095 + j * 0.095, 0.02, 0.255, 0.032, "room_bottle", False, "room_brass" if rng.random() < 0.4 else None, "room_ivory", 9)
 
 
 def fruit_machine(g):
@@ -146,8 +144,6 @@ def fruit_machine(g):
             g.rod((0.025, 0, 0), (0.045, 0.05, 0.30), 0.011, 9, "chrome")
             g.ball(0.027, (0.047, 0.053, 0.32), 14, 9, "room_red")
         pic(g, "t_kev", 0.10, 1.385, yf - 0.125, 0.10, -8)
-    with stand(g, x0 + 0.4, z0 + 0.3, "left"):
-        pass
 
 
 def pallets(g):
@@ -175,12 +171,6 @@ def pallets(g):
         with g.at(-0.32, 0.0, z + 0.465, rz=-3):
             with g.at(rz=8):
                 crate(g, "room_red", 0.75, 0.30, 4)
-    with g.at(x0 + 0.30, -(z0 + 0.10), 0):                           # tyre and a propped sheet of plywood
-        pass
-    with stand(g, 6.05, 9.0, "left", turn=0):
-        with g.at(0, 0.10, 0.0, rx=-9):
-            g.box(1.0, 0.018, 1.75, (0.25, -0.18, 0.875), "plywood", c=0.002, step=0.6)
-            g.box(0.62, 0.015, 1.30, (-0.05, -0.150, 0.65), "room_osb", c=0.002, step=0.6)
 
 
 def wood_crate(g, w, d, h, label=None):
@@ -218,7 +208,7 @@ def horn(g, y=0.0):
         pr.append((0.032 * math.exp(2.12 * t), 0.12 + 0.43 * t))
     with g.at(rx=-90):
         g.lathe(pr + [(pr[-1][0] + 0.012, pr[-1][1] + 0.004), (pr[-1][0] + 0.012, pr[-1][1] - 0.010)], 28, m, wear=0.3)
-        g.lathe([(r - 0.004, z) for r, z in reversed(pr)], 28, "room_black" if False else m)
+        g.lathe([(r - 0.004, z) for r, z in reversed(pr)], 28, m)
         g.lathe([(0.0005, -0.07), (0.075, -0.065), (0.085, -0.03), (0.085, 0.08), (0.045, 0.125), (0.034, 0.13)], 20, "room_metal_dark")
         g.cyl(0.028, 0.02, (0, 0, 0.13), 12, "room_black")
     g.tube(bend_path([(0, 0.02, 0.10), (0, 0.02, 0.17), (0, -0.05, 0.22)], 0.04, 4), 0.008, 6, "iron_dark")
@@ -275,8 +265,9 @@ def bar(g):
                 u, v = Vector((*p, 0)) - Vector((x, y, 0)), Vector((*q, 0)) - Vector((x, y, 0))
                 f, h = 1 - 0.0022 / r, 1 + 0.0022 / r
                 g.face([(x + u.x * f, y + u.y * f, H + 0.0004), (x + u.x * h, y + u.y * h, H + 0.0004), (x + v.x * h, y + v.y * h, H + 0.0004), (x + v.x * f, y + v.y * f, H + 0.0004)], "room_black", out=(0, 0, 1))
-        for x in (-1.1, 0.35, 1.2):                                  # towels
-            g.box(0.44, 0.20, 0.006, (x, 0.02, H + 0.003), "room_carpet" if x < 0 else "room_cloth2", c=0.002) if x == 0.35 else None
+        g.box(0.44, 0.20, 0.006, (0.35, 0.02, H + 0.003), "room_cloth2", c=0.002)        # towel
+        with g.at(0.35, 0.02, H + 0.0062, rz=180, rx=-90):
+            pic(g, "crate", 0, 0, 0.0005, 0.42)
 
 
 def darts(g):
@@ -350,7 +341,7 @@ def sideboard(g):
             g.box(0.23, 0.004, 0.18, (0.07, 0.101, 0.135), "room_cloth2", c=0.001)
             for i in range(9):
                 g.box(0.22, 0.004, 0.004, (0.07, 0.104, 0.065 + i * 0.0175), "room_brass", faces="xXzZY")
-            g.box(0.12, 0.004, 0.055, (-0.125, 0.102, 0.19), "room_glow_amber", c=0.001)
+            g.box(0.12, 0.004, 0.055, (-0.125, 0.102, 0.19), "room_shade", c=0.001)
             g.box(0.002, 0.002, 0.05, (-0.10, 0.105, 0.19), "room_red")
             for x in (-0.16, -0.09):
                 g.cyl(0.021, 0.018, (x, 0.10, 0.095), 14, "room_ivory", axis=(0, 1, 0), c=0.004)

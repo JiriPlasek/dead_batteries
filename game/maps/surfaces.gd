@@ -5,6 +5,7 @@ const TEX: Array[String] = ["res://assets/textures/%s/%s_%s.jpg", "res://assets/
 const SIGNS: Array[String] = ["res://assets/structures/signs/%s.png", "res://assets/room/signs/%s.png"]
 
 const ROOM_LIGHT := """uniform sampler2D t_light : filter_linear_mipmap, repeat_disable, hint_default_black;
+uniform sampler2D t_glow : filter_linear_mipmap, repeat_disable, hint_default_black;
 global uniform vec4 room_light_1;
 global uniform vec4 room_light_2;
 global uniform vec4 room_light_3;
@@ -12,7 +13,8 @@ global uniform vec4 room_light_3;
 vec3 thrown(vec2 at) {
 	vec3 t = texture(t_light, at).rgb;
 	t *= t;
-	return t.r * room_light_1.rgb + t.g * room_light_2.rgb + t.b * room_light_3.rgb;
+	vec3 g = texture(t_glow, at).rgb;
+	return t.r * room_light_1.rgb + t.g * room_light_2.rgb + g * g * room_light_3.rgb;
 }
 
 """
@@ -37,7 +39,8 @@ static func tex(set_: String, kind: String) -> Texture2D:
 		var p := t % [set_, set_, kind]
 		if ResourceLoader.exists(p):
 			return load(p)
-	return null
+	var own := "res://assets/room/props/%s_%s.jpg" % [set_, kind]
+	return load(own) if ResourceLoader.exists(own) else null
 
 
 static func _picture(name: String) -> Texture2D:
@@ -60,6 +63,14 @@ static func get_material(name: String) -> Material:
 		_made[name] = m
 		return m
 	var d: Dictionary = defs().get(name, {"flat": "7d7466", "rough": 0.8})
+	if bool(d.get("glass", false)):
+		var g := StandardMaterial3D.new()
+		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		g.albedo_color = Color(Color(str(d.get("flat", "3a3a30"))), 0.12)
+		g.roughness = 0.06
+		g.metallic_specular = 0.8
+		_made[name] = g
+		return g
 	if d.has("set"):
 		m.shader = _surface
 		m.set_shader_parameter("t_diff", tex(d["set"], "diff"))
@@ -94,12 +105,16 @@ static func inside(name: String) -> Material:
 
 
 ## The same surface inside the room of the people: house dust instead of desert sand, and the light that the lamps throw
-## around in there. `atlas` is the picture of that light, seen through the second set of texture coordinates; the three
-## colours in it belong to three groups of lamps, whose strength is set for everything at once (`room_light_1` to `_3`).
-static func room(name: String, atlas: Texture2D, which: String) -> Material:
+## around in there, seen through the second set of texture coordinates. In `atlas` red belongs to the big lamp and green to
+## the strips; `glow` has all the small lamps in their own colours. How strong each group is right now is set for everything
+## at once (`room_light_1` to `_3`).
+static func room(name: String, atlas: Texture2D, glow: Texture2D, which: String) -> Material:
 	var key := name + "@room" + which
 	if not _made.has(key):
-		var m := (get_material(name) as ShaderMaterial).duplicate() as ShaderMaterial
+		var plain := get_material(name) as ShaderMaterial
+		if plain == null:
+			return get_material(name)
+		var m := plain.duplicate() as ShaderMaterial
 		var code := m.shader.code
 		if not _rooms.has(m.shader):
 			code = code.replace("global uniform vec4 dust_colour : source_color;", "const vec4 dust_colour = vec4(0.25, 0.22, 0.17, 1.0);")
@@ -112,6 +127,7 @@ static func room(name: String, atlas: Texture2D, which: String) -> Material:
 			_rooms[m.shader] = sh
 		m.shader = _rooms[m.shader]
 		m.set_shader_parameter("t_light", atlas)
+		m.set_shader_parameter("t_glow", glow)
 		_made[key] = m
 	return _made[key]
 

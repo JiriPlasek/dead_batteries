@@ -16,6 +16,7 @@ static var semi: FontFile = preload("res://assets/fonts/BarlowCondensed-SemiBold
 static var text: FontFile = preload("res://assets/fonts/BarlowCondensed-Medium.ttf")
 static var hand: FontFile = preload("res://assets/fonts/PermanentMarker-Regular.ttf")
 static var _theme: Theme
+static var _vig: Texture2D
 
 
 static func box(bg: Color, border := Color.TRANSPARENT, width := 0, pad := 14.0, round_ := 2) -> StyleBoxFlat:
@@ -137,6 +138,46 @@ static func draw_mark(c: CanvasItem, r: int, at: Vector2, size: float, col: Colo
 	for i in p.size():
 		p[i] = at + p[i] * size
 	c.draw_colored_polygon(p, col)
+
+
+## Words with an edge around them, readable on anything. `s` is the scale of the whole interface.
+static func write(on: CanvasItem, s: float, f: Font, p: Vector2, words: String, size_: int, col: Color, align := 0, shadow := 0.7) -> void:
+	size_ = maxi(6, roundi(size_ * s))
+	var w := f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
+	p.x -= w * 0.5 if align == 1 else (w if align == 2 else 0.0)
+	if Settings.on("access/hud_contrast"):
+		on.draw_rect(Rect2(p.x - 6.0 * s, p.y - size_ * 0.92, w + 12.0 * s, size_ * 1.16), Color(0, 0, 0, 0.8 * col.a))
+	elif shadow > 0.0:
+		on.draw_string(f, p + Vector2(1.5, 3.0) * s, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Color(0, 0, 0, shadow * 0.6 * col.a))
+		on.draw_string_outline(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, maxi(3, roundi(size_ * 0.14)), Color(0.03, 0.026, 0.02, shadow * col.a))
+	on.draw_string(f, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, col)
+
+
+static func bar(on: CanvasItem, s: float, r: Rect2, k: float, col: Color, ghost := 0.0, cuts := 0) -> void:
+	on.draw_rect(r.grow(3.0 * s), Color(0.03, 0.028, 0.025, 0.82 * col.a))
+	if ghost > k:
+		on.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(ghost, 0, 1), r.size.y)), Color(1, 1, 1, 0.55))
+	on.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0, 1), r.size.y)), col)
+	on.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0, 1), r.size.y * 0.3)), Color(1, 1, 1, 0.16 * col.a))
+	for i in range(1, cuts):
+		on.draw_rect(Rect2(r.position + Vector2(r.size.x * i / cuts - 1.0 * s, 0), Vector2(2.0 * s, r.size.y)), Color(0.03, 0.028, 0.025, 0.7))
+
+
+## Dark all round, for when it hurts.
+static func vignette() -> Texture2D:
+	if _vig == null:
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.08, 0.5)
+		var gr := Gradient.new()
+		gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1)])
+		gr.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+		g.gradient = gr
+		g.width = 256
+		g.height = 256
+		_vig = g
+	return _vig
 
 
 ## A strip of masking tape with something written on it.

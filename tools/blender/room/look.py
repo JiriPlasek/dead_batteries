@@ -38,7 +38,7 @@ def tile_images(N, name, uv):
     """diff, nor, arm of a texture set, as colour sockets."""
     out = []
     for k in ("diff", "nor", "arm"):
-        p = find(TEX, name, "%s_%s.jpg" % (name, k))
+        p = find(TEX, name, "%s_%s.jpg" % (name, k)) or find([os.path.join(ROOM, "props")], "%s_%s.jpg" % (name, k))
         if p is None:
             print("MISSING TEXTURE", name, k)
             out.append((0.5, 0.5, 1.0) if k == "nor" else (0.8, 0.8, 0.8))
@@ -291,7 +291,10 @@ def tray(level=1, clay=False):
             for me, mw in lib[sid] or []:
                 o = bpy.data.objects.new(sid, me)
                 bpy.context.collection.objects.link(o)
-                y = it.get("y", 0.0)
+                y = it.get("y")
+                if y is None:                                       # it stands on the ground
+                    i, j = (int(min(n - 1, max(0, round((it[c] + 224) / 448 * (n - 1))))) for c in ("z", "x"))
+                    y = float(h[i, j])
                 o.matrix_world = Matrix.Translation((it["x"] * k, -it["z"] * k, 0.57 + y * k)) @ Matrix.Rotation(math.radians(it.get("yaw", 0.0)), 4, "Z") @ Matrix.Scale(k, 4) @ mw
                 obs.append(o)
     return obs

@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "ron_far_diff.jpg",
+   "nor": "ron_far_nor.png",
+   "arm": "ron_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 2.0,
+ "hips_height_m": 1.097,
+ "motion_scale": 1.2044,
+ "notes": "ron for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as ron.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5987,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

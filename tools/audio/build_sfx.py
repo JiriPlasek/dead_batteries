@@ -35,6 +35,8 @@ def one(id):
         done = []
         for i, x in enumerate(vs):
             y = sfxlib.finish(x, m)
+            if m["rel"]:
+                y = y * dsp.g(m["rel"][i])
             name = "%s_%d.%s" % (id, i + 1, "ogg" if m["loop"] else "wav")
             path = os.path.join(OUT, name)
             if m["loop"]:

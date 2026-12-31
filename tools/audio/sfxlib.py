@@ -17,11 +17,12 @@ ORDER = []
 
 
 def sfx(id, mix, lufs=None, pitch_var=0.06, voices=6, range_m=60, bus="sfx", loop=False, start=-30.0, end=-50.0, out=None,
-        limit_db=6.0, low=28.0, q=None):
-    """Register a recipe. out: fade-out in ms (default: a tenth of the sound, at least 8 ms). low: rumble cut in Hz."""
+        limit_db=6.0, low=28.0, q=None, rel=None):
+    """Register a recipe. out: fade-out in ms (default: a tenth of the sound, at least 8 ms). low: rumble cut in Hz.
+    rel: how much louder or quieter than the group each file is, for ids whose files are steps of one scale."""
     def deco(fn):
         REG[id] = dict(fn=fn, mix=mix, lufs=lufs if lufs is not None else (-20.0 if loop else -16.0), pitch_var=pitch_var, voices=voices,
-                       range_m=range_m, bus=bus, loop=loop, start=start, end=end, out=out, limit_db=limit_db, low=low, q=q)
+                       range_m=range_m, bus=bus, loop=loop, start=start, end=end, out=out, limit_db=limit_db, low=low, q=q, rel=rel)
         ORDER.append(id)
         return fn
     return deco
@@ -86,3 +87,13 @@ def noloop(x, sec, xf=0.4, corr=False):
 
 def cached(fn):
     return functools.lru_cache(maxsize=None)(fn)
+
+
+def firm(x, want=18.5):
+    """A crack of 5 ms reads much quieter than its peak. Press it until the peak is no more than `want` dB above the loudness."""
+    x = np.asarray(x, dtype=np.float32)
+    for _ in range(14):
+        if dsp.peak_db(x) - loud(x) <= want:
+            break
+        x = sat(x, 3.0)
+    return x

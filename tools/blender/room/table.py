@@ -243,7 +243,13 @@ def trunking(g, a, b, z, open_=()):
                 pts = [(x + n * i / 8, 0.009 + 0.004 * math.sin(i * 1.7 + k) + (0.03 if i == 4 and k in (1, 3) else 0), z - 0.013 + 0.0065 * k + 0.003 * math.sin(i * 2.3 + k * 2)) for i in range(9)]
                 g.tube(pts, 0.0032, 5, m)
         else:
-            g.box(n - 0.004, 0.004, 0.047, (cx, 0.0275, z), "room_cream", c=0.0015, faces="xXYzZ", dirt=rng.uniform(0.55, 0.85), step=0.25)
+            g.box(n - 0.004, 0.004, 0.047, (cx, 0.0275, z), "room_cream", c=0.0015, faces="xXYzZ", dirt=rng.uniform(0.45, 0.8), step=0.12)
+            for q in (0.07, n - 0.07):
+                screw(g, x + q, z, 0.0297, 0.0045)
+            for _ in range(rng.randrange(2, 5)):                     # hands, for nineteen years
+                g.stain((x + rng.uniform(0, n), 0.03, z), (rng.uniform(0.06, 0.16), 0.05, 0.06), rng.uniform(0.35, 0.65))
+        if x > a + 0.1:
+            g.box(0.030, 0.006, 0.051, (x, 0.0285, z), "room_ivory", c=0.0015, faces="xXYzZ", dirt=rng.uniform(0.5, 0.8))
         x += n
 
 
@@ -382,7 +388,7 @@ def leads(g):
             if q < 0.5:
                 g.lathe([(0.015, 0.0), (0.0135, 0.005), (0.0004, 0.006)], 8, "room_red") if False else kit.Geo.chunk(g, r.uniform(0.012, 0.035), (x, y, 0.0), "room_paper", rest=0.2)
             elif q < 0.8:
-                bottle(g, x, y, 0.034, 0.23, 0.031, "room_glass", True, None, None, 9)
+                bottle(g, x, y, 0.034, 0.23, 0.031, "room_bottle", True, None, None, 9)
             else:
                 g.box(0.16, 0.10, 0.03, (x, y, 0.015), "room_card", c=0.002)
 

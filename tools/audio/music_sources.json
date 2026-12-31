@@ -418,6 +418,61 @@
   "length": "00:03:49"
  },
  {
+  "key": "km_neolith",
+  "title": "Neolith",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100140",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Neolith.mp3",
+  "bpm": "145",
+  "length": "00:02:47"
+ },
+ {
+  "key": "km_breakdown",
+  "title": "Breakdown",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100796",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Breakdown.mp3",
+  "bpm": "140",
+  "length": "00:03:24"
+ },
+ {
+  "key": "km_noise_attack",
+  "title": "Noise Attack",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100629",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Noise%20Attack.mp3",
+  "bpm": "65",
+  "length": "00:02:35"
+ },
+ {
+  "key": "km_club_diver",
+  "title": "Club Diver",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200020",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Club%20Diver.mp3",
+  "bpm": "140",
+  "length": "00:02:26"
+ },
+ {
+  "key": "km_ropocolypse_2",
+  "title": "Ropocolypse 2",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100810",
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ropocalypse%202.mp3",
+  "bpm": "139",
+  "length": "00:01:47"
+ },
+ {
   "key": "bogart_german_industrial",
   "title": "German Industrial Metal",
   "author": "Bogart VGM",

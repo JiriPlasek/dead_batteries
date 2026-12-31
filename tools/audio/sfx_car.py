@@ -4,7 +4,7 @@ import numpy as np
 import dsp
 import synth
 from sfxlib import *  # noqa: F401,F403
-from sfxlib import at, cached, hit, noloop, seg, sfx, stack, tilt
+from sfxlib import at, cached, firm, hit, noloop, seg, sfx, stack, tilt
 
 # --- driving loops -------------------------------------------------------------------------------------------------
 
@@ -234,11 +234,53 @@ def switch_on():
 
 @sfx("car_place_on_table", mix=-18, range_m=60, voices=3)
 def car_place_on_table():
+    """Four rubber wheels on a board, one after the other, and a body shell that is only held on by clips."""
     out = []
-    for i, r in enumerate((0.9, 0.82, 0.97)):
-        wood = lp(hit("wood_hard1", 0.0, 0.2, 0.75 * r / 0.9), 2500)
-        out.append(stack((wood, 0, -17), (_shell(i), 0.004, -20), (_shell(i + 1), 0.075, -25), (hit("tackle_box", 0.55, 0.78, r), 0.03, -22),
-                         (seg("rd_100sfx:spring_05", 0.02, 0.4, 1.6), 0.03, -33), (thump(90, 55, 0.25, 0.05), 0, -19)))
+    for i, (r, k, a, b, t2) in enumerate(((0.9, "wood_hard1", 0.0, 0.2, 0.075), (0.82, "wood_hard1", 0.0, 0.2, 0.05), (0.97, "wood_hard1", 0.0, 0.2, 0.11), (0.86, "f_mug_wood", 8.29, 8.47, 0.09), (0.93, "f_mug_wood", 19.23, 19.42, 0.06))):
+        wood = lp(hit(k, a, b, 0.75 * r / 0.9, start=-14, out=60), 2500)
+        out.append(firm(stack((wood, 0, -17), (_shell(i), 0.004, -20), (_shell(i + 1), t2, -25), (hit("tackle_box", (0.55, 0.34, 0.43, 0.56, 0.55)[i], (0.78, 0.47, 0.55, 0.72, 0.74)[i], r, start=-14), 0.03, (-22, -23, -21, -22, -24)[i]),
+                         (seg("rd_100sfx:spring_05", 0.02, 0.4, 1.6 + 0.1 * (i % 3)), 0.03, -33), (thump(90 + 6 * (i % 3), 55, 0.25, 0.05), 0, -19)), 17.5))
+    return out
+
+
+@sfx("car_set_down", mix=-24, bus="room", range_m=16, voices=4, pitch_var=0.07)
+def car_set_down():
+    """The same car, somebody else's, put on the edge of the table without looking: light, hollow, plastic."""
+    out = []
+    for i, (k, a, r, k2, a2, r2, t, w) in enumerate((("f_plasticbox", 1.640, 1.0, "f_little_plastic", 0.064, 0.8, 0.060, 0.80), ("f_plasticbox", 3.468, 0.92, "f_pawns4", 0.888, 0.7, 0.045, 13.04), ("f_little_plastic", 0.064, 0.72, "f_plasticbox", 1.956, 1.1, 0.085, 8.29),
+                                                       ("f_plasticbox", 4.124, 1.06, "f_pawns4", 1.692, 0.62, 0.070, 19.23), ("f_pawns4", 2.104, 0.6, "f_plasticbox", 2.168, 1.0, 0.035, 6.06))):
+        wood = hit("f_mug_wood", 0.08 if i == 0 else w, (0.08 if i == 0 else w) + 0.13, 0.85, start=-12, out=45)
+        x = stack((hit(k, a, a + 0.16, r, start=-14, end=-38, out=50), 0, -18), (hit(k2, a2, a2 + 0.14, r2, start=-14, end=-36, out=45), t, -22), (lp(wood, 2600), 0, -20), (_shell(i), 0.003, -23), (thump(125, 75, 0.08, 0.02), 0, -24))
+        out.append(reverb(firm(x, 17.5), "room", -20)[: int(0.36 * SR)])
+    return out
+
+
+@sfx("car_switch_click", mix=-25, bus="room", range_m=10, voices=3, pitch_var=0.05, start=-24)
+def car_switch_click():
+    """The little slide switch under the shell. On is two clicks: the slider, and where it ends."""
+    out = []
+    for i, (r1, r2, gap) in enumerate(((0.78, 0.66, 0.030), (0.70, 0.74, 0.024), (0.84, 0.62, 0.038), (0.74, 0.70, 0.019))):
+        a = hit("g_slideswitch", *((0.0, 0.05), (0.195, 0.26), (0.262, 0.32), (0.0, 0.05))[i], r1, start=-12, end=-34, out=20)
+        b = hit("g_click5", 0.045, 0.12, r2 * 1.15, start=-12, end=-34, out=30)
+        x = stack((a, 0, -22), (b, gap, -18), (lp(_shell(i), 1800)[: int(0.06 * SR)], gap, -24), (hit("lightswitch19", 0.01, 0.10, 0.95 + 0.08 * i, start=-12, out=30), gap, -23))
+        out.append(reverb(firm(tilt(x, (0, -3, 2, -1)[i]), 18), "tiny", -20)[: int(0.2 * SR)])
+    return out
+
+
+@sfx("car_motor_start", mix=-24, bus="room", range_m=22, voices=4, pitch_var=0.05, start=-34)
+def car_motor_start():
+    """Switched on: the speed controller says so, the steering looks left and right, and the motor clears its throat. Ends in silence; the driving loop takes over."""
+    out = []
+    for i, (peak, sag, t1, t2) in enumerate(((0.95, 0.42, 0.13, 0.42), (1.10, 0.38, 0.10, 0.36), (0.80, 0.46, 0.17, 0.50), (1.02, 0.34, 0.08, 0.30))):
+        end = t2 + 0.42
+        w = pitch_env(np.tile(synth.motor_loop(), 1), [0.10, peak, peak * 0.93, sag, sag * 0.82], [0, t1, t1 + 0.07, t2, end])
+        t = np.arange(len(w)) / SR
+        w = w * np.interp(t, [0, 0.015, t1, t2, end], [0, 0.7, 1.0, 0.45, 0.0])
+        gears = _gears()
+        ge = pitch_env(gears[i * 20000:], [0.3, 0.9 * peak, 0.5], [0, t1, end])[: len(w)] * np.interp(t, [0, t1, t1 + 0.12, end], [0.2, 1, 0.5, 0])
+        beep = lp(_sing([((1046.5, 988.0, 1046.5, 1108.7)[i], 0.055, 0.035), ((1568.0, 1480.0, 1568.0, 1661.2)[i], 0.075, 0.0)]), 5500)
+        x = stack((beep, 0.0, -26), (seg("rc_steer", *((0.0, 0.16), (0.38, 0.56), (0.62, 0.78), (0.8, 0.97))[i], 1.0, out=25), 0.13, -25), (w.astype(np.float32), 0.27, -19), (ge.astype(np.float32), 0.27, -26), (_shell(i), 0.285, -27))
+        out.append(reverb(x, "tiny", -20)[: int((0.27 + end + 0.05) * SR)])
     return out
 
 

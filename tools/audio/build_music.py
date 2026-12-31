@@ -19,10 +19,12 @@ OUT = os.path.join(dsp.ROOT, "game", "assets", "audio", "music")
 JSON = os.path.join(dsp.ROOT, "game", "audio", "music.json")
 LUFS = -16.0
 ORDER = """menu act1 act1_b boss1 boss1_b act2 act2_b boss2 boss2_b act3 act3_b boss3 boss3_fast
-shop shop_b brawl brawl_b defeat victory""".split()
+shop shop_b brawl brawl_b brawl_c defeat victory""".split()
 
 # id: source key, a = first second used, s = loop start, e = loop end (seconds in the source), xf = crossfade ms,
-# once = plays once from a to e with the given fade-out in seconds
+# once = plays once from a to e with the given fade-out in seconds, pad = seconds of silence before it,
+# bell = second in the finished file at which the whole band comes in (the bell of the fist fight lands there),
+# wall = up to the bell the music comes through a wall that lets nothing above this many Hz pass
 PLAN = json.load(open(os.path.join(dsp.HERE, "music_plan.json"), encoding="utf-8"))
 SRC = {i["key"]: i for i in json.load(open(os.path.join(dsp.HERE, "music_sources.json"), encoding="utf-8"))}
 
@@ -94,7 +96,13 @@ def cut(p):
     if a:
         m = int(0.004 * SR)
         y[:m] *= np.linspace(0, 1, m)[:, None]
-    return y, (s - a) / SR
+    if p.get("wall"):
+        i, r = int(round((p["bell"] - p.get("pad", 0)) * SR)) - 44, 88      # open again 1 ms before the hit
+        dull = dsp.lp(dsp.lp(y[: i + r], p["wall"]), p["wall"])
+        k = np.clip((np.arange(i + r) - i + r) / r, 0, 1)[:, None]
+        y[: i + r] = dull * (1 - k) + y[: i + r] * k
+    n = int(round(p.get("pad", 0) * SR))
+    return np.concatenate([np.zeros((n, 2)), y]), (n + s - a) / SR
 
 
 def save(js):
@@ -120,6 +128,8 @@ def main():
                   "title": s["title"], "author": s["author"], "licence": s["licence"], "url": s["page"]}
         if ls is None:
             js[id]["loop"] = False
+        if "bell" in p:
+            js[id]["bell"] = p["bell"]
         print("%-10s %-32s %6.1f s  loop from %-8s %6.1f LUFS  db %+.1f  range %.1f  peak %.1f  %.1f MB%s" % (id, s["title"][:32], len(y) / SR, "%.3f" % ls if ls is not None else "-", i, js[id]["db"], lra, dsp.peak_db(y), os.path.getsize(os.path.join(OUT, name)) / 1e6, "  gain at the join corrected by %+.2f dB" % master.step if ls is not None else ""), flush=True)
         save(js)
 

@@ -47,7 +47,17 @@ ROOM = {
     "room_enamel": {"flat": "cdbb8e", "rough": 0.3, "dust": 0.2},
     "room_puddle": {"flat": "14110d", "rough": 0.04, "dust": 0.0},
     "room_crust": {"flat": "8fa07c", "rough": 0.95, "dust": 0.0},
-    "room_glass": {"flat": "3a3a30", "rough": 0.08, "metal": 0.1, "glass": True},
+    "room_bottle": {"flat": "2a1a0a", "rough": 0.1, "dust": 0.2},
+    "room_pane": {"flat": "4b5452", "rough": 0.06, "glass": True},
+    "room_edge": {"flat": "5c7468", "rough": 0.2, "dust": 0.0},
+    "room_mirror": {"flat": "6e6a5e", "metal": 1.0, "rough": 0.12, "dust": 0.3},
+    "room_cork": {"flat": "5e4830", "rough": 0.95},
+    # the small things, made by somebody else, each set with its own pictures
+    "room_smoke": {"set": "smoke", "tile": 1.0, "dust": 0.2},
+    "room_drink": {"set": "drink", "tile": 1.0, "dust": 0.2},
+    "room_food": {"set": "food", "tile": 1.0, "dust": 0.2},
+    "room_glass_clear": {"flat": "cfd6ce", "rough": 0.04, "glass": True},
+    "room_glass_cup": {"flat": "d6d6ce", "rough": 0.22, "glass": True},
     "room_frost": {"flat": "8c8260", "glow": 0.35},
     # light
     "room_glow_green": {"flat": "8ef03a", "glow": 1.3},
@@ -55,6 +65,7 @@ ROOM = {
     "room_glow_red": {"flat": "ff2a18", "glow": 4.0},
     "room_glow_fridge": {"flat": "cfe4ff", "glow": 3.0},
     "room_neon_amber": {"flat": "ff8a1e", "glow": 6.0},
+    "room_shade": {"flat": "a07424", "glow": 0.55},
     "sign_room_lit": {"lit": 1.6},
 }
 

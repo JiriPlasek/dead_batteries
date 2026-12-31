@@ -359,7 +359,7 @@ def carton(g, w, d, h, at=(0, 0, 0), rz=0.0, label=None, open_=False, rng=None, 
                     pic(g, side, 0, h * 0.5, w / 2 + 0.0085, min(ATLAS[side]["w"], d * 0.8), rng.uniform(-3, 3))
 
 
-def bottle(g, x, y, z, h=0.24, r=0.033, mat="room_glass", tip=False, cap=None, label=None, n=12):
+def bottle(g, x, y, z, h=0.24, r=0.033, mat="room_bottle", tip=False, cap=None, label=None, n=12):
     pr = [(r * 0.90, 0.0), (r, h * 0.02), (r, h * 0.52), (r * 0.86, h * 0.62), (r * 0.42, h * 0.76), (r * 0.36, h * 0.96), (r * 0.42, h * 0.965), (r * 0.42, h)]
     with g.at(x, y, z, rx=88 if tip else 0):
         g.lathe(pr, n, mat)

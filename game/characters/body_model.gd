@@ -80,6 +80,10 @@ static func _material(dir: String, id_: String, k: String, info_: Dictionary) ->
 	if bool(d.get("double_sided", false)):
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	match str(d.get("kind", "")):
+		"hair":
+			# White hair is not a lamp.
+			m.albedo_color = Color.WHITE * float({"father_mike": 0.78, "pat": 0.86}.get(id_, 1.0))
+			m.albedo_color.a = 1.0
 		"skin":
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.12

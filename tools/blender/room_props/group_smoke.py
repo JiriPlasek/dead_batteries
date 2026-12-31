@@ -126,8 +126,8 @@ def heap(r_, z, seed, mat="ash", n=22, m=7, tall=9.0):
     return Geo(V, F, mat, 70)
 
 
-def ends(kinds, spots, seed, r_, z, tall):
-    """Butts of a few kinds thrown on a heap: list of parts."""
+def ends(kinds, spots, seed, r_, z, tall, keep=None):
+    """Butts of a few kinds thrown on a heap: list of parts. keep: (x, y, r) that stays free."""
     r = rng(seed)
     at = [[] for _ in range(kinds)]
     done = []
@@ -135,7 +135,7 @@ def ends(kinds, spots, seed, r_, z, tall):
         for _ in range(40):
             q, a = r_ * math.sqrt(r.random()), r.random() * TAU
             x, y = q * math.cos(a), q * math.sin(a)
-            if all(math.hypot(x - u, y - v) > 8.5 for u, v in done):
+            if all(math.hypot(x - u, y - v) > 8.5 for u, v in done) and (keep is None or math.hypot(x - keep[0], y - keep[1]) > keep[2]):
                 break
         done.append((x, y))
         zz = z + tall * (1 - (q / (r_ * 1.25)) ** 1.7) + 3.0 + 1.6 * r.random()
@@ -166,7 +166,7 @@ def props():
     a = math.radians(17)
     ln, ash_ = 58.0, 11.0
     # rests in the notch: filter outside and lower, ember over the bowl
-    d = np.array([-math.cos(a), -math.sin(a), 0.10])
+    d = np.array([-math.cos(a), -math.sin(a), 0.17])
     d /= np.linalg.norm(d)
     seat = np.array([58.5 * math.cos(a), 58.5 * math.sin(a), 22.6])
     p0 = seat - d * 33.0
@@ -174,7 +174,7 @@ def props():
     cig = cigarette(ln, ash_).xf(m)
     ember = (m @ np.array([0, 0, ln + 1.2, 1]))[:3]
     tip = (m @ np.array([0, -0.010 * ash_ ** 2, ln + 2.9 + ash_, 1]))[:3]
-    P.append(Prop("ashtray_cigarette", [Part(mm([tray, dirt, cig]), dens={None: 0.8, "filter": 1.3, "cigpaper": 1.3, "ember": 1.6, "ash": 1.0})] + ends(3, 6, 9, 27, 3.0, 3.0),
+    P.append(Prop("ashtray_cigarette", [Part(mm([tray, dirt, cig]), dens={None: 0.8, "filter": 1.3, "cigpaper": 1.3, "ember": 1.6, "ash": 1.0})] + ends(3, 6, 9, 29, 3.0, 3.0, (tip[0] + 6, tip[1], 21)),
                   "Tin ashtray with one still burning in the rest. tip: where the smoke starts; ember: the glowing ring (it glows in the picture, a small flickering light of 1 cm is up to you).",
                   tip=game(tip * MM), ember=game(ember * MM)))
     # loose ones
@@ -191,7 +191,8 @@ def props():
         u, v = np.zeros(len(p)), np.zeros(len(p))
         side = np.argmax(np.abs(nrm), 1)
         for f, uu, vv in ((nrm[:, 1] > 0.5, 27.5 - x, 88 - z), (nrm[:, 1] < -0.5, 78 + x + 27.5, 88 - z), ((side == 0) & (nrm[:, 0] < 0), 55 + 11.5 - y, 88 - z),
-                          ((side == 0) & (nrm[:, 0] > 0), 133 + y + 11.5, 88 - z), (side == 2, 27.5 - x, 88 + y + 11.5)):
+                          ((side == 0) & (nrm[:, 0] > 0), 133 + y + 11.5, 88 - z), ((side == 2) & (nrm[:, 2] > 0), 27.5 - x, 88 + y + 11.5),
+                          ((side == 2) & (nrm[:, 2] <= 0), 27.5 - x, 88 - y + 11.5)):
             u[f], v[f] = uu[f], vv[f]
         return np.stack([u / 156, 1 - v / 112], 1)
 

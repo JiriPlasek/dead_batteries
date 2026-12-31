@@ -2,6 +2,7 @@
 import json
 import pathlib
 import pickle
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -753,12 +754,18 @@ def c_place_hand():
     return Out(c, loop=True, prop="small object", table_height_m=.92)
 
 
+# ================================================================ the car in the hand
+import hero_car  # noqa
+CLIPS.update(hero_car.clips(idle, Out))
+
+
 # ================================================================ export
 ORDER = ("idle_stand idle_controller cheer facepalm slam_table point arms_folded drink walk place_hand throw_bottle win_pose fight_idle fight_walk_f fight_walk_b fight_walk_l fight_walk_r "
-         "jab_l cross_r hook_l hook_r uppercut heavy_charge heavy_release kick_low headbutt block dodge_l dodge_r dodge_b hit_head_l hit_head_r hit_body stagger knockdown get_up ko_back ko_front").split()
+         "jab_l cross_r hook_l hook_r uppercut heavy_charge heavy_release kick_low headbutt block dodge_l dodge_r dodge_b hit_head_l hit_head_r hit_body stagger knockdown get_up ko_back ko_front").split() + list(hero_car.clips(idle, Out))
 STANCE = {**{k: ("stand", "stand") for k in "idle_stand cheer facepalm slam_table point drink throw_bottle win_pose".split()}, "idle_controller": ("transmitter", "transmitter"), "arms_folded": ("arms folded", "arms folded"),
           "place_hand": ("bent over the table", "bent over the table"), "walk": ("walk", "walk"), "heavy_charge": ("guard", "wound up"), "heavy_release": ("wound up", "guard"), "knockdown": ("guard", "on the back"),
-          "get_up": ("on the back", "guard"), "ko_back": ("guard", "out cold on the back"), "ko_front": ("guard", "out cold on the face")}
+          "get_up": ("on the back", "guard"), "ko_back": ("guard", "out cold on the back"), "ko_front": ("guard", "out cold on the face"),
+          **{k: ("over the table", "over the table") for k in hero_car.clips(idle, Out)}}
 G3 = lambda v: [round(float(x), 4) for x in godot(v)]
 
 
@@ -802,6 +809,10 @@ def props():
     P = c.world(SK)[1][0]
     tip = lambda n: P[I["Right" + n + "Distal"]] + .8 * (P[I["Right" + n + "Distal"]] - P[I["Right" + n + ("Proximal" if n == "Thumb" else "Intermediate")]])
     o = (tip("Thumb") + tip("Index") + tip("Middle")) / 3
+    for who in (None,) + hero_car.PLAYERS:
+        e = "" if who is None else "_" + who
+        out["car" + e] = dict(hero_car.hold_of(idle, who).prop(), size=[round(float(v), 4) for v in (hero_car.G.BOX[0], hero_car.G.BOX[2], hero_car.G.BOX[1])], clips=[k + e for k in ("grip_car", "grip_wide", "flick_switch")],
+                              origin="middle of the car; +X its right side, +Y up, -Z its nose")
     out["small_object"] = dict(held_at(c, 0, "RightHand", o, (1, 0, 0), (0, 0, 1), (0, -1, 0)), size=[.06, .05, .10], clips=["place_hand"], origin="between the finger tips, about its middle; upright, -Z away from the player")
     return out
 
@@ -864,11 +875,17 @@ NOTES = ("Same 56 bones, names, tree and rest rotations as every player in this 
          "impact: seconds from the start of the clip. impact_point: where the blow lands. reach_m: how far apart the two players have to stand for the blow to land on the face, chin or thigh of somebody of the same size who "
          "stands in fight_idle facing him; every blow is aimed at the head 11 cm left of the middle, because that is where his head is in the guard. Fight clips start and end on the first frame of fight_idle (from/to = guard), the others on the first frame of idle_stand. "
          "hold: that stretch of the clip loops cleanly or can be frozen while the button is held. metres_per_cycle: ground covered per loop, direction = [x, z]. props: position and axes of what the hand holds, in the bone's own space (multiply position by motion_scale, "
-         "size is that of the thing in metres for the library's body). The jaw has keys too: shouts, breathing, blows.")
+         "size is that of the thing in metres for the library's body). The jaw has keys too: shouts, breathing, blows. "
+         "The car over the table: grip_car, grip_wide, flick_switch and the prop car exist once per player with _<id> at the end, solved on that player's own hand for a car of 7 x 3.2 x 2.6 cm; the ones without a name are for the "
+         "library's hand (Dale, or anybody in a pinch). Thumb on the car's right side, fingers on its left. The wrist is only comfortable if the car's nose points nose_deg (degrees to the left, so about 55 to the RIGHT) away from the "
+         "direction the player looks in: car basis = player's basis * Basis(UP, deg_to_rad(nose_deg)). grip_wide is the same for a car 4.2 cm wide: mix its fingers in by (width - 0.032) / 0.010. "
+         "flick_switch: lets go, one finger on the switch behind the middle of the roof, click, away. hand_in_car: for every frame of it (30 fps) the wrist in the car's axes, x y z in real metres (NOT times motion_scale), "
+         "then the turn of the hand bone in them as a quaternion x y z w. For a car k times as big as 7 cm add switch_in_car * (k - 1) to x y z, and the finger still meets the switch. car_at, car_nose: where the clip itself has the car (car_at times motion_scale).")
 
 
 # how the hands are kept out of the bodies (lib/clear.py)
-SETTLE = {"idle_controller": dict(pair=True, follow=0.0), "fight_idle": dict(ends="first"), "idle_stand": dict(ends="first"), "ko_back": None, "ko_front": None, "knockdown": None, "get_up": None}
+SETTLE = {"idle_controller": dict(pair=True, follow=0.0), "fight_idle": dict(ends="first"), "idle_stand": dict(ends="first"), "ko_back": None, "ko_front": None, "knockdown": None, "get_up": None,
+          **{k: None for k in hero_car.clips(idle, Out)}}
 
 
 def clean(name, o):
@@ -921,10 +938,11 @@ def export(names=None):
                 d["impact_point"] = ev[0]["point"]
         d.update(o.info)
         clips[n] = d
-        print("%-16s %5.2f s %s %s" % (n, o.seconds, "loop" if o.loop else "    ", {k: v for k, v in d.items() if k not in ("length", "loop", "events", "from", "to", "note")}), flush=True)
+        print("%-16s %5.2f s %s %s" % (n, o.seconds, "loop" if o.loop else "    ", {k: v for k, v in d.items() if k not in ("length", "loop", "events", "from", "to", "note", "hand_in_car")}), flush=True)
     w.save(OUT_HUMANS / "anim_library.glb")
     js = dict(materials={}, height_m=1.73, hips_height_m=round(float(SK.J[I["Hips"]][2]), 4), bones=len(bones), triangles=tris, notes=NOTES, clips=clips, props=props())
-    json.dump(js, open(OUT_HUMANS / "anim_library.json", "w", encoding="utf-8"), indent=1)
+    txt = re.sub(r"\[\s+([-\d.,\se]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", json.dumps(js, indent=1))  # a list of numbers on one line
+    (OUT_HUMANS / "anim_library.json").write_text(txt + "\n", encoding="utf-8")
     print("%d clips, %d bones, mannequin %d tris, %.1f MB" % (len(clips), len(bones), tris, (OUT_HUMANS / "anim_library.glb").stat().st_size / 1e6))
 
 

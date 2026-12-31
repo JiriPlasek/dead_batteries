@@ -333,7 +333,7 @@ def window(g):
     for _ in range(170):                                                # rain
         x, y, z = rng.uniform(1.0, 5.4), 6 + rng.uniform(0.5, 3.6), rng.uniform(0.2, 3.6)
         q = rng.uniform(0.08, 0.2)
-        g.face([(x - 0.0012, y, z), (x + 0.0012, y, z), (x + 0.0012 + 0.02 * q, y, z + q), (x - 0.0012 + 0.02 * q, y, z + q)], "room_glass", out=(0, -1, 0))
+        g.face([(x - 0.0012, y, z), (x + 0.0012, y, z), (x + 0.0012 + 0.02 * q, y, z + q), (x - 0.0012 + 0.02 * q, y, z + q)], "room_edge", out=(0, -1, 0))
 
 
 def office_door(g):

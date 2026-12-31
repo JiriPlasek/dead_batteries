@@ -7,6 +7,7 @@ share a handful of textures.
 
 Metres, Z up, front +Y. Standing things have their origin on the surface under their middle, hanging things on the wall (y = 0).
 """
+import copy
 import json
 import math
 import os
@@ -165,6 +166,12 @@ class Sh:
     def xyz(self, i, normal=False):
         q = self.n("ShaderNodeSeparateXYZ")
         self.put(q.inputs[0], self.geo.outputs["Normal" if normal else "Position"])
+        return q.outputs[i]
+
+    def local(self, i):
+        """Coordinate i in the part's own metres; pos() and xyz() are in the world, where the baker spreads the props out."""
+        q = self.n("ShaderNodeSeparateXYZ")
+        self.put(q.inputs[0], self.n("ShaderNodeTexCoord").outputs["Object"])
         return q.outputs[i]
 
     def uv(self, name="label"):
@@ -525,11 +532,14 @@ def cloth(name, col, col2=None, weave=900, rough=0.95, dirt=0.6, var=0.15):
 # ---------------------------------------------------------------- parts and props
 
 class Part:
-    """Something that is unwrapped and baked once and may stand in the prop several times."""
+    """Something that is unwrapped and baked once and may stand in the prop several times.
 
-    def __init__(self, what, at=None, maps=None, dens=1.0, uv="smart"):
+    high: a detailed object in the same place whose look is baked onto this one; gap: how far the two surfaces are apart at most (metres)."""
+
+    def __init__(self, what, at=None, maps=None, dens=1.0, uv="smart", high=None, gap=0.002):
         self.what, self.at = what, [np.eye(4)] if at is None else [np.asarray(m, float) for m in at]
         self.maps, self.dens, self.uv = maps or {}, dens, uv
+        self.high, self.gap = high, gap
         self.ob = None
 
 
@@ -537,6 +547,21 @@ class Prop:
     def __init__(self, id_, parts, about, hang=False, size=None, **extra):
         self.id, self.about, self.hang, self.extra = id_, about, hang, extra
         self.parts = [p if isinstance(p, Part) else Part(p) for p in (parts if isinstance(parts, (list, tuple)) else [parts])]
+
+
+class Combo(Prop):
+    """Several finished props of one set in one file, sharing their texels: items = [(prop, matrix), ...]."""
+
+    def __init__(self, id_, items, about, hang=False, **extra):
+        super().__init__(id_, [], about, hang, **extra)
+        self.items = items
+
+    def gather(self):
+        for p, m in self.items:
+            for q in p.parts:
+                c = copy.copy(q)
+                c.at = [np.asarray(m, float) @ a for a in q.at]
+                self.parts.append(c)
 
 
 def cylmap(z0, z1, a0=-90.0, arc=360.0, mirror=False):
@@ -863,6 +888,10 @@ def unwrap(parts, size, margin=3.0):
         uv[order] *= sc[:, None]
         _uv(p.ob, "atlas").data.foreach_set("uv", uv.reshape(-1))
     obs = [p.ob for p in parts]
+    held = {o.data: list(o.data.materials) for o in obs}                        # the packer stretches islands it turns when a material shows a picture that is not square
+    for me, mats in held.items():
+        for i in range(len(mats)):
+            me.materials[i] = None
     _select(obs)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -870,6 +899,9 @@ def unwrap(parts, size, margin=3.0):
     bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method="AXIS_ALIGNED", scale=True, merge_overlap=False, margin_method="FRACTION",
                             margin=margin / size, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
+    for me, mats in held.items():
+        for i, mt in enumerate(mats):
+            me.materials[i] = mt
     A = U = 0.0
     for p in parts:
         a, u, *_ = _area(p.ob)
@@ -886,7 +918,7 @@ def _sock(mt, what):
     return s.links[0].from_socket if s.links else (tuple(s.default_value) if hasattr(s.default_value, "__len__") else s.default_value)
 
 
-def _pass(mt, kind, reach):
+def _pass(mt, kind, reach, local=False):
     """Rewires a material so that an EMIT bake gives colour, occlusion/roughness/metal or glow. Returns how to undo it."""
     t = mt.node_tree
     o = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
@@ -907,7 +939,7 @@ def _pass(mt, kind, reach):
     else:
         c = t.nodes.new("ShaderNodeCombineColor")
         a = t.nodes.new("ShaderNodeAmbientOcclusion")
-        a.samples = 16
+        a.samples, a.only_local = 16, local                                     # a detailed model must not be shaded by the light one it lends its look to
         a.inputs["Distance"].default_value = reach
         made += [c, a]
         put(c.inputs[0], a.outputs[1])
@@ -941,7 +973,10 @@ def gpu(sc):
         sc.cycles.device = "CPU"
 
 
-def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False):
+_bakes = [0]
+
+
+def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False, combos=()):
     """Bakes a set. quick: a quarter of the size and few samples, for looking at shapes."""
     t0 = time.time()
     if quick:
@@ -955,7 +990,7 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
     sc.render.threads_mode, sc.render.threads = "FIXED", THREADS
     parts, bystanders = [], []
     for i, p in enumerate(props):
-        spot = Matrix.Translation(((i % 12) * 2.0, (i // 12) * 2.0, 0.0))
+        spot = Matrix.Translation(((i % 12) * 2.0, (i // 12) * 2.0 + 40.0 * _bakes[0], 0.0))
         for j, q in enumerate(p.parts):
             if isinstance(q.what, Geo):
                 clear = any(m in GLASS for m in q.what.m)
@@ -970,12 +1005,18 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
             if q.ob is None:
                 continue
             q.ob.matrix_world = spot @ Matrix([list(r) for r in q.at[0]])
+            if q.high is not None:
+                q.high.matrix_world = q.ob.matrix_world.copy()
+                q.ob.data.materials.clear()
+                q.ob.data.materials.append(bpy.data.materials.get("_low") or Sh("_low").out((0.5, 0.5, 0.5)))
+                q.ob.data.polygons.foreach_set("material_index", [0] * len(q.ob.data.polygons))
             for m in q.at[1:]:
                 d = bpy.data.objects.new(q.ob.name + "_twin", q.ob.data)
                 d.matrix_world = spot @ Matrix([list(r) for r in m])
                 sc.collection.objects.link(d)
                 bystanders.append(d)
             parts.append(q)
+    _bakes[0] += 1
     # one set of triangles for the baker and for the game
     for q in parts:
         md = q.ob.modifiers.new("t", "TRIANGULATE")
@@ -989,8 +1030,10 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
     for d in bystanders:
         d.data = next(q.ob.data for q in parts if d.name.startswith(q.ob.name + "_twin"))
     unwrap(parts, size, margin)
-    mats = {m for q in parts for m in q.ob.data.materials}
-    obs = [q.ob for q in parts]
+    mats = {m for q in parts for o in (q.ob, q.high) if o is not None for m in o.data.materials}
+    own = {m for q in parts if q.high is not None for m in q.high.data.materials}
+    obs = [q.ob for q in parts if q.high is None]
+    lows = [q for q in parts if q.high is not None]
     glow = any(m.get("emits") for m in mats)
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(WORK, exist_ok=True)
@@ -1009,12 +1052,17 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
             m.node_tree.nodes.active = n
             nodes.append((m, n))
             if kind != "nor":
-                undo.append(_pass(m, kind, reach))
-        for q in obs:
-            q.data.uv_layers.active = _uv(q, "atlas")
-        _select(obs)
+                undo.append(_pass(m, kind, reach, m in own))
+        for q in parts:
+            q.ob.data.uv_layers.active = _uv(q.ob, "atlas")
         sc.cycles.samples = {"col": samples, "arm": samples * 2, "nor": max(8, samples // 2), "emit": 8}[kind]
-        bpy.ops.object.bake(type="NORMAL" if kind == "nor" else "EMIT", margin=0, use_clear=False, normal_space="TANGENT")
+        kw = dict(type="NORMAL" if kind == "nor" else "EMIT", margin=0, use_clear=False, normal_space="TANGENT")
+        if obs:
+            _select(obs)
+            bpy.ops.object.bake(**kw)
+        for q in lows:
+            _select([q.high, q.ob], q.ob)
+            bpy.ops.object.bake(use_selected_to_active=True, cage_extrusion=q.gap, max_ray_distance=q.gap * 2.5, **kw)
         for u in undo:
             u()
         for m, n in nodes:
@@ -1024,7 +1072,9 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
         im.save()
         print("BAKED", set_, kind, "%.0f s" % (time.time() - t0), flush=True)
     _pictures(set_, glow)
-    lst = [_write(set_, p, glow) for p in props]
+    for c in combos:
+        c.gather()
+    lst = [_write(set_, p, glow) for p in list(props) + list(combos)]
     note(lst)
     print("SET", set_, len(props), "props", "%.0f s" % (time.time() - t0), flush=True)
 

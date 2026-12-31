@@ -5,7 +5,7 @@ extends Node
 
 signal changed
 
-enum S { NONE, PARTY, VOTE, SETTLE }
+enum S { NONE, PARTY, VOTE, FIGHT, SETTLE }
 
 const PARTY_SECS := 5.0
 const VOTE_SECS := 26.0
@@ -22,6 +22,8 @@ var votes: Dictionary[int, int] = {}
 var sure: Dictionary[int, bool] = {}
 var got: Dictionary[int, Array] = {}   ## What each person goes home with: kind, id, whether it is a consolation.
 var until := 0.0
+var dale := -1                         ## Alone with Dale: this is the one he would like himself.
+var fought := false                    ## It has been settled by hand.
 var _rng := RandomNumberGenerator.new()
 var _bots: Dictionary[int, float] = {}
 
@@ -33,10 +35,29 @@ func clear() -> void:
 	sure.clear()
 	got.clear()
 	_bots.clear()
+	dale = -1
+	fought = false
 
 
 func left() -> float:
 	return maxf(0.0, until - Net.now())
+
+
+## Who points at prize `i`, Dale among them.
+func wanting(i: int) -> Array[int]:
+	var who: Array[int] = []
+	for s: int in votes:
+		if votes[s] == i and Net.players.has(s):
+			who.append(s)
+	who.sort()
+	if dale == i:
+		who.append(Fight.DALE)
+	return who
+
+
+## The host's house, the host's rules.
+static func fists() -> bool:
+	return int(Settings.num("game/loot_rows")) == 0
 
 
 # --- Host -------------------------------------------------------------------------------------------------------------
@@ -62,12 +83,15 @@ func roll() -> void:
 			out.append(["item", Shop.roll_item(_rng, 4.0, Build.start("repo"), Content.Rarity.EPIC)])
 		else:
 			out.append(["gun" if pool == guns else "item", pool.pop_back()])
-	_lay_out.rpc(out, Net.now() + PARTY_SECS)
+	# Nobody else at the table to argue with? Dale has his eye on something, too. There is always something he does not want.
+	var his := _rng.randi() % mini(2, out.size()) if Net.players.size() == 1 and fists() else -1
+	_lay_out.rpc(out, his, Net.now() + PARTY_SECS)
 
 
 @rpc("authority", "call_local", "reliable")
-func _lay_out(list: Array[Array], t: float) -> void:
+func _lay_out(list: Array[Array], his: int, t: float) -> void:
 	clear()
+	dale = his
 	for x in list:
 		var p := Prize.new()
 		p.kind = str(x[0])
@@ -131,24 +155,54 @@ func _physics_process(_dt: float) -> void:
 			for s: int in Net.players:
 				all = all and sure.has(s)
 			if left() <= 0.0 or (all and not Net.players.is_empty()):
-				_settle()
+				_close()
 		S.SETTLE:
 			if left() <= 0.0:
 				state = S.NONE
 				Game.run.act_done()
 
 
-func _settle() -> void:
+## Host: the fingers are down. What more than one wants is settled by hand, or by a coin where the house prefers that.
+func _close() -> void:
+	var clash: Array[Array] = []
+	for i in prizes.size():
+		var who := wanting(i)
+		if who.size() > 1:
+			clash.append([i, who])
+	if clash.is_empty() or not fists():
+		_settle({})
+	else:
+		state = S.FIGHT
+		Game.fight.call_out(clash)
+
+
+## On every machine: they are getting up.
+func to_blows() -> void:
+	state = S.FIGHT
+	changed.emit()
+
+
+## Host: the fight has an answer for every prize there was a fight about.
+func settled(winners: Dictionary) -> void:
+	if state == S.FIGHT:
+		_settle(winners)
+
+
+func _settle(winners: Dictionary) -> void:
 	var list: Array[Array] = []
 	var happy := {}
 	var clash := false
 	for i in prizes.size():
-		var who: Array[int] = []
-		for s: int in votes:
-			if votes[s] == i and Net.players.has(s):
-				who.append(s)
-		who.sort()
-		var w := who[_rng.randi() % who.size()] if not who.is_empty() else -1
+		var who := wanting(i)
+		var w := -1
+		if winners.has(i):
+			w = int(winners[i])
+			if w != Fight.DALE and not Net.players.has(w):
+				w = -1
+		elif not who.is_empty():
+			# Dale does not take what nobody has fought him for.
+			var people := who.filter(func(s: int) -> bool: return s != Fight.DALE or who.size() > 1)
+			w = people[_rng.randi() % people.size()] if not people.is_empty() else -1
 		if w >= 0:
 			happy[w] = true
 		clash = clash or who.size() > 1
@@ -157,17 +211,21 @@ func _settle() -> void:
 	for s: int in Net.players:
 		if not happy.has(s) and Game.cars.builds.has(s):
 			sorry[s] = Shop.roll_item(_rng, 1.5 + Game.run.stage, Game.cars.builds[s], Content.Rarity.RARE)
-	_result.rpc(list, sorry, Net.now() + (8.0 if clash else 4.5))
+	var by_hand := not winners.is_empty()
+	_result.rpc(list, sorry, by_hand, Net.now() + (8.0 if clash and not by_hand else 5.5))
 
 
 @rpc("authority", "call_local", "reliable")
-func _result(list: Array[Array], sorry: Dictionary, t: float) -> void:
+func _result(list: Array[Array], sorry: Dictionary, by_hand: bool, t: float) -> void:
 	state = S.SETTLE
 	until = t
+	fought = by_hand
+	if by_hand:
+		Game.fight.done()
 	for i in mini(list.size(), prizes.size()):
 		prizes[i].winner = int(list[i][0])
 		prizes[i].rivals.assign(list[i][1])
-		if prizes[i].winner >= 0:
+		if prizes[i].winner >= 0 and prizes[i].winner != Fight.DALE:
 			got[prizes[i].winner] = [prizes[i].kind, prizes[i].id, false]
 	for s: int in sorry:
 		if Content.items.has(str(sorry[s])):
@@ -175,4 +233,23 @@ func _result(list: Array[Array], sorry: Dictionary, t: float) -> void:
 	for s: int in got:
 		if Game.run.shops.has(s) and Game.cars.builds.has(s):
 			Game.run.shops[s].force(str(got[s][0]), str(got[s][1]))
+	changed.emit()
+
+
+## Host: somebody has sat down in the middle of the sharing out.
+func catch_up(peer: int) -> void:
+	if state == S.NONE:
+		return
+	var list: Array[Array] = []
+	for p in prizes:
+		list.append([p.kind, p.id])
+	_late.rpc_id(peer, list, dale, votes, sure, state, until)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _late(list: Array[Array], his: int, votes_: Dictionary[int, int], sure_: Dictionary[int, bool], state_: int, t: float) -> void:
+	_lay_out(list, his, t)
+	votes = votes_
+	sure = sure_
+	state = state_ as S
 	changed.emit()

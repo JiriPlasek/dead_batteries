@@ -44,7 +44,7 @@ def bone_break():
         grind = seg(g_, ga, gb, 0.7, out=120)
         marrow = hit(("jelly09", "borax16", "gor_w4", "gor_w14")[i % 4], None, 0.4, 0.75, end=-36)
         x = stack((crack, 0, -13), (wet, 0.012, -16), (thump(140 - 4 * i, 52, 0.2, 0.05), 0, -16), (marrow[: int(0.35 * SR)], 0.05, -21), (grind, 0.2, -30))
-        out.append(reverb(x, "tiny", -17)[: len(x) + int(0.08 * SR)])
+        out.append(firm(reverb(x, "tiny", -17)[: len(x) + int(0.08 * SR)], 15))
     return out
 
 
@@ -119,32 +119,6 @@ def round_bell():
     return [reverb(_bell(), "room", -16)[: int(2.2 * SR)]]
 
 
-@sfx("ko_bell", mix=-14, lufs=-15, range_m=90, voices=1, pitch_var=0.0, low=200)
-def ko_bell():
-    b = _bell(0.6, 1.9)
-    x = mix((b, 0.0, 0), (b, 0.21, -1), (b, 0.42, 0), (b, 0.63, 1))
-    return [reverb(x, "room", -16)[: int(2.9 * SR)]]
-
-
-@sfx("crowd_cheer", mix=-18, range_m=90, voices=2, pitch_var=0.03, low=90, start=-34)
-def crowd_cheer():
-    src = (("lads_downit", 6.05, 9.4, 1.0, 1000), ("aud_cheers13", 0.35, 3.6, 1.0, 1200), ("club50", 0.4, 3.6, 1.0, 1300), ("hiphip", 7.55, 9.55, 1.0, 500))
-    return [reverb(seg(k, a, b, r, out=o, inn=30), "room", -17)[: int((b - a) * SR) + int(0.2 * SR)] for k, a, b, r, o in src]
-
-
-@sfx("crowd_gasp", mix=-19, range_m=90, voices=2, pitch_var=0.03, low=100, start=-36)
-def crowd_gasp():
-    oof = seg("pub_boo", 1.85, 3.6, 1.12, out=700, inn=50)
-    boo = seg("pub_boo", 0.15, 1.7, 1.15, out=600, inn=50)
-    air = [("owen_gasp17", 0.18, 0.55, 1.0), ("police_gasp", 0.0, 0.3, 1.1), ("kb_gasp4", 0.0, 0.22, 0.95), ("brit_det_pain", 0.0, 0.42, 0.95), ("owen_gasp17", 0.18, 0.55, 0.88), ("kb_gasp4", 0.0, 0.22, 0.82)]
-    out = []
-    for i, (bed, order) in enumerate(((oof, (0, 1, 2, 3, 4)), (boo, (4, 5, 1, 0, 2)))):
-        layers = [(seg(*air[j][:3], air[j][3], out=60, inn=5), 0.02 + 0.035 * k + (0.02 if k % 2 else 0), -20 - 1.2 * k) for k, j in enumerate(order)]
-        x = stack((bed, 0.10, -18), *layers)
-        out.append(reverb(x, "room", -13)[: int(2.0 * SR)])
-    return out
-
-
 # --- bottles -------------------------------------------------------------------------------------------------------
 
 @sfx("bottle_smash", mix=-15, lufs=-16, range_m=70, voices=4, pitch_var=0.07)
@@ -156,7 +130,7 @@ def bottle_smash():
 @sfx("bottle_throw", mix=-23.5, range_m=35, voices=4, pitch_var=0.08, start=-26, end=-36)
 def bottle_throw():
     out = []
-    for i, (k, a, b, r, hz) in enumerate((("swing_norm39", 0.03, 0.62, 1.0, 11), ("whoosh_rod22", 0.05, 0.7, 1.05, 13), ("swing_low31", 0.08, 0.62, 1.2, 12))):
+    for i, (k, a, b, r, hz) in enumerate((("swing_norm39", 0.03, 0.62, 1.0, 11), ("whoosh_rod22", 0.05, 0.7, 1.05, 13), ("swing_low31", 0.08, 0.62, 1.2, 12), ("whoosh_short6", 2.86, 3.36, 1.0, 10), ("whoosh_short6", 5.52, 6.02, 1.2, 14))):
         x = seg(k, a, b, r, out=120, inn=10)
         t = np.arange(len(x)) / SR
         # end over end, with air across the neck
@@ -169,10 +143,10 @@ def bottle_throw():
 @sfx("bottle_hit", mix=-15, lufs=-15, range_m=60, voices=2, pitch_var=0.05, limit_db=8)
 def bottle_hit():
     out = []
-    for k, a, b, h in (("glass_champ", 0.18, 1.1, 0.8), ("glass_beer", 0.14, 1.2, 0.72), ("bz_glass2", 0.0, 0.9, 0.86)):
+    for k, a, b, r, (hk, ha, hb, h) in (("glass_champ", 0.18, 1.1, 1.05, ("head_hit2", 0.12, 0.37, 0.8)), ("glass_beer", 0.14, 1.2, 1.05, ("head_hit2", 0.12, 0.37, 0.72)), ("bz_glass2", 0.0, 0.9, 1.05, ("head_hit2", 0.12, 0.37, 0.86)),
+                                        ("glass_messy", 0.0, 0.85, 0.94, ("deep_punch2", 0.0, 0.25, 0.95)), ("glass_bottle5", 0.0, 1.0, 0.86, ("punch_body3", 0.0, 0.25, 0.85))):
         bonk = hit("beer_knock", 0.0, 0.18, 0.9, start=-12, end=-30)
-        x = stack((hit("head_hit2", 0.12, 0.37, h, start=-12, end=-34), 0, -15), (bonk, 0, -20), (lp(seg(k, a, b, 1.05, out=300), 12000), 0.008, -16), (thump(140, 58, 0.18, 0.045), 0, -16))
-        out.append(x)
+        out.append(stack((hit(hk, ha, hb, h, start=-12, end=-34), 0, -15), (bonk, 0, -20), (lp(seg(k, a, b, r, out=300), 12000), 0.008, -16), (thump(140, 58, 0.18, 0.045), 0, -16)))
     return out
 
 

@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "denise_far_diff.jpg",
+   "nor": "denise_far_nor.png",
+   "arm": "denise_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.653,
+ "hips_height_m": 0.8405,
+ "motion_scale": 0.9228,
+ "notes": "denise for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as denise.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5899,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

@@ -6,6 +6,7 @@ import json
 import math
 import os
 import random
+import sys
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -410,6 +411,190 @@ def unlit():
     put("notdead", age(c.done(), 29, .05, .3, .7, .3, .4), .26)
 
 
+def person(c, x, y, h, col, arm=None, wide=1.0):
+    """Somebody in an old photograph, feet at y."""
+    w = h * .15 * wide
+    c.oval(x - h * .062, y - h, x + h * .062, y - h * .855, col)
+    c.poly([(x - w * .28, y - h * .87), (x + w * .28, y - h * .87), (x + w, y - h * .79), (x + w * 1.05, y - h * .45), (x + w * .72, y - h * .44), (x + w * .66, y), (x + w * .1, y), (x, y - h * .40), (x - w * .1, y), (x - w * .66, y),
+            (x - w * .72, y - h * .44), (x - w * 1.05, y - h * .45), (x - w, y - h * .79)], col)
+    if arm:
+        c.line([(x + w * .85, y - h * .76), (x + w * .85 + arm[0] * h, y - h * .76 - arm[1] * h)], col, h * .06)
+
+
+def photo(name, seed, cap, fn, w=300, h=220, m=.26, ink="1d1b1a"):
+    """Sepia print in a card mount with a line of handwriting under it."""
+    c = C(w, h, "b9a67c")
+    fn(c, w, h)
+    a = c.done()
+    rng = np.random.default_rng(seed)
+    a[..., :3] = ndi.gaussian_filter(a[..., :3], (1.1, 1.1, 0))
+    g = a[..., :3].mean(2, keepdims=True) / 255
+    g = np.clip((g - .06) * 1.08 + (rng.normal(0, .035, g.shape)), 0, 1)
+    yy, xx = np.mgrid[0:h, 0:w]
+    v = 1 - .5 * (((xx / w - .5) * 1.5) ** 2 + ((yy / h - .5) * 1.5) ** 2)[..., None]
+    a[..., :3] = g * v * np.array([226, 196, 146]) + np.array([22, 15, 9])
+    c = C(w + 44, h + 78, "d8ccaa")
+    c.im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").resize((w * S, h * S), Image.BICUBIC), (22 * S, 22 * S))
+    c.text(cap, 20, h + 32, w + 24, h + 64, "marker", ink, rot=random.Random(seed).uniform(-1.5, 1.5), size=24)
+    put(name, age(c.done(), seed, .05, .30, .5, .8, .15), m, "room_b")
+
+
+def walls():
+    """Bigger things for the walls round the open floor, on a sheet of their own."""
+    rng = np.random.default_rng(5)
+    # the board that hung over the shop before the neon: hand painted, then nineteen winters
+    W, HH = 1960, 400
+    c = C(W, HH, "1f3a30")
+    c.rect(18, 18, W - 19, HH - 19, None, "b08a3c", 7)
+    c.rect(34, 34, W - 35, HH - 35, None, "b08a3c", 2)
+    for dx, col in ((7, "0e1a15"), (4, "7a2418"), (0, "e2d3a4")):
+        c.text("DALE\u2019S HOBBY HOLE", 90 + dx, 52 + dx, W - 90 + dx, 262 + dx, "playfair", col)
+    c.text("MODELS  \u00b7  RAILWAYS  \u00b7  RACING CARS  \u00b7  ADVICE", 150, 296, W - 150, 344, "playfair", "c9a24e")
+    a = age(c.done(), 201, .18, .45, .9, .4, .7)
+    wood = noise(W, HH, 5, rng, 3, (24, .5))[..., None]
+    n = noise(W, HH, 26, rng, 5, (2.2, 1)) * .7 + noise(W, HH, 260, rng, 2) * .3
+    yy = np.linspace(0, 1, HH)[:, None]
+    bare = np.clip((n + .13 * np.abs(yy - .5) * 2 - .62) * 14, 0, 1)[..., None]
+    a[..., :3] = a[..., :3] * (1 - bare) + (np.array([104, 92, 76]) * (.55 + .7 * wood)) * bare
+    for i in range(1, 4):                              # joints of the boards
+        a[i * 100 - 1:i * 100 + 1, :, :3] *= .35
+        a[i * 100 + 1:i * 100 + 3, :, :3] *= 1.12
+    put("fascia", a, 3.0, "room_b")
+    # vinyl banner
+    W, HH = 1500, 330
+    c = C(W, HH, "b8a987")
+    c.rect(0, 0, W, 34, "7a1c12")
+    c.rect(0, HH - 34, W, HH, "7a1c12")
+    c.text("GRAND RE-OPENING", 60, 58, W - 60, 208, "anton", "7a1c12")
+    c.text("SECOND ATTEMPT.   FREE TEA (ONE).", 230, 228, W - 230, 280, "barlow", "22201d")
+    for x in (24, W / 3, 2 * W / 3, W - 24):
+        for y in (17, HH - 17):
+            c.oval(x - 9, y - 9, x + 9, y + 9, "8c8674", "2a2622", 3)
+    a = age(c.done(), 202, .16, .5, .6, .7, .1)
+    fold = .82 + .25 * noise(W, HH, 60, rng, 3, (.35, 6))[..., None]
+    a[..., :3] *= fold
+    put("banner", a, 2.5, "room_b")
+    # print on the brewery mirror: gilt, with holes where the silver shows
+    W, HH = 1000, 700
+    c = C(W, HH)
+    c.rect(26, 26, W - 27, HH - 27, None, "b8903e", 6, r=30)
+    c.rect(44, 44, W - 45, HH - 45, None, "b8903e", 2, r=20)
+    c.text("DOLDRUM", 120, 90, W - 120, 270, "playfair", "c9a24e")
+    c.line([(180, 296), (420, 296)], "c9a24e", 4)
+    c.line([(580, 296), (820, 296)], "c9a24e", 4)
+    c.text("EST.", 440, 280, 496, 312, "playfair", "c9a24e")
+    c.text("1902", 506, 280, 566, 312, "playfair", "c9a24e")
+    c.text("PALE ALES", 250, 330, 750, 410, "playfair", "a83420")
+    c.poly([(500, 440), (560, 520), (440, 520)], "c9a24e")               # an anvil that sinks
+    c.rect(420, 520, 580, 546, "c9a24e")
+    for k in range(3):
+        c.line([(330 + 30 * k, 566 + 14 * k), (670 - 30 * k, 566 + 14 * k)], "c9a24e", 4)
+    c.text("BREWED UNDER PROTEST", 260, 620, 740, 652, "barlow", "c9a24e")
+    put("mirror", chip(c.done(), 203, .20, 10), 1.25, "room_b")
+    # how a dispute is settled
+    c = C(520, 740, "dccfa8")
+    c.rect(12, 12, 507, 727, None, "7a1c12", 6)
+    c.text("DISPUTES", 40, 34, 480, 128, "anton", "7a1c12")
+    c.text("PROCEDURE", 40, 134, 480, 176, "barlow", "1d1b1a")
+    for i, (q, z) in enumerate((("1.", "STEP INTO THE BOX."), ("2.", "GLASSES OFF. YOURS."), ("3.", "NO TOOLS OVER 9 INCHES."), ("4.", "NOT THE FACE. (KEV: THE FACE.)"), ("5.", "LAST ONE STANDING IS RIGHT."), ("6.", "HE MAKES THE TEA."))):
+        y = 206 + i * 72
+        c.text(q, 40, y, 84, y + 44, "anton", "7a1c12", "lm")
+        c.text(z, 92, y + 2, 484, y + 42, "barlow", "1d1b1a", "lm", size=36)
+    c.text("STILL UNHAPPY? SEE OTHER SIDE.", 60, 654, 460, 690, "barlow", "7a1c12")
+    put("procedure", age(c.done(), 204, .08, .40, .8, .8, .4), .54, "room_b")
+
+    def league(c, w, h):
+        c.rect(0, 0, w, h, "8c7a58")
+        c.rect(0, h * .62, w, h, "4a3c28")
+        for i, (x, k) in enumerate(((40, .74), (84, .80), (124, .70), (166, .78), (208, .72), (252, .82))):
+            person(c, x, h * .97, h * k, ("2a2118", "3a2e20", "241c14", "33281c")[i % 4], wide=(1, 1.25, .9, 1.1, 1, 1.3)[i])
+        c.rect(20, h * .80, w - 20, h * .90, "a08a60")
+
+    def third(c, w, h):
+        c.rect(0, 0, w, h, "9a8864")
+        c.rect(0, h * .75, w, h, "5a4a30")
+        person(c, w * .42, h * .99, h * .92, "2a2118", (.18, .10), 1.15)
+        c.poly([(w * .66, h * .16), (w * .76, h * .16), (w * .73, h * .28), (w * .72, h * .36), (w * .70, h * .36), (w * .69, h * .28)], "e8dcb4")
+
+    def jump(c, w, h):
+        c.rect(0, 0, w, h, "b4a47c")
+        c.poly([(0, h), (0, h * .74), (w * .34, h * .52), (w * .34, h)], "3a2e20")
+        c.rect(w * .34, h * .88, w, h, "55452e")
+        with_ = [(150, 60), (246, 44), (252, 66), (236, 80), (160, 92)]
+        c.poly(with_, "201812")
+        for x, y in ((174, 96), (232, 82)):
+            c.oval(x - 13, y - 13, x + 13, y + 13, "100c08")
+
+    def absent(c, w, h):
+        c.rect(0, 0, w, h, "85734f")
+        c.rect(0, h * .7, w, h, "3e3222")
+        c.rect(118, 92, 182, 134, "2a2118")
+        c.rect(112, 134, 188, 146, "2a2118")
+        for x in (116, 180):
+            c.rect(x, 146, x + 5, 204, "2a2118")
+
+    def opening(c, w, h):
+        c.rect(0, 0, w, h, "a09a88")
+        c.rect(30, 62, 270, 186, "4e4231")
+        c.rect(30, 62, 270, 90, "2a3a30")
+        c.text("DALE'S HOBBY HOLE", 50, 66, 250, 86, "playfair", "e2d3a4")
+        c.rect(60, 104, 150, 170, "c8b890")
+        c.rect(180, 104, 226, 186, "221a12")
+        c.rect(0, 186, w, h, "5a5448")
+        person(c, 164, 196, 84, "15100c")
+        r = random.Random(9)
+        for _ in range(90):
+            x, y = r.uniform(0, w), r.uniform(0, h)
+            c.line([(x, y), (x - 3, y + 12)], "c8c2ae", 1)
+
+    def dog(c, w, h):
+        c.rect(0, 0, w, h, "a8946a")
+        c.rect(0, h * .78, w, h, "62523a")
+        c.oval(96, 96, 216, 172, "2e241a")
+        c.oval(186, 58, 246, 112, "2e241a")
+        c.poly([(190, 74), (178, 116), (200, 104)], "1a1410")
+        c.poly([(236, 84), (262, 92), (240, 104)], "2e241a")
+        for x in (112, 134, 178, 200):
+            c.rect(x, 150, x + 12, 196, "2e241a")
+        c.line([(98, 130), (70, 104)], "2e241a", 7)
+
+    def cropped(c, w, h):
+        c.rect(0, 0, w, h, "9c8a64")
+        person(c, w * .33, h * 1.02, h * .9, "2a2118", None, 1.15)
+        person(c, w * .60, h * 1.02, h * .82, "5a3a2a")
+        p = [(w * .50, 0)]
+        r = random.Random(4)
+        p += [(w * (.50 + r.uniform(-.025, .025)), h * k / 9) for k in range(1, 10)] + [(w, h), (w, 0)]
+        c.poly(p, "e2d6b4")
+
+    def wreck(c, w, h):
+        c.rect(0, 0, w, h, "aa9870")
+        c.rect(0, h * .72, w, h, "54452e")
+        r = random.Random(6)
+        for _ in range(34):
+            x, y, q = r.gauss(150, 44), h * .80 - abs(r.gauss(0, 26)), r.uniform(8, 30)
+            t = r.uniform(0, 6.28)
+            c.poly([(x + q * math.cos(t + k * 1.6 + r.uniform(-.3, .3)), y + q * .6 * math.sin(t + k * 1.6)) for k in range(4)], r.choice(("1a1410", "3a2e20", "6a5638", "281e14")))
+        c.oval(206, 150, 240, 184, "100c08")
+    for i, (cap, fn) in enumerate((("THURSDAY LEAGUE, 2009", league), ("ME. THIRD. (OF THREE)", third), ("KEV, BRIEFLY", jump), ("TERRY (ABSENT)", absent), ("OPENING DAY. DRY SPELL", opening), ("THE MANAGER, 2007-15", dog), ("ME, HAPPY", cropped), ("NOBODY'S FAULT", wreck))):
+        photo("photo%d" % i, 220 + i, cap, fn)
+    # cards for the board by the door
+    for i, (t, col, ink) in enumerate((("FOR SALE|ONE CAR. RUNS.|(AWAY)", "dccf9e", "24408a"), ("WANTED|OPPONENT.|ANY STANDARD", "d8cdb4", "1d1b1a"), ("DRUMMER|HAS LEFT.|KEEP THE DRUMS", "c8b46a", "8a1a10"), ("BATTERIES|BOUGHT. SOLD.|BURIED", "d4c8a4", "1d1b1a"),
+                                       ("LOST|FAITH. REWARD.|ASK FR. MIKE", "d8d2c0", "24408a"), ("ROOM TO LET|NO MODELLERS", "cfae9a", "1d1b1a"), ("KEV|IS BARRED|UNTIL THURSDAY", "dccf9e", "8a1a10"), ("SWAP|LAWNMOWER FOR|LAWN", "b8c4b0", "1d1b1a"))):
+        c = C(230, 150, col)
+        for k in range(5):
+            c.line([(8, 44 + k * 24), (222, 44 + k * 24)], "a8a08c", 1)
+        for k, q in enumerate(t.split("|")):
+            c.text(q, 14, 10 + k * 46, 216, 48 + k * 46, "marker", ink, "mm", random.Random(i * 7 + k).uniform(-2, 2), size=34)
+        put("card%d" % i, age(c.done(), 240 + i, .06, .3, .6, .6, .1), .15, "room_b")
+    # number plates of cars that did not come back
+    for i, t in enumerate(("OU 71 OUT", "D 34 D", "KEV 1N")):
+        c = C(260, 62, "c8b04a" if i % 2 else "cfc8b4")
+        c.rect(3, 3, 256, 58, None, "1b1a18", 2, r=6)
+        c.text(t, 16, 10, 244, 52, "road", "1b1a18")
+        put("plate%d" % i, age(c.done(), 260 + i, .05, .4, .9, .3, .8), .52, "room_b")
+
+
 def lit():
     """Glass with a lamp behind it."""
     W, HH = 560, 640
@@ -477,11 +662,27 @@ def lit():
     c = C(260, 90, "0a1408")                           # call display: the last number
     c.text("88", 60, 8, 200, 82, "anton", "e0761c")
     put("call", c.done(), .24, "room_lit")
+    W, HH = 700, 470                                   # cigarette machine
+    c = C(W, HH, "7a2016")
+    c.rect(0, 0, W, 120, "d8c490")
+    c.text("CHAPLAIN", 40, 14, 660, 92, "playfair", "7a2016")
+    c.text("FOR THE LAST FEW WALKS", 170, 94, 530, 114, "barlow", "7a2016")
+    for i, (n, col, x2) in enumerate((("CHAPLAIN", "c8b070", "KING SIZE"), ("CHAPLAIN", "8fa0a8", "MENTHOL"), ("STOIC", "3a4a5e", "FILTER"), ("WIDOW", "20201e", "SLIMS"), ("CHAPLAIN", "a83420", "UNTIPPED"), ("EMPTY", "5a4a3a", "SINCE MAY"))):
+        x = 22 + i * 111
+        c.rect(x, 140, x + 100, 292, col, "2a120c", 3)
+        c.text(n, x + 8, 150, x + 92, 178, "playfair", "e8dcb8" if i not in (0,) else "5a1a10")
+        c.oval(x + 28, 190, x + 72, 234, None, "e8dcb8", 3)
+        c.text(x2, x + 10, 254, x + 90, 278, "barlow", "e8dcb8")
+        c.rect(x + 18, 306, x + 82, 330, "e8dcb8")
+        c.text("£4.80" if i != 4 else "£4.79", x + 22, 308, x + 78, 328, "barlow", "1b1a18")
+    c.text("EXACT MONEY. NO CHANGE IN HERE, OR ANYWHERE.", 60, 372, 640, 404, "barlow", "e8dcb8")
+    c.text("PULL DRAWER. THEN PULL AGAIN.", 160, 420, 540, 446, "barlow", "e8dcb8")
+    put("cigs", age(c.done(), 270, .04, .3, .5, .6, .2), .70, "room_lit")
 
 
 def pack():
     json_ = {}
-    for sheet, W in (("room", 4096), ("room_lit", 1280)):
+    for sheet, W in (("room", 4096), ("room_b", 2048), ("room_lit", 1280)):
         it = sorted([(n, a, m) for n, (a, m, s) in ITEMS.items() if s == sheet], key=lambda q: -q[1].shape[0])
         x = y = row = 4
         pos = []
@@ -608,8 +809,10 @@ def rug():
 if __name__ == "__main__":
     os.makedirs(SIGNS, exist_ok=True)
     unlit()
+    walls()
     lit()
     pack()
-    card()
-    peg()
-    rug()
+    if "--signs" not in sys.argv:
+        card()
+        peg()
+        rug()

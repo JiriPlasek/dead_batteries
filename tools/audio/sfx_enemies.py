@@ -90,7 +90,7 @@ def bloater_burst():
 def gib_splat():
     src = (("sb_splat153", 0.04, 0.32, 0.95), ("gor_w11", 0.08, 0.4, 0.9), ("gor_fg104", 0.08, 0.5, 0.95), ("borax05", 0.13, 0.5, 0.95), ("ss_wound5", 0.0, 0.3, 0.9),
            ("gor_cf8", 0.03, 0.35, 0.9), ("lb_oranges6", 0.0, 0.35, 0.8), ("sb_splat153", 0.54, 0.85, 0.85))
-    return [stack((hit(k, a, b, r, start=-16, end=-42, out=90), 0, -17), (thump(120, 60, 0.14, 0.03), 0, -21)) for k, a, b, r in src]
+    return [firm(stack((hit(k, a, b, r, start=-16, end=-42, out=90), 0, -17), (thump(120, 60, 0.14, 0.03), 0, -21)), 16.5) for k, a, b, r in src]
 
 
 @sfx("bone_crunch", mix=-20.5, range_m=45, voices=6, pitch_var=0.12)
@@ -100,7 +100,7 @@ def bone_crunch():
     out = []
     for i, (k, a, b, r) in enumerate(src):
         wet = hit(("gor_w4", "borax16", "jelly09", "gor_w14")[i % 4], None, 0.4, 0.95, end=-36)
-        out.append(stack((hit(k, a, b, r, start=-18, end=-42, out=70), 0, -17), (thump(150, 70, 0.12, 0.028), 0, -21), (wet[: int(0.22 * SR)], 0.01, -24)))
+        out.append(firm(stack((hit(k, a, b, r, start=-18, end=-42, out=70), 0, -17), (thump(150, 70, 0.12, 0.028), 0, -21), (wet[: int(0.22 * SR)], 0.01, -24)), 16.5))
     return out
 
 

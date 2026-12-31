@@ -1,6 +1,6 @@
 {
  "about": "The Room. Metres, x right, y up, z toward the front, origin on the floor under the middle of the table. boxes: what nobody walks through (centre, half size, yaw in degrees). lamps: energy as in Godot with attenuation 2 (white wall at 1 m from energy 1 = 1), cone = half angle; tube = strip lamp of the given length along `along`. nodes: files that stand on their own.",
- "state": "blockout",
+ "state": "baked",
  "size": {
   "x": [
    -6.4,
@@ -239,6 +239,34 @@
    "yaw": 0.0
   },
   {
+   "id": "extinguishers",
+   "at": [
+    6.27,
+    0.375,
+    4.28
+   ],
+   "half": [
+    0.13,
+    0.375,
+    0.2
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "standard_lamp",
+   "at": [
+    6.02,
+    0.85,
+    8.72
+   ],
+   "half": [
+    0.18,
+    0.85,
+    0.18
+   ],
+   "yaw": 0.0
+  },
+  {
    "id": "sofa",
    "at": [
     5.89,
@@ -285,12 +313,12 @@
    "at": [
     2.975,
     0.5,
-    10.265
+    10.33
    ],
    "half": [
     0.625,
     0.5,
-    0.315
+    0.27
    ],
    "yaw": 0.0
   },
@@ -299,12 +327,12 @@
    "at": [
     -2.48,
     0.75,
-    10.235
+    10.315
    ],
    "half": [
     0.3,
     0.75,
-    0.315
+    0.285
    ],
    "yaw": 0.0
   },
@@ -313,7 +341,7 @@
    "at": [
     -3.2,
     0.6,
-    10.275
+    10.305
    ],
    "half": [
     0.22,
@@ -399,7 +427,7 @@
    "kind": "spot",
    "at": [
     0.0,
-    2.58,
+    2.5,
     0.0
    ],
    "dir": [
@@ -438,8 +466,8 @@
     0.749,
     0.4863
    ],
-   "energy": 0.9,
-   "range": 8.0,
+   "energy": 1.4,
+   "range": 9.0,
    "cone": 180.0,
    "group": 1,
    "shadow": false,
@@ -470,7 +498,7 @@
     0.9412,
     0.8627
    ],
-   "energy": 4.2,
+   "energy": 9.0,
    "range": 9.0,
    "cone": 78.0,
    "group": 2,
@@ -501,7 +529,7 @@
     0.9412,
     0.8627
    ],
-   "energy": 4.2,
+   "energy": 6.0,
    "range": 9.0,
    "cone": 78.0,
    "group": 2,
@@ -532,7 +560,7 @@
     0.9412,
     0.8627
    ],
-   "energy": 4.2,
+   "energy": 9.0,
    "range": 9.0,
    "cone": 78.0,
    "group": 2,
@@ -558,25 +586,26 @@
     0.2902,
     0.2353
    ],
-   "energy": 0.55,
+   "energy": 0.8,
    "range": 4.5,
    "cone": 180.0,
    "group": 3,
    "shadow": false,
-   "size": 0.8
+   "size": 0.8,
+   "static": true
   },
   {
    "id": "street",
    "kind": "spot",
    "at": [
-    4.6,
-    3.6,
-    -9.2
+    3.9,
+    3.8,
+    -9.3
    ],
    "dir": [
-    -0.2808,
-    -0.4212,
-    0.8624
+    -0.1002,
+    -0.4208,
+    0.9016
    ],
    "colour": [
     1.0,
@@ -588,7 +617,60 @@
    "cone": 34.0,
    "group": 3,
    "shadow": true,
-   "size": 0.15
+   "size": 0.15,
+   "static": true
+  },
+  {
+   "id": "shelf_1",
+   "kind": "spot",
+   "at": [
+    -3.2,
+    3.02,
+    -5.18
+   ],
+   "dir": [
+    0.0,
+    -0.8645,
+    0.5026
+   ],
+   "colour": [
+    1.0,
+    0.8118,
+    0.5725
+   ],
+   "energy": 3.6,
+   "range": 6.0,
+   "cone": 72.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.5,
+   "static": true
+  },
+  {
+   "id": "shelf_2",
+   "kind": "spot",
+   "at": [
+    -0.2,
+    3.02,
+    -5.18
+   ],
+   "dir": [
+    0.0,
+    -0.8645,
+    0.5026
+   ],
+   "colour": [
+    1.0,
+    0.8118,
+    0.5725
+   ],
+   "energy": 3.6,
+   "range": 6.0,
+   "cone": 72.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.5,
+   "static": true
   },
   {
    "id": "fridge",
@@ -613,32 +695,8 @@
    "cone": 70.0,
    "group": 3,
    "shadow": false,
-   "size": 0.4
-  },
-  {
-   "id": "coin_machine",
-   "kind": "spot",
-   "at": [
-    5.68,
-    1.35,
-    5.25
-   ],
-   "dir": [
-    -0.995,
-    -0.0995,
-    0.0
-   ],
-   "colour": [
-    1.0,
-    0.7059,
-    0.3529
-   ],
-   "energy": 0.9,
-   "range": 4.0,
-   "cone": 75.0,
-   "group": 3,
-   "shadow": false,
-   "size": 0.4
+   "size": 0.4,
+   "static": true
   },
   {
    "id": "office",
@@ -663,32 +721,86 @@
    "cone": 70.0,
    "group": 3,
    "shadow": false,
-   "size": 0.4
+   "size": 0.4,
+   "static": true
   },
   {
-   "id": "battery_box",
+   "id": "case",
+   "kind": "spot",
+   "at": [
+    -6.02,
+    1.8,
+    -1.35
+   ],
+   "dir": [
+    0.5524,
+    -0.8336,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.8275,
+    0.6039
+   ],
+   "energy": 2.2,
+   "range": 4.0,
+   "cone": 75.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.4,
+   "static": true
+  },
+  {
+   "id": "wall_left",
+   "kind": "spot",
+   "at": [
+    -6.12,
+    2.52,
+    3.35
+   ],
+   "dir": [
+    0.7181,
+    -0.6184,
+    -0.3192
+   ],
+   "colour": [
+    1.0,
+    0.7608,
+    0.4863
+   ],
+   "energy": 2.0,
+   "range": 5.0,
+   "cone": 70.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.12,
+   "static": true
+  },
+  {
+   "id": "counter",
    "kind": "omni",
    "at": [
-    0.0,
-    0.74,
-    3.86
+    -5.2,
+    1.32,
+    -4.5
    ],
    "dir": [
     0.0,
-    0.0,
-    1.0
+    -1.0,
+    0.0
    ],
    "colour": [
-    0.651,
     1.0,
-    0.2275
+    0.8078,
+    0.5412
    ],
-   "energy": 0.16,
-   "range": 2.2,
+   "energy": 0.7,
+   "range": 3.0,
    "cone": 180.0,
    "group": 3,
    "shadow": false,
-   "size": 0.15
+   "size": 0.12,
+   "static": true
   },
   {
    "id": "bench",
@@ -713,7 +825,216 @@
    "cone": 58.0,
    "group": 3,
    "shadow": true,
-   "size": 0.06
+   "size": 0.06,
+   "static": true
+  },
+  {
+   "id": "ale",
+   "kind": "omni",
+   "at": [
+    6.14,
+    2.14,
+    -0.52
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.6039,
+    0.2353
+   ],
+   "energy": 0.8,
+   "range": 4.5,
+   "cone": 180.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.5,
+   "static": true
+  },
+  {
+   "id": "sofa",
+   "kind": "spot",
+   "at": [
+    5.9,
+    2.92,
+    7.3
+   ],
+   "dir": [
+    0.158,
+    -0.9874,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.7608,
+    0.4863
+   ],
+   "energy": 3.2,
+   "range": 6.0,
+   "cone": 74.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.12,
+   "static": true
+  },
+  {
+   "id": "standard",
+   "kind": "omni",
+   "at": [
+    6.02,
+    1.54,
+    8.72
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.6745,
+    0.3608
+   ],
+   "energy": 1.5,
+   "range": 6.0,
+   "cone": 180.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.4,
+   "static": true
+  },
+  {
+   "id": "mirror",
+   "kind": "spot",
+   "at": [
+    -6.2,
+    2.13,
+    5.7
+   ],
+   "dir": [
+    0.2149,
+    -0.9766,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.7608,
+    0.4863
+   ],
+   "energy": 1.2,
+   "range": 4.5,
+   "cone": 74.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.5,
+   "static": true
+  },
+  {
+   "id": "cigs",
+   "kind": "spot",
+   "at": [
+    -6.1,
+    1.6,
+    7.1
+   ],
+   "dir": [
+    0.9968,
+    -0.0797,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.6039,
+    0.3529
+   ],
+   "energy": 0.7,
+   "range": 4.0,
+   "cone": 78.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.6,
+   "static": true
+  },
+  {
+   "id": "notices",
+   "kind": "spot",
+   "at": [
+    4.05,
+    2.42,
+    10.18
+   ],
+   "dir": [
+    0.0,
+    -0.8645,
+    0.5026
+   ],
+   "colour": [
+    1.0,
+    0.7608,
+    0.4863
+   ],
+   "energy": 1.5,
+   "range": 5.0,
+   "cone": 70.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.12,
+   "static": true
+  },
+  {
+   "id": "coin_machine",
+   "kind": "spot",
+   "at": [
+    5.68,
+    1.35,
+    5.25
+   ],
+   "dir": [
+    -0.995,
+    -0.0995,
+    0.0
+   ],
+   "colour": [
+    1.0,
+    0.7059,
+    0.3529
+   ],
+   "energy": 0.9,
+   "range": 4.0,
+   "cone": 75.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.4,
+   "static": true
+  },
+  {
+   "id": "battery_box",
+   "kind": "omni",
+   "at": [
+    0.0,
+    0.6,
+    3.98
+   ],
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "colour": [
+    0.651,
+    1.0,
+    0.2275
+   ],
+   "energy": 0.13,
+   "range": 2.4,
+   "cone": 180.0,
+   "group": 3,
+   "shadow": false,
+   "size": 0.15,
+   "static": true
   },
   {
    "id": "darts",
@@ -738,7 +1059,8 @@
    "cone": 40.0,
    "group": 3,
    "shadow": false,
-   "size": 0.06
+   "size": 0.06,
+   "static": true
   }
  ],
  "cameras": [
@@ -871,16 +1193,16 @@
   {
    "id": "whole_room",
    "at": [
-    -5.4,
-    2.6,
-    9.9
+    -4.55,
+    2.75,
+    9.85
    ],
    "look": [
-    1.0,
-    0.7,
+    0.9,
+    0.6,
     -0.6
    ],
-   "fov": 55
+   "fov": 58
   }
  ],
  "nodes": {
@@ -898,7 +1220,7 @@
    "at": [
     0.62,
     0.06,
-    10.56
+    10.61
    ],
    "yaw": 0.0
   },
@@ -961,7 +1283,7 @@
     1.6
    ],
    [
-    0.0,
+    -1.25,
     4.05
    ]
   ],
@@ -969,5 +1291,41 @@
    -5.75,
    -4.1
   ]
+ },
+ "bake": {
+  "about": "light on a white surface = max * texel^2 * colour, added to the real lamps of groups 1 and 2. glow: group 3 in its own colours, max * texel^2, instead of the third channel.",
+  "atlases": {
+   "a": "light_a.png"
+  },
+  "groups": {
+   "1": {
+    "max": 0.2553,
+    "colour": [
+     1.8635,
+     0.8163,
+     0.2528
+    ]
+   },
+   "2": {
+    "max": 0.1014,
+    "colour": [
+     1.2792,
+     0.975,
+     0.4026
+    ]
+   },
+   "3": {
+    "max": 5.0374,
+    "colour": [
+     1.5553,
+     0.8862,
+     0.4619
+    ]
+   }
+  },
+  "glow": {
+   "a": "glow_a.png",
+   "max": 9.1812
+  }
  }
 }

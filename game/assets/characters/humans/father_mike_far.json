@@ -1,0 +1,24 @@
+{
+ "materials": {
+  "body": {
+   "diff": "father_mike_far_diff.jpg",
+   "nor": "father_mike_far_nor.png",
+   "arm": "father_mike_far_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "cloth"
+  }
+ },
+ "height_m": 1.815,
+ "hips_height_m": 0.9813,
+ "motion_scale": 1.0774,
+ "notes": "father_mike for far away: one mesh, one material, the same skeleton, clips, motion_scale and blend shapes as father_mike.glb. Glasses, hair and hat are part of the mesh, nothing is transparent.",
+ "bones": 56,
+ "triangles": 5877,
+ "blend_shapes": [
+  "angry",
+  "blink",
+  "grin",
+  "pain"
+ ]
+}

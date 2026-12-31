@@ -101,8 +101,9 @@ def battery_pickup():
 @sfx("crate_land", mix=-15, lufs=-15, range_m=130, voices=4, pitch_var=0.07, limit_db=8)
 def crate_land():
     out = []
-    for i, (k, a, b, r) in enumerate((("warehouse_crate", None, 1.3, 0.85), ("rd_metalwood:wood_falling_03", None, 1.0, 0.8), ("wood_debris2", None, 1.2, 0.85))):
-        nails = hit("rd_metalwood:tools_0%d" % (6 + i), None, None, 0.9, end=-34)[: int(0.35 * SR)]
+    for i, (k, a, b, r) in enumerate((("warehouse_crate", None, 1.3, 0.85), ("rd_metalwood:wood_falling_03", None, 1.0, 0.8), ("wood_debris2", None, 1.2, 0.85),
+                                      ("wood_debris13", 0.0, 0.55, 1.25), ("rd_metalwood:wood_falling_05", None, 1.0, 0.75))):
+        nails = hit("rd_metalwood:tools_0%d" % (6 + i % 3), None, None, 0.9 if i < 3 else 1.15, end=-34)[: int(0.35 * SR)]
         out.append(stack((hit(k, a, b, r, start=-12, end=-44, out=250), 0, -15), (hit("wood_hard1", 0, 0.8, 0.7, start=-12, out=200), 0, -17), (thump(95, 38, 0.45, 0.11), 0, -14), (nails, 0.03, -26),
                          (seg("soil13", 0.1, 0.9, 1.0, out=400), 0.02, -25)))
     return out
@@ -136,8 +137,8 @@ def crate_tick():
     out = []
     for i, (a, b) in enumerate(((0.95, 1.0), (1.04, 1.1), (1.12, 1.2), (1.27, 1.34))):
         peg = lp(hit("gear_spin8", a, b, 0.62, start=-14, end=-28), 7000)
-        card = hit(C + "card-place-%d" % (1 + i % 3), None, None, 1.5, start=-8, end=-24)
-        out.append(stack((peg[: int(0.05 * SR)], 0, -20), (card[: int(0.06 * SR)], 0, -18), (thump(420, 220, 0.05, 0.012), 0, -23)))
+        card = hit(C + "card-place-%d" % (1 + i), None, None, 1.5, start=-8, end=-24)
+        out.append(firm(stack((peg[: int(0.05 * SR)], 0, -20), (card[: int(0.06 * SR)], 0, -18), (thump(420, 220, 0.05, 0.012), 0, -23)), 20))
     return out
 
 

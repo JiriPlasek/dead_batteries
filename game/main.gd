@@ -14,6 +14,8 @@ var chat := Chat.new()
 var room := Room.new()
 var crew := Crew.new()
 var placing := Placing.new()
+var fight := Fight.new()
+var fight_ui := FightUi.new()
 var _veil := TextureRect.new()             ## The last picture of where we were, fading away over where we are.
 var _veil_t := 0.0
 var _veil_secs := 0.3
@@ -26,7 +28,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n: Node in [arena, run, driver, room, crew, placing]:
+	for n: Node in [arena, run, driver, room, crew, placing, fight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(n)
 	driver.name = "Driver"
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_veil.visible = false
 	ui.add_child(_veil)
 	ui.add_child(hud)
+	ui.add_child(fight_ui)
 	ui.add_child(shop)
 	ui.add_child(spoils)
 	ui.add_child(chat)
@@ -158,8 +161,10 @@ func warm_up(act: int) -> void:
 		await load_.step("Letting people in", 0.94 + i * 0.006)
 	room.enter()
 	room.cam.go(room.view("menu"), 0.0)
+	fight.rehearse()
 	for f in 6:
 		await load_.step("Hiding the evidence", 1.0)
+	fight.wipe()
 	crew.empty()
 	load_.done()
 
@@ -259,13 +264,35 @@ func to_room(view: String, secs := 1.6) -> void:
 		room.cam.go(room.view(view), 0.0))
 
 
+## Whatever was being shown is no longer wanted: somebody else has the camera now.
+func new_scene() -> void:
+	_scene += 1
+
+
+## Among the people at once, for use inside a cut.
+func among(view: String) -> void:
+	_scene += 1
+	_at_view = view
+	room.enter()
+	room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
+	room.cam.go(room.view(view), 0.0)
+
+
+## More than one of us wants the same thing: up out of the table, to where the people are.
+func to_fight() -> void:
+	spoils.shut()
+	crew.from_players(true)
+	menu_changed()
+	rise("whole_room")
+
+
 ## Everybody round the table with their car in their hand.
 func to_placing() -> void:
 	_scene += 1
 	room.spotlight(Vector3.ZERO, Vector3.ONE, 0.0)
 	menu.close()
 	hud.visible = false
-	crew.from_players()
+	crew.from_players(true)
 	crew.unpark()
 	crew.tags = true
 	if not room.shown:
@@ -280,10 +307,11 @@ func to_table() -> void:
 	if room.shown:
 		cut(func() -> void: room.leave(), 0.22)
 	if Run.by_hand():
-		crew.from_players()
+		crew.from_players(true)
 		crew.tags = false
 		crew.unpark()
-		crew.rest_all("idle_controller")
+		for q in Net.players:
+			crew.rest(q, "idle_controller")
 	var c := Game.my_car()
 	if c:
 		arena.cam.follow(c)
