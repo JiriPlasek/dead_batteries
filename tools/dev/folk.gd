@@ -82,8 +82,9 @@ func _empty() -> void:
 	d._rushes.clear()
 	d._guests.clear()
 	horde.wipe()
+	await _secs(0.1)
 	horde.folk.clear()
-	await _secs(0.3)
+	await _secs(0.2)
 	_park(at)
 	me.safe = 0.0
 	await _secs(0.4)
@@ -204,7 +205,7 @@ func _roach() -> void:
 	_tell(dead >= 12 and on_back >= 5, "run over: %d dead, %d of the %d hard ones on their backs" % [dead, on_back, hard])
 	_park(at + Vector3(room - 4.0, 0, 0))
 	await _secs(2.6)
-	_tell(folk.roaches.got_up == on_back, "%d got up again" % folk.roaches.got_up)
+	_tell(folk.roaches.got_up >= on_back - 1, "%d of them got up again" % folk.roaches.got_up)      # One may have been run over once more.
 	var twice := 0
 	for f in them:
 		if f.alive and f.back:
@@ -369,3 +370,208 @@ func _spider() -> void:
 		secs.append(Net.now() - t3)
 		me.control.clear()
 	_tell(secs[1] > 2.7 and secs[1] < 3.4 and secs[2] < 1.4 and pace[1] < pace[0] * 0.8, "the web: %.1f m/s after a second instead of %.1f; gone after %.1f s, with nitro after %.1f s" % [pace[1], pace[0], secs[1], secs[2]])
+
+
+# --- Plastic soldiers -------------------------------------------------------------------------------------------------------------
+
+## A squad with somebody who has the tube, `far` from the middle, on its feet and in one squad.
+func _men(n: int, far: float, tube := true) -> Array[Foe]:
+	var them: Array[Foe] = []
+	for i in n:
+		them.append(_put("rifleman", randf_range(-3.0, 3.0), -far + randf_range(-3.0, 3.0)))
+	if tube:
+		them.append(_put("bazooka", 0.0, -far))
+	await _secs(0.1)
+	for f in them:
+		_up(f)
+	return them
+
+
+func _squad() -> void:
+	var s := horde.folk.soldiers
+	# A car that stays where it is.
+	horde.calm = false
+	var far := minf(room - 3.0, 45.0)
+	var them := await _men(6, far)
+	var f0 := them[0]
+	var t0 := Net.now()
+	var aimed := 0.0
+	var held := 0.0
+	var fired := 0.0
+	var ticks := 0
+	var last := s.shots
+	var bent := 0.0
+	var gaps := Vector2(99.0, 0.0)
+	var warn := Vector3.INF
+	var warned := 0.0
+	hurt = 0.0
+	while Net.now() < t0 + 14.0 and (fired == 0.0 or Net.now() < fired + 0.3):
+		await _secs(0.0084)
+		if aimed == 0.0 and s._orders.size() > 0:
+			aimed = Net.now()
+			var line: Array[Vector2] = []
+			for f in them:
+				if f.def.id == "rifleman":
+					line.append(Vector2(f.pos.x, f.pos.z))
+			var a := Vector2.INF
+			var b := Vector2.INF
+			for p in line:
+				for q in line:
+					if a == Vector2.INF or p.distance_to(q) > a.distance_to(b):
+						a = p
+						b = q
+			for p in line:
+				bent = maxf(bent, absf((p - a).dot((b - a).normalized().orthogonal())))
+			line.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_to(a) < q.distance_to(a))
+			for i in line.size() - 1:
+				gaps = Vector2(minf(gaps.x, line[i].distance_to(line[i + 1])), maxf(gaps.y, line[i].distance_to(line[i + 1])))
+		if held == 0.0 and s._orders.values().any(func(o: Soldiers.Order) -> bool: return o.point != Vector3.INF):
+			held = Net.now()
+		if s.shots > last:
+			ticks += 1
+			last = s.shots
+			if fired == 0.0:
+				fired = Net.now()
+	_tell(aimed > 0.0 and aimed - t0 < 7.0 and bent < 0.6 and gaps.x > 1.5, "six and a tube from %.0f m away: in line and shouting after %.1f s; the line is %.2f m out of true, %.1f to %.1f m from man to man" % [far, aimed - t0, bent, gaps.x, gaps.y])
+	_tell(ticks == 1 and s.shots == 7 and absf(fired - aimed - Soldiers.AIM_SECS) < 0.05 and fired - held > 0.55, "%d shots in %d tick, %.2f s after the shout; the lines stood still for %.2f s before" % [s.shots, ticks, fired - aimed, fired - held])
+	# Where does the rocket come down?
+	for w in Game.vfx._warns:
+		if w.left > 0.0:
+			warn = w.rim.global_position
+			warned = w.left
+	var rocket: Shots.Shot = null
+	for x in Game.shots.shots:
+		if x.kind == "rocket":
+			rocket = x
+	var hit_at := Vector3.INF
+	var t1 := Net.now()
+	while rocket and Game.shots.shots.has(rocket) and Net.now() < t1 + 3.0:
+		hit_at = rocket.pos
+		await _secs(0.0084)
+	_tell(rocket != null and warn != Vector3.INF and _flat(hit_at, warn) < 1.3, "the rocket comes down %.2f m from the middle of its mark, %.2f s after the mark was there; parked car: %.0f health for all of it" % [_flat(hit_at, warn), warned, hurt])
+
+	# Nobody goes back, ever; and they come closer.
+	var way: Array[float] = []
+	t1 = Net.now()
+	var from := s.volleys
+	while Net.now() < t1 + 16.0:
+		_park(at)
+		await _secs(0.25)
+		var d := 0.0
+		var n := 0
+		for f in them:
+			if f.alive and f.state != Foe.S.THROWN:
+				d += _flat(f.pos, me.global_position)
+				n += 1
+		way.append(d / maxi(n, 1))
+	var back := 0.0
+	var low := 999.0
+	for d in way:
+		low = minf(low, d)
+		back = maxf(back, d - low)
+	_tell(back < 2.5 and low < 22.0, "%d volleys in 16 s, one every %.1f s; from %.0f m to %.0f m, never more than %.1f m back" % [s.volleys - from, 16.0 / maxi(s.volleys - from, 1), way[0], way[-1], back])
+
+	# How much of a volley hits somebody who does this or that?
+	for how: String in ["drives on", "turns", "brakes", "jumps"]:
+		var hits := 0
+		var shot := 0
+		var worst := 0
+		for k in 6:
+			await _empty()
+			horde.calm = true
+			them = await _men(5, 24.0, false)
+			var t2 := Net.now()
+			await _secs(1.2)
+			# Across their line of fire, from one side to the other.
+			var side := 1.0 if k % 2 == 0 else -1.0
+			_park(at + Vector3(-side * minf(room - 4.0, 31.0), 0.0, 4.0), -side * PI * 0.5, 29.0)
+			me.control.throttle = 1.0
+			horde.calm = false
+			for q: Soldiers.Squad in s._squads.values():
+				if q.phase == Soldiers.Phase.FORM:
+					q.due = 0.0
+			var n0 := s.shots
+			blows.clear()
+			var seen := 0.0
+			while Net.now() < t2 + 8.0 and (s.shots == n0 or Net.now() < seen + 1.4):
+				await _secs(0.0084)
+				var fixed := s._orders.values().any(func(o: Soldiers.Order) -> bool: return o.point != Vector3.INF)
+				if seen == 0.0 and fixed:
+					seen = Net.now()
+				if seen > 0.0 and Net.now() > seen + 0.22:
+					# That is how long it takes somebody to see that the lines have stopped.
+					match how:
+						"turns":
+							me.control.steer = 1.0
+						"brakes":
+							me.control.throttle = -1.0
+						"jumps":
+							me.control.jump = true
+							me.control.jump_pressed = Net.now() < seen + 0.25
+				if App.opt("why", "") != "":
+					for x in Game.shots.shots:
+						if x.by == "rifleman" and absf((x.pos - me.middle()).dot(x.vel.normalized())) < 0.4:
+							var off := me.global_basis.inverse() * (x.pos - me.middle())
+							print("   %s: car %.1f m/s; shot %.2f in front of its middle, %.2f above" % [how, me.speed, -off.z, off.y])
+			me.control.clear()
+			hits += blows.size()
+			worst = maxi(worst, blows.size())
+			shot += s.shots - n0
+		var share := hits / 6.0
+		var good := share >= 0.7 and share <= 2.6 if how == "drives on" else share <= 1.0
+		_tell(good and shot >= 24, "whoever %s: %.1f of %.1f shots hit, %d at the worst" % [how, share, shot / 6.0, worst])
+
+	# Driven into.
+	await _empty()
+	horde.calm = true
+	them = await _men(6, 24.0, false)
+	await _secs(2.6)
+	me.build.ram = 1.8
+	var mid := Vector3.ZERO
+	for f in them:
+		mid += f.pos / them.size()
+	_park(Vector3(mid.x + 14.0, 0.0, mid.z), PI * 0.5, 31.0)
+	me.control.throttle = 1.0
+	var dead: Array[float] = []
+	var pace := me.speed
+	await _secs(1.0)
+	pace = me.speed
+	me.control.clear()
+	await _secs(4.0)
+	for b in s.toys.all:
+		dead.append(Vector2(b.pos.x - s.toys._from[b].x, b.pos.z - s.toys._from[b].z).length())
+	dead.sort()
+	var lie := s.toys.all.filter(func(b: ToyBodies.Toy) -> bool: return b.still).size()
+	_tell(dead.size() >= 3 and dead[-1] > 12.0 and lie >= dead.size() - 1 and pace > 24.0, "driven into: %d dead, they flew %.0f to %.0f m, %d lie still after four seconds; the car still does %.1f m/s" % [dead.size(), dead[0] if dead.size() else 0.0, dead[-1] if dead.size() else 0.0, lie, pace])
+
+	# On fire.
+	await _empty()
+	horde.calm = true
+	them = await _men(5, 24.0, false)
+	await _secs(2.6)
+	var hot := them[0]
+	var hp := hot.hp
+	horde.hit(hot, 8.0, Foe.IGNITE, Vector3.UP, 0.0, me.slot)
+	var dps := hot.burn_dps
+	hot.max_hp = 9999.0
+	hot.hp = 9999.0
+	horde.calm = false
+	var n1 := s.shots
+	var volley := s.volleys
+	t1 = Net.now()
+	while s.volleys == volley and Net.now() < t1 + 5.0:
+		await _secs(0.02)
+	var burning := hot.burn > 0.0
+	var lost := (9999.0 - hot.hp) / maxf(Net.now() - t1, 0.01)
+	_tell(burning and s.shots - n1 == 4 and lost > dps * 1.8 and s._soft.get(hot.id, 0.0) > 0.4, "on fire: %d of 5 fire; he loses %.0f a second instead of %.0f and has sunk by %d %%" % [s.shots - n1, lost, dps, roundi(s._soft.get(hot.id, 0.0) * 55.0)])
+	hot.hp = 1.0
+	await _secs(1.0)
+	_tell(not hot.alive and s.toys.all.size() == 1 and s.toys.all[0].puddle, "and then he is a puddle (%.0f health at the start)" % hp)
+
+	# Too close.
+	await _empty()
+	horde.calm = false
+	them = await _men(3, 4.0, false)
+	hurt = 0.0
+	await _secs(2.5)
+	_tell(hurt > 0.0, "right in front of them: %.0f health in 2.5 s, from the bayonet" % hurt)

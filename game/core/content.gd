@@ -372,6 +372,7 @@ class EnemyDef:
 	var hold := 0.0                    ## What that costs, per second.
 	var pack := false                  ## Hunts with others: one howls, all of them go round you, and the one behind you jumps.
 	var group := Vector2i.ZERO         ## How many turn up together. Zero: as many as others who think alike.
+	var with := ""                      ## Whoever comes along with a pack of these, as soon as his first wave has come.
 	var jaws := Vector3.ZERO           ## Holds on with its teeth, which are here in its model while it does.
 	var voice := ""                    ## Its own sounds: voice_growl, voice_bite, voice_yelp, voice_howl.
 	var index := 0
@@ -445,10 +446,13 @@ static func _build_enemies() -> void:
 	_enemy("spider", "Spider", 2, "spider", ["spider"],
 		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 12.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4,
 			"voice": "spider"})
-	_enemy("rifleman", "Plastic Rifleman", 2, "shoot", ["plastic_soldier_rifle"],
-		{"hp": 40.0, "speed": 5.0, "dmg": 8.0, "reach": 50.0, "cost": 2.0, "cash": 9, "weight": 36.0, "limit": 30, "stuff": "plastic", "windup": 0.5, "cooldown": 2.0, "shot_speed": 90.0})
-	_enemy("bazooka", "Plastic Bazooka", 2, "lob", ["plastic_soldier_bazooka"],
-		{"hp": 55.0, "speed": 4.6, "dmg": 26.0, "reach": 52.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 13.0, "limit": 9, "stuff": "plastic", "windup": 0.8, "cooldown": 4.4, "shot_speed": 40.0})
+	_enemy("rifleman", "Plastic Rifleman", 2, "squad", ["plastic_soldier_rifle"],
+		{"hp": 34.0, "speed": 7.5, "dmg": 9.0, "shot_dmg": 8.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 1.8, "cash": 8, "weight": 36.0, "limit": 30, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 90.0,
+			"with": "bazooka", "voice": "plastic"})
+	# Never comes alone: one of them is with every squad from the second wave on.
+	_enemy("bazooka", "Plastic Bazooka", 2, "squad", ["plastic_soldier_bazooka"],
+		{"hp": 44.0, "speed": 7.5, "dmg": 26.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 0.0, "limit": 9, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 40.0,
+			"group": Vector2i(1, 1), "voice": "plastic"})
 	_enemy("fly", "Bluebottle", 2, "drone", ["fly"],
 		{"hp": 34.0, "speed": 19.0, "dmg": 8.0, "radius": 0.9, "height": 0.9, "reach": 3.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "stuff": "bug", "cooldown": 1.6, "windup": 0.2})
 	_enemy("teeth", "Chatterteeth", 2, "bite", ["teeth"],

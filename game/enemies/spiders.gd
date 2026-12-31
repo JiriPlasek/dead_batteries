@@ -277,8 +277,8 @@ func worth(f: Foe, _flags: int, _dir: Vector3) -> float:
 
 func tick(_dt: float) -> void:
 	var now := Net.now()
-	for f in horde.list:
-		if f.kind != self or f.state != S.HANG or not f.alive:
+	for f in mine:
+		if f.state != S.HANG or not f.alive:
 			continue
 		var l: Line = _lines.get(f.id)
 		if l and l.go <= 0.0 and flat(f.show - l.foot).length() > 9.0:

@@ -3,12 +3,12 @@ class_name Director
 
 const PACKS: Dictionary[String, Vector2i] = {"walk": Vector2i(5, 9), "run": Vector2i(3, 6), "boom": Vector2i(1, 2), "shoot": Vector2i(2, 4), "lob": Vector2i(1, 2),
 	"drone": Vector2i(2, 3), "drive": Vector2i(1, 2), "shield": Vector2i(1, 1), "leap": Vector2i(4, 8), "spit": Vector2i(1, 2), "abduct": Vector2i(1, 1), "brute": Vector2i(1, 1),
-	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1), "roach": Vector2i(5, 9), "spider": Vector2i(2, 3)}
+	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1), "roach": Vector2i(5, 9), "spider": Vector2i(2, 3), "squad": Vector2i(4, 6)}
 ## Who runs in a rush, and who comes to watch a boss: whoever comes on foot and in numbers.
 const RUNNERS: Array[String] = ["walk", "run", "leap", "roach"]
 const WATCHERS: Array[String] = ["walk", "run", "boom", "leap", "roach"]
 ## Who can be fetched if he has been left behind somewhere.
-const FETCHED: Array[String] = ["walk", "run", "boom", "shoot", "lob", "leap", "spit", "roach", "spider"]
+const FETCHED: Array[String] = ["walk", "run", "boom", "shoot", "lob", "leap", "spit", "roach", "spider", "squad"]
 
 ## How many of the difficult ones may be about, first wave to last. What stays at a distance also stays alive, so without
 ## this a crowd that is not shot quickly turns into nothing but gunmen.
@@ -21,7 +21,7 @@ const RUSH_SIZE: Array[float] = [0.7, 1.0, 1.15, 1.4]
 ## What Dale says when somebody shows up for the first time.
 const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustler": "rustler_spawn", "bloater": "bloater_first",
 	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
-	"roach": "roach_first", "spider": "spider_first"}
+	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first"}
 
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7
@@ -97,7 +97,7 @@ static func sting(wave_: int) -> float:
 ## the other, and from their first wave on there is always one of the big ones. Two in the end, for those who are many.
 func _invite(in_act: int) -> void:
 	_guests.clear()
-	var fresh := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.from_wave == in_act and in_act > 0 and not e.elite)
+	var fresh := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.from_wave == in_act and in_act > 0 and not e.elite and e.weight > 0.0)
 	for i in fresh.size():
 		_guests.append({"who": fresh[i], "at": 0.10 + 0.34 * i / fresh.size()})
 	# The big ones do not come together, unless there are enough people to go round.
@@ -329,3 +329,7 @@ func _pack(e: Content.EnemyDef, n: int) -> void:
 	for i in n:
 		var f := Game.horde.spawn(e.id, _beside(p, 2.0 + n * 0.8))
 		f.howls = e.pack and i == 0
+	var more: Content.EnemyDef = Content.enemies.get(e.with)
+	if more and more in _pool and _space_for(more) > 0:
+		Game.horde.spawn(more.id, _beside(p, 2.0 + n * 0.8))
+		purse -= more.cost

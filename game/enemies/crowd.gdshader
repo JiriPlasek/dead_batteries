@@ -44,6 +44,8 @@ void vertex() {
 		TANGENT = normalize(mat3(m) * TANGENT);
 		BINORMAL = normalize(cross(NORMAL, TANGENT)) ;
 	}
+	// Somebody who melts is not equally big in every direction. The light has to know that.
+	NORMAL = normalize(NORMAL / vec3(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz)));
 }
 
 void fragment() {

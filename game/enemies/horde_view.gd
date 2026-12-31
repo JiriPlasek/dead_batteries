@@ -207,13 +207,16 @@ func fired(f: Foe, from: Vector3, dir: Vector3, kind: int) -> void:
 		Sfx.at("alien_shot", from)
 	else:
 		Game.vfx.flash(from, dir, 0.8, Color(1.0, 0.7, 0.35))
-		Sfx.at("sheriff_shot" if kind == Horde.KIND_PELLETS else "rifle_shot", from)
+		var own := f.def.voice + "_shot"
+		Sfx.at("sheriff_shot" if kind == Horde.KIND_PELLETS else (own if Sfx.has(own) else "rifle_shot"), from)
 
 
 func threw(f: Foe) -> void:
 	f.anim = f.act
 	f.anim_t = _moment(f)
 	f.rate = 1.0
+	if f.def.voice != "":
+		Sfx.at(f.def.voice + "_rocket", f.centre(), 3.0)
 
 
 ## It was here. Now it is there.
@@ -316,10 +319,12 @@ func rammed(f: Foe, c: Car, closing: float, killed: bool, at := Vector3.INF) -> 
 	if f.def.stuff == "metal":
 		Game.vfx.sparks(p, c.linear_velocity.normalized(), 14)
 		Sfx.at("crash_heavy", p)
+	elif f.def.stuff == "plastic":
+		Game.vfx.chunks("plastic", p, c.linear_velocity * 0.4 + Vector3.UP * 3.0, 5 if killed else 2)
 	elif _gore() > 0:
 		Game.vfx.blood(p, c.linear_velocity * 0.35 + Vector3.UP * 3.0, 12 if killed else 5, f.def.stuff)
 	if killed and Game.cars.visuals.has(c.slot):
-		Game.cars.visuals[c.slot].splash(0.10 if f.def.stuff != "metal" and _gore() > 0 else 0.0)
+		Game.cars.visuals[c.slot].splash(0.10 if f.def.stuff not in ["metal", "plastic"] and _gore() > 0 else 0.0)
 	if mine:
 		Game.cam.shake(clampf(closing * 0.006, 0.08, 0.34))
 		Inputs.rumble(0.3, clampf(closing * 0.02, 0.2, 0.9), 0.14)
@@ -327,6 +332,8 @@ func rammed(f: Foe, c: Car, closing: float, killed: bool, at := Vector3.INF) -> 
 
 ## `power`: how hard. Above 20 or so there is not much left to bury.
 func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
+	if f.kind and f.kind.fell(f, flags, dir, power):
+		return
 	var at := f.show
 	var mid := f.centre()
 	var gore := _gore()
@@ -560,6 +567,7 @@ func _process(dt: float) -> void:
 			if now - f.seen > 1.2 and f.seen > 0.0:
 				horde._drop(f)
 	_run_bodies(dt, eye, look)
+	horde.folk.bodies(dt, eye, look)
 	_run_bits(dt, eye, look)
 	_run_wrecks(dt)
 	for m: CrowdModel in models.values():
@@ -577,8 +585,6 @@ func _process(dt: float) -> void:
 						Sfx.at("sprinter_scream" if f.def.brain == "run" and randf() < 0.4 else "zombie_idle", f.centre())
 				"slime":
 					Sfx.at("alien_chatter", f.centre())
-				"plastic":
-					Sfx.at("toy_soldier_shout", f.centre())
 
 
 ## The heat ray: a thin line first, then the real thing, and what it leaves on the ground.

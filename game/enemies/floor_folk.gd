@@ -9,13 +9,14 @@ var dark := false                      ## The big lamp is off.
 var kinds: Dictionary[String, FloorKind] = {}      ## By the brain in their definition.
 var roaches := Roaches.new()
 var spiders := Spiders.new()
+var soldiers := Soldiers.new()
 
 
 static func make(horde_: Horde) -> FloorFolk:
 	var n := FloorFolk.new()
 	n.name = "FloorFolk"
 	n.horde = horde_
-	n.kinds = {"roach": n.roaches, "spider": n.spiders}
+	n.kinds = {"roach": n.roaches, "spider": n.spiders, "squad": n.soldiers}
 	for k: FloorKind in n.kinds.values():
 		k.horde = horde_
 		k.folk = n
@@ -50,7 +51,18 @@ func _physics_process(dt: float) -> void:
 	if horde.data == null or Engine.get_physics_frames() % 2 != 0:
 		return
 	for k: FloorKind in kinds.values():
+		k.mine.clear()
+	for f in horde.list:
+		if f.kind:
+			f.kind.mine.append(f)
+	for k: FloorKind in kinds.values():
 		k.tick(dt * 2.0)
+
+
+## What is left of them, drawn together with those who are still alive.
+func bodies(dt: float, eye: Vector3, look: Vector3) -> void:
+	for k: FloorKind in kinds.values():
+		k.bodies(dt, eye, look)
 
 
 func _process(dt: float) -> void:

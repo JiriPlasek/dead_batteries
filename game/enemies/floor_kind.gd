@@ -7,6 +7,7 @@ const S := Foe.S
 
 var horde: Horde
 var folk: FloorFolk
+var mine: Array[Foe] = []              ## All of this kind there are. Fresh in every tick.
 var own_way := false                   ## Comes into the world in a way of its own, not up through the ground.
 
 
@@ -48,6 +49,16 @@ func solid(_f: Foe) -> bool:
 
 ## It has hit this car, which is one of mine.
 func landed(_f: Foe, _c: Car) -> void:
+	pass
+
+
+## It is dead. True: this kind sees to what is left of it, and nobody else has to.
+func fell(_f: Foe, _flags: int, _dir: Vector3, _power: float) -> bool:
+	return false
+
+
+## Everywhere, once a picture: what is left of those.
+func bodies(_dt: float, _eye: Vector3, _look: Vector3) -> void:
 	pass
 
 

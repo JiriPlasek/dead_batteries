@@ -229,6 +229,91 @@ func _spider() -> void:
 		await _secs(0.2)
 
 
+# --- Plastic soldiers -------------------------------------------------------------------------------------------------------------
+
+func _men(n: int, x: float, z: float, tube := true, up := true) -> Array[Foe]:
+	var them: Array[Foe] = []
+	for i in n:
+		them.append(_put("rifleman", x + randf_range(-3.0, 3.0), z + randf_range(-3.0, 3.0)))
+	if tube:
+		them.append(_put("bazooka", x, z))
+	await get_tree().physics_frame
+	for f in them:
+		if up:
+			_up(f)
+	return them
+
+
+func _squad() -> void:
+	horde.calm = true
+	# Somebody has left them lying about.
+	_park(at + Vector3(0, 0, 9.0))
+	await _men(6, 0.0, -3.0, true, false)
+	await _film("squad_rise", 7, 0.13)
+	# They come.
+	await _empty()
+	_park(at + Vector3(0, 0, 40.0))
+	var them := await _men(6, 0.0, -14.0)
+	await _secs(0.9)
+	Game.cam.locked = true
+	for i in 3:
+		var f := them[0]
+		Game.cam.film(f.show + Vector3(5.5, 2.2, 6.5), f.show + Vector3(0, 0.7, -0.5), 55.0, 0.0)
+		await _shot("squad_march")
+		await _secs(0.12)
+	# In line, and what that looks like from the car.
+	await _empty()
+	_park(at + Vector3(0, 0, 14.0))
+	them = await _men(6, 0.0, -9.0)
+	horde.calm = false
+	var s := horde.folk.soldiers
+	var t0 := Net.now()
+	while s._orders.is_empty() and Net.now() < t0 + 5.0:
+		await _secs(0.02)
+	await _film("squad_aim", 5, 0.2)
+	await _film("squad_fire", 7, 0.1)
+	# The same for somebody who drives past.
+	_park(at + Vector3(-22.0, 0, 8.0), -PI * 0.5, 24.0)
+	me.control.throttle = 0.7
+	Game.cam.follow(me)
+	t0 = Net.now()
+	while Net.now() < t0 + 5.0 and not s._orders.values().any(func(o: Soldiers.Order) -> bool: return o.point == Vector3.INF and o.at > Net.now()):
+		await _secs(0.02)
+	_park(at + Vector3(-22.0, 0, 8.0), -PI * 0.5, 24.0)
+	me.control.throttle = 0.7
+	await _film("squad_past", 8, 0.17)
+	# Driven into.
+	await _empty()
+	horde.calm = true
+	them = await _men(6, 0.0, -8.0)
+	await _secs(2.2)
+	me.build.ram = 1.5
+	var mid := Vector3.ZERO
+	for f in them:
+		mid += f.pos / them.size()
+	_park(Vector3(mid.x + 13.0, 0.0, mid.z + 1.2), PI * 0.5 - 0.1, 31.0)
+	me.control.throttle = 1.0
+	await _film("squad_ram", 9, 0.08)
+	me.control.clear()
+	_park(Vector3(mid.x + 9.0, 0.0, mid.z + 5.0), PI * 0.5 - 0.4)
+	await _film("squad_lie", 4, 0.5)
+	# On fire.
+	await _empty()
+	horde.calm = true
+	_park(at + Vector3(0, 0, 3.0))
+	them = await _men(4, 0.0, -8.0, false)
+	await _secs(1.6)
+	for i in 3:
+		horde.hit(them[i], 8.0, Foe.IGNITE, Vector3.UP, 0.0, me.slot)
+		them[i].hp = [9.0, 40.0, 90.0][i]
+	var c := Vector3.ZERO
+	for f in them:
+		c += f.pos / them.size()
+	Game.cam.locked = true
+	Game.cam.film(c + Vector3(1.5, 2.3, 7.0), c + Vector3(0, 0.6, 0), 52.0, 0.0)
+	await _film("squad_burn", 9, 0.42)
+
+
 # --- Everybody else, whom the same changes have touched ------------------------------------------------------------------------------
 
 func _others() -> void:
