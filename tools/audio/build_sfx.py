@@ -17,7 +17,7 @@ import sfxlib  # noqa: E402
 OUT = os.path.join(dsp.ROOT, "game", "assets", "audio", "sfx")
 JSON = os.path.join(dsp.ROOT, "game", "audio", "sfx.json")
 USED = os.path.join(dsp.HERE, "sfx_used.json")
-PARTS = ["sfx_car", "sfx_guns", "sfx_enemies", "sfx_rewards", "sfx_fight", "sfx_room", "sfx_brawl", "sfx_landlord", "sfx_fear", "sfx_dustin"]
+PARTS = ["sfx_car", "sfx_guns", "sfx_enemies", "sfx_rewards", "sfx_fight", "sfx_room", "sfx_brawl", "sfx_landlord", "sfx_fear", "sfx_dustin", "sfx_happy"]
 
 
 def recipes():
@@ -34,12 +34,17 @@ def one(id):
         vs = m["fn"]()
         done = []
         for i, x in enumerate(vs):
-            y = sfxlib.finish(x, m)
+            y = x if id == "happy_tune" else sfxlib.finish(x, m)
+            if id in ("happy_bell", "neon_on", "neon_off"):
+                # Restore the scheduled release after trimming inaudible tails.
+                import numpy as np
+                y = np.pad(y, (0, len(x)-len(y)))
             if m["rel"]:
                 y = y * dsp.g(m["rel"][i])
-            name = "%s_%d.%s" % (id, i + 1, "ogg" if m["loop"] else "wav")
+            vorbis = m["loop"] and id != "happy_tune"
+            name = "%s_%d.%s" % (id, i + 1, "ogg" if vorbis else "wav")
             path = os.path.join(OUT, name)
-            if m["loop"]:
+            if vorbis:
                 dsp.write_ogg(path, y, m["q"] or 5.0)
             else:
                 dsp.write_wav(path, y)

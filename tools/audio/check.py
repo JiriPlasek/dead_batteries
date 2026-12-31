@@ -34,6 +34,8 @@ whoosh_light:4 whoosh_heavy:3 punch_light:6 punch_heavy:5 kick_leg:4 headbutt:4 
 crowd_gasp:4 bottle_smash:3 bottle_throw bottle_hit heartbeat_loop
 ash_tap:3 ash_land:4 ash_burn_loop
 beer_wave_loop beer_fizz_loop beer_hit:3 fire_out:4
+happy_bell:2 neon_on neon_off happy_tune
+mains_sag:3 mains_back dark_loop lighter_strike:3 lighter_light:2 lighter_flame_loop
 neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump table_rattle:2 sneeze_giant sneeze_gale:2 liquid_spill power_cut table_creak table_collapse scenery_rise_loop cat_meow_giant
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
@@ -126,6 +128,13 @@ def sfx():
             total += os.path.getsize(path)
             info = sf.info(path)
             x, sr = sf.read(path, dtype="float32")
+            if k == "happy_tune":
+                if sr != 44100 or x.shape != (30*sr, 2) or info.subtype != "PCM_16" or not v["loop"]:
+                    fault(base, "expected 30 s stereo PCM for loop2d")
+                elif (np.max(abs(x[:int(.02*sr)])) < .05 or np.max(abs(x[-100:])) > .001
+                      or abs(dsp.loud_mean(x)+v["db"]+16) > .5 or np.max(abs(x)) >= .97):
+                    fault(base, "check downbeat, release, loudness and peak")
+                continue
             if sr != 44100 or info.channels != 1:
                 fault(base, "format %d Hz %d ch" % (sr, info.channels))
             pk = float(np.max(np.abs(x)))

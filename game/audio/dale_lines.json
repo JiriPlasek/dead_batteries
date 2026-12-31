@@ -428,6 +428,11 @@
  "Beer. On the desert. Do you know what that does to sawdust?",
  "That's a flood. That's a lager flood."
 ],
+"table_power_back": [
+ "There. That was my bus fare.",
+ "And that's a pound somebody owes me.",
+ "Lights are back. Look at the state of you."
+],
 "table_power": [
  "That's the meter. Has anyone got a pound?",
  "Lights are gone. Carry on. They will."
@@ -476,6 +481,11 @@
 "rat_first": [
  "That's not a rat. That's Gary.",
  "He took the trap and kept walking. You have to respect it."
+],
+"rat_dead": [
+ "That was Gary.",
+ "He still owed me for the trap.",
+ "Somebody ought to tell his wife. Not me. She's the big one."
 ],
 "du_charge": [
  "He's lining somebody up. Get behind something solid.",

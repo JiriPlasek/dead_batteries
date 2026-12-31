@@ -428,6 +428,11 @@
  {"file": "table_beer_1.ogg", "text": "Beer. On the desert. Do you know what that does to sawdust?", "secs": 5.289},
  {"file": "table_beer_2.ogg", "text": "That's a flood. That's a lager flood.", "secs": 3.613}
 ],
+"table_power_back": [
+ {"file": "table_power_back_1.ogg", "text": "There. That was my bus fare.", "secs": 2.971},
+ {"file": "table_power_back_2.ogg", "text": "And that's a pound somebody owes me.", "secs": 2.601},
+ {"file": "table_power_back_3.ogg", "text": "Lights are back. Look at the state of you.", "secs": 3.44}
+],
 "table_power": [
  {"file": "table_power_1.ogg", "text": "That's the meter. Has anyone got a pound?", "secs": 3.629},
  {"file": "table_power_2.ogg", "text": "Lights are gone. Carry on. They will.", "secs": 4.197}
@@ -476,6 +481,11 @@
 "rat_first": [
  {"file": "rat_first_1.ogg", "text": "That's not a rat. That's Gary.", "secs": 3.32},
  {"file": "rat_first_2.ogg", "text": "He took the trap and kept walking. You have to respect it.", "secs": 4.849}
+],
+"rat_dead": [
+ {"file": "rat_dead_1.ogg", "text": "That was Gary.", "secs": 1.689},
+ {"file": "rat_dead_2.ogg", "text": "He still owed me for the trap.", "secs": 2.487},
+ {"file": "rat_dead_3.ogg", "text": "Somebody ought to tell his wife. Not me. She's the big one.", "secs": 5.543}
 ],
 "du_charge": [
  {"file": "du_charge_1.ogg", "text": "He's lining somebody up. Get behind something solid.", "secs": 4.638},
