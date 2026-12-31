@@ -104,6 +104,7 @@ func dress(f: Foe) -> void:
 			models[pick] = m
 			add_child(m.near)
 			add_child(m.far)
+			add_child(m.shade)
 			m.mat.set_shader_parameter("gut", {"flesh": Color(0.33, 0.012, 0.008), "slime": Color(0.12, 0.3, 0.03), "bug": Color(0.32, 0.3, 0.06),
 				"plastic": Color(0.10, 0.22, 0.06), "bone": Color(0.4, 0.34, 0.24)}.get(f.def.stuff, Color(0.33, 0.012, 0.008)))
 			# On the visitors, and on those who caught something from them, the bright green shines.
