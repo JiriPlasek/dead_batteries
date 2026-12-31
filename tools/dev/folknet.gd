@@ -330,7 +330,10 @@ func _teeth() -> void:
 	await _heard(2)
 	var h := said["host"]
 	var g := said["guest"]
-	_tell(float(g["held"]) > 0.8 and absf(float(g["held"]) - float(h["held"])) < 0.3 and float(g["hurt"]) > 8.0 and float(h["hurt"]) <= 0.0 and absf(float(g["due"]) - float(h["due"])) < 0.02 and str(g["states"]) == str(h["states"]),
+	# The host may have given the leap up before it hears that the guest has been bitten, and on a busy computer the short
+	# fall off the bumper lies between two pictures.
+	var same := func(x: Variant) -> String: return str(x).replace(" move held", " held").replace(" thrown", "")
+	_tell(float(g["held"]) > 0.8 and absf(float(g["held"]) - float(h["held"])) < 0.4 and float(g["hurt"]) > 8.0 and float(h["hurt"]) <= 0.0 and absf(float(g["due"]) - float(h["due"])) < 0.02 and same.call(g["states"]) == same.call(h["states"]),
 		"teeth: on the guest's bumper for %.1f s (host sees %.1f s) and off it %.2f s after the time that was said, %.0f health for him and %.0f for the host; states:%s | host:%s" % [
 		g["held"], h["held"], float(g["till"]) - float(g["due"]), g["hurt"], h["hurt"], g["states"], h["states"]])
 
@@ -373,12 +376,13 @@ func _see_fly(until: float, arg: int) -> Dictionary:
 		var from := me.middle()
 		var dir := (best.centre() - from).normalized()
 		me.arsenal._bullet(from, dir, g, 0.5, 0, 0)
+		var slips: bool = s._slips.has(best.id)      # Else another one was in the way.
 		await _secs(0.12)
 		# What is drawn is ahead of what the host says.
 		var to := best.centre() - from + s.lie(best, Transform3D(Basis(), Vector3.ZERO), 0.0).origin
 		if best.hp < hp:
 			r["hits"] = int(r["hits"]) + 1
-		else:
+		elif slips:
 			r["aside"] = minf(float(r["aside"]), (to - dir * to.dot(dir)).length())
 		await _secs(0.25)
 	r["slipped"] = s.slipped - slips0
