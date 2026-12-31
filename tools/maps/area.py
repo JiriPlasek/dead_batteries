@@ -468,7 +468,7 @@ prize(1, 112, 0, 1.2)
 
 # --- Where feet cannot go ---------------------------------------------------------------------------------------------------------
 
-blocked = feet(plan, skip=("silo_shaft", "silo_rim", "jump_sign"))
+blocked = feet(plan, skip=("silo_shaft", "silo_rim", "jump_sign", "helipad"))       # Up on the helipads nobody is safe: the ground follows them.
 blocked |= uv_box(HANG, -103.5, 5.2, 9.5) <= 0       # under the ramps in the hangars
 blocked |= uv_box(-34, -66.5, 5.2, 9.5) <= 0
 blocked |= (pit < 17.0)

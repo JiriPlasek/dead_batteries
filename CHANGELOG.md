@@ -21,7 +21,14 @@ A second act. When Big Earl is down and the loot is settled, the table itself ch
 - **The Landlord.** A flying saucer with flats on it, here about the rent. He has been hanging there since the first wave. Drive onto him, shoot out his boilers, bring him down, and do not park.
 - Results come after the last act. Going on after that starts again in Arizona, harder.
 
+**Playing together**
+- **Guests get the same waves as the host.** They were hurt less, and nothing could hold on to their cars, because the growing strength of the waves only ever reached the host's computer. That was so in every version until now.
+- The results count the damage everybody has done. For guests it used to say 0.
+- When the boss is dead, you have won. It could still turn into a defeat if the last car went down in his last seconds.
+- A computer that hangs while the table changes comes back on the right map, together with the others.
+
 **Also new**
+- **Rustler and Buzzard are back.** Both were missing from the 0.3.0 download by mistake. Every build is now checked for missing pieces before it goes out.
 - Painted skies round both tables, with a horizon and a sun or moon that stand where the light comes from.
 - Things that look open are open: what used to be an invisible wall between beams and legs can be driven through.
 - The next map is built in the background while you settle the loot, so there is no loading screen between the acts.

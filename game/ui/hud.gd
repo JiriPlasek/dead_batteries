@@ -190,7 +190,7 @@ func _on_phase(p: int) -> void:
 			title(str(a["name"]).to_upper(), str(a["sub"]), Look.PAPER)
 			_money = 0.0
 		Run.P.WAVE:
-			title("WAVE %d" % (r.wave + 1), ["They used to be scenery.", "They brought friends.", "Somebody told their friends.", "After this one, somebody bigger." if Content.BOSSES_FIGHT else "This is all of them. Honest."][r.in_act()] if r.stage == 0 else "Overtime. Nobody is paying you for this.", Look.AMBER)
+			title("WAVE %d" % (r.wave + 1), ["They used to be scenery.", "They brought friends.", "Somebody told their friends.", "After this one, somebody bigger." if Content.BOSSES_FIGHT else "This is all of them. Honest."][r.in_act()] if r.stage < Content.ACTS_BUILT else "Overtime. Nobody is paying you for this.", Look.AMBER)
 		Run.P.SHOP:
 			title("THEY'RE DEAD", "The shop is opening. Wipe your wheels.", Look.GREEN)
 		Run.P.RISE:

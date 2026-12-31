@@ -30,7 +30,7 @@ for t in sorted(seen):
         if name == "host":
             continue
         o = at[name]
-        for k in ("phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit"):
+        for k in ("map", "phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit"):
             if o[k] != h[k]:
                 bad[k, name] += 1
                 if bad[k, name] <= 3:

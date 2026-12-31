@@ -26,7 +26,7 @@ static func path(id_: String) -> String:
 	for d in DIRS:
 		if ResourceLoader.exists(d % id_):
 			return d % id_
-	return ""
+	return DIRS[1] % id_ if PartPack.exists(DIRS[1] % id_) else ""        # The finished game only has the joined one.
 
 
 static func exists(id_: String) -> bool:

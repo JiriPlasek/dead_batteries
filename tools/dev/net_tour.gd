@@ -7,6 +7,7 @@ extends Node
 ##   --late=file --at=boss   sits down when that word turns up
 ##   --leaves=fight          gets up and goes in the middle of it (or --leaves=change, while the table changes)
 ##   --returns=12            is only cut off, and comes back after so many seconds: with the same car, guns and money?
+##   --freeze=17             the machine hangs for so many seconds while the table changes
 
 var role := ""
 var who := ""
@@ -195,6 +196,12 @@ func _on_phase(p: int) -> void:
 				run.start(0)
 		Run.P.CHANGE:
 			_tell("change")
+			if App.has("freeze"):
+				# Their machine stands still through the whole swap, and the others have to go on without them.
+				await get_tree().create_timer(2.0).timeout
+				print("%s FROZEN at %.1f" % [who, Net.now()])
+				OS.delay_msec(int(float(App.opt("freeze")) * 1000.0))
+				print("%s thaws at %.1f" % [who, Net.now()])
 			if App.opt("leaves", "") == "change":
 				await get_tree().create_timer(3.0).timeout
 				if App.has("returns"):
@@ -255,7 +262,7 @@ func _say(t: float) -> void:
 	if b and (b.awake or b.dead):
 		boss = "%.3f,%d,%.1f,%.1f,%s,%d" % [b.share(), b.parts.filter(func(p: Boss.Part) -> bool: return p.broken).size(), b.pos.x, b.pos.z, b.move.kind, int(b.dead)]
 	var s := run.spoils
-	print("%s TOUR %d|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|cars=%s" % [who, roundi(t), run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
+	print("%s TOUR %d|map=%s|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|cars=%s" % [who, roundi(t), Game.arena.map.id if Game.arena.map else "-", run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
 		",".join(_keys(Game.cars.builds).map(func(k: int) -> String: return "%d=%s" % [k, Game.cars.builds[k].car])), ",".join(_keys(Net.players).map(func(k: int) -> String: return "%d=%s" % [k, Net.players[k].car])), boss,
 		s.state, ",".join(s.prizes.map(func(p: Spoils.Prize) -> String: return "%s>%d" % [p.id, p.winner])), _sorted(s.votes),
 		",".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d=%d" % [k, run.money_of(k)])),

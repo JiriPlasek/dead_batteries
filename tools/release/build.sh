@@ -34,6 +34,7 @@ rm -rf "$W"; mkdir -p "$W"
 grep -E "ERROR|error" .cache/export.log | grep -v "leaked\|resources still in use" | head -20 || true
 grep "shaders shipped" .cache/export.log || echo "  NO SHADERS SHIPPED: tools/release/warm.sh first"
 [ -f "$W/DeadBatteries.exe" ] && [ -f "$W/DeadBatteries.pck" ] || { echo "EXPORT FAILED"; exit 1; }
+tools/release/compare.sh "$W" || { echo "THE FINISHED GAME MISSES SOMETHING"; exit 1; }
 .cache/venv/Scripts/python.exe tools/release/brand_exe.py "$(cygpath -w "$PWD/$W/DeadBatteries.exe")" game/icon.ico "$V" "Dead Batteries"
 cp CREDITS.md "$W/"
 sed "s/@VERSION@/$V/" tools/release/readme.txt | sed 's/$/\r/' > "$W/README.txt"

@@ -119,9 +119,14 @@ func _everybody() -> bool:
 
 @rpc("authority", "call_local", "reliable")
 func _raise(t: float) -> void:
-	if state != S.NONE:
-		_up = t
-		state = S.UP
+	if state == S.NONE:
+		return
+	if not _stands_here:                     # This table stood still for so long that the others went on without it.
+		if _first("cars"):
+			Game.run.take_cars_off()
+		_swap()
+	_up = t
+	state = S.UP
 
 
 # --- What there is to see -----------------------------------------------------------------------------------------------------

@@ -301,6 +301,8 @@ func show_one(kind: Kind, at: Vector3) -> void:
 
 ## Host: what is lying about, for somebody who just sat down.
 func catch_up(peer: int) -> void:
+	if Game.run.phase == Run.P.CHANGE:
+		return                                    # Their table has the next world on it already, and that is still empty.
 	var o := StreamPeerBuffer.new()
 	for d: Drop in drops.values():
 		o.put_u32(d.id)
@@ -420,7 +422,8 @@ func _physics_process(dt: float) -> void:
 	_chain_t -= dt
 	_said_full -= dt
 	var data := Game.arena.map.data
-	if multiplayer.is_server() and Game.run and Game.run.playing():
+	# Not while the table changes: whoever swaps the maps a moment later than the host would throw them away again.
+	if multiplayer.is_server() and Game.run and Game.run.playing() and Game.run.phase != Run.P.CHANGE:
 		for i in spots.size():
 			if _spot_t[i] >= 0.0:
 				_spot_t[i] -= dt

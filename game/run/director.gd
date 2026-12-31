@@ -69,9 +69,15 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 		if e.act == act and e.from_wave <= in_act and HordeView.has_look(e):
 			_pool.append(e)
 	_invite(in_act)
+	tune(wave, players)
+
+
+## How much they can take and how hard they hit. Not only for the host: everybody judges for themselves what hits their own
+## car, and whatever somebody shoots falls over on their screen first.
+static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
-	h.hp_scale = (1.0 + 0.17 * wave + 0.012 * wave * wave) * (1.0 + 0.10 * (players - 1))
-	h.dmg_scale = sting(wave) * (TENDER[players - 1] if players <= TENDER.size() else 1.0)
+	h.hp_scale = (1.0 + 0.17 * wave_ + 0.012 * wave_ * wave_) * (1.0 + 0.10 * (players_ - 1))
+	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() else 1.0)
 	h.calm = false
 
 

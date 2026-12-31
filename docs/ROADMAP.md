@@ -16,7 +16,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Waves, money, going down, jump-starting | done |
 | Shop, crates, loot vote at the end of an act | done |
 | Online for up to 8, LAN, joining late, bots | done |
-| Online over the internet with only a code | done, never tried between two real homes |
+| Online over the internet with only a code | done, played for real on 31 December 2026: "works very well" |
 | Menus, settings, key binding, credits | done |
 | Music | menu, acts 1 and 2, both bosses, shop, fist fight, victory and defeat are in; act 3's is ready, and so is *Lockjaw*, the last boss's score in three parts, already wired to his health and the shared clock ([DUSTIN_MUSIC.md](DUSTIN_MUSIC.md)) |
 | Dale and the Landlord | speak; synthetic voices |
@@ -38,7 +38,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 ## Known problems
 
-- Enemies cannot reach a car deep inside the storm drain. It is a safe place, and it should not be.
+- Enemies cannot reach a car deep inside the storm drain or the quarantine tunnel. They are safe places, and they should not be.
 - The shock ring of a slam stays level on slopes and cuts into them.
 - Whoever loses the second act and starts again within a second or two sees the picture stand still for up to two seconds, because Arizona has to be built again. After a few seconds on the results page it is ready.
 - Some of the walking enemies slide a little: how fast their legs go is not set for each kind yet.
@@ -46,7 +46,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 
 ## Not checked
 
-- **A real connection between two homes.** Playing by code was tested with several copies on one computer, through the real public servers. Whether two real routers let each other in, only two real homes can tell.
+- **Every kind of router.** Playing by code works between real homes. There are routers it cannot get through, strict company and mobile networks above all; the Steam version will send those through Steam's relay.
 - **The fist fight with real hands.** Length, fairness and what breaks were measured over hundreds of fights between bots. Whether it feels good is for people to say.
 - **Sound.** Music, effects and Dale were chosen by description and checked by measurement. Nobody has listened to them yet.
 - **Other computers.** Everything ran on one laptop with an RTX 3080. Speed on weaker cards is unknown.
@@ -72,6 +72,8 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | `tools/dev/act.gd` | bots play whole acts, for the balance: how long, who dies of what, where cars get stuck |
 | `tools/dev/ways.gd` | bots drive to places all over the map; lists those that never arrive |
 | `tools/dev/revive.gd` | the circle round a dead car, and pickups next to a full one |
+| `tools/dev/net_grab.sh` | whether a wave is as hard for a guest as for the host: who gets grabbed, what it costs, whose hits are counted |
+| `tools/release/compare.sh` | whether the finished game finds everything the project finds: enemies, bosses, cars, guns, sounds, what stands on the maps; part of every build |
 | `tools/dev/net_party.sh` | eight copies of the game at one table, one joins late, one leaves, the host goes home; compares what everybody saw |
 | `tools/dev/leaks.gd` | gaps a car could fall through |
 | `tools/dev/ram_walls.gd` | cars thrown at walls at full speed |

@@ -445,7 +445,10 @@ func _hits_in(d: PackedByteArray) -> void:
 		if f == null or not is_finite(dmg) or not is_finite(knock) or not Net.players.has(slot) or Net.players[slot].peer != from:
 			continue
 		f.flash = maxf(f.flash, 0.7)
-		_take(f, clampf(dmg, 0.0, 20000.0), flags, dir, clampf(knock, 0.0, 200.0), slot)
+		dmg = clampf(dmg, 0.0, 20000.0)
+		if f.alive:
+			struck.emit(f, dmg, flags, slot)
+		_take(f, dmg, flags, dir, clampf(knock, 0.0, 200.0), slot)
 
 
 ## Host: the sums.

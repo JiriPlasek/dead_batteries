@@ -307,7 +307,7 @@ func catch_up(peer: int, slot: int) -> void:
 		if coat["score"]:
 			scores[slot] = coat["score"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else []], earned, spent, packs, _kept)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, Game.horde.dmg_scale], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -354,6 +354,8 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	won = bool(where[6])
 	began = float(where[7])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]), where[8] as Array)
+	Game.horde.hp_scale = float(where[9])           # This wave was made for those who were there when it began.
+	Game.horde.dmg_scale = float(where[10])
 	if phase == P.CHANGE:
 		Game.change.join(act)
 
@@ -397,6 +399,10 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 	if phase != P.SPOILS:
 		spoils.state = Spoils.S.NONE
 	var host := multiplayer.is_server()
+	if phase in [P.WAVE, P.BOSS]:
+		Director.tune(wave, Net.players.size())
+	else:
+		Game.horde.calm = true
 	match phase:
 		P.INTRO:
 			if not Game.placing.mine():
@@ -550,8 +556,8 @@ func _physics_process(dt: float) -> void:
 		director.run(dt, 0.5)
 	if left() <= 0.0:
 		_next()
-	# Everybody down at once: that was it.
-	if fighting() and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
+	# Everybody down at once: that was it. Unless the boss has gone first, then nobody can take that away any more.
+	if fighting() and not (Game.boss and Game.boss.dead) and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty():
 		_dead_t += dt
 		if spares > 0 and _dead_t > 2.6:
 			_dead_t = 0.0

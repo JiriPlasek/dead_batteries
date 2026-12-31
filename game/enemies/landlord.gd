@@ -384,7 +384,7 @@ func _lies(u: float) -> Array:
 			# He dies on the way up, or on the way along: down again from there, as far as it is.
 			var s := Rim.settle(u, 2.6, maxf(m.num, Rim.REST))
 			var far := clampf((m.num - Rim.REST) / 0.6, 0.0, 1.0)
-			return [m.at, m.yaw1 + (Rim.run(2.6, 2.6) - s.y) * far, s.x, m.yaw0, Rim.dug_in(u, 2.6)]
+			return [m.at, m.yaw1 + (Rim.run(2.6, 2.6) - s.y) * far, s.x, m.yaw0, maxf(m.pts[0].y, Rim.dug_in(u, 2.6))]
 		"thump":
 			return [m.at, m.yaw1, Rim.REST + 0.30 * _hop(u), m.yaw0, Rim.SUNK]
 		"roll":
@@ -1317,7 +1317,7 @@ func begin(m: Move) -> void:
 	_left_at = _pt
 	_sprinkled.fill(0)
 	_nth = 0
-	if m.kind in ["fall", "drop"]:
+	if m.kind in ["fall", "drop", "rest", "roll", "thump", "post"]:        # Also for somebody who came in while he was lying there.
 		down = true
 	if m.kind != "guns":
 		_bursts = _bursts.filter(func(b: Burst) -> bool: return b.fired > 0)
@@ -1924,6 +1924,7 @@ func died() -> void:
 		m.secs = 2.6
 		m.yaw0 = g[3]
 		m.num = g[2]
+		m.pts = PackedVector3Array([Vector3(0.0, g[4], 0.0)])       # As deep in the ground as he is already.
 	begin(m)
 	_t = _since(Net.now())
 	_was = _t if late else 0.0

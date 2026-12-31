@@ -253,7 +253,7 @@ func shine_lift(k: float, from: Vector3, down_to: float) -> void:
 # --- The stamp ----------------------------------------------------------------------------------------------------------------
 
 func _make_stamp() -> void:
-	if not ResourceLoader.exists(STAMP):
+	if not PartPack.exists(STAMP):
 		return
 	var root := PartPack.open(STAMP)
 	_head = root.find_child("head", true, false)

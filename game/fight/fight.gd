@@ -34,7 +34,8 @@ const LOOKERS: Array[Vector3] = [Vector3(-4.35, 0, 9.2), Vector3(4.3, 0, 4.7), V
 class Quarrel:
 	var prize := 0
 	var slots: Array[int] = []
-	var winner := -1
+	var winner := -1                       ## Still nobody when it is done: they have all left.
+	var done := false
 	var since := 0.0                       ## The last one but one fell then. Let it sink in.
 
 class Looker:
@@ -224,7 +225,7 @@ func catch_up(peer: int) -> void:
 		return
 	var list: Array[Array] = []
 	for q in quarrels:
-		list.append([q.prize, q.slots, q.winner])
+		list.append([q.prize, q.slots, q.winner, q.done])
 	var state := {}
 	for f: Fighter in all.values():
 		state[f.slot] = [f.hp, f.breath, f.wear, f.broken, f.state, f.pos.x, f.pos.z, f.yaw]
@@ -242,6 +243,7 @@ func _join_in(list: Array[Array], t: float, phase_: int, state: Dictionary, bets
 		q.prize = int(x[0])
 		q.slots.assign(x[1])
 		q.winner = int(x[2])
+		q.done = x[3]
 		quarrels.append(q)
 	phase = F.CALL
 	_shot = 9
@@ -552,7 +554,7 @@ func _judge() -> void:
 		var open := false
 		for i in quarrels.size():
 			var q := quarrels[i]
-			if q.winner >= 0:
+			if q.done:
 				continue
 			var up: Array[int] = []
 			for s in q.slots:
@@ -585,6 +587,7 @@ func _won(i: int, slot: int) -> void:
 	if i < 0 or i >= quarrels.size():
 		return
 	quarrels[i].winner = slot
+	quarrels[i].done = true
 	if all.has(slot):
 		var f := all[slot]
 		f.set_state(Fighter.S.WON)
@@ -977,7 +980,7 @@ func pair() -> Array[Fighter]:
 func open_quarrels() -> int:
 	var n := 0
 	for q in quarrels:
-		n += int(q.winner < 0)
+		n += int(not q.done)
 	return n
 
 
@@ -1013,7 +1016,7 @@ func _bet(slot: int, on_: int) -> void:
 		return
 	var i := all[on_].group
 	var much := stake(slot)
-	if quarrels[i].winner >= 0 or much <= 0 or (bets.has(slot) and int(bets[slot][0]) == on_):
+	if quarrels[i].done or much <= 0 or (bets.has(slot) and int(bets[slot][0]) == on_):
 		return
 	bets[slot] = [on_, i, much, quarrels[i].slots.size() - 1]
 	if slot == Net.my_slot:
