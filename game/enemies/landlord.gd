@@ -143,6 +143,7 @@ func _ready() -> void:
 	quake = "estate"
 	crumbs = "metal"
 	bulk = 27.0
+	resists = Element.ELECTRIC          # He runs on it.
 	var data := Game.arena.map.data
 	var at: Array = data.layout["boss"]
 	_home = data.on_ground(float(at[0]), float(at[1]))

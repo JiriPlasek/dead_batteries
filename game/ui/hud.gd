@@ -541,6 +541,9 @@ func _draw_world(me: Car) -> void:
 		if d > 120.0:
 			continue
 		var q := _on_screen(top)
+		# The clock is up there, and the tall ones are taller than that.
+		if q.y < 170.0 * s and absf(q.x - size.x * 0.5) < 330.0 * s and f.show.distance_to(eye) < 60.0:
+			q.y = 170.0 * s
 		var at := q
 		if f.elite:
 			var w := clampf(1700.0 / d, 46.0, 130.0) * s

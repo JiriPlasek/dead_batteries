@@ -95,7 +95,7 @@ func _guns() -> void:
 			c.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(AT.x, AT.z) + Vector3.UP * 0.6))
 			await _frames(16)
 			var them := _crowd(5, 9.0)
-			await _frames(3)
+			await _frames(9)                               # The horde sorts itself into its grid every few ticks.
 			seen.clear()
 			for i in 300:
 				for k in them.size():
@@ -120,7 +120,7 @@ func _things() -> void:
 		c.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(AT.x, AT.z) + Vector3.UP * 0.6))
 		await _frames(16)
 		var them := _crowd(6, 4.5)
-		await _frames(3)
+		await _frames(9)
 		seen.clear()
 		c.arsenal.do_special(them[0].centre())
 		await _frames(330)
@@ -142,7 +142,7 @@ func _things() -> void:
 	Game.horde.wipe()
 	_with({"frayed_wiring": 1})
 	var three := _crowd(3, 3.0)
-	await _frames(3)
+	await _frames(9)
 	seen.clear()
 	Arsenal.strike(0, three[0], 100.0, Foe.CRIT, Vector3.ZERO, 0.0)
 	_ok(seen.get(Element.NONE, 0) == 1 and seen.get(Element.ELECTRIC, 0) == 2, "frayed_wiring          %s" % _names())
@@ -152,7 +152,7 @@ func _things() -> void:
 		Game.shots.zones.clear()
 		_with({})
 		var f := _crowd(1, 9.0)[0]
-		await _frames(3)
+		await _frames(9)
 		seen.clear()
 		Game.shots.zone(kind, f.pos, 3.0, 1.2, 20.0, 0, true)
 		await _frames(100)
@@ -211,7 +211,7 @@ func _shields() -> void:
 	_ok(is_equal_approx(b._dot, 18.75), "what goes on burning on it: %.2f of 25" % b._dot)
 	b.queue_free()
 	Game.boss = null
-	await _frames(3)
+	await _frames(9)
 	Game.horde.set_physics_process(true)
 
 

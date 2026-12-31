@@ -453,7 +453,7 @@ static func _build_enemies() -> void:
 	_enemy("dynamite_dan", "Dynamite Dan", 0, "lob", ["dynamite_dan"],
 		{"hp": 48.0, "speed": 5.5, "dmg": 32.0, "reach": 38.0, "cost": 3.0, "cash": 13, "from_wave": 1, "weight": 14.0, "limit": 10, "windup": 0.7, "cooldown": 3.8})
 	_enemy("buzzard", "Buzzard", 0, "drone", ["buzzard"],
-		{"hp": 38.0, "speed": 17.0, "dmg": 1.9, "radius": 0.9, "height": 0.8, "reach": 32.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 11.0, "limit": 7, "flies": true, "stuff": "metal", "cooldown": 3.1, "windup": 0.35, "shot_speed": 70.0})
+		{"hp": 38.0, "speed": 17.0, "dmg": 1.9, "radius": 0.9, "height": 0.8, "reach": 32.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 11.0, "limit": 7, "flies": true, "stuff": "metal", "cooldown": 3.1, "windup": 0.35, "shot_speed": 70.0, "resists": Element.ELECTRIC})
 	_enemy("rustler", "Rustler", 0, "drive", ["rustler"],
 		{"hp": 170.0, "speed": 28.0, "dmg": 22.0, "shot_dmg": 2.4, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
 	_enemy("sheriff", "The Sheriff", 0, "shield", ["sheriff"],
@@ -474,7 +474,7 @@ static func _build_enemies() -> void:
 	_enemy("tall_one", "Tall One", 1, "brute", ["tall_one"],
 		{"hp": 420.0, "speed": 9.0, "dmg": 32.0, "radius": 1.1, "height": 3.6, "reach": 4.6, "lunge": 19.0, "cost": 11.0, "cash": 55, "from_wave": 1, "weight": 5.0, "limit": 3, "mass": 1.3, "stuff": "slime", "windup": 0.7, "cooldown": 2.4, "throws": true})
 	_enemy("strider", "Strider", 1, "stride", ["strider"],
-		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0})
+		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
 	# Act 3: The Floor
 	_enemy("roach", "Cockroach", 2, "leap", ["roach"],
 		{"hp": 34.0, "speed": 14.5, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 7.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.5})
