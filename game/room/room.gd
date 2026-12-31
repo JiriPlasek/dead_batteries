@@ -15,6 +15,7 @@ const LAYER := 1 << 5
 const LOOSE := 1 << 6
 
 var cam := RoomCam.new()
+var noises := RoomNoises.new()
 var env := Environment.new()
 var info: Dictionary = {}
 var minis: Dictionary[int, CarVisual] = {}   ## The cars that drive on the table right now, as small as they are.
@@ -29,6 +30,7 @@ var _key_level := 0.0
 var _built := false
 var _swing := 0.0
 var _t := 0.0
+var _tube: ShaderMaterial                  ## The glass of the strip light that is dying.
 
 
 func _init() -> void:
@@ -61,6 +63,7 @@ func build() -> void:
 		add_child(shell)
 	_lights()
 	_quality()
+	add_child(noises)
 
 
 func _air() -> void:
@@ -68,7 +71,7 @@ func _air() -> void:
 	env.background_color = Color(0.004, 0.004, 0.005)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.52, 0.44)
-	env.ambient_light_energy = 0.10
+	env.ambient_light_energy = 0.035
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.35
 	env.tonemap_white = 6.0
@@ -209,11 +212,27 @@ func dim(group: int, level: float) -> void:
 	if group == 3 and bake.has("glow"):
 		RenderingServer.global_shader_parameter_set("room_light_3", Vector4.ONE * float((bake["glow"] as Dictionary)["max"]) * level)
 		return
-	var g: Dictionary = (bake.get("groups", {}) as Dictionary).get(str(group), {})
+	_painted(group, level)
+
+
+## What a group throws back from the walls, which is painted on them.
+func _painted(group: int, level: float) -> void:
+	var g: Dictionary = ((info.get("bake", {}) as Dictionary).get("groups", {}) as Dictionary).get(str(group), {})
 	if not g.is_empty():
 		var c := _colour(g["colour"], group)
 		var m := float(g["max"]) * level
 		RenderingServer.global_shader_parameter_set("room_light_%d" % group, Vector4(c.r * m, c.g * m, c.b * m, 1.0))
+
+
+## One of the three strip lights goes out and comes back.
+func flicker(k: float) -> void:
+	var l: Light3D = lamps.get("strip_3")
+	if l == null:
+		return
+	l.light_energy = float(l.get_meta("energy")) * float(levels.get(2, 1.0)) * k
+	_painted(2, float(levels.get(2, 1.0)) * (2.0 + k) / 3.0)
+	if _tube:
+		_tube.set_shader_parameter("glow", float(_tube.get_meta("glow")) * maxf(k, 0.04))
 
 
 ## Game materials for something that came with the room. What is baked says so in its name.
@@ -234,7 +253,11 @@ func _dress(root: Node) -> void:
 		mi.layers |= LAYER
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
-			mi.set_surface_override_material(i, Surfaces.room(src.resource_name if src else "", atlas, glow, which))
+			var m := Surfaces.room(src.resource_name if src else "", atlas, glow, which)
+			mi.set_surface_override_material(i, m)
+			if src and src.resource_name == "room_tube_dying":
+				_tube = m as ShaderMaterial
+				_tube.set_meta("glow", _tube.get_shader_parameter("glow"))
 
 
 # --- In and out -----------------------------------------------------------------------------------------------------------------
@@ -249,6 +272,7 @@ func enter() -> void:
 	Game.crew.giants(false)
 	visible = true
 	cam.current = true
+	noises.on(true)
 	RenderingServer.global_shader_parameter_set("lamp_power", 0.22)
 
 
@@ -257,6 +281,7 @@ func leave() -> void:
 		return
 	shown = false
 	visible = false
+	noises.on(false)
 	for k: int in minis.keys():
 		_drop_mini(k)
 	Game.arena.show_as_table(false)
@@ -287,10 +312,12 @@ func _process(dt: float) -> void:
 
 
 ## A soft light on somebody or something: from where, on what, how bright it gets there. Zero turns it off slowly.
-func spotlight(from: Vector3, at: Vector3, level: float) -> void:
+## `gloss`: how much of it polished things throw back. On a car door that is a patch of fog.
+func spotlight(from: Vector3, at: Vector3, level: float, gloss := 0.4) -> void:
 	_key_level = level * from.distance_squared_to(at)
 	if level <= 0.0:
 		return
+	_key.light_specular = gloss
 	_key.look_at_from_position(from, at)
 	_key.spot_range = from.distance_to(at) * 2.5
 	_key.light_size = from.distance_to(at) * 0.06
@@ -300,6 +327,7 @@ func spotlight(from: Vector3, at: Vector3, level: float) -> void:
 ## Somebody ran into something.
 func bump(v: float) -> void:
 	_swing = minf(_swing + v, 0.16)
+	noises.creak(v)
 
 
 # --- What drives on the table ----------------------------------------------------------------------------------------------------

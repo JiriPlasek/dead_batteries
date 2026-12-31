@@ -10,7 +10,7 @@ import numpy as np
 PAD = 2                      # empty texels round a chart, half of it round small ones
 LEAST = 3                    # texels a chart has at least in each direction
 # seen from far or hardly ever: fewer texels
-COARSE = {"corrugated": 0.5, "corrugated_rust": 0.5, "room_kits": 0.6, "brick_old": 0.4, "asphalt": 0.2, "concrete_dirty": 0.6}
+COARSE = {"room_corrugated": 0.5, "room_corrugated_rust": 0.5, "room_skylight": 0.5, "room_kits": 0.6, "brick_old": 0.4, "asphalt": 0.2, "concrete_dirty": 0.6}
 FLAT_Z = ("corrug",)         # wavy sheet: taken as flat, looking up or down
 
 

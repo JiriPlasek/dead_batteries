@@ -33,7 +33,7 @@ def split(x, f1=140.0, f2=2600.0):
     return lo, x - lo - hi, hi
 
 
-def ott(x, depth=0.5, gains=(0.0, 0.0, 0.0), f=(140.0, 2600.0), lo=-30.0, hi=-20.0, att=(12.0, 6.0, 2.5), rel=(160.0, 110.0, 70.0), top=18.0):
+def ott(x, depth=0.5, gains=(0.0, 0.0, 0.0), f=(140.0, 2600.0), lo=-30.0, hi=-20.0, att=(12.0, 6.0, 2.5), rel=(160.0, 110.0, 70.0), top=18.0, lift=1.0):
     """Every band is pressed towards the same level from both sides. Level in = level out."""
     x = stereo(np.asarray(x, dtype=np.float64))
     r = rms(x)
@@ -42,7 +42,7 @@ def ott(x, depth=0.5, gains=(0.0, 0.0, 0.0), f=(140.0, 2600.0), lo=-30.0, hi=-20
     for b, q, a, t in zip(split(y, *f), gains, att, rel):
         k = np.abs(b).max(axis=1)
         c = np.empty(len(k))
-        _updown(k, lo, hi, 0.6 * depth, 0.75 * depth, 1 - np.exp(-1 / (a * SR / 1000)), 1 - np.exp(-1 / (t * SR / 1000)), top, c)
+        _updown(k, lo, hi, 0.6 * depth * lift, 0.75 * depth, 1 - np.exp(-1 / (a * SR / 1000)), 1 - np.exp(-1 / (t * SR / 1000)), top, c)
         out += b * c[:, None] * g(q)
     return out / rms(out) * r
 
@@ -139,6 +139,24 @@ def shuffle(x, step, order):
         if len(s):
             s = core.ends(s[::-1] if rev else s, 0.7, 2)
             out[i * n: i * n + len(s)] = s
+    return out
+
+
+def slices(x, step_s, order, semis=None, edge=1.5, gate=0.92):
+    """Chops a word: order holds the start of every slice in seconds (None: silence, negative: that place backwards), semis their pitches."""
+    n = int(round(step_s * SR))
+    out = np.zeros((n * len(order),) + x.shape[1:])
+    for i, a in enumerate(order):
+        if a is None:
+            continue
+        sp = 2 ** ((semis[i] if semis else 0) / 12)
+        j = int(abs(a) * SR)
+        s = np.asarray(x[j: j + int(n * sp) + 16], dtype=np.float64)
+        if a < 0:
+            s = s[::-1]
+        s = core.fit(core.tape(s, sp), n) if sp != 1 else core.fit(s, n)
+        s[int(n * gate):] = 0
+        out[i * n: i * n + n] = core.ends(s, edge, edge) if gate >= 1 else core.fit(core.ends(s[: int(n * gate)], edge, edge * 2), n)
     return out
 
 

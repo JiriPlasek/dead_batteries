@@ -99,14 +99,18 @@ func _gore() -> int:
 # --- Moments ---------------------------------------------------------------------------------------------------------------
 
 func windup(f: Foe, secs: float) -> void:
-	f.anim = &"attack"
+	f.act = &"attack"
+	if f.model and f.def.brain in ["shoot", "shield"] and f.model.anims.has(&"aim"):
+		f.act = &"aim"
+	elif f.model and f.def.brain in ["lob", "spit"] and f.model.anims.has(&"throw"):
+		f.act = &"throw"
+	f.anim = f.act
 	f.anim_t = 0.0
 	f.from_row = f.row
 	f.mix = 1.0
 	f.struck = false
-	var a := f.model.anim(&"attack") if f.model else Vector3(0, 1, 1)
-	# The blow lands about half way through the animation.
-	f.rate = a.z * 0.5 / maxf(secs, 0.08)
+	# When the time is up the blow lands or the stick leaves the hand.
+	f.rate = 1.0 if f.act == &"aim" else _moment(f) / maxf(secs, 0.08)
 	match f.def.brain:
 		"boom":
 			Sfx.at("bloater_gurgle", f.show)
@@ -119,9 +123,22 @@ func windup(f: Foe, secs: float) -> void:
 				Sfx.at({"flesh": "zombie_attack", "slime": "alien_chatter", "bug": "insect_screech"}.get(f.def.stuff, "zombie_attack"), f.show)
 
 
+## Seconds into its attack at which it counts.
+static func _moment(f: Foe) -> float:
+	if f.model == null:
+		return 0.5
+	return f.model.events.get(f.act, f.model.anim(f.act).z * 0.5)
+
+
 func fired(f: Foe, from: Vector3, dir: Vector3, kind: int) -> void:
-	f.anim = &"attack"
-	f.anim_t = maxf(f.anim_t, (f.model.anim(&"attack").z if f.model else 1.0) * 0.5)
+	if f.act == &"aim" or f.act == &"shoot":
+		f.act = &"shoot"
+		f.anim_t = 0.0
+		f.from_row = f.row
+		f.mix = 0.5
+	else:
+		f.anim_t = maxf(f.anim_t, _moment(f))
+	f.anim = f.act
 	f.rate = 1.0
 	if f.node is MachineModel:
 		from = (f.node as MachineModel).muzzle(from)
@@ -134,8 +151,8 @@ func fired(f: Foe, from: Vector3, dir: Vector3, kind: int) -> void:
 
 
 func threw(f: Foe) -> void:
-	f.anim = &"attack"
-	f.anim_t = (f.model.anim(&"attack").z if f.model else 1.0) * 0.5
+	f.anim = f.act
+	f.anim_t = _moment(f)
 	f.rate = 1.0
 
 
@@ -356,14 +373,14 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 	var hold := f.frost > 0.0
 	match f.state:
 		S.WINDUP, S.STRIKE:
-			want = &"attack"
+			want = f.act
 		S.THROWN, S.DOWN:
 			want = &"hit"
 		S.LEAP:
 			want = &"jump" if m.anims.has(&"jump") else &"run"
 		_:
-			if f.anim == &"attack" and f.anim_t < m.anim(&"attack").z * 0.92 and f.t < 0.6:
-				want = &"attack"
+			if f.anim == f.act and f.act != &"aim" and f.anim_t < m.anim(f.act).z * 0.92 and f.t < 0.6:
+				want = f.act
 			elif sp > 0.5:
 				want = &"run" if sp > 6.5 and m.anims.has(&"run") else &"walk"
 			else:
@@ -372,7 +389,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		f.from_row = f.row
 		f.mix = 1.0
 		f.anim = want
-		if want == &"attack" or want == &"hit":
+		if want == f.act or want == &"hit":
 			f.anim_t = 0.0
 	var a := m.anim(want)
 	if want == &"walk" or want == &"run":
@@ -382,7 +399,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 	if not hold:
 		f.anim_t += dt * f.rate
 	f.mix = maxf(0.0, f.mix - dt * 7.0)
-	var loop := want == &"walk" or want == &"run" or want == &"idle"
+	var loop := want == &"walk" or want == &"run" or want == &"idle" or want == &"aim"
 	var ph := fposmod(f.anim_t / a.z, 1.0) if loop else clampf(f.anim_t / a.z, 0.0, 1.0)
 	f.row = a.x + ph * a.y
 

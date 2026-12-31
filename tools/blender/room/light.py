@@ -16,10 +16,10 @@ from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 WORK = os.path.join(ROOT, ".cache", "room_env")
-ROOM = os.path.join(ROOT, "game", "assets", "room")
+ROOM = os.environ.get("ROOM_OUT") or os.path.join(ROOT, "game", "assets", "room")
 DLL = "C:/Program Files/Blender Foundation/Blender 5.2/blender.shared"
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
-GAIN = {1: 3.0, 2: 3.0, 3: 1.0}        # more than nature gives: it stands in for the even grey light a game would have instead
+GAIN = {1: 5.0, 2: 4.5, 3: 1.0}        # more than nature gives: it stands in for the even grey light a game would have instead
 
 
 class Denoiser:

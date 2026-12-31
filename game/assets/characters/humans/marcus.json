@@ -46,12 +46,12 @@
  "motion_scale": 1.1031,
  "notes": "World champion 1998, 40s. Team jacket. Two meshes on one skeleton: <id> (skin, eyes, teeth, hair; blend shapes angry, blink, grin, pain) and <id>_clothes. Clips are in anim_library.glb (same bones and rest pose, top node 'rig'); set Skeleton3D.motion_scale to motion_scale so that the feet stay on the floor. The hair is alpha tested: threshold 0.4.",
  "bones": 56,
- "triangles": 28868,
+ "triangles": 28852,
  "triangles_by_material": {
   "skin": 12499,
   "eyes": 828,
   "teeth": 799,
-  "cloth": 12638,
+  "cloth": 12622,
   "hair": 2104
  },
  "blend_shapes": [

@@ -105,6 +105,7 @@ func begin(slots: Array[int], until_: float) -> void:
 			_eye_fresh = true
 			_moved = 0.0
 			_make_ring()
+			Sfx.ui("car_pickup_from_box", -3.0)
 
 
 func clear() -> void:

@@ -101,7 +101,7 @@ def library(clip, u):
         for o in new:
             o.hide_render = True
         _lib["arm"] = next(o for o in new if o.type == "ARMATURE")
-        _lib["acts"] = {x.name: x for x in bpy.data.actions if x not in acts}
+        _lib["acts"] = {x.name.split(".")[0]: x for x in bpy.data.actions if x not in acts}
         for t in _lib["arm"].animation_data.nla_tracks:
             t.mute = True
     arm, act = _lib["arm"], _lib["acts"][clip]
@@ -131,6 +131,9 @@ def tile_clip(p, clip, u, ang, low=False, w=None):
 def clear():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
+    for x in list(bpy.data.actions):
+        bpy.data.actions.remove(x)
+    bpy.data.orphans_purge(do_recursive=True)
 
 
 bpy.context.scene.render.fps = 30

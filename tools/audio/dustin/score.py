@@ -45,6 +45,10 @@ class Part:
         """Something that was rendered for the section from `bar` on."""
         self.s.put(ch, self.t0 + self.t(bar), x, d)
 
+    def mouths(self, ch, x, d=0.0, bar=0, beat=0.0):
+        """The same for everything that sings: those begin KEEP_MOUTH s early, because consonants stand before the beat."""
+        self.s.put(ch, self.t0 + self.t(bar, beat) - KEEP_MOUTH, x, d)
+
     def notes(self, ev, vel=100, bar=0, up=0, accent=None, hum=5):
         """[(midi, start beat, length beats, bar of the theme)] -> [(midi, velocity, s, s)] measured from `bar`."""
         out = []
@@ -54,6 +58,10 @@ class Part:
             a = self.t(bar, b) - z
             out.append((m + up + self.up, float(np.clip(v + self.r.normal(0, hum), 8, 127)), a, self.t(bar, b + l) - z - a))
         return out
+
+    def tune(self, name, ev, bar=0, up=0):
+        """Writes down which notes an ear should be able to follow here, for tune.py."""
+        self.s.tunes.append((name, [(m + up + self.up, round(self.t0 + self.t(bar, b), 4), round(self.t(bar, b + l) - self.t(bar, b), 4)) for m, b, l, i in ev]))
 
     # --- kicks -------------------------------------------------------------------------------------------------------------------
 
@@ -88,17 +96,19 @@ def boom(sec=2.6, f0=120.0, f1=33.0, d=6.0, seed=3):
     return keep("boom", (2, sec, f0, f1, d, seed), make).astype(np.float64)
 
 
-def impact(seed=0, sec=3.5):
-    """Container, slam and boom in one, with its own dark hall."""
+def impact(seed=0, sec=3.5, low=True):
+    """Container, slam and boom in one, with its own dark hall. low=False: without the bottom, where a kick stands at the same place."""
     def make():
         a = D.rec("t_ind18", 0.0, 2.6)
         b = D.rec("z_cargo", (16.10, 11.60, 35.24)[seed % 3], (17.4, 12.9, 36.6)[seed % 3])
         c = D.rec("t_smith_plate", 0.0, 1.5)
-        x = lay((stereo(boom(min(sec, 2.8), 140 - 20 * seed, 33)), 0, 0), (a, 0, -5), (b, 0, -3), (c, 0, -8), (D.crash("short", seed), 0, -12))
+        x = lay((stereo(boom(min(sec, 2.8), 140 - 20 * seed, 33)), 0, 0 if low else -60), (a, 0, -5), (b, 0, -3), (c, 0, -8), (D.crash("short", seed), 0, -12))
         x = core.soft(x / core.rms(x) / 3, 5, 0.05, 2.4)
+        if not low:
+            x = eq(x, ("hp", 150, 4))
         y = core.wet(x, -7, 1.6, rt=3.8, pre=0.03, lo=60, hi=3200, damp=0.5, seed=51, size=0.1, build=0.08, bass=1.2)
         return norm(ends(fit(y, int(sec * SR)), 0.2, 700))
-    return keep("impact", (3, seed, sec), make).astype(np.float64)
+    return keep("impact", (4, seed, sec, low), make).astype(np.float64)
 
 
 def fall(sec=2.6, f0=9000.0, f1=160.0, seed=9, tone=0.35):
@@ -279,6 +289,7 @@ def breakdown(song, bar, up=0):
     toysec = p.t(16) - p.t(0) + 0.5
     whole("toy", toybox(z, toysec, stop=(p.t(13, 2.0), p.t(15, 3.6))))
 
+    p.tune("music box", toy)
     # the organ behind the wall: pedal from bar 5, chords from bar 9
     ped, cho = [], []
     for k in range(8):
@@ -297,7 +308,7 @@ def breakdown(song, bar, up=0):
     h2 = [(m - 12, 16 + a, l, i) for m, a, l, i in Th.longline(Th.HORN, range(2, 8), 2)]
     whole("lowstr", samples.play("cellos", p.notes(h2, lambda a, i: 46 + 7 * (i - 2)), p.t(16) + 1.0, 8, human=0.012, attack=0.09, release=0.5))
     # men who hum behind the machines
-    whole("hum", vowels(p, [(k * 8, 7.9, {"T": m, "B": q}) for k, (m, q) in enumerate(((57, 45), (57, 45), (59, 44), (62, 50), (60, 41), (60, 45), (62, 46), (62, 40))) if k >= 3], 0, "u", 1.0, n=5, seed=21, edge=-0.15, ring=1.0, air=0.55, dyn=[(0, -14), (p.t(8), -8), (p.t(16), 0)]), 0)
+    p.mouths("hum", vowels(p, [(k * 8, 7.9, {"T": m, "B": q}) for k, (m, q) in enumerate(((57, 45), (57, 45), (59, 44), (62, 50), (60, 41), (60, 45), (62, 46), (62, 40))) if k >= 3], 0, "u", 1.0, n=5, seed=21, edge=-0.15, ring=1.0, air=0.55, dyn=[(0, -14), (p.t(8), -8), (p.t(16), 0)]), 0)
     whole("pad", pads.play("pad", p.notes([(m, k * 8, 8.2, k) for k in range(2, 8) for m in Th.chord(k, 52, 4)], 84), p.t(16) + 1.0, cut=[(0, 2), (p.t(4), 6), (p.t(16), 26)]))
     # behind the walls
     for bb, bt, n, pn, d in ((4, 2.0, "l_pulvis_af_nicole", -0.7, 0), (7, 2.0, "l_nihil_bm_lewis", 0.7, -1), (10, 2.0, "l_clama_af_nicole", 0.6, -1), (12, 3.0, "l_totus_bm_lewis", -0.6, 0)):
@@ -317,30 +328,32 @@ def breakdown(song, bar, up=0):
 
     # bars 17-32: all of it
     full = range(0, 7)
-    x = sung(p, {"S": Th.MEL, "A": Th.ALTO, "T": Th.TENOR, "B": Th.BASSV}, full, 2, 16, 1.4, n=6, seed=1, edge=0.55, ring=8.0, dyn=[(0, -3), (p.t(8), -1), (p.t(14), 2.0)], balance={"S": 1.5, "B": 1.0})
-    whole("choir", x, 0, 16)
+    x = sung(p, {"S": Th.MEL, "A": Th.ALTO, "T": Th.TENOR, "B": Th.BASSV}, full, 2, 16, 1.4, n=6, seed=1, edge=0.55, ring=8.0, dyn=[(0, -3), (p.t(8), -1), (p.t(14), 2.0)], balance={"S": 3.0, "B": 1.0})
+    p.mouths("choir", x, 0, 16)
+    p.tune("choir", Th.melody(full, 2), 16)
+    p.tune("violins against it", [(m, (k * 4 + a) * 2, l * 2, i) for k, i in enumerate(full) for a, l, m in Th.COUNTER[i]], 16)
     s = p.s
     # men an octave below the tune, from the fifth bar of the theme on
     x = sung(p, {"T2": (Th.MEL, -12), "B2": (Th.MEL, -12)}, range(4, 7), 2, 24, 1.4, n=4, seed=9, edge=0.7, ring=9.0)
-    whole("choir", x, -7, 24)
-    s.cut("choir", p.t0 + p.t(30) + KEEP_MOUTH, p.t0 + p.t(32), 0.02)
+    p.mouths("choir", x, -7, 24)
+    s.cut("choir", p.t0 + p.t(30) - 0.03, p.t0 + p.t(32), 0.02)
     og, op = [], []
     for k in range(7):
         og += [(m, 64 + k * 8, 7.9, k) for m in Th.chord(k, 57, 4)] + [(Th.MEL[k][0] + 0, 64 + k * 8, 1.95, k)]
         r = Th.ROOT[k] + (12 if Th.ROOT[k] < 29 else 0)
         op += [(r, 64 + k * 8, 7.9, k), (r + 12, 64 + k * 8, 7.9, k)]
-    og += [(m, 64 + a, l, i) for m, a, l, i in Th.melody(full, 2)] + [(m, 64 + a, l, i) for m, a, l, i in Th.melody(range(4, 7), 2, 12) for _ in (0,) if True and i >= 4 and False]
     z16 = lambda ev: [(m, a - 64, l, i) for m, a, l, i in ev]  # noqa: E731
-    whole("organ", samples.play("organ", p.notes(z16(og), 110, 16), p.t(16) + 1.0, 11, release=0.5), 0, 16)
+    whole("organ", samples.play("organ", p.notes(z16(og), lambda a, i: 82, 16), p.t(16) + 1.0, 11, release=0.5), -3.0, 16)
+    whole("organ", samples.play("organ", p.notes([(m + o, a, l, i) for m, a, l, i in Th.melody(full, 2) for o in (0, 12)], 118, 16), p.t(16) + 1.0, 111, release=0.3), 1.0, 16)
     whole("organ", samples.play("organ_pedal", p.notes(z16(op), 110, 16), p.t(16) + 1.0, 12, release=0.6), 1.5, 16)
     # strings: the counter-melody on top, the harmony in the middle, running notes below
     lift = lambda a, i: 74 + 6.5 * i  # noqa: E731
     cm = [(m, (k * 4 + a) * 2, l * 2 * 0.98, i) for k, i in enumerate(full) for a, l, m in Th.COUNTER[i]]
     whole("strings", samples.play("violins", p.notes(cm, lift, 16), p.t(16) + 1.0, 13, 0.010, 6, double=2, attack=0.03, release=0.3, skip=0.03), 1.5, 16)
     for ins, tab, sd in (("violas", Th.ALTO, 14), ("cellos", Th.TENOR, 15)):
-        whole("strings", samples.play(ins, p.notes(Th.voice(tab, full, 2), lift, 16), p.t(16) + 1.0, sd, 0.012, 6, attack=0.05, release=0.35), -1.0, 16)
+        whole("strings", samples.play(ins, p.notes(Th.voice(tab, full, 2), lift, 16), p.t(16) + 1.0, sd, 0.012, 6, attack=0.05, release=0.35), -3.0, 16)
     whole("strings", samples.play("bass", p.notes([(max(28, Th.ROOT[k]) if Th.ROOT[k] < 36 else Th.ROOT[k], k * 8, 7.9, k) for k in full], lift, 16), p.t(16) + 1.0, 16, attack=0.05), 0, 16)
-    whole("synstr", pads.play("strings", p.notes(cm + [(m, a, l, i) for m, a, l, i in Th.voice(Th.ALTO, full, 2)], lift, 16), p.t(16) + 1.0, cut=[(0, 22), (p.t(8), 34), (p.t(14), 48)]), 0, 16)
+    whole("synstr", pads.play("strings", p.notes(cm + [(m, a, l, i) for m, a, l, i in Th.melody(full, 2)], lift, 16), p.t(16) + 1.0, cut=[(0, 22), (p.t(8), 34), (p.t(14), 48)]), 0, 16)
     run = [(m, k * 8 + j * 0.5, 0.42, i) for k, i in enumerate(full) for j, m in enumerate(Th.figure(i, 57, k % 3))]
     acc = lambda a, i: (112 if abs(a % 2) < 0.01 else 78 if abs(a % 1) < 0.01 else 64) + 2 * i  # noqa: E731
     whole("spic", samples.play("cellos_spic", p.notes(run, acc, 16), p.t(16) + 1.0, 17, 0.006, 6, double=2), 0, 16)
@@ -348,9 +361,11 @@ def breakdown(song, bar, up=0):
     run2 = [(m + 12, k * 8 + j * 0.25, 0.22, i) for k, i in enumerate(range(4, 7)) for h in (0, 1) for j0, m in enumerate(Th.figure(i, 69, 1 + h)) for j in (h * 16 + j0,)]
     whole("harpsi", samples.play("harpsi", p.notes([(m - 12, a, l, i) for m, a, l, i in run2], lambda a, i: 100 if abs(a % 1) < 0.01 else 70, 24), p.t(8) + 0.5, 19, 0.003, 4), 0, 24)
     # brass
-    whole("brass", samples.play("horn", p.notes(Th.longline(Th.HORN, full, 2), lambda a, i: 60 + 9 * i, 16), p.t(16) + 1.0, 20, 0.012, 6, double=2, attack=0.03), 0, 16)
+    # four horns have the tune, trombones hold what the horns used to hold
+    whole("brass", samples.play("horn", p.notes(Th.melody(full, 2), lambda a, i: 82 + 6 * i, 16), p.t(16) + 1.0, 20, 0.012, 6, double=2, attack=0.02), 1.5, 16)
+    whole("brass", samples.play("trombone", p.notes(Th.longline(Th.HORN, full, 2), lambda a, i: 52 + 7 * i, 16), p.t(16) + 1.0, 120, 0.012, 6, attack=0.04), -7, 16)
     whole("brass", samples.play("trombone", p.notes(Th.voice(Th.BASSV, range(4, 7), 2), 112, 24), p.t(8) + 1.0, 21, 0.01, 6, attack=0.02), 0, 24)
-    whole("brass", samples.play("trumpet", p.notes(Th.melody(range(4, 7), 2), 116, 24), p.t(8) + 1.0, 22, 0.01, 5, double=2, attack=0.02), -1.0, 24)
+    whole("brass", samples.play("trumpet", p.notes(Th.melody(range(4, 7), 2), 120, 24), p.t(8) + 1.0, 22, 0.01, 5, double=2, attack=0.02), 1.0, 24)
     whole("brass", samples.play("tuba", p.notes([(Th.ROOT[k] if Th.ROOT[k] >= 29 else Th.ROOT[k] + 12, (k - 4) * 8, 7.6, k) for k in range(4, 7)], 116, 24), p.t(8) + 1.0, 23, attack=0.02), -1, 24)
     # kettles play the rhythm of the theme
     tim = {0: 45, 1: 53, 2: 50, 3: 52, 4: 45, 5: 53, 6: 46}
@@ -427,7 +442,7 @@ def build(p, bar, bars):
 
 # --- the second drop: 32 bars -------------------------------------------------------------------------------------------------------------
 
-KM = [[33, 34, 32, 33], [36, 38, 35, 36], [29, 31, 28, 29], [28, 29, 26, 28, 29, 32], [33, 31, 29, 28], [41, 40, 38, 36], [38, 36, 34, 29], [40, 38, 35, 32]]
+KM = [[33, 34, 32, 33], [36, 38, 35, 36], [29, 31, 28, 29], [28, 29, 26, 28, 29, 32], [33, 31, 29, 28], [29, 28, 38, 36], [38, 36, 34, 29], [28, 38, 35, 32]]
 
 
 def groove(p, bars, closed="8.6.7.6.", ride=False, claps=(1, 3), open_=True, metal=None, seed=0, d=0.0):
@@ -476,6 +491,48 @@ def raw_lead(p, ev, bar, sec, seed=6, d=17.0, open_=None):
     return y
 
 
+def dread(p, bar, chords, seed=0, d=0.0, grow=True):
+    """What stands behind the kicks where nobody plays a tune: strings that tremble a semitone apart, men on one vowel, bowed metal.
+    chords: per bar (two high notes, a middle one, a low one)."""
+    n = len(chords)
+    sec = p.t(bar, 0.0)
+    ln = p.t(bar + n) - sec
+    hi = [(m, k * 4, 3.98, k) for k, c in enumerate(chords) for m in c[0]]
+    lo = [(m, k * 4, 3.98, k) for k, c in enumerate(chords) for m in (c[1], c[2])]
+    vel = (lambda a, i: 70 + 50 * i / max(1, n - 1)) if grow else 104
+    p.whole("dread", samples.play("violins_trem", p.notes(hi, vel, bar), ln + 0.5, 80 + seed, 0.004, 8, double=2, attack=0.05, release=0.25), d, bar)
+    p.whole("dread", samples.play("cellos_trem", p.notes(lo, vel, bar), ln + 0.5, 81 + seed, 0.004, 8, double=2, attack=0.05, release=0.25), d - 1, bar)
+    x = vowels(p, [(k * 4, 3.95, {"T": c[1] + (12 if c[1] < 48 else 0), "B": c[2]}) for k, c in enumerate(chords)], bar, "o", 0.6, n=5, seed=82 + seed, edge=0.35, ring=4.0, air=0.5)
+    p.s.put("dreadv", p.t0 + sec - KEEP_MOUTH, x, d)
+
+
+def chant(p, ch, bar, beat, notes, step=0.25, kind="eyow", d=0.0, seed=1, ln=0.9):
+    """The head of the theme at sixteenth speed on a screech."""
+    for k, m in enumerate(notes):
+        if m is not None:
+            p.put(ch, bar, beat + k * step, leads.scream(kind, m + p.up, step * p.b * ln, ((0, -4 if k == 0 else 0), (0.25, 0), (1, 0 if k < len(notes) - 1 else -5)), seed + k), d - (1.0 if k in (1, 2) else 0))
+
+
+def word(p, bar, beat, name, step, order, semis=None, d=0.0, pn=0.0, ch="vox", **k):
+    """A chopped word: slices of `step` beats."""
+    x = boxes.slices(V.him(name, **HIM), step * p.b, order, semis, **k)
+    p.put(ch, bar, beat, x, d, pn)
+
+
+def order(p, bar, d=0.0, pitch=0.0, last=True, ch="vox", **k):
+    """TAKE out the TRASH, spoken in the rhythm of the theme, one word per note."""
+    h = dict(HIM, **k)
+    h["pitch"] += pitch
+    for (a, l), w, q in zip(Th.RH, ("take", "out", "the", "trash"), (0, -2.5, -4, 0.5)):
+        if w == "trash" and not last:
+            break
+        x = V.him("say_w_" + w, speed=1.0 if w in ("take", "trash") else 1.15, **h)
+        e = V.onset(x)
+        if w != "trash":
+            x = ends(x[: int((e + l * p.b * 0.97) * SR)], 1, 14)
+        p.put(ch, bar, a, x, d + q, ahead=e)
+
+
 def drop2(song, bar, up=0, ending=True):
     p = Part(song, bar, 32, up)
     b = p.b
@@ -483,7 +540,7 @@ def drop2(song, bar, up=0, ending=True):
     S = leads.scream
 
     # ---- bars 1-4: he sings with his feet. The first half of the theme in the kicks, somebody answers on every fourth beat
-    put("hit", 0, 0, impact(0, 4.0), -1)
+    put("hit", 0, 0, impact(0, 3.0, False), -1)
     put("crash", 0, 0, D.crash("big", 1, 3.5))
     put("fx", 0, 0, fall(3.2), -2)
     kinds = [("hammer", "short", "short", "hammer2"), ("hammer", "short", "short", "hammer"), ("hammer2", "short", "short", "growl"), ("hammer", "short", "short", "hammer2")]
@@ -491,10 +548,13 @@ def drop2(song, bar, up=0, ending=True):
         r = Th.RH6 if len(KM[i]) == 6 else Th.RH
         for j, ((a, l), m) in enumerate(zip(r, KM[i])):
             K(i, a, kinds[i][j] if j < 4 else "hammer", m, min(l, 1.0), 0 if j in (0, 3) else -0.7)
-    ev = [(m - 12, a, (0.96 if l > 1 else l * 0.92), i) for m, a, l, i in Th.melody(range(4))]
+    ev = [(m - 12, a, (0.90 if l > 1 else l * 0.86), i) for m, a, l, i in Th.melody(range(4))]
     whole("raw", raw_lead(p, ev, 0, p.t(4) + 0.1), 0, 0)
     q = b * 0.97
-    put("scr", 0, 3, S("eyow", 69 + up, q, ((0, -7), (0.10, 0), (0.6, 0), (1, -5)), 1))
+    p.tune("kicks and raw lead 1-4", ev, 0)
+    dread(p, 0, [((81, 82), 57, 45), ((81, 82), 53, 41), ((81, 82), 57, 38), ((80, 81), 56, 40), ((84, 83), 57, 45), ((84, 83), 53, 41), ((82, 81), 58, 46), ((80, 77), 56, 40)], 0)
+    chant(p, "scr", 0, 3, [81, 82, 80, 81], 0.25, "eyow", 0, 1)
+    word(p, 0, 3.5, "say_w_take", 0.125, [0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0], -6)
     put("scr", 1, 3, S("yoi", 60 + up, q, ((0, 0), (0.5, 0), (1, 7)), 2), 0)
     put("vox", 1, 2.5, V.him("say_w_take", **HIM), -2)
     put("scr", 2, 3, S("eyow", 74 + up, q * 0.5, ((0, -3), (0.2, 0), (1, 0)), 3))
@@ -507,11 +567,14 @@ def drop2(song, bar, up=0, ending=True):
     for i in range(4, 8):
         for j, ((a, l), m) in enumerate(zip(Th.RH, KM[i])):
             K(i, a, kinds[i - 4][j], m, min(l, 1.0), 0 if j in (0, 3) else -0.7)
-    ev = [(m - 12, a, (0.96 if l > 1 else l * 0.92), i) for m, a, l, i in Th.melody(range(4, 8))]
+    ev = [(m - (12 if i == 5 else 0), a, (0.90 if l > 1 else l * 0.86), i) for m, a, l, i in Th.melody(range(4, 8)) if i in (5, 7)]     # it answers: in between, the tails speak alone
     whole("raw", raw_lead(p, ev, 4, p.t(4) + 0.1, 7), 0, 4)
+    p.tune("kicks and raw lead 5-8", Th.melody(range(4, 8)), 4)
+    for i, kd in ((4, "yoi"), (6, "eyow")):
+        for j, ((a, l), m) in enumerate(zip(Th.RH, Th.MEL[i])):
+            put("scr2", i, a, S(kd, m + up, min(l, 1.0) * b * 0.84, ((0, -2 if j in (0, 3) else 0), (0.12, 0), (0.75, 0), (1, 0 if j < 3 else (3 if i == 4 else -4))), 40 + i, 18.0, path=((0, "o"), (0.45, "a"), (1, "e")) if i == 4 else ((0, "e"), (0.5, "a"), (1, "o"))), 0 if j in (0, 3) else -1.5)
     put("scr", 4, 3, S("yoi", 64 + up, q, ((0, 0), (0.3, 5), (1, -7)), 5, trem=(9, 26, 0.8)))
-    put("scr", 5, 3, S("siren", 81 + up, q * 0.5, ((0, -12), (0.4, 0), (1, 0)), 5))
-    put("scr", 5, 3.5, S("siren", 80 + up, q * 0.5, ((0, 0), (1, -5)), 5))
+    chant(p, "scr", 5, 3, [89, 88, 86, 84], 0.25, "siren", 0, 5)
     put("scr", 6, 3, S("metal", 70 + up, q, ((0, 0), (0.6, 0), (1, 12)), 6, gate="x-xx"))
     say = V.him("say_trash", speed=1.12, **HIM)
     put("vox", 6, 2.98, say, 1)
@@ -521,7 +584,7 @@ def drop2(song, bar, up=0, ending=True):
     groove(p, range(4, 8), "8.5.6.75", claps=(1, 3), open_=True, metal=3, d=0)
     put("riser", 6, 0, rise(round(p.t(8) - p.t(6), 3), 400, 9000, 12, 2.0, 0.4, 1.5), -4)
     # ---- bars 9-12: on all four, the tails cut into slices, the theme leans against the beat (3 3 2) on a screech, the choir throws single syllables
-    put("hit", 8, 0, impact(1, 3.0), -2)
+    put("hit", 8, 0, impact(1, 2.6, False), -2)
     put("crash", 8, 0, D.crash("big", 1, 3.0), -1)
     put("fx", 8, 0, fall(2.4, 7000, 200, 11), -4)
     gates = [("x=", "x-xx", "x=", "xx-x"), ("x=", "x-x-xx", "x=", "x-xx"), ("x=", "xx-x", "x-x-xx", "x="), ("x=", "x-xx", "xxx", "xxx")]
@@ -541,7 +604,16 @@ def drop2(song, bar, up=0, ending=True):
         m = Th.MEL[i] if len(Th.MEL[i]) == 6 else [Th.MEL[i][0], Th.MEL[i][1], Th.MEL[i][2], Th.MEL[i][3], Th.MEL[i][0], Th.MEL[i][3]]
         for j, (a, q_) in enumerate(zip(tre, m)):
             l = (tre[j + 1] if j < 5 else 4.0) - a
-            put("scr2", 8 + i, a, S("beep" if i % 2 == 0 else "metal", q_ + up, l * b * 0.80, ((0, -2 if j % 2 else 0), (0.15, 0), (1, 0 if j != 5 else -3)), 10 + i), -1.0 if j % 2 else 0)
+            put("scr2", 8 + i, a, S("beep", q_ + up, l * b * 0.80, ((0, -2 if j % 2 else 0), (0.15, 0), (1, 0 if j != 5 else -3)), 10 + i), -1.0 if j % 2 else 0)
+    p.tune("beeps in threes", [((Th.MEL[i] if len(Th.MEL[i]) == 6 else Th.MEL[i] + [Th.MEL[i][0], Th.MEL[i][3]])[j], i * 4 + tre[j], (tre[j + 1] if j < 5 else 4.0) - tre[j], i) for i in range(4) for j in range(6)], 8)
+    riff = []
+    for i in range(4):
+        m = Th.MEL[i] if len(Th.MEL[i]) == 6 else [Th.MEL[i][0], Th.MEL[i][1], Th.MEL[i][2], Th.MEL[i][3], Th.MEL[i][0], Th.MEL[i][3]]
+        riff += [(q_ - 12, i * 4 + a, ((tre[j + 1] if j < 5 else 4.0) - a) * 0.70, i) for j, (a, q_) in enumerate(zip(tre, m)) if i >= 2]
+    whole("raw", raw_lead(p, riff, 8, p.t(4) + 0.1, 8), 1, 8)
+    order(p, 9, 0)
+    word(p, 10, 3, "say_w_take", 0.25, [0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0], -2)
+    order(p, 11, 1, -3.0, last=False)
     for i in range(4):
         c = [(w[i][0]) for w in (Th.MEL, Th.ALTO, Th.TENOR, Th.BASSV)]
         x = vowels(p, [(0, 0.55, dict(zip("SATB", c)))], 8 + i, Th.WORDS[i].split()[0], 0.5, n=5, seed=50 + i, edge=0.9, ring=8.0, spread=0.006)
@@ -549,12 +621,13 @@ def drop2(song, bar, up=0, ending=True):
         if i in (1, 3):
             p.s.put("choirx", p.t0 + p.t(8 + i, 1.5) - KEEP_MOUTH, x, -3)
     run = [(m, k * 4 + j * 0.25, 0.2, i) for k, i in enumerate(range(4)) for j, m in enumerate(Th.figure(i, 57, 1))]
-    whole("harpsi", samples.play("harpsi", p.notes(run, lambda a, i: 112 if abs(a % 0.75) < 0.01 else 78, 8, 12), p.t(4) + 0.5, 25, 0.003, 4), 0, 8)
+    whole("harpsi", samples.play("harpsi", p.notes([q_ for q_ in run if q_[1] < 8], lambda a, i: 112 if abs(a % 0.75) < 0.01 else 78, 8, 12), p.t(4) + 0.5, 25, 0.003, 4), 0, 8)
     whole("spic", samples.play("cellos_spic", p.notes(run, lambda a, i: 112 if abs(a % 0.75) < 0.01 else 78, 8), p.t(4) + 0.5, 26, 0.003, 4, double=2), 0, 8)
     groove(p, range(8, 12), "8.578.67", claps=(1, 3), open_=True, metal=3, d=0)
-    put("vox", 11, 2.0, V.him("say_w_out", **HIM), -2)
+    x = V.him("say_w_trash", **HIM)
+    put("vox", 11, 2.0, x, 1, ahead=V.onset(x))
     # ---- bars 13-16: he stands up. Half speed, then faster, then nothing
-    put("hit", 12, 0, impact(2, 4.5), 0)
+    put("hit", 12, 0, impact(2, 4.0, False), 0)
     K(12, 0, "monster", [(0, 33), (0.45, 33), (1, 28)], 2.0, 0, 1.0)
     K(12, 2, "saw", 33, 1.0, -1)
     K(12, 3, "scream", 34, 1.0, -1)
@@ -563,8 +636,10 @@ def drop2(song, bar, up=0, ending=True):
     K(13, 2.5, "saw", 33, 0.5, -1)
     K(13, 3, "growl2", 28, 1.0, -0.5)
     put("fx", 12, 0, D.rec("t_screech_beast", 0.35, 3.2, 0.82), -3)
-    put("scr", 12, 2, S("siren", 82 + up, 1.9 * b, ((0, 0), (0.5, 1), (1, -14)), 14, trem=(12, 6, 0.6)), -2)
-    put("scr", 13, 2, S("eyow", 70 + up, 1.9 * b, ((0, 0), (0.2, 0), (0.3, -1), (0.6, -1), (1, -13)), 15), -1)
+    for a, l, m, k in ((0, 2, 69, 0), (2, 1, 70, 1), (3, 1, 68, 2), (4, 3.9, 69, 3)):
+        put("siren", 12, a, S("siren", m + 12 + up, l * b * 0.98, ((0, -3 if k == 0 else (-1, 2, -1)[k - 1]), (0.12, 0), (0.8, 0), (1, 0 if k < 3 else -19)), 14 + k, 25.0), 0)
+        put("siren", 12, a, S("yoi", m + up, l * b * 0.98, ((0, -3 if k == 0 else 0), (0.12, 0), (0.8, 0), (1, 0 if k < 3 else -19)), 24 + k), -3)
+    dread(p, 12, [((81, 82), 57, 45), ((82, 83), 58, 46), ((83, 84), 57, 45), ((86, 87), 56, 40)], 9, 2)
     for bb in (12, 13):
         put("clap", bb, 2, D.clap(1, 2.0), 3)
         put("metal", bb, 2, D.anvil(3, 0.7, 0.9), 3)
@@ -591,7 +666,7 @@ def drop2(song, bar, up=0, ending=True):
 def climax(p, z, ending=True):
     b, up, put, whole, K = p.b, p.up, p.put, p.whole, p.kick
     S = leads.scream
-    put("hit", z, 0, impact(1, 4.0), 0)
+    put("hit", z, 0, impact(1, 3.0, False), 0)
     put("crash", z, 0, D.crash("big", 1, 4.0), 1)
     put("fx", z, 0, fall(3.0, 9000, 150, 15), -2)
     roots = [33, 29, 38, 28, 33, 29, 34, 28]
@@ -608,7 +683,7 @@ def climax(p, z, ending=True):
                 if rep and i in (4,) and a == 3:
                     kd = "scream"
                 half = (i % 2 == 1 and a == 3) or (rep and i in (0, 4) and a == 1)
-                K(bar, a, kd, r0, 0.5 if half else 1.0, 0)
+                K(bar, a, kd, r0, 0.5 if half else 1.0, 0, hollow=(-10.0, 0.075, 0.135))
                 if half:
                     K(bar, a + 0.5, "short", r0 + (12 if a == 3 and r0 < 30 else 0), 0.5, -1)
             if i == 3:
@@ -618,23 +693,25 @@ def climax(p, z, ending=True):
         pass
     fill(p, z + 7, 1.0, 28, steps=(0.25, 0.125), rise_=8)
     # ---- the lead
-    m1 = Th.melody(range(8))
+    m1 = Th.melody(range(8), legato=0.90)
+    p.tune("big lead, first time", m1, z)
+    p.tune("big lead, second time", m1, z + 8)
     v = lambda a, i: 122 if abs(a % 4) < 0.01 or abs(a % 4 - 2) < 0.01 else 104  # noqa: E731
     whole("lead", leads.lead(p.notes(m1, v, z), p.t(8) + 0.4, seed=1), 0, z)
     # second time: thicker, an octave on top, a second voice in thirds and sixths below
     whole("lead", leads.lead(p.notes(m1, v, z + 8), p.t(8) + 0.4, seed=2, octs=((-1, 0.6, 3), (0, 1.0, 9), (1, 0.9, 7), (2, 0.28, 5)), d=10.0), 0, z + 8)
-    al = Th.voice(Th.ALTO, range(8))
+    al = Th.voice(Th.ALTO, range(8), legato=0.88)
     whole("lead2", leads.lead(p.notes(al, 104, z + 8), p.t(8) + 0.4, seed=3, octs=((0, 1.0, 7), (1, 0.4, 5)), body=0.2, d=7.0), 0, z + 8)
     # the counter-melody answers in every hole
     cm = [(m, k * 4 + a, l * 0.9, i) for k, i in enumerate(range(8)) for a, l, m in Th.COUNTER[i]]
     whole("counter", leads.lead(p.notes(cm, 108, z + 8), p.t(8) + 0.4, seed=5, octs=((0, 1.0, 5), (1, 0.3, 3)), cents=11.0, body=0.6, d=6.0, bite=0.8, sus=0.55), 0, z + 8)
     whole("strings", samples.play("violins", p.notes(cm, 118, z), p.t(8) + 0.6, 33, 0.006, 6, double=2, attack=0.01, release=0.18, skip=0.06), 2, z)
     whole("strings", samples.play("violins", p.notes(cm, 122, z + 8), p.t(8) + 0.6, 34, 0.006, 6, double=2, attack=0.01, release=0.18, skip=0.06), 2, z + 8)
-    whole("synstr", pads.play("strings", p.notes([(m, k * 4, 3.96, i) for k, i in enumerate(list(range(8)) * 2) for m in Th.chord(i, 57, 4)], 100, z), p.t(16) + 0.5, cut=[(0, 34), (p.t(16), 50)]), 0, z)
+    x = pads.play("strings", p.notes([(m, k * 4, 3.96, i) for k, i in enumerate(list(range(8)) * 2) for m in Th.chord(i, 57, 4)], 100, z), p.t(16) + 0.5, cut=[(0, 34), (p.t(16), 50)])
+    whole("synstr", boxes.chop(x, b / 4, "9069069069069696", 0.72, 0.004), 0, z)                                       # threes against fours
     # sixteenths, turning on the spot
     ar = [(m, k * 4 + j * 0.25, 0.2, i) for k, i in enumerate(list(range(8)) * 2) for j, m in enumerate(Th.figure(i, 69, (0, 1, 2, 1)[k % 4]))]
     whole("arp", pads.play("pluck", p.notes(ar, lambda a, i: 114 if abs(a % 1) < 0.01 else 86 if abs(a % 0.5) < 0.01 else 70, z), p.t(16) + 0.5, cut=[(0, 4), (p.t(8), 14), (p.t(16), 26)]), 0, z)
-    whole("harpsi", samples.play("harpsi", p.notes([q for q in ar if q[1] >= 32], lambda a, i: 112 if abs(a % 1) < 0.01 else 80, z), p.t(16) + 0.5, 35, 0.003, 4), 0, z)
     # the choir: first chords, then the words
     ch = []
     for i in range(8):
@@ -643,12 +720,18 @@ def climax(p, z, ending=True):
         ch += [(i * 4, 1.9, dict(zip("SATB", n4))), (i * 4 + 2, 1.95, dict(zip("SATB", n5)))]
     x = vowels(p, ch, z, "a", 0.8, n=5, seed=61, edge=0.7, ring=8.0)
     p.s.put("choir2", p.t0 + p.t(z) - KEEP_MOUTH, x, 0)
-    x = sung(p, {"S": Th.MEL, "A": Th.ALTO, "T": Th.TENOR, "B": Th.BASSV}, range(8), 1, z + 8, 0.8, n=6, seed=62, edge=0.85, ring=9.0, spread=0.008, balance={"S": 2})
-    p.s.put("choir2", p.t0 + p.t(z + 8) - KEEP_MOUTH, x, 1.5)
+    parts = {q: [] for q in "SATB"}
+    for i in range(8):
+        w = Th.WORDS[i].split()
+        for q, tab, u in (("S", Th.MEL, 0), ("A", Th.ALTO, 0), ("T", Th.TENOR, 0), ("B", Th.BASSV, 0)):
+            for a, l, m, sy in ((0, 1.95, tab[i][0], w[0]), (2, 1.95, tab[i][3], w[-1])):
+                t_ = p.t(z + 8 + i, a) - p.t(z + 8)
+                parts[q].append((sy, [(m + up + u, KEEP_MOUTH + t_, l * b)]))
+    x = choir.choir(parts, KEEP_MOUTH + p.t(8) + 0.8, n=6, seed=62, edge=0.75, ring=9.0, spread=0.010, balance={"S": 2})
+    p.s.put("choir2", p.t0 + p.t(z + 8) - KEEP_MOUTH, x, 0.5)
     og = [(m, k * 4, 3.9, i) for k, i in enumerate(range(8)) for m in Th.chord(i, 57, 4)] + [(m, a, l, i) for m, a, l, i in m1]
     whole("organ", samples.play("organ", p.notes(og, 110, z + 8), p.t(8) + 0.6, 36, release=0.2), 0, z + 8)
     whole("brass", samples.play("trombone_stac", p.notes(Th.voice(Th.BASSV, range(8)), 118, z + 8), p.t(8) + 0.6, 37, 0.004, 5, double=2), 0, z + 8)
-    whole("brass", samples.play("trumpet", p.notes(m1, 112, z + 8), p.t(8) + 0.6, 38, 0.004, 5, double=2, attack=0.008), -2, z + 8)
     # ---- percussion
     groove(p, range(z, z + 4), "8.5.7.5.", claps=(1, 3))
     groove(p, range(z + 4, z + 8), "8.578.57", claps=(1, 3), metal=6)
@@ -656,7 +739,7 @@ def climax(p, z, ending=True):
     groove(p, [z + 15], "96879687", claps=(1,), ride=False, open_=False)
     for bar, d in ((z + 4, -3), (z + 8, 0), (z + 12, -2)):
         put("crash", bar, 0, D.crash("big", bar % 2, 3.0), d)
-    put("hit", z + 8, 0, impact(0, 3.0), -2)
+    put("hit", z + 8, 0, impact(0, 2.6, False), -2)
     put("fx", z + 8, 0, fall(2.4, 9000, 200, 16), -4)
     p.suck(z + 4, 0, "hammer", 33, 0.5, -4)
     p.suck(z + 8, 0, "hammer", 33, 1.0, -3)
@@ -680,7 +763,7 @@ def climax(p, z, ending=True):
     if ending:
         f = z + 16
         K(f, 0, "monster", 33, 6.0, 0, 1.0)
-        put("hit", f, 0, impact(1, 5.0), 1)
+        put("hit", f, 0, impact(1, 5.0, False), 1)
         put("hit", f, 0, D.gong(6.0, 0.7), -7)
         put("crash", f, 0, D.crash("big", 2, 4.5), 1)
         n4 = [(m, 0, 5.0, 0) for m in (33, 45, 52, 57, 60, 64, 69)]

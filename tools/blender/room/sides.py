@@ -137,7 +137,9 @@ def glass_case(g):
             g.box(0.032, 0.032, H - 0.64, (sx * (W / 2 - 0.016), D / 2 - 0.016, 0.52 + (H - 0.64) / 2), w, c=0.004)
             if sx:
                 g.box(0.032, 0.032, H - 0.64, (sx * (W / 2 - 0.016), -D / 2 + 0.016, 0.52 + (H - 0.64) / 2), w, c=0.004)
-        g.box(W - 0.04, 0.006, H - 0.64, (0, -D / 2 + 0.004, 0.52 + (H - 0.64) / 2), "room_cloth2", faces="Y")
+        for s_ in (-1, 1):                                           # cream lining, in front of the plaster, a seam in its middle
+            g.box(W / 2 - 0.034, 0.006, H - 0.64, (s_ * (W / 4 - 0.008), -D / 2 + 0.026, 0.52 + (H - 0.64) / 2), "room_paper", faces="YxX", step=0.2)
+        g.box(0.012, 0.004, H - 0.64, (0, -D / 2 + 0.030, 0.52 + (H - 0.64) / 2), w, faces="YxX")
         g.box(W - 0.06, D - 0.05, 0.004, (0, 0, 0.564), "room_green", faces="Z")
         g.rod((-W / 2 + 0.08, D / 2 - 0.06, H - 0.135), (W / 2 - 0.08, D / 2 - 0.06, H - 0.135), 0.012, 8, "lamp_warm")
         # glass front and sides
@@ -147,8 +149,8 @@ def glass_case(g):
         for s in (-1, 1):
             pass
         g.cyl(0.010, 0.012, (0.03, D / 2, 1.2), 10, "room_brass", axis=(0, 1, 0))
-        items = [(lambda: m_ship(g, 0.62, "room_metal_dark", "room_ivory", 2), -0.42, 0.578), (lambda: m_ship(g, 0.46, "room_blue", "room_ivory", 1, 2), 0.40, 0.578), (lambda: cup(g, 0.17), 0.02, 0.566),
-                 (lambda: m_loco(g, 0.34), -0.50, 0.995), (lambda: m_tank(g, 0.19), -0.14, 0.997), (lambda: m_car(g, 0.20, "room_blue"), 0.14, 0.985), (lambda: m_house(g, 0.12), 0.56, 0.993), (lambda: m_car(g, 0.17, "room_red"), 0.36, 0.985),
+        # below ships and a train, in the middle the cars that everybody comes for (with the props), above silver
+        items = [(lambda: m_ship(g, 0.62, "room_metal_dark", "room_ivory", 2), -0.40, 0.578), (lambda: m_loco(g, 0.40), 0.26, 0.574), (lambda: cup(g, 0.15), 0.62, 0.566),
                  (lambda: cup(g, 0.22), -0.62, 1.385), (lambda: m_tank(g, 0.16, "room_cream"), -0.36, 1.395), (lambda: m_ship(g, 0.40, "room_black", "room_cream", 1, 3), 0.42, 1.398), (lambda: cup(g, 0.13), 0.0, 1.385)]
         for i, (fn, x, z) in enumerate(items):
             with g.at(x, -0.02 + 0.03 * ((i * 7) % 3 - 1), z, rz=(i * 53 % 30) - 15 + (180 if i % 3 == 1 else 0)):
@@ -276,7 +278,7 @@ def tool(g, kind, k=1.0):
         g.box(0.10, 0.024, 0.026, (0.004, 0.012, 0.008), "steel", c=0.004)
     elif kind == "saw":
         with g.at(0, 0.006, 0, rx=90, rz=180):
-            g.plate([(-0.055, -0.02), (0.045, -0.02), (0.018, -0.40), (-0.03, -0.40)], 0.0015, "steel_brushed")
+            g.plate([(-0.055, -0.02), (0.045, -0.02), (0.018, -0.40), (-0.03, -0.40)], 0.0015, "room_metal")
             g.plate(rrect(-0.06, -0.03, 0.05, 0.10, 0.02), 0.018, "room_wood", holes=[rrect(-0.032, 0.0, 0.022, 0.075, 0.014)], c=0.003, z=-0.008)
     elif kind == "pliers":
         for s in (-1, 1):
@@ -328,20 +330,6 @@ def workbench(g):
             g.rod((-0.085, 0.245, 0.055), (0.085, 0.245, 0.125), 0.006, 7, "steel")
             for s in (-1, 1):
                 g.ball(0.011, (s * 0.085, 0.245, 0.09 + s * 0.035), 8, 5, "steel")
-        # car in pieces on a stand, its body beside it
-        with g.at(0.10, 0.10, H):
-            g.box(0.12, 0.09, 0.09, (0, 0, 0.045), "room_wood", c=0.004)
-            g.box(0.30, 0.13, 0.012, (0, 0, 0.098), "room_black", c=0.003)
-            for x in (-0.10, 0.10):
-                for s in (-1, 1):
-                    g.cyl(0.034, 0.03, (x, s * 0.075, 0.105), 14, "rubber", axis=(0, s, 0), c=0.004)
-                    g.cyl(0.018, 0.004, (x, s * 0.105, 0.105), 10, "plastic_white", axis=(0, s, 0))
-                g.rod((x, -0.075, 0.105), (x, 0.075, 0.105), 0.004, 6, "steel")
-            g.box(0.05, 0.035, 0.03, (-0.03, 0.0, 0.118), "room_blue", c=0.003)
-            g.cyl(0.016, 0.05, (0.06, -0.02, 0.120), 12, "steel", axis=(0, 1, 0))
-            wire(g, [(-0.03, 0.0, 0.135), (0.0, 0.02, 0.16), (0.06, 0.0, 0.135)], 0.002, "room_red")
-        with g.at(0.45, 0.02, H, rz=24):
-            m_car(g, 0.24, "room_yellow")
         # anglepoise
         with g.at(-0.20 + 0.56, -D / 2 + 0.16, H):
             g.lathe([(0.085, 0), (0.088, 0.010), (0.075, 0.026), (0.014, 0.034), (0.0004, 0.034)], 20, "room_red")
@@ -404,20 +392,9 @@ def workbench(g):
             g.cyl(0.14, 0.42, (-0.21, 0, 0.17), 18, "room_red", axis=(1, 0, 0), c=0.03)
             g.box(0.20, 0.16, 0.14, (0, 0, 0.38), "room_black", c=0.02)
             g.cyl(0.03, 0.015, (0.16, 0.0, 0.315), 12, "room_enamel", axis=(0, 0.6, 1))
-        # what lies about on top
+        # what lies about on top; the good things come with the props
         for i in range(16):
-            paint_pot(g, -1.30 + (i % 8) * 0.036 + rng.uniform(-.004, .004), -0.10 + (i // 8) * 0.042, H, rng.choice(("room_red", "room_blue", "room_green", "room_yellow", "room_black", "room_ivory")), r=0.014, h=0.042)
-        with g.at(-0.75, 0.10, H, rz=6):
-            g.box(0.45, 0.32, 0.004, (0, 0, 0.002), "room_green", c=0.001)
-            for i in range(9):
-                g.box(0.004, 0.30, 0.0004, (-0.2 + i * 0.05, 0, 0.0043), "room_cream", faces="Z")
-        pic_flat(g, "paper2", -0.55, 0.16, H + 0.005, 0.20, 24)
-        for x, y, h in ((-0.98, -0.18, 0.13), (-0.88, -0.20, 0.11)):
-            with g.at(x, y, H):
-                g.lathe([(0.036, 0), (0.038, h), (0.034, h), (0.033, 0.01), (0.0005, 0.01)], 14, "room_ivory" if h > 0.12 else "room_metal")
-                for k in range(7):
-                    a = rng.uniform(0, 6.28)
-                    g.rod((0.01 * math.cos(a), 0.01 * math.sin(a), 0.012), (0.034 * math.cos(a), 0.034 * math.sin(a), h + rng.uniform(0.04, 0.09)), 0.0028, 5, rng.choice(("room_pine", "room_red", "room_wood")))
+            paint_pot(g, -1.30 + (i % 8) * 0.036 + rng.uniform(-.004, .004), -0.24 + (i // 8) * 0.042, H, rng.choice(("room_red", "room_blue", "room_green", "room_yellow", "room_black", "room_ivory")), r=0.014, h=0.042)
         for i in range(24):                                          # sprue
             with g.at(-0.30 + rng.uniform(-0.1, 0.1), 0.18 + rng.uniform(-0.05, 0.05), H + rng.uniform(0.002, 0.008), rz=rng.uniform(0, 180)):
                 g.rod((-0.03, 0, 0), (0.03, 0, 0), 0.0013, 4, "room_ivory", caps=False)
@@ -463,8 +440,8 @@ def beer_neon(g):
         g.box(w, 0.045, h, (0, 0.03, 0), "room_black", c=0.008)
         g.box(w + 0.03, 0.02, h + 0.03, (0, 0.015, 0), "room_brass", c=0.004)
         with g.at(0, 0.052, 0):
-            parts.neon_text(g, "DOLDRUM", 0.15, "room_neon_amber", 0.0, 0.0, 0.030, 0.0065, 0.20, n=6, off="room_ivory")
-            parts.neon_text(g, "ALE", 0.085, "neon_red", 0.0, -0.155, 0.026, 0.005, 0.30, n=6, off="room_ivory")
+            neon(g, "DOLDRUM", 0.15, "room_neon_amber", 0.0, 0.0, 0.030, 0.0065, 0.20)
+            neon(g, "ALE", 0.085, "neon_red", 0.0, -0.155, 0.026, 0.005, 0.30)
             for s in (-1, 1):
                 g.tube([(s * 0.18, 0.026, -0.115), (s * 0.46, 0.026, -0.115)], 0.005, 6, "neon_red")
         for s in (-1, 1):

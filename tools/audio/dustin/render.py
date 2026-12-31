@@ -31,6 +31,7 @@ def preview():
         desk.hole(t(32 + 15, 3.0) + 0.30, t(32 + 16) - 0.004, 0.01, -26),
     ]
     s.loud = (t(32), t(64))
+    s.trim = [(0, -4.5), (t(3), -6.0), (t(12), -5.5), (t(15, 3.9), -4.5), (t(16), -3.8), (t(24), -3.8), (t(30), -2.2), (t(30, 3), -1.5), (t(32) - 0.01, -1.5), (t(32), 0.0)]
     return s
 
 
@@ -51,10 +52,10 @@ def main():
     if sums:
         for k, v in sums.items():
             np.save(os.path.join(core.WORK, "stem_%s_%s.npy" % (what, k)), v)
-    y, d = desk.master(x, -7.5, s.loud)
+    y, d = desk.master(x, -7.5, s.loud, bands=[("high", 6500, 1.5), ("bell", 380, -1.0, 0.7)])
     a = os.path.join(OUT, "dustin_%s.mp3" % what)
     desk.save(a, y)
-    json.dump(dict(bars=[round(s.t(b), 4) for b in range(s.bars + 1)], sections=s.sections, kicks=[(round(a, 4), k, m, round(l, 4)) for a, k, m, l in s.marks], loud=s.loud, table=table),
+    json.dump(dict(bars=[round(s.t(b), 4) for b in range(s.bars + 1)], sections=s.sections, kicks=[(round(a, 4), k, m, round(l, 4)) for a, k, m, l in s.marks], loud=s.loud, table=table, tunes=s.tunes),
               open(os.path.join(core.WORK, "info_%s.json" % what), "w"))
     print("used recordings:", sorted(drums.USED))
     print("%s, %.0f s" % (a, time.time() - t0))

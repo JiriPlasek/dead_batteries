@@ -46,9 +46,9 @@ PLACE = [
     # Dale's counter
     ("mug_kaput", -5.30, COUNTER, -4.33, 250), ("ashtray_cigarette", -5.13, COUNTER, -3.93, 40), ("cigarette_packet", -5.06, COUNTER, -4.05, 30), ("tin_overtime", -5.02, COUNTER, -4.72, 0), ("beer_mat", -5.0, COUNTER, -3.92, 0),
     # bench
-    ("mug_tape", 5.80, BENCH, -2.42, 0), ("tin_overtime", 6.05, BENCH, -3.98, 0), ("tin_overtime", 5.98, BENCH, -4.06, 0), ("ashtray_full", 5.80, BENCH, -3.62, 0), ("crisps_onion", 5.92, BENCH, -1.36, 100),
+    ("mug_kaput", 5.76, BENCH, -2.56, 200), ("tin_overtime", 5.86, BENCH, -4.22, 0), ("tin_overtime", 5.93, BENCH, -4.16, 0), ("ashtray_full", 5.79, BENCH, -3.28, 0),
     # here and there
-    ("mug_bowls", 3.05, 0.864, -5.915, 160), ("vending_cup", 3.85, 0.864, -5.915, 0), ("mug_tape", -6.31, 0.864, 0.30, 90), ("vending_cup", -6.31, 0.864, 1.02, 0), ("tin_pils", 6.08, 0.0, 4.72, 0),
+    ("mug_bowls", 2.78, 0.761, -5.912, 160), ("vending_cup", 3.93, 0.761, -5.912, 0), ("mug_tape", -6.312, 0.761, 0.30, 90), ("vending_cup", -6.312, 0.761, 1.02, 0), ("tin_pils", 6.08, 0.0, 4.72, 0),
 ]
 
 
@@ -82,8 +82,30 @@ def kits(info):
     yield from pile(info, ("kit_petrol_station", "kit_last_ride", "kit_widowmaker"), 2.655, 0.765, 10.36, 4, 5)
     yield from pile(info, ("kit_tank_wagon", "kit_low_life"), 5.84, 1.033, 9.96, -8, 6)
     yield ("kit_fat_tony", 5.74, 0.47, 7.94, 104)
-    yield from pile(info, ("kit_repo", "kit_mr_drippy"), 5.93, BENCH, -1.80, 82, 8)
+    # the bench: a kit on the go
+    yield lid(info, "kit_repo", 6.20, BENCH + 0.001, -1.70, 90, 14)
+    for q in (("cutting_mat", 5.93, 0.0, -2.00, 94), ("kit_open", 5.98, 0.0025, -1.92, 78), ("scalpel", 5.80, 0.0025, -2.10, 40), ("glue_tube", 5.79, 0.0025, -1.90, 205), ("glue_bottle", 5.90, 0.0025, -2.17, 20),
+              ("sprue_orange", 6.03, 0.0025, -2.14, 100), ("brush_jar", 6.17, 0.0, -2.33, 60), ("paint_pots", 5.86, 0.0, -2.36, 30), ("paint_pot_open", 5.77, 0.0, -2.25, 120), ("brush", 5.72, 0.0, -2.12, 80), ("paint_pot_2", 5.74, 0.0, -1.74, 0),
+              ("paint_pot_3", 5.78, 0.0, -1.70, 0), ("decal_sheet", 5.76, 0.0, -1.58, 70), ("spray_can", 6.24, 0.0, -1.44, 0), ("spray_can", 6.17, 0.0, -1.38, 90), ("soldering_iron", 6.10, 0.0, -3.47, 95), ("instruction_sheet", 5.84, 0.0, -1.46, 98)):
+        yield (q[0], q[1], BENCH + q[2], q[3], q[4])
+    # somebody was painting at the table; the amplifier is warm enough for a mug
+    for q in (("paint_pot_open", 2.02, RIM, 3.585, 160), ("brush", 1.90, RIM, 3.60, 15), ("paint_pot_1", 2.12, RIM, 3.60, 0), ("mug_tape", -5.33, COUNTER + 0.231, -3.62, 200), ("paint_pots", -5.02, COUNTER, -4.44, 150), ("glue_bottle", -5.03, COUNTER, -4.24, 30)):
+        yield q
     yield ("kit_telegraph_pole", 5.60, 0.0, 8.98, 64)
+    # finished cars behind glass, the names toward the room
+    for i, k in enumerate(("low_life", "fat_tony", "repo", "widowmaker", "mr_drippy", "last_ride")):
+        yield ("car_case_" + k, -6.045, 0.985, -1.35 + (-0.56, -0.34, -0.12, 0.12, 0.34, 0.56)[i], -90 + (3, -2, 4, -3, 2, -4)[i])
+    # the bench under its two lamps
+    for q in (("model_half", 5.90, -3.02, 62), ("model_primer", 6.03, -2.84, 112), ("wheel_lid", 5.82, -2.80, 80), ("charger_pack", 6.17, -2.62, 84), ("magnifier_lamp", 6.20, -2.10, 66), ("charger_aa", 6.12, -3.86, 96), ("transmitter_cradle", 6.16, -4.18, 78),
+              ("cell_d", 5.98, -2.60, 0), ("cell_aa", 5.93, -3.80, 30), ("cell_aa", 5.95, -3.77, 80)):
+        yield (q[0], q[1], BENCH, q[2], q[3])
+    # out of the box and onto the rim, to see whether they still have something in them
+    yield ("cells_pile", -0.24, RIM, 3.585, 168)
+    yield ("cell_d_old", 0.10, RIM, 3.60, 30)
+    yield ("cell_aa_old", 0.17, RIM, 3.57, 0)
+    # Dale's end of the hall
+    yield ("pa_amplifier", -5.255, COUNTER, -3.44, 90)
+    yield ("cell_aa_old", -5.01, COUNTER, -4.04, 0)
 
 
 def main():

@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from roomkit import *       # noqa: E402,F401,F403
 from roomkit import CM, M4, MM, Combo, Geo, Part, Prop, Sh, argv, bake, ball, bare, bounds, box, bpy, catmull, circle, cloth, cyl, dirty, flatmap, game, glass, join, lathe, lin, math, mm, np, on_floor, \
-    painted, plastic, plate, printed, reset, rod, rrect, sweep, torus, tube, wood, FRONT, PI, TAU, R, T, Matrix, Vector         # noqa: E402
+    painted, plastic, plate, printed, reset, rod, rrect, boxmap, lit, sweep, torus, tube, wood, FRONT, PI, TAU, R, T, Matrix, Vector         # noqa: E402
 from mathutils.bvhtree import BVHTree           # noqa: E402
 
 import boxart           # noqa: E402
@@ -23,14 +23,14 @@ def model_materials():
     bare("brass", "#b08a4a", 0.32, rust=0.0, dirt=0.9, dust=0.0)
     plastic("black_plastic", "#141311", 0.42, dirt=0.5, dust=0.3)
     plastic("case_base", "#110f0d", 0.30, dirt=0.4, dust=0.35)
-    glass("glass_case", "#dfe6e2", 0.07, 0.03)
-    glass("glass_edge", "#e8efe9", 0.34, 0.08)
+    glass("glass_case", "#cdd6d0", 0.045, 0.03)
+    glass("glass_edge", "#c4cec8", 0.20, 0.08)
     glass("glass_lens", "#dce8e6", 0.16, 0.02)
     for i in CARS:
         printed("plate_" + i, "plate_%s.png" % i, 0.32, dirt=0.25, paper="#a88b4a", wear=0.4, r=0.0005)
     s = Sh("felt")
     s.out(s.shade(lin("#2c3a2c"), s.add(0.75, s.mul(s.noise(300, 4), 0.5))), 0.98, 0.0, s.noise(900, 3), 0.5)
-    wood("block", "#6a4a2a", "#a8804a", 0.8, wear=0.6, axis=(3, 30, 30), scale=30, dirt=0.4)
+    wood("block", "#4d3a26", "#8a6f4c", 0.85, wear=0.8, axis=(1, 14, 14), scale=60, dirt=0.8)
     s = Sh("tape")
     s.out(s.shade(lin("#c2a86a"), s.add(0.85, s.mul(s.noise(1.0, 4, vec=s.pos((400, 60, 400))), 0.3))), 0.8)
     s = Sh("tin_lid")
@@ -39,14 +39,17 @@ def model_materials():
     s.out(s.mix(c, lin("#a59f92"), e), ro, s.mul(e, 0.9))
     printed("charger_face", "charger_face.png", 0.45, dirt=0.4, paper="#5b5b5f", wear=0.4, dust=0.2)
     plastic("charger_body", "#26262a", 0.5, dirt=0.7, dust=0.3)
-    printed("charger_big", "charger_big.png", 0.38, dirt=0.4, paper="#8a857b", wear=0.9, r=0.0012)
-    painted("charger_case", "#8a2416", "#8a857b", 0.42, wear=0.9, r=0.0012, rust=0.4, dust=0.2)
+    printed("charger_big", "charger_big.png", 0.42, dirt=0.8, paper="#8a857b", wear=0.9, r=0.0012, tone=0.72)
+    painted("charger_case", "#6a1b11", "#8a857b", 0.45, wear=0.9, r=0.0012, rust=0.5, dirt=1.0, dust=0.3)
     s = Sh("meter")
     c, _ = s.img("charger_meter.png", extend="EXTEND")
-    s.out(c, 0.06, 0.0, emit=s.shade(c, 0.35))                                  # lit from behind, a little
-    for n, col, on in (("led_green", (0.10, 1.0, 0.16), 1.0), ("led_red", (1.0, 0.06, 0.03), 1.0), ("led_amber", (1.0, 0.42, 0.03), 1.0), ("led_off", (0.10, 0.02, 0.015), 0.0)):
-        s = Sh(n)
-        s.out(s.shade(col, 0.4 if on else 0.6), 0.2, 0.0, emit=s.shade(col, on))
+    s.out(s.shade(c, 1.15), 0.10)
+    lit("glow_green", "#8ef03a", 1.3)
+    lit("glow_red", "#ff2a18", 4.0)
+    lit("glow_amber", "#ffab3d", 3.0)
+    lit("lamp_warm", "#ffc27a", 5.0)
+    s = Sh("led_off")
+    s.out(lin("#3a0d08"), 0.2)
     for n, c in (("lead_red", "#8f1d12"), ("lead_black", "#171614"), ("cable", "#1b1a18")):
         s = Sh(n)
         c, ro = dirty(s, lin(c), 0.5, amount=0.4, dust=0.15)
@@ -59,16 +62,17 @@ def model_materials():
         q = s.n("ShaderNodeSeparateXYZ")
         s.put(q.inputs[0], s.uv())
         v = q.outputs[1]
-        cr = s.ss(0.52, 0.62, s.add(s.mul(s.noise(95, 6, 0.7), 0.75), s.mul(s.sub(0.42, v), 0.62)))
+        cr = s.ss(0.50, 0.60, s.add(s.mul(s.noise(170, 6, 0.75), 0.75), s.mul(s.sub(0.36, v), 0.75)))
         ru = s.ss(0.46, 0.64, s.add(s.mul(s.noise(60, 5, 0.65, seed=3.0), 0.8), s.mul(s.sub(0.5, v), 0.35)))
         c = s.mix(s.shade(s.mix(c, lin("#7a7360"), 0.35), 0.8), lin("#5a3218"), s.mul(ru, 0.8))
-        crust = s.mix(lin("#c9d2bd"), lin("#5f9a8a"), s.ss(0.4, 0.7, s.noise(170, 4, seed=5.0)))
+        crust = s.mix(lin("#b3b8a2"), lin("#4f8a7c"), s.ss(0.4, 0.66, s.noise(170, 4, seed=5.0)))
         c = s.mix(c, crust, cr)
         s.out(c, s.mixf(0.55, 0.95, cr), 0.0, s.add(s.mul(cr, s.add(0.5, s.noise(300, 4)))), 1.0, depth=0.0015)
         del L
     s = Sh("crust")
     n = s.noise(210, 6, 0.75)
-    s.out(s.mix(lin("#d5dccb"), lin("#4f9486"), s.ss(0.42, 0.72, s.noise(110, 4, seed=5.0))), 0.97, 0.0, n, 1.0, depth=0.002)
+    c = s.mix(s.mix(lin("#9aa08a"), lin("#46796d"), s.ss(0.40, 0.66, s.noise(170, 4, seed=5.0))), lin("#6a4a2a"), s.mul(s.ss(0.5, 0.7, s.noise(260, 4, seed=8.0)), 0.5))
+    s.out(s.shade(c, s.add(0.55, s.mul(n, 0.8))), 0.97, 0.0, n, 1.0, depth=0.0016)
     bare("cell_end", "#b5b1a6", 0.28, rust=0.1, dirt=0.4, dust=0.0)
     bare("cell_end_old", "#8a7f6c", 0.6, rust=1.0, dirt=1.0, dust=0.0, stain="#6a4020")
     s = Sh("seal")
@@ -81,17 +85,11 @@ def model_materials():
     c, ro = dirty(s, s.mix(lin("#c9bd9b"), lin("#a8925e"), s.ss(0.35, 0.8, s.noise(9, 4))), 0.32, amount=0.9, dust=0.25)
     e = s.mul(s.ss(0.42, 0.6, s.add(s.mul(s.edge(0.0012), 0.62), s.mul(s.noise(70, 6, 0.7), 0.45))), 0.9)
     s.out(s.mix(c, lin("#3a2a1c"), e), ro, 0.0, s.mul(e, -1.0), 0.2)
-    s = Sh("tube_on")
-    s.out(lin("#e8e0cc"), 0.4, 0.0, emit=(1.0, 0.90, 0.72))
     s = Sh("reflector")
-    s.out(lin("#d8d2c0"), 0.4, 0.0, emit=(0.42, 0.37, 0.28))
+    s.out(lin("#cfc7b0"), 0.35)
     printed("cradle", "cradle.png", 0.42, dirt=0.35, paper="#4a4a4e", wear=0.4)
     s = Sh("primer")
-    v = s.n("ShaderNodeVertexColor", layer_name="Color")
-    k_ = s.n("ShaderNodeSeparateColor")
-    s.put(k_.inputs[0], v.outputs[0])
-    o = s.ss(0.15, 0.85, k_.outputs[0])
-    c = s.mix(lin("#3a3a38"), s.shade(lin("#8d8e88"), s.add(0.92, s.mul(s.noise(200, 4), 0.16))), o)
+    c = s.shade(lin("#83847e"), s.add(0.92, s.mul(s.noise(200, 4), 0.16)))
     s.out(c, 0.85, 0.0, s.noise(1400, 2), 0.12)
 
 
@@ -118,7 +116,8 @@ def whole(objs, name, m):
 
 
 def light(high, tris, voxel, name, keep_under=True):
-    """One closed skin over everything a model is made of, cut down to about so many triangles. What cannot be seen from outside is dropped."""
+    """One closed skin over everything a model is made of, cut down to about so many triangles. What cannot be seen from outside
+    is dropped, but only well away from what can be seen."""
     low = high.copy()
     low.data = high.data.copy()
     low.name = low.data.name = name
@@ -134,34 +133,49 @@ def light(high, tris, voxel, name, keep_under=True):
         bpy.ops.object.modifier_apply(modifier="m")
     use("REMESH", mode="VOXEL", voxel_size=voxel, adaptivity=0.0)
     n = sum(len(p.vertices) - 2 for p in low.data.polygons)
-    use("DECIMATE", ratio=min(1.0, 24000 / n))
+    use("DECIMATE", ratio=min(1.0, 30000 / n))
     me = low.data
     tree = BVHTree.FromObject(low, bpy.context.evaluated_depsgraph_get())
-    g = np.arange(26) + 0.5
-    ph, th = np.arccos(1 - 2 * g / 26), PI * (1 + 5 ** 0.5) * g
+    N = 60
+    g = np.arange(N) + 0.5
+    ph, th = np.arccos(1 - 2 * g / N), PI * (1 + 5 ** 0.5) * g
     D = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1)
     if not keep_under:
-        D = D[D[:, 2] > -0.35]
-    hidden = []
+        D = D[D[:, 2] > -0.45]
+    seen = np.zeros(len(me.vertices), bool)
     for p in me.polygons:
-        c, nr = p.center + p.normal * voxel * 0.3, np.array(p.normal)
-        ok = False
-        for d in D[D @ nr > 0.12]:
-            if tree.ray_cast(c, Vector(d))[0] is None:
-                ok = True
-                break
-        if not ok:
-            hidden.append(p.index)
+        c, nr = p.center + p.normal * voxel * 0.25, np.array(p.normal)
+        if any(tree.ray_cast(c, Vector(d))[0] is None for d in D[D @ nr > 0.05]):
+            seen[list(p.vertices)] = True
+    E = np.array([e.vertices[:] for e in me.edges])
+    for _ in range(4):                                                          # four rows of faces further in
+        k = seen[E[:, 0]] | seen[E[:, 1]]
+        seen[E[k].reshape(-1)] = True
+    hidden = [p.index for p in me.polygons if not seen[list(p.vertices)].any()]
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.faces.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in hidden], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    left = set(bm.verts)                                                        # crumbs of the voxel grid
+    while left:
+        stack, isl = [left.pop()], []
+        while stack:
+            v = stack.pop()
+            isl.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w in left:
+                    left.discard(w)
+                    stack.append(w)
+        if len(isl) < 40:
+            bmesh.ops.delete(bm, geom=isl, context="VERTS")
     bm.to_mesh(me)
     bm.free()
     n = sum(len(p.vertices) - 2 for p in me.polygons)
     use("DECIMATE", ratio=min(1.0, tris / n))
+    use("TRIANGULATE")
     for l in list(me.uv_layers):
         me.uv_layers.remove(l)
     for c in list(me.color_attributes):
@@ -169,10 +183,10 @@ def light(high, tris, voxel, name, keep_under=True):
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     if me.has_custom_normals:
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    me.set_sharp_from_angle(angle=math.radians(62))
+    me.set_sharp_from_angle(angle=math.radians(50))
     lo, hi = bounds(low)
     print("LIGHT", name, len(me.polygons), "tris, hidden", len(hidden), (hi - lo).round(4), flush=True)
-    return low
+    return boxmap(low)
 
 
 def load_car(id_, wheels=True, body=True, primer=False):
@@ -193,7 +207,7 @@ def shrunk(id_, tris, **kw):
     h = whole(load_car(id_, **kw), id_ + "_high", np.diag((1 / 64, 1 / 64, 1 / 64, 1.0)))
     lo, hi = bounds(h)
     h.data.transform(Matrix.Translation((0, -(lo[1] + hi[1]) / 2, -lo[2])))
-    return h, light(h, tris, 0.00062, id_ + "_low", keep_under=False)
+    return h, light(h, tris, 0.00042, id_ + "_low", keep_under=False)
 
 
 def case(id_, h):
@@ -205,9 +219,9 @@ def case(id_, h):
     c = [box(w, d, h, 0, 1, "glass_case").move(z=B + h / 2).filter(lambda q, n: q[2] > B + 0.01)]
     for s in (1, -1):
         for t in (1, -1):
-            c.append(box(1.3, 1.3, h, 0, 1, "glass_edge").move(s * (w / 2 - 0.6), t * (d / 2 - 0.6), B + h / 2))
-        c.append(box(w - 2.6, 1.3, 1.3, 0, 1, "glass_edge").move(0, s * (d / 2 - 0.6), B + h - 0.6))
-        c.append(box(1.3, d - 2.6, 1.3, 0, 1, "glass_edge").move(s * (w / 2 - 0.6), 0, B + h - 0.6))
+            c.append(box(0.8, 0.8, h, 0, 1, "glass_edge").move(s * (w / 2 - 0.4), t * (d / 2 - 0.4), B + h / 2))
+        c.append(box(w - 1.6, 0.8, 0.8, 0, 1, "glass_edge").move(0, s * (d / 2 - 0.4), B + h - 0.4))
+        c.append(box(0.8, d - 1.6, 0.8, 0, 1, "glass_edge").move(s * (w / 2 - 0.4), 0, B + h - 0.4))
     return Part(mm(g + [pl] + c), maps={"plate_" + id_: FRONT(74, 12, 1.6)}, dens={None: 0.45, "plate_" + id_: 2.2})
 
 
@@ -216,15 +230,15 @@ ABOUT = {"repo": "The Repo", "widowmaker": "Widowmaker", "fat_tony": "Fat Tony",
 
 def cars(quick):
     out, more = [], []
-    for id_, tris, h in (("repo", 1250, 38), ("widowmaker", 1500, 40), ("fat_tony", 1500, 52), ("mr_drippy", 1350, 58), ("last_ride", 1250, 38), ("low_life", 1200, 36)):
+    for id_, tris, h in (("repo", 2800, 38), ("widowmaker", 3400, 40), ("fat_tony", 3200, 52), ("mr_drippy", 2800, 58), ("last_ride", 2600, 38), ("low_life", 2600, 36)):
         hi, lo = shrunk(id_, tris)
         m = T(0, 0, 15.5 * MM) @ R("z", -62)                                     # three-quarter view through the front pane
-        out.append(Prop("car_case_" + id_, [case(id_, h), Part(lo, [m], uv="resmart", dens=2.3, high=hi, gap=0.0016)], "Finished %s at 1:64 in a clear case with a name plate." % ABOUT[id_]))
+        out.append(Prop("car_case_" + id_, [case(id_, h), Part(lo, [m], uv="keep", dens=2.3, high=hi, gap=0.0016)], "Finished %s at 1:64 in a clear case with a name plate." % ABOUT[id_]))
     # Half built. Primer on the body, wheels still to come.
-    hi, lo = shrunk("repo", 900, wheels=False, primer=True)
+    hi, lo = shrunk("repo", 2400, wheels=False, primer=True)
     lo2 = bounds(hi)
     blk = [box(46, 22, 24, 1.0, 1, "block").move(0, 0, 12), box(30, 19, 1.6, 0.4, 1, "tape").move(2, 0, 24.6)]
-    out.append(Prop("model_primer", [Part(mm(blk), dens=0.6), Part(lo, [T(0, 0, 25.2 * MM) @ R("z", 74) @ R("x", 3)], uv="resmart", dens=1.8, high=hi, gap=0.0016)], "Body of The Repo in grey primer, taped to a block of wood to dry."))
+    out.append(Prop("model_primer", [Part(mm(blk), dens=0.6), Part(lo, [T(0, 0, 25.2 * MM) @ R("z", 74) @ R("x", 3)], uv="keep", dens=1.8, high=hi, gap=0.0016)], "Body of The Repo in grey primer, taped to a block of wood to dry."))
     del lo2
     own = load_car("mr_drippy", primer=True)
     gone = [o for o in own if o.name.split(".")[0] in ("wheel_fr", "wheel_rr")]
@@ -234,12 +248,12 @@ def cars(quick):
     h = whole(own, "drippy_wip_high", np.diag((1 / 64, 1 / 64, 1 / 64, 1.0)))
     a, b = bounds(h)
     h.data.transform(Matrix.Translation((0, -(a[1] + b[1]) / 2, -a[2])))
-    lo = light(h, 1250, 0.00062, "drippy_wip_low", keep_under=False)
+    lo = light(h, 2600, 0.00042, "drippy_wip_low", keep_under=False)
     wh, wl = one_wheel("mr_drippy", "wheel_fr", 10)
     prop_ = box(9, 9, 9, 0.6, 1, "block").move(-17, 0, 4.5)
     r = 7.2
-    out.append(Prop("model_half", [Part(lo, [R("z", 38)], uv="resmart", dens=1.9, high=h, gap=0.0016), Part(mm(prop_), [np.asarray(R("z", 38))], dens=0.5),
-                                   Part(wl, [M4(-46, 26, 0, 20), M4(-30, 44, 0, 75)], uv="resmart", dens=2.0, high=wh, gap=0.0014)], "Mr Drippy half built: primer, two wheels on, two to go, propped up on a bit of wood."))
+    out.append(Prop("model_half", [Part(lo, [R("z", 38)], uv="keep", dens=1.9, high=h, gap=0.0016), Part(mm(prop_), [np.asarray(R("z", 38))], dens=0.5),
+                                   Part(wl, [M4(-46, 26, 0, 20), M4(-30, 44, 0, 75)], uv="keep", dens=2.0, high=wh, gap=0.0014)], "Mr Drippy half built: primer, two wheels on, two to go, propped up on a bit of wood."))
     del r
     return out, more
 
@@ -268,9 +282,7 @@ def one_wheel(car, node, n=12):
     ob = roomkit.to_object("%s_%s_low" % (car, node), g, {})
     for l in list(ob.data.uv_layers):
         ob.data.uv_layers.remove(l)
-    if ob.data.attributes.get("known"):
-        ob.data.attributes.remove(ob.data.attributes["known"])
-    return h, ob
+    return h, boxmap(ob)
 
 
 import roomkit          # noqa: E402
@@ -293,7 +305,7 @@ def wheels():
     at[1].append(M4(66, 22, 0, 30))
     for (c, n), m in zip(kinds, at):
         hi, lo = one_wheel(c, n)
-        parts.append(Part(lo, m, uv="resmart", dens=1.9, high=hi, gap=0.0014))
+        parts.append(Part(lo, m, uv="keep", dens=1.9, high=hi, gap=0.0014))
     return Prop("wheel_lid", parts, "Biscuit tin lid full of spare wheels, one of them got away.")
 
 
@@ -307,16 +319,14 @@ def cell(kind, old=False, n=18):
     g = [lathe([(0, 0.25), (r * 0.62, 0.0), (r * 0.80, 0.3), (r * 0.86, 0.8), (r - 0.5, 0.6), (r, 1.0)], n, e, caps=(False, False), ang=40), lathe([(r, 1.0), (r, h - 0.6)], n, skin, caps=(False, False)),
          lathe([(r, h - 0.6), (r - 0.5, h), (r - 1.4, h - 0.1)], n, skin, caps=(False, False), ang=30), lathe([(r - 1.4, h - 0.1), (nub * 1.25, h - 0.2)], n, "seal", caps=(False, False)),
          lathe([(nub * 1.25, h - 0.2), (nub, h + 0.2), (nub, h + nh - 0.3), (nub * 0.85, h + nh), (0, h + nh)], 10, e, caps=(False, False), ang=40)]
-    if old:
+    if old:                                                                     # what came out at the minus end
         q = rng(3 if kind == "aa" else 4)
-        a = lathe([(r * 0.3, -0.8), (r * 0.98, -0.6), (r * 1.13, 1.4), (r * 1.08, 4.6), (r * 1.005, 7.5)], n, "crust", caps=(True, False), ang=80)
-        ph = q.random(4) * 6
-
-        def lumps(p):
-            t = np.arctan2(p[:, 1], p[:, 0])
-            f = 1 + 0.10 * np.sin(3 * t + ph[0]) * (p[:, 2] > -0.7) + 0.05 * np.sin(7 * t + ph[1])
-            return np.stack([p[:, 0] * f, p[:, 1] * f, p[:, 2] + 2.6 * np.sin(2 * t + ph[2]) * (p[:, 2] > 3)], 1)
-        g.append(a.warp(lumps).move(z=0.8))
+        k = 15 if kind == "aa" else 22
+        for i in range(k):
+            t = (i + q.uniform(-0.4, 0.4)) * TAU / k * 0.86 + 0.6
+            R_ = r * q.uniform(0.10, 0.20) * (1.25 if kind == "aa" else 0.85)
+            b_ = ball(R_, 6, 4, "crust").warp(lambda p, q=q: p * (1 + q.normal(size=(len(p), 1)) * 0.10))
+            g.append(b_.move(math.cos(t) * r * 0.97, math.sin(t) * r * 0.97, max(R_ * 0.55, q.uniform(0.2, 0.75) * r * 0.42 * (1 if i % 3 else 1.7))))
     return join(*g)
 
 
@@ -355,7 +365,7 @@ def charger():
     f = plate(np.array([(-60, -37), (60, -37), (60, 37), (-60, 37)], float), 0.3, 0, mat="charger_face").move(0, (D - front) / 2, H + 0.02)
     f.m = ["charger_face" if n[2] > 0.5 else "charger_body" for n in f.normals()[0]]
     lights = []
-    for i, m in enumerate(("led_green", "led_red", "led_red", "led_off")):
+    for i, m in enumerate(("glow_green", "glow_red", "glow_red", "led_off")):
         lights.append(led(m).move(60 - (21 + i * 26), (D - front) / 2 - 37 + 56, H + 0.3))
     lead = tube(catmull([(30, -D / 2 + 1, 10), (32, -D / 2 - 26, 9), (60, -D / 2 - 40, 3), (110, -D / 2 - 34, 3), (150, -D / 2 - 52, 3)], 5), 3.0, 6, mat="cable")
     y0 = (D - front) / 2
@@ -395,7 +405,7 @@ def charger_big():
     fr = sweep([(sx * 19, 0, sz * 12) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(-1.2, -1.2), (1.2, -1.2), (1.2, 1.2), (-1.2, 1.2)], closed=True, up=(0, 1, 0), mat="black_plastic", ang=30).move(x, y + 0.8, z)
     x2, _, z2 = px(97, 62)
     kn = join(lathe([(13, 0), (13.4, 1.2), (11.4, 3.0), (10.8, 13), (9.8, 14.2), (0, 14.2)], 18, "black_plastic", caps=(False, False), ang=40), box(1.4, 9, 0.6, 0, 1, "steel").move(0, 5.5, 14.3)).rot("z", 40).rot("x", -90).move(x2, y, z2)
-    lights = [led(m, 2.4).rot("x", -90).move(px(u, 59)[0], y, px(u, 59)[2]) for m, u in (("led_green", 20), ("led_off", 38), ("led_red", 56))]
+    lights = [led(m, 2.4).rot("x", -90).move(px(u, 59)[0], y, px(u, 59)[2]) for m, u in (("glow_green", 20), ("led_off", 38), ("glow_red", 56))]
     g += [fc, fr, kn]
     for sx in (1, -1):
         for sy in (1, -1):
@@ -447,7 +457,7 @@ def magnifier():
     tilt = -24.0
     H = [lathe([(60, 0), (92, 0), (97, 4), (97, 16), (90, 28), (76, 34), (62, 34), (59, 31), (59, 2)][::1], 36, "enamel_cream", caps=(False, False), ang=40)]
     H.append(lathe([(62, 0.2), (90, 0.2)][::-1], 36, "reflector", caps=(False, False)))
-    H.append(torus(76, 6.5, 36, 8, "tube_on").move(z=-1.5))
+    H.append(torus(76, 6.5, 36, 8, "lamp_warm").move(z=-1.5))
     H.append(lathe([(59.5, 22), (59.5, 14), (57, 13.4), (57, 22.6)], 36, "black_plastic", caps=(False, False), ang=30))
     lens = lathe([(0, 24.5), (30, 23.0), (57.5, 18.5), (30, 14.0), (0, 12.5)][::-1], 32, "glass_lens", caps=(False, False), ang=180)
     H.append(lens)
@@ -458,7 +468,7 @@ def magnifier():
     g.append(tube(catmull([c + (0, 0, 0), c + (0, 6, -14), back + (0, -6, 6), back], 4), 5.5, 8, mat="steel_dark"))
     lead = tube(catmull([(0, -78, 6), (10, -110, 3), (60, -128, 3), (120, -110, 3)], 5), 2.8, 6, mat="cable")
     face = (R("x", tilt) @ np.array((0, 0, -1.0, 0)))[:3]
-    return Prop("magnifier_lamp", [Part(mm(g), dens={None: 0.45, "tube_on": 0.5}), Part(mm(lead), dens=0.3)], "Ring lamp with a magnifying lens on a sprung arm, switched on. light: where the light comes from and which way it shines.",
+    return Prop("magnifier_lamp", [Part(mm(g), dens={None: 0.45, "lamp_warm": 0.5}), Part(mm(lead), dens=0.3)], "Ring lamp with a magnifying lens on a sprung arm, switched on. light: where the light comes from and which way it shines.",
                 light=game((M @ np.array((0, 0, -4, 1)))[:3] * MM), light_dir=game(face))
 
 
@@ -468,7 +478,7 @@ def cradle():
     hi = whole([o for o in new], "pad_high", np.eye(4))
     keep = ("antenna",)
     del keep
-    lo = light(hi, 3300, 0.0011, "pad_low")
+    lo = light(hi, 4200, 0.0009, "pad_low")
     lean = 58.0
     m = T(0, 0.004, 0.088) @ R("x", -lean) @ R("z", 180)
     W = 128.0
@@ -485,12 +495,12 @@ def cradle():
     lab = plate(np.array([(-35, -12), (35, -12), (35, 12), (-35, 12)], float), 0.3, 0, mat="cradle").rot("z", 180).rot("x", -slope).move(0, 49, 22.2)
     U = T(0, 49 * MM, 22.2 * MM) @ R("x", -slope)
     g.append(lab)
-    light_ = led("led_green", 2.8).rot("x", -slope).move(-50, 49, 22.2)
+    light_ = led("glow_green", 2.8).rot("x", -slope).move(-50, 49, 22.2)
     for s in (1, -1):
         g.append(box(4, 3, 9, 0.6, 1, "contact").rot("x", -30).move(s * 9, 9, 28))
     lead = tube(catmull([(20, -40, 8), (26, -66, 4), (64, -84, 3), (120, -70, 3)], 5), 2.6, 6, mat="cable")
     return Prop("transmitter_cradle", [Part(mm(g), maps={"cradle": roomkit.after(U, flatmap((35 * MM, 12 * MM, 0), (-70 * MM, 0, 0), (0, -24 * MM, 0)))}, dens={None: 0.5, "cradle": 1.3}), Part(mm(light_), dens=1.0),
-                                       Part(lo, [m], uv="resmart", dens=1.15, high=hi, gap=0.003), Part(mm(lead), dens=0.3)], "The Commander II transmitter on its charging cradle, light on. A light copy, sticks do not move.")
+                                       Part(lo, [m], uv="keep", dens=1.15, high=hi, gap=0.003), Part(mm(lead), dens=0.3)], "The Commander II transmitter on its charging cradle, light on. A light copy, sticks do not move.")
 
 
 def props(quick):

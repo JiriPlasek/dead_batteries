@@ -1,13 +1,13 @@
 {
  "materials": {
   "m0": {
-   "diff": "wild_rooibos_bush_diff.jpg",
+   "diff": "wild_rooibos_bush_cut.png",
    "nor": "wild_rooibos_bush_nor_gl.jpg",
    "arm": "wild_rooibos_bush_arm.jpg",
    "alpha": "cutout"
   },
   "m1": {
-   "diff": "wild_rooibos_bush_diff.jpg",
+   "diff": "wild_rooibos_bush_cut.png",
    "nor": "wild_rooibos_bush_nor_gl.jpg",
    "arm": "wild_rooibos_bush_arm.jpg",
    "alpha": "cutout"

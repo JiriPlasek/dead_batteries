@@ -14,7 +14,7 @@
 "skid_circles"
 ],
 "tyre_hard_loop": [
-"skate_pov"
+"flat_tire"
 ],
 "scrape_loop": [
 "car_scrapes",
@@ -941,6 +941,36 @@
 "rebuild_ducts",
 "wood_door9",
 "wood_hard1"
+],
+"fist_on_table": [
+"body_slam8",
+"bottlecaps",
+"f_mug_wood",
+"f_tray",
+"h_bridge_avg",
+"h_bridge_large",
+"h_bridge_small",
+"h_dishes",
+"h_domino_box",
+"h_knock_heavy",
+"h_lego",
+"h_mug_spin",
+"h_pieces"
+],
+"fist_on_table_far": [
+"boom_dist2",
+"h_bridge_large",
+"h_bridge_small",
+"h_bridge_xl",
+"h_case",
+"h_chest",
+"h_domino_box",
+"h_knock_heavy",
+"h_lego",
+"h_pebbles",
+"h_rockdust",
+"rebuild_ducts",
+"soil13"
 ],
 "sneeze_giant": [
 "aerosol",

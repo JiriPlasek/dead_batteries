@@ -7,7 +7,7 @@
    "alpha": "opaque"
   },
   "m1": {
-   "diff": "modular_chainlink_fence_wire_diff.jpg",
+   "diff": "modular_chainlink_fence_wire_cut.png",
    "nor": "modular_chainlink_fence_wire_nor_gl.jpg",
    "arm": "modular_chainlink_fence_wire_arm.jpg",
    "alpha": "cutout"

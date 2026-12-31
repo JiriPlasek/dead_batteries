@@ -1,7 +1,7 @@
 {
  "materials": {
   "m0": {
-   "diff": "shrub_02_diff.jpg",
+   "diff": "shrub_02_cut.png",
    "nor": "shrub_02_nor_gl.jpg",
    "arm": "shrub_02_arm.jpg",
    "alpha": "cutout"

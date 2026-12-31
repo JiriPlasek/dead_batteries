@@ -7,7 +7,7 @@
    "alpha": "opaque"
   },
   "m1": {
-   "diff": "portable_generator_diff.jpg",
+   "diff": "portable_generator_cut.png",
    "nor": "portable_generator_nor_gl.jpg",
    "arm": "portable_generator_arm.jpg",
    "alpha": "cutout"

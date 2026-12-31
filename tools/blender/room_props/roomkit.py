@@ -32,7 +32,7 @@ from kit import (PI, TAU, Geo, R, S, T, aim, bevel, box, circle, fillet, grid, j
 OUT = os.environ.get("ROOM_OUT") or ROOT + "/game/assets/room/props"
 WORK = ROOT + "/.cache/room"
 ART = WORK + "/art"                                 # what the painters leave for the baker
-PH = [ROOT + "/.cache/dl/ph_room", ROOT + "/.cache/dl/ph_items"]
+PH = [ROOT + "/.cache/dl/ph_room_2k", ROOT + "/.cache/dl/ph_room", ROOT + "/.cache/dl/ph_items"]
 THREADS = 4
 
 
@@ -275,6 +275,17 @@ def glass(name, col, alpha=0.2, rough=0.05, metal=0.0, double=True):
     return m
 
 
+def lit(name, col, glow=0.0, rough=0.3):
+    """A surface with a material of its own, also outside the atlas: lamps and lights under the names the room has for them
+    (glow_green, glow_amber, glow_red become room_glow_...; lamp_warm, screen keep their name)."""
+    GLASS[name] = dict(col=lin(col), alpha=1.0, rough=rough, metal=0.0, double=False, glow=glow)
+    return bpy.data.materials.get(name) or bpy.data.materials.new(name)
+
+
+def room_name(n):
+    return n if n.startswith(("lamp_", "neon_", "screen")) else "room_" + n
+
+
 # ---------------------------------------------------------------- round shapes that know how they unroll
 
 # The vehicle kit keeps a number for edge wear per face; here that slot carries the uv corners of faces that were unrolled when
@@ -433,7 +444,7 @@ def mirrored(g, axis="x"):
 
 # ---------------------------------------------------------------- everyday materials
 
-def dirty(s, c, rough, ao=0.035, amount=0.8, dirt="#2a2018", dust=0.0):
+def dirty(s, c, rough, ao=0.035, amount=0.8, dirt="#2a2018", dust=0.0, film=0.0):
     """Dirt in the corners and, if wanted, dust on what faces up."""
     n = s.noise(38, 5, 0.65)
     d = s.mul(s.ss(0.92, 0.35, s.ao(ao)), s.ss(0.25, 0.62, n), amount)
@@ -443,13 +454,28 @@ def dirty(s, c, rough, ao=0.035, amount=0.8, dirt="#2a2018", dust=0.0):
         u = s.mul(s.ss(0.35, 0.95, s.up()), s.ss(0.30, 0.75, s.noise(16, 6, 0.7, seed=3.0)), dust)
         c = s.mix(c, lin("#8d7a62"), u)
         rough = s.mixf(rough, 0.9, u)
+    if film:                                                                    # an even layer, wiped here and there
+        w = s.ss(0.40, 0.52, s.noise(1.0, 3, 0.4, vec=s.pos((5, 26, 5)), seed=12.0))
+        u = s.mul(s.ss(0.5, 0.95, s.up()), s.add(0.45, s.mul(w, 0.55)), s.add(0.75, s.mul(s.noise(220, 4), 0.5)), film)
+        c = s.mix(c, lin("#7d6d58"), u)
+        rough = s.mixf(rough, 0.92, u)
     return c, rough
 
 
-def painted(name, col, under="#5b5650", rough=0.45, wear=0.7, r=0.0012, metal_under=0.9, var=0.10, dirt=0.7, dust=0.15, bump=0.12, rust=0.0, scale=60):
-    """Paint over metal (or moulded plastic when metal_under is 0) with chipped edges."""
+def painted(name, col, under="#5b5650", rough=0.45, wear=0.7, r=0.0012, metal_under=0.9, var=0.10, dirt=0.7, dust=0.15, bump=0.12, rust=0.0, scale=60, over=None, hammer=0.0, film=0.0):
+    """Paint over metal (or moulded plastic when metal_under is 0) with chipped edges. over: lettering printed on it (picture with
+    holes). hammer: size of the dimples of hammered enamel in metres."""
     s = Sh(name)
     c = s.shade(lin(col), s.add(1.0, s.mul(s.sub(s.noise(9, 4), 0.5), var * 2)))
+    dim = None
+    if hammer:
+        v = s.n("ShaderNodeTexVoronoi", feature="SMOOTH_F1")
+        s.put(v.inputs["Vector"], s.pos((1 / hammer,) * 3))
+        dim = v.outputs["Distance"]
+        c = s.shade(c, s.add(0.86, s.mul(dim, 0.30)))
+    if over:
+        c2, a2 = s.img(over)
+        c = s.mix(c, c2, s.mul(a2, s.ss(0.30, 0.46, s.noise(120, 5, 0.7, seed=6.0))))
     n = s.noise(scale, 6, 0.7, seed=1.0)
     e = s.mul(s.ss(0.42, 0.62, s.add(s.mul(s.edge(r), 0.62), s.mul(n, 0.45))), wear)
     u = lin(under)
@@ -457,7 +483,9 @@ def painted(name, col, under="#5b5650", rough=0.45, wear=0.7, r=0.0012, metal_un
         u = s.mix(u, lin("#5a2a12"), s.mul(s.ss(0.35, 0.6, s.noise(45, 5, seed=4.0)), rust))
     c = s.mix(c, u, e)
     ro = s.mixf(s.add(rough, s.mul(s.sub(s.noise(30, 5, 0.7, seed=2.0), 0.5), 0.25)), 0.5, e)
-    c, ro = dirty(s, c, ro, amount=dirt, dust=dust)
+    c, ro = dirty(s, c, ro, amount=dirt, dust=dust, film=film)
+    if dim is not None:
+        return s.out(c, ro, s.mul(e, metal_under), s.add(s.mul(dim, 1.6), s.mul(e, -1.0)), 0.5, depth=0.0006)
     return s.out(c, ro, s.mul(e, metal_under), s.add(s.mul(s.noise(420, 2), 0.5), s.mul(e, -2.0)), bump)
 
 
@@ -489,13 +517,13 @@ def plastic(name, col, rough=0.4, var=0.06, dirt=0.75, dust=0.15, wear=0.25, r=0
 
 
 def printed(name, picture, rough=0.55, dirt=0.35, paper="#d8cfb8", wear=0.5, r=0.0008, metal=0.0, grease=0.0, uv="label", back=None, var=0.05, emboss=0.0,
-            bump=0.05, dust=0.0, extend="EXTEND"):
+            bump=0.05, dust=0.0, extend="EXTEND", tone=1.0):
     """A picture on paper, card or tin; white shows where the edges have rubbed through."""
     s = Sh(name)
     c, a = s.img(picture, uv, extend=extend)
     if back is not None:
         c = s.mix(lin(back), c, a)
-    c = s.shade(c, s.add(1.0, s.mul(s.sub(s.noise(14, 4), 0.5), var * 2)))
+    c = s.shade(c, s.add(tone, s.mul(s.sub(s.noise(14, 4), 0.5), var * 2)))
     e = s.mul(s.ss(0.42, 0.62, s.add(s.mul(s.edge(r), 0.6), s.mul(s.noise(160, 5, 0.7), 0.42))), wear)
     c = s.mix(c, lin(paper), e)
     ro = s.add(rough, s.mul(s.sub(s.noise(35, 5, 0.7), 0.5), 0.2))
@@ -794,6 +822,89 @@ def _uv(ob, name):
     return ob.data.uv_layers.get(name)
 
 
+def boxmap(ob, rounds=8, pull=0.75, crumb=0.004):
+    """Unwraps a light copy into few big pieces: every face is seen along one of six directions, and neighbours are talked
+    into the same one. Writes the map 'src' (use the part with uv='keep')."""
+    me = ob.data
+    n = len(me.polygons)
+    nr = np.array([p.normal for p in me.polygons])
+    ar = np.array([p.area for p in me.polygons])
+    ax = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
+    fit = nr @ ax.T
+    by = {}
+    for p in me.polygons:
+        for e in p.edge_keys:
+            by.setdefault(e, []).append(p.index)
+    co = np.array([v.co for v in me.vertices])
+    A, B, W = [], [], []
+    for (i, j), f in by.items():
+        if len(f) == 2:
+            A.append(f[0])
+            B.append(f[1])
+            W.append(np.linalg.norm(co[i] - co[j]))
+    A, B, W = np.array(A, int), np.array(B, int), np.array(W)
+    tot = np.zeros(n)
+    np.add.at(tot, A, W)
+    np.add.at(tot, B, W)
+    lab = fit.argmax(1)
+    for _ in range(rounds):
+        vote = np.zeros((n, 6))
+        np.add.at(vote, (A, lab[B]), W)
+        np.add.at(vote, (B, lab[A]), W)
+        sc = pull * vote / np.maximum(tot, 1e-12)[:, None] + fit
+        sc[fit < 0.30] = -9                                     # never seen at too flat an angle
+        lab = np.where(sc.max(1) > -9, sc.argmax(1), fit.argmax(1))
+    def pieces():
+        par = list(range(n))
+
+        def root(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+        for a, b in zip(A, B):
+            if lab[a] == lab[b]:
+                ra, rb = root(int(a)), root(int(b))
+                if ra != rb:
+                    par[ra] = rb
+        return np.array([root(i) for i in range(n)])
+    isl = pieces()
+    for _ in range(4):                                          # crumbs go to the piece they share most of their edge with
+        size = np.zeros(n)
+        np.add.at(size, isl, ar)
+        small = size[isl] < crumb * ar.sum()
+        want = {}
+        for a, b, w in zip(A, B, W):
+            for i, j in ((a, b), (b, a)):
+                if small[i] and lab[i] != lab[j] and size[isl[j]] > size[isl[i]]:
+                    q = want.setdefault(isl[i], np.zeros(6))
+                    q[lab[j]] += w
+        for r, q in want.items():
+            f = isl == r
+            q = np.where(fit[f].min(0) > 0.04, q, 0)
+            if q.max() > 0:
+                lab[f] = q.argmax()
+        new = pieces()
+        if (np.unique(new).size) == np.unique(isl).size:
+            break
+        isl = new
+    num = {r: k for k, r in enumerate(np.unique(isl))}
+    if _uv(ob, "src"):
+        me.uv_layers.remove(_uv(ob, "src"))
+    uv = np.empty((len(me.loops), 2))
+    U = [(1, 1.0, 2), (1, -1.0, 2), (0, -1.0, 2), (0, 1.0, 2), (0, 1.0, 1), (0, -1.0, 1)]          # which coordinates a direction looks at
+    for p in me.polygons:
+        a, sg, b = U[lab[p.index]]
+        q = co[list(p.vertices)]
+        uv[list(p.loop_indices), 0] = q[:, a] * sg + 0.2 * num[isl[p.index]]
+        uv[list(p.loop_indices), 1] = q[:, b]
+    me.uv_layers.new(name="src").data.foreach_set("uv", uv.reshape(-1))
+    if me.attributes.get("known"):
+        me.attributes.remove(me.attributes["known"])
+    print("ISLANDS", ob.name, len(num), "for", n, "faces", flush=True)
+    return ob
+
+
 def _area(ob):
     """Surface and uv area of every face."""
     me = ob.data
@@ -1030,6 +1141,8 @@ def bake(set_, props, size=2048, reach=0.12, samples=24, margin=3.0, quick=False
     for d in bystanders:
         d.data = next(q.ob.data for q in parts if d.name.startswith(q.ob.name + "_twin"))
     unwrap(parts, size, margin)
+    if os.environ.get("ROOM_DRY"):
+        return
     mats = {m for q in parts for o in (q.ob, q.high) if o is not None for m in o.data.materials}
     own = {m for q in parts if q.high is not None for m in q.high.data.materials}
     obs = [q.ob for q in parts if q.high is None]
@@ -1085,7 +1198,7 @@ def _pictures(set_, glow):
     a = []
     for kind, end, q in (("col", "diff", 92), ("arm", "arm", 90), ("nor", "nor", 95)) + ((("emit", "emit", 90),) if glow else ()):
         a += [WORK + "/%s_%s.png" % (set_, kind), OUT + "/%s_%s.jpg" % (set_, end), str(q)]
-    subprocess.run([ROOT + "/.cache/venv/Scripts/python.exe", HERE + "/spread.py"] + a, check=True)
+    subprocess.run([ROOT + "/.cache/venv/Scripts/python.exe", HERE + "/spread.py", WORK + "/%s_arm.png" % set_] + a, check=True)
 
 
 def _keep(geo, want):
@@ -1117,7 +1230,7 @@ def _merged(p):
     for q in p.parts:
         pieces = [q.ob] if q.ob else []
         if getattr(q, "glass", None) is not None and q.glass.f:
-            g = to_object(p.id + "_glass", q.glass, {})
+            g = to_object(p.id + "_glass", q.glass, {a: b for a, b in q.maps.items() if a in GLASS})
             g.data.uv_layers["label"].name = "atlas"
             pieces.append(g)
         for o in pieces:
@@ -1156,7 +1269,7 @@ def _write(set_, p, glow):
     used = sorted(set(new.tolist()))
     me.materials.clear()
     for i in used:
-        n = "room_" + names[i]
+        n = room_name(names[i])
         me.materials.append(bpy.data.materials.get(n) or bpy.data.materials.new(n))
     me.polygons.foreach_set("material_index", [used.index(i) for i in new])
     me.update()
@@ -1190,15 +1303,20 @@ def textures(path, set_, glow):
     ext = set()
     has = False
     for m in j.get("materials", []):
-        n_ = m["name"][5:]
+        n_ = m["name"] if m["name"] in GLASS else m["name"][5:]
         for q in list(m):
             if q not in ("name",):
                 del m[q]
         if n_ in GLASS:
             g = GLASS[n_]
             m["pbrMetallicRoughness"] = {"baseColorFactor": [round(c, 4) for c in g["col"]] + [g["alpha"]], "roughnessFactor": g["rough"], "metallicFactor": g["metal"]}
-            m["alphaMode"] = "BLEND"
+            if g["alpha"] < 1.0:
+                m["alphaMode"] = "BLEND"
             m["doubleSided"] = g["double"]
+            if g.get("glow"):
+                m["emissiveFactor"] = [round(c, 4) for c in g["col"]]
+                m["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": g["glow"]}}
+                ext.add("KHR_materials_emissive_strength")
         else:
             has = True
             m["pbrMetallicRoughness"] = {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}

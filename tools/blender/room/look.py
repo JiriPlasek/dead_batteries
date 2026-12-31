@@ -18,10 +18,11 @@ import kit  # noqa: E402
 import preview  # noqa: E402
 
 ROOT = kit.ROOT
-ROOM = os.path.join(ROOT, "game", "assets", "room")
+HOME = os.path.join(ROOT, "game", "assets", "room")
+ROOM = os.environ.get("ROOM_OUT") or HOME
 SHOTS = os.path.join(ROOT, "shots", "room")
-TEX = [os.path.join(ROOM, "textures"), os.path.join(ROOT, "game", "assets", "textures")]
-SIGNS = [os.path.join(ROOM, "signs"), os.path.join(ROOT, "game", "assets", "structures", "signs")]
+TEX = [os.path.join(HOME, "textures"), os.path.join(ROOT, "game", "assets", "textures")]
+SIGNS = [os.path.join(ROOM, "signs"), os.path.join(HOME, "signs"), os.path.join(ROOT, "game", "assets", "structures", "signs")]
 Nodes, lin = preview.Nodes, preview.lin
 B = lambda p: Vector((p[0], -p[2], p[1]))     # noqa: E731  the game's axes to Blender's
 
@@ -38,7 +39,7 @@ def tile_images(N, name, uv):
     """diff, nor, arm of a texture set, as colour sockets."""
     out = []
     for k in ("diff", "nor", "arm"):
-        p = find(TEX, name, "%s_%s.jpg" % (name, k)) or find([os.path.join(ROOM, "props")], "%s_%s.jpg" % (name, k))
+        p = find(TEX, name, "%s_%s.jpg" % (name, k)) or find([os.path.join(HOME, "props")], "%s_%s.jpg" % (name, k))
         if p is None:
             print("MISSING TEXTURE", name, k)
             out.append((0.5, 0.5, 1.0) if k == "nor" else (0.8, 0.8, 0.8))

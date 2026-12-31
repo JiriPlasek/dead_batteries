@@ -16,7 +16,7 @@ import common as K  # noqa: E402
 import kit  # noqa: E402
 import plan as L  # noqa: E402
 
-OUT = os.path.join(kit.ROOT, "game", "assets", "room")
+OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, "game", "assets", "room")
 GROUPS = {"house": ("shell", "roof", "fit"), "table": ("table",), "back": ("counter", "shelves", "backwall"), "left": ("left", "corner", "wall_l"), "right": ("right", "fight", "wall_r"), "props": ("props",), "panes": ("panes",)}
 
 

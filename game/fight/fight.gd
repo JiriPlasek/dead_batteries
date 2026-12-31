@@ -174,6 +174,7 @@ func _shout(slot: int, i: int) -> void:
 			Game.room.cam.go(RoomCam.View.of(at, head - Vector3.UP * 0.12, 46.0, 1.55), 0.0)
 			Game.room.cam.go(RoomCam.View.of(at - fwd * 0.18, head - Vector3.UP * 0.12, 42.0, 1.4), 1.2)
 			Game.crew.act(slot, "slam_table")
+			_fist(slot)
 		else:
 			var at := head + fwd * 1.35 + side - Vector3.UP * 0.10
 			Game.room.cam.go(RoomCam.View.of(at, head - Vector3.UP * 0.08, 40.0, 1.35), 0.0)
@@ -184,6 +185,15 @@ func _shout(slot: int, i: int) -> void:
 				Game.crew.act(slot, "point")
 		Game.room.spotlight(head + fwd * 1.1 - side * 1.6 + Vector3.UP * 0.7, head - Vector3.UP * 0.1, 1.2), 0.12)
 	Sfx.at("pain_f" if _woman(p.id) else "grunt_m", p.global_position + Vector3.UP * 1.5, 0.0)
+
+
+## The fist arrives a moment after the clip has begun.
+func _fist(slot: int) -> void:
+	await get_tree().create_timer(0.433).timeout
+	if phase == F.CALL and Game.crew.seats.has(slot):
+		Sfx.at("fist_on_table", Crew.over(Game.crew.seats[slot].s, Crew.RIM_IN, Room.RIM_Y), 2.0)
+		Game.room.bump(0.07)
+		Game.room.cam.shake(0.35)
 
 
 static func _woman(who: String) -> bool:
@@ -781,6 +791,8 @@ func _blow(v: Fighter, m: Moves.Move, part: String, at: Vector3, dir: Vector3, h
 		id = "punch_" + part
 	elif m.id in ["hook", "upper", "heavy"]:
 		Sfx.at("punch_" + part, at, 0.0)
+	elif id == "kick_leg" and randf() < 0.4:
+		id = "kick_shin"
 	Sfx.at(id, at, lerpf(-5.0, 1.5, hard) + (1.0 if m.damage > 7.0 else 0.0))
 	if part in ["nose", "jaw", "skull"]:
 		var worn := 1.0 - clampf(float(v.wear.get(part, 0.0)) / float(Moves.BONES.get(part, 20.0)), 0.0, 1.0)
@@ -938,7 +950,7 @@ func _bottle(slot: int, from: Vector3, v: Vector3, t: float) -> void:
 	Game.room.add_child(b.node)
 	b.node.position = from
 	bottles.append(b)
-	Sfx.at("whoosh_light", from, 0.0, 0.8)
+	Sfx.at("bottle_throw", from, 0.0)
 
 
 func _fly(dt: float) -> void:
@@ -959,7 +971,9 @@ func _fly(dt: float) -> void:
 		if hit or p.y < 0.03 or absf(p.x) > 6.3 or p.z > 10.5 or b.t > 3.0:
 			if not hit and randf() < 0.5:
 				Sfx.at("crowd_boo", Vector3(0, 1.6, 7.0), -6.0)
-			Sfx.at("bottle_smash" if hit or p.y >= 0.03 else "bottle_break", p, 0.0)
+			if hit:
+				Sfx.at("bottle_hit", p, 0.0)
+			Sfx.at("bottle_break", p, 0.0)
 			fx.glass(p, b.vel * 0.25)
 			b.node.queue_free()
 			bottles.remove_at(i)

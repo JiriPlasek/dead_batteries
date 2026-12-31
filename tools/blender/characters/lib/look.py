@@ -404,7 +404,29 @@ class Skin:
         self.c.over(self.lips * amount, np.asarray(col) * (0.8 + 0.4 * nz.fbm01(self.P, 260, 2, 0.6, 4, scale=(1, 1, 0.3)))[:, None], rough=rough)
         return self
 
+    def lids(self, amount=1.0):
+        """The skin that is folded away above an open eye: when the eye closes, creases and shadow painted there would lie on the lid."""
+        c = self.c
+        A = c.d["atlas"]
+        D = np.stack([A.extra["m%s_blink" % a] for a in "xyz"], -1)
+        t = np.linalg.norm(D, axis=1) * (D[:, 2] < 0)
+        t = c.L.interp((t / t.max())[A.lv])
+        w = smoothstep(0.10, 0.34, t) * self.head * amount
+        for e in (c.J["LeftEye"], c.J["RightEye"]):
+            side = np.sign(self.P[:, 0]) == np.sign(e[0])
+            ring = side & (t > 0.01) & (t < 0.10) & (self.P[:, 2] > e[2]) & (c.ao > 0.45)
+            if not ring.any() or not (w[side] > 0).any():
+                continue
+            col = np.median(c.alb[ring], 0) * [0.90, 0.85, 0.84]
+            v = w * side
+            c.over(0.88 * v, col * (0.88 + 0.24 * nz.fbm01(self.P, 420, 3, 0.6, 12))[:, None], rough=0.46)
+            c.over(0.55 * v * smoothstep(0.86, 0.97, t), col * [0.55, 0.42, 0.40])  # the edge with the lashes
+        c.dt, c.db = c.dt * (1 - 0.92 * w), c.db * (1 - 0.92 * w)
+        c.ao = np.maximum(c.ao, 0.72 * w)
+        return self
+
     def finish(self, sss=True):
+        self.lids()
         c = self.c
         # the mouth's inside is wet and dark
         c.over(np.clip(self.inside * 1.4, 0, 1), np.array([0.11, 0.022, 0.020]), rough=0.3)

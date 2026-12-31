@@ -83,6 +83,7 @@ def standard_lamp(g, x, z):
 
 
 def wall_r(g):
+    tally(g)
     # over the sofa: the board that hung outside before the neon
     with on_right(g, 7.30, 2.46):
         w = 3.0
@@ -175,7 +176,31 @@ def cigarette_machine(g):
         g.cyl(0.009, 0.10, (W / 2 + 0.003, D - 0.02, z), 8, "iron_dark")
 
 
+def tally(g):
+    """Who won. A white board that is not white any more."""
+    a = K.ATLAS["tally"]
+    w = a["w"]
+    h = a["h"]
+    with on_front(g, -3.40, 2.20):
+        with g.at(0, 0.012, 0, ry=-0.8):
+            g.box(w, 0.012, h, (0, 0.006, 0), "room_ivory", faces="xXzZ")
+            pic(g, "tally", 0, 0, 0.0125, w)
+            for s in (-1, 1):
+                g.box(w + 0.044, 0.020, 0.022, (0, 0.010, s * (h / 2 + 0.010)), "steel_brushed", c=0.004)
+                g.box(0.022, 0.020, h + 0.044, (s * (w / 2 + 0.010), 0.010, 0), "steel_brushed", c=0.004)
+                for t in (-1, 1):
+                    g.box(0.034, 0.024, 0.034, (s * (w / 2 + 0.009), 0.012, t * (h / 2 + 0.009)), "room_black", c=0.006)
+            g.box(0.42, 0.055, 0.008, (0.1, 0.034, -h / 2 - 0.018), "steel_brushed", c=0.002)
+            g.box(0.42, 0.006, 0.018, (0.1, 0.060, -h / 2 - 0.012), "steel_brushed", c=0.002)
+            for i, (x, m) in enumerate(((0.02, "room_red"), (0.17, "room_black"), (-0.05, "room_blue"))):
+                g.cyl(0.0075, 0.12, (x - 0.06, 0.030 + 0.006 * i, -h / 2 - 0.006), 10, m, axis=(1, 0.05 * i, 0), c=0.002)
+        wire(g, [(0.52, 0.030, -h / 2 - 0.01), (0.53, 0.035, -h / 2 - 0.20), (0.50, 0.03, -h / 2 - 0.30)], 0.0012, "room_ivory")
+        g.cyl(0.0075, 0.12, (0.50, 0.03, -h / 2 - 0.42), 10, "room_red", c=0.002)
+
+
 def wall_l(g):
+    with on_left(g, 8.52, 2.80):                                     # painted there before all this
+        pic(g, "ghost", 0, 0, 0.0128, None)
     with on_left(g, 5.70, 1.56):                                     # brewery mirror; local x = +z of the game
         w = 1.25
         a = K.ATLAS["mirror"]

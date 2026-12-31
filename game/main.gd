@@ -248,7 +248,7 @@ func look_at_me(what: String) -> void:
 		room.spotlight(Crew.over(q.s, 1.5, tall + 0.7, -0.9), Crew.over(q.s, 0.0, tall - 0.2), 1.3)
 	else:
 		room.cam.go(RoomCam.View.of(Crew.over(q.s, Crew.RIM_IN - 0.115, Room.RIM_Y + 0.048, 0.085), Crew.over(q.s, Crew.RIM_IN + 0.02, Room.RIM_Y + 0.010, 0.0), 34.0, 0.15), 0.9, 0.05)
-		room.spotlight(Crew.over(q.s, Crew.RIM_IN - 0.25, Room.RIM_Y + 0.38, 0.30), Crew.over(q.s, Crew.RIM_IN, Room.RIM_Y), 1.6)
+		room.spotlight(Crew.over(q.s, Crew.RIM_IN - 0.25, Room.RIM_Y + 0.38, 0.30), Crew.over(q.s, Crew.RIM_IN, Room.RIM_Y), 1.6, 0.03)
 
 
 ## The room, seen from one of its known places.

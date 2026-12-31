@@ -42,11 +42,51 @@ def sofa(g):
                 g.box(n, 0.05, 0.0015, (0, 0, 0), "room_metal", faces="ZxXyY")
         with g.at(-0.62, 0.30, 0.412):
             g.tube([(0.018 * math.cos(q * 0.9), 0.018 * math.sin(q * 0.9), 0.006 * q) for q in range(12)], 0.0018, 5, "steel")
-        # blanket over the back
-        f = lambda u, v: (-0.72 + 0.62 * u + 0.012 * math.sin(v * 7), (lerp(-0.105, -0.30, min(1, v / 0.38)) if v < 0.38 else lerp(-0.30, -0.455, min(1, (v - 0.38) / 0.24)) if v < 0.62 else -0.462) + 0.006 * math.sin(u * 17 + v * 3),       # noqa: E731
-                          (lerp(0.62, 0.90, v / 0.38) if v < 0.38 else 0.905 - 0.02 * abs(v - 0.5) if v < 0.62 else lerp(0.90, 0.35, (v - 0.62) / 0.38)) + 0.006 * math.sin(u * 23))
-        g.grid(f, [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_rug", uv=lambda u, v: (0.18 + u * 0.30, 0.10 + v * 0.75))
-        g.grid(lambda u, v: tuple(Vector(f(u, v)) + Vector((0, 0.004 if v < 0.4 else -0.004, -0.004))), [i / 16 for i in range(17)], [j / 14 for j in range(15)], "room_rug", uv=lambda u, v: (0.18 + u * 0.30, 0.10 + v * 0.75), flip=True)
+        blanket(g, W, D)
+
+
+def blanket(g, W, D):
+    """Rug-patterned throw over the back of the sofa: rays find what it lies on, then it is pulled a little tight."""
+    bv = kit._bvh([g])
+    M = g.M
+    Mi = M.inverted()
+    nu, nv = 26, 30
+    x0, x1 = -0.70, -0.04
+    P = []
+    for i in range(nu + 1):
+        x = lerp(x0, x1, i / nu)
+        row = []
+        for j in range(nv + 1):
+            a = rad(lerp(-34, 214, j / nv))                          # round a line inside the back, from the seat over the top down behind
+            c = Vector((x, -D / 2 + 0.20, 0.60))
+            d = Vector((0, math.cos(a), math.sin(a)))
+            o = M @ (c + d * 0.9)
+            hit = bv.ray_cast(o, (M.to_3x3() @ -d).normalized(), 0.9)[0]
+            r = (Mi @ hit - c).length if hit is not None else 0.12
+            row.append(r)
+        P.append(row)
+    R = [[max(P[a][b] for a in range(max(0, i - 1), min(nu, i + 1) + 1) for b in range(max(0, j - 1), min(nv, j + 1) + 1)) for j in range(nv + 1)] for i in range(nu + 1)]
+    for _ in range(3):
+        R = [[max(P[i][j], sum(R[a][b] for a in range(max(0, i - 1), min(nu, i + 1) + 1) for b in range(max(0, j - 1), min(nv, j + 1) + 1)) / ((min(nu, i + 1) - max(0, i - 1) + 1) * (min(nv, j + 1) - max(0, j - 1) + 1))) for j in range(nv + 1)] for i in range(nu + 1)]
+
+    def f(i, j, lift=0.009):
+        i, j = int(round(i)), int(round(j))
+        a = rad(lerp(-34, 214, j / nv))
+        e = j / nv
+        x = lerp(x0, x1, i / nu) + 0.018 * math.sin(e * 7 + 0.6) + 0.10 * max(0.0, 0.30 - e) * (i / nu - 0.35)
+        r = R[i][j] + lift + 0.004 * math.sin(i * 1.05 + e * 5) + 0.0025 * math.sin(i * 2.3 - e * 9)
+        return (x, -D / 2 + 0.20 + r * math.cos(a), 0.60 + r * math.sin(a))
+    ii, jj = list(range(nu + 1)), list(range(nv + 1))
+    uv = lambda i, j: (0.16 + 0.30 * i / nu, 0.94 - 0.86 * j / nv)      # noqa: E731
+    g.grid(f, ii, jj, "room_rug", uv=uv)
+    g.grid(lambda i, j: f(i, j, 0.003), ii, jj, "room_rug", uv=uv, flip=True)
+    rng = random.Random(4)
+    for i in range(nu * 3):                                          # fringe
+        q = i / (nu * 3) * nu
+        k = min(nu - 1, int(q))
+        a, b = Vector(f(k, 0)), Vector(f(k + 1, 0))
+        p = a.lerp(b, q - k)
+        g.rod(tuple(p), (p.x + rng.uniform(-0.006, 0.006), p.y + rng.uniform(0.0, 0.010), p.z - rng.uniform(0.028, 0.042)), 0.0013, 3, "room_cream", caps=False)
 
 
 def crate_table(g):
@@ -265,9 +305,15 @@ def bar(g):
                 u, v = Vector((*p, 0)) - Vector((x, y, 0)), Vector((*q, 0)) - Vector((x, y, 0))
                 f, h = 1 - 0.0022 / r, 1 + 0.0022 / r
                 g.face([(x + u.x * f, y + u.y * f, H + 0.0004), (x + u.x * h, y + u.y * h, H + 0.0004), (x + v.x * h, y + v.y * h, H + 0.0004), (x + v.x * f, y + v.y * f, H + 0.0004)], "room_black", out=(0, 0, 1))
-        g.box(0.44, 0.20, 0.006, (0.35, 0.02, H + 0.003), "room_cloth2", c=0.002)        # towel
-        with g.at(0.35, 0.02, H + 0.0062, rz=180, rx=-90):
-            pic(g, "crate", 0, 0, 0.0005, 0.42)
+        with g.at(0.35, 0.03, H + 0.0008, rz=3):                                         # the brewery's towel, to be read from the floor
+            a = K.ATLAS["towel"]
+            U, w, d = a["uv"], 0.50, 0.50 * a["h"] / a["w"]
+            n, m = 16, 7
+            f = lambda u, v: (-(u - 0.5) * w, (0.5 - v) * d, 0.0035 + 0.0022 * math.sin(u * 23 + v * 5) * math.sin(v * 9 + u * 3) + 0.006 * max(0.0, u - 0.86) / 0.14 * v)      # noqa: E731
+            for i in range(n):
+                for j in range(m):
+                    q = [(i / n, j / m), ((i + 1) / n, j / m), ((i + 1) / n, (j + 1) / m), (i / n, (j + 1) / m)]
+                    g.face([f(*p) for p in q], "sign_room_c", [(U[0] + (U[2] - U[0]) * u, U[1] + (U[3] - U[1]) * v) for u, v in q], out=(0, 0, 1), smooth=True)
 
 
 def darts(g):
@@ -403,13 +449,13 @@ def pub_stool(g, H=0.74, seat="room_wood"):
 
 def bar_stool(g, H=0.76):
     """Chrome stool, red vinyl, split and taped."""
-    g.lathe([(0.200, 0), (0.203, 0.006), (0.190, 0.016), (0.10, 0.030), (0.034, 0.046), (0.028, 0.06), (0.027, H - 0.17)], 28, "chrome")
-    g.lathe([(0.018, H - 0.18), (0.018, H - 0.07), (0.10, H - 0.065)], 14, "chrome")
-    g.torus(0.155, 0.0095, (0, 0, 0.27), 28, 8, "chrome")
+    g.lathe([(0.200, 0), (0.203, 0.006), (0.190, 0.016), (0.10, 0.030), (0.034, 0.046), (0.028, 0.06), (0.027, H - 0.17)], 28, "room_chrome")
+    g.lathe([(0.018, H - 0.18), (0.018, H - 0.07), (0.10, H - 0.065)], 14, "room_chrome")
+    g.torus(0.155, 0.0095, (0, 0, 0.27), 28, 8, "room_chrome")
     for k in range(3):
         a = rad(90 + 120 * k)
-        g.rod((0.026 * math.cos(a), 0.026 * math.sin(a), 0.25), (0.150 * math.cos(a), 0.150 * math.sin(a), 0.27), 0.007, 7, "chrome")
-    g.lathe([(0.10, H - 0.068), (0.178, H - 0.062), (0.180, H - 0.035)], 28, "chrome")
+        g.rod((0.026 * math.cos(a), 0.026 * math.sin(a), 0.25), (0.150 * math.cos(a), 0.150 * math.sin(a), 0.27), 0.007, 7, "room_chrome")
+    g.lathe([(0.10, H - 0.068), (0.178, H - 0.062), (0.180, H - 0.035)], 28, "room_chrome")
     g.lathe([(0.178, H - 0.050), (0.188, H - 0.030), (0.180, H - 0.006), (0.150, H + 0.004), (0.07, H - 0.002), (0.0005, H - 0.004)], 28, "room_leather_red", wear=[0, 0.7, 0.4, 0.1, 0])
     with g.at(0.045, 0.02, H + 0.0045, rz=33, rx=-1.5):
         g.box(0.17, 0.047, 0.0012, (0, 0, -0.0015), "room_metal", faces="xXyYZ")

@@ -1,7 +1,7 @@
 """Fetch the Poly Haven (CC0) scans that some of the Room's things are made from, each into its own folder.
 
 They stay in .cache/dl/ph_room (raw data, never shipped); the props made from them are baked into our own atlases.
-usage: python -I tools/blender/room_props/fetch.py [id ...]
+usage: python -I tools/blender/room_props/fetch.py [id ...]          (id@2k: with larger pictures, into .cache/dl/ph_room_2k)
 """
 import json
 import os
@@ -39,10 +39,11 @@ def save(url, path):
 
 
 def model(i):
-    base = os.path.join(RAW, i)
+    i, res = (i.split("@") + ["1k"])[:2]
+    base = os.path.join(RAW if res == "1k" else RAW + "_" + res, i)
     lst = os.path.join(RAW, "_lists", i + ".json")
     save("https://api.polyhaven.com/files/" + i, lst)
-    f = json.load(open(lst, encoding="utf-8"))["gltf"]["1k"]["gltf"]
+    f = json.load(open(lst, encoding="utf-8"))["gltf"][res]["gltf"]
     save(f["url"], os.path.join(base, i + ".gltf"))
     for rel, inc in f.get("include", {}).items():
         if ".." in rel or os.path.isabs(rel) or ":" in rel:

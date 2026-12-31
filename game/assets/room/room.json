@@ -1,6 +1,6 @@
 {
  "about": "The Room. Metres, x right, y up, z toward the front, origin on the floor under the middle of the table. boxes: what nobody walks through (centre, half size, yaw in degrees). lamps: energy as in Godot with attenuation 2 (white wall at 1 m from energy 1 = 1), cone = half angle; tube = strip lamp of the given length along `along`. nodes: files that stand on their own.",
- "state": "unbaked",
+ "state": "baked",
  "size": {
   "x": [
    -6.4,
@@ -2467,5 +2467,44 @@
    "yaw": 64,
    "pitch": 0.0
   }
- ]
+ ],
+ "bake": {
+  "about": "light on a white surface = max * texel^2 * colour, added to the real lamps of groups 1 and 2. glow: group 3 in its own colours, max * texel^2, instead of the third channel.",
+  "atlases": {
+   "a": "light_a.png"
+  },
+  "groups": {
+   "1": {
+    "max": 0.3947,
+    "gain": 5.0,
+    "colour": [
+     1.8733,
+     0.7983,
+     0.2515
+    ]
+   },
+   "2": {
+    "max": 0.1544,
+    "gain": 4.5,
+    "colour": [
+     1.278,
+     0.9591,
+     0.4015
+    ]
+   },
+   "3": {
+    "max": 5.2178,
+    "gain": 1.0,
+    "colour": [
+     1.5488,
+     0.8719,
+     0.4527
+    ]
+   }
+  },
+  "glow": {
+   "a": "glow_a.png",
+   "max": 9.1898
+  }
+ }
 }

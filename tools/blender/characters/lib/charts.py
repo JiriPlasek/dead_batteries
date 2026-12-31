@@ -235,7 +235,14 @@ def split(p, chart, bad, limit):
         f = np.nonzero(chart == b)[0]
         if len(f) < 2:
             continue
-        lab = segment(M, f, limit, 8)
+        loose = M.components(f)
+        if len(loose) > 1:  # came to hang together only through a corner
+            lab = np.zeros(len(M.c), int)
+            for i, c in enumerate(loose):
+                lab[c] = i
+            lab = lab[f]
+        else:
+            lab = segment(M, f, limit, 8)
         if lab.max() == 0:  # cut across the longer side
             c = M.c[f] - M.c[f].mean(0)
             x = np.linalg.svd(c, full_matrices=False)[2][0]

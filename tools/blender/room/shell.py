@@ -33,8 +33,9 @@ def floor(g):
             g.stain((-4 + i, -z, 0), 0.6, 0.18)
     # rain that finds its way under the shutter
     for k, (x, z, rx, rz) in enumerate(((-0.9, 10.38, 0.95, 0.20), (0.95, 10.42, 0.6, 0.15), (-2.35, 10.45, 0.35, 0.12), (-0.35, 9.98, 0.34, 0.10))):
-        o = kit.blob(x, -z, rx, rz, 30 + k, 26, 0.45)
-        g.region([(a, max(b, -ZF + 0.01)) for a, b in o], mat="room_puddle", step=0.3, z=0.0016 + 0.0002 * k)
+        for q, mat in ((1.0, "room_damp"), (0.78, "room_wet")):
+            o = kit.blob(x, -z, rx * q, rz * q, 30 + k, 44, 0.24)
+            g.region([(a, max(b, -ZF + 0.01)) for a, b in o], mat=mat, step=0.3, z=0.0012 + 0.0002 * k + (0.0008 if q < 1 else 0))
 
 
 def tapes(g):
@@ -140,11 +141,11 @@ def walls(g):
         wall(g, Wx, [(o[0] + X, o[1] + X, o[2], o[3]), (w[0] + X, w[1] + X, w[2], w[3])], [(11.55, 2.25, 0.34, 0.26, 3), (1.55, 2.85, 0.26, 0.2, 9)], 1)
     with stand(g, X, ZF, "back"), g.at(rx=90, rz=180):                  # front wall, seen from inside: x runs to -x
         s = L.SHUTTER
-        wall(g, Wx, [(X - s[1], X - s[0], s[2], s[3])], [(2.15, 2.62, 0.42, 0.3, 5), (9.35, 2.95, 0.34, 0.24, 6), (3.6, 1.95, 0.22, 0.2, 8)], 2, ghosts=((10.15, 2.42, 0.5, 0.36),))
+        wall(g, Wx, [(X - s[1], X - s[0], s[2], s[3])], [(2.15, 2.62, 0.42, 0.3, 5), (9.35, 2.95, 0.34, 0.24, 6), (3.6, 1.95, 0.22, 0.2, 8)], 2)
     with stand(g, -X, ZF, "right"), g.at(rx=90, rz=180):                # left wall, from the front end to the back
-        wall(g, Wz, [], [(1.9, 2.9, 0.42, 0.3, 11), (6.6, 2.75, 0.36, 0.3, 12), (12.8, 3.05, 0.5, 0.26, 13)], 3, ghosts=((4.7, 2.2, 0.62, 0.86),))
+        wall(g, Wz, [], [(4.62, 3.16, 0.40, 0.22, 11), (6.6, 2.75, 0.36, 0.3, 12), (12.8, 3.05, 0.5, 0.26, 13)], 3, ghosts=((4.7, 2.2, 0.62, 0.86),))
     with stand(g, X, ZB, "left"), g.at(rx=90, rz=180):                  # right wall, from the back end to the front
-        wall(g, Wz, [], [(8.8, 2.85, 0.46, 0.32, 14), (13.1, 2.7, 0.44, 0.34, 15), (3.9, 3.1, 0.4, 0.24, 16)], 4, ghosts=((11.9, 2.25, 0.74, 0.54),))
+        wall(g, Wz, [], [(8.8, 2.85, 0.46, 0.32, 14), (13.1, 2.7, 0.44, 0.34, 15), (3.9, 3.1, 0.4, 0.24, 16)], 4)
     # kerb, wall heads, smoke
     for z, s, (a, b) in ((ZB, 1, (-X, L.OFFICE[0])), (ZB, 1, (L.OFFICE[1], X)), (ZF, -1, (-X, L.SHUTTER[0])), (ZF, -1, (L.SHUTTER[1], X))):
         g.box(b - a, 0.03, 0.10, ((a + b) / 2, -(z + s * 0.015), 0.05), "room_black", c=0.006, step=0.8, faces="yYZ")
@@ -191,7 +192,7 @@ def roof(g):
             z0, z1 = lerp(L0, L1, i / m), lerp(L0, L1, (i + 1) / m) + 0.12
             clear = (s, i) in ((1, 2), (-1, 5))
             for j, (a, b) in enumerate(((0.05, run * 0.52), (run * 0.50, run))):
-                sheet(s, z0, z1, a, b, 0.012 * (i % 2) - 0.014 * j, "room_ivory" if clear and j == 0 else rng.choice(("corrugated", "corrugated", "corrugated_rust")), i * 3 + j)
+                sheet(s, z0, z1, a, b, 0.012 * (i % 2) - 0.014 * j, "room_skylight" if clear and j == 0 else rng.choice(("room_corrugated", "room_corrugated", "room_corrugated_rust")), i * 3 + j)
     # purlins, and the trusses under them
     c, si = math.cos(sl), math.sin(sl)
     for s in (-1, 1):
@@ -236,7 +237,7 @@ def roof(g):
                     continue
                 fa, fb = (0.016 * math.sin(q / 0.1465 * math.tau) for q in (a, b))
                 ta, tb = (L.RIDGE + 0.1 - (L.RIDGE - L.EAVES) * abs(q) / X for q in (a, b))
-                g.face([(a, -(z - s * 0.06) + fa, L.EAVES - 0.05), (b, -(z - s * 0.06) + fb, L.EAVES - 0.05), (b, -(z - s * 0.06) + fb, tb), (a, -(z - s * 0.06) + fa, ta)], "corrugated", [(a, 0), (b, 0), (b, tb), (a, ta)], out=(0, -s, 0), smooth=True)
+                g.face([(a, -(z - s * 0.06) + fa, L.EAVES - 0.05), (b, -(z - s * 0.06) + fb, L.EAVES - 0.05), (b, -(z - s * 0.06) + fb, tb), (a, -(z - s * 0.06) + fa, ta)], "room_corrugated", [(a, 0), (b, 0), (b, tb), (a, ta)], out=(0, -s, 0), smooth=True)
         g.box(2 * X, 0.24, 0.06, (0, -(z - s * 0.10), L.EAVES + 0.0), "concrete_dirty", c=0.008, step=1.2)
         g.bar((-4.3, -(z - s * 0.02), 4.35), (4.3, -(z - s * 0.02), 4.35), 0.05, 0.08, "room_metal_green")
 
@@ -244,7 +245,7 @@ def roof(g):
 def ceiling_things(g, lamp_group=True):
     """Conduit and lamps under the roof."""
     for x, z, dead in ((-1.9, 6.1, False), (1.9, 6.1, False), (-1.9, 8.5, False), (1.9, 8.5, True)):
-        batten(g, x, z, dead)
+        batten(g, x, z, dead, "room_tube_dying" if (x, z) == (-1.9, 8.5) else "lamp_cold")       # strip_3: the game makes it flicker
     # wiring for them along the truss at z 6.6, down the right wall to the switches
     pipe(g, [(-1.9, -6.52, 3.75), (6.33, -6.52, 3.75), (6.33, -6.52, 1.52)], 0.010, "room_metal", clips=1.1, normal=(0, -1, 0))
     for x in (-1.9, 1.9):
@@ -253,7 +254,7 @@ def ceiling_things(g, lamp_group=True):
             wire(g, droop((x, -6.53, 3.72), (x + 0.02, -(6.6 + s * 0.95), 3.33), 0.22), 0.0045)
 
 
-def batten(g, x, z, dead=False):
+def batten(g, x, z, dead=False, tube="lamp_cold"):
     """Twin strip lamp of 1.5 m on chains, the tubes behind a cracked clip or without one."""
     y = 3.24
     with g.at(x, -z, y, ry=0.8 if dead else 0.0):
@@ -264,7 +265,7 @@ def batten(g, x, z, dead=False):
         g.box(0.10, 1.5, 0.002, (0, 0, 0.031), "room_enamel", faces="z")
         for s in (-1, 1):
             lit = not (dead and s < 0) and not dead
-            g.rod((s * 0.032, -0.72, 0.008), (s * 0.032, 0.72, 0.008), 0.0125, 8, "lamp_cold" if lit else "room_ivory")
+            g.rod((s * 0.032, -0.72, 0.008), (s * 0.032, 0.72, 0.008), 0.0125, 8, tube if lit else "room_ivory")
             for e in (-1, 1):
                 g.box(0.028, 0.02, 0.04, (s * 0.032, e * 0.735, 0.014), "room_ivory", c=0.004)
                 if not lit:
@@ -310,8 +311,8 @@ def window(g):
             g.bar((s * 1.06, 0, -0.02), (s * 1.06, 0, 1.12), 0.018, 0.010, "iron_dark", up=(0, 1, 0))
         for z in (0.22, 0.70):
             g.bar((-1.06, 0, z), (1.06, 0, z), 0.018, 0.010, "iron_dark", up=(0, 1, 0))
-        parts.neon_text(g, "DALE'S", 0.27, "neon_red", -0.28, 0.76, 0.045, 0.0085, 0.24, n=6, off="room_ivory")
-        parts.neon_text(g, "HOBBY HOLE", 0.33, "neon_red", 0.0, 0.28, 0.045, 0.0095, 0.22, dead=(6,), n=6, off="room_ivory", sx=0.86)
+        neon(g, "DALE'S", 0.27, "neon_red", -0.28, 0.76, 0.045, 0.0085, 0.24)
+        neon(g, "HOBBY HOLE", 0.33, "neon_red", 0.0, 0.28, 0.045, 0.0095, 0.22, dead=(6,), sx=0.86)
         g.tube([(-1.0, 0.045, 0.12), (1.0, 0.045, 0.12)], 0.0095, 6, "neon_red")
         for x in (-0.8, -0.3, 0.25, 0.75):
             g.rod((x, 0.0, 0.12), (x, 0.045, 0.12), 0.006, 5, "room_ivory")
@@ -394,6 +395,27 @@ def shutter(g):
                     for (d0, h0), (d1, h1) in zip(pr, pr[1:]):
                         g.face([(cc[j], ys + d0 - dent[j], y0 + h0), (cc[j + 1], ys + d0 - dent[j + 1], y0 + h0), (cc[j + 1], ys + d1 - dent[j + 1], y0 + h1), (cc[j], ys + d1 - dent[j], y0 + h1)], m, out=(0, 1, 0), smooth=True,
                                wear=0.5 if (d0, h0) == pr[2] else 0.1)
+    a = K.ATLAS["deliveries"]                                          # stencilled across the slats
+    U, w = a["uv"], a["w"]
+    h = a["h"]
+    xl, yl = -0.68 - w / 2, 1.50
+    for i in range(n):
+        y0 = 0.05 + i * pit
+        if y0 + pit < yl or y0 > yl + h:
+            continue
+        cc = kit.cuts(x0 + 0.03, wx0 - 0.05 if y0 < wy1 + 0.06 else x1 - 0.03, 0.45)
+        dent = [0.012 * max(0, kit.fbm((q * 1.3, y0 * 1.7, 2.0), 1.0, 2, 3)) * (1 if y0 < 1.6 else 0.2) for q in cc]
+        for j in range(len(cc) - 1):
+            p, q = max(cc[j], xl), min(cc[j + 1], xl + w)
+            if q - p < 1e-4:
+                continue
+            dp, dq = (lerp(dent[j], dent[j + 1], (v - cc[j]) / (cc[j + 1] - cc[j])) for v in (p, q))
+            up, uq = (lerp(U[2], U[0], (v - xl) / w) for v in (p, q))     # read from inside: left is where x is big
+            for (d0, h0), (d1, h1) in zip(prof(i), prof(i)[1:]):
+                v0, v1 = (lerp(U[1], U[3], (y0 + v - yl) / h) for v in (h0, h1))
+                if h1 - h0 < 1e-5 or y0 + h0 < yl or y0 + h1 > yl + h:
+                    continue
+                g.face([(p, ys + d0 - dp + 0.0016, y0 + h0), (q, ys + d0 - dq + 0.0016, y0 + h0), (q, ys + d1 - dq + 0.0016, y0 + h1), (p, ys + d1 - dp + 0.0016, y0 + h1)], "sign_room_c", [(up, v0), (uq, v0), (uq, v1), (up, v1)], out=(0, 1, 0), smooth=True)
     g.box(x1 - x0 - 0.06, 0.06, 0.05, ((x0 + x1) / 2, ys + 0.01, 0.03), "room_metal_dark", c=0.006)            # bottom rail
     g.box(wx0 - x0 - 0.08, 0.05, 0.025, ((x0 + wx0) / 2 - 0.02, ys + 0.01, 0.006), "rubber", c=0.004)
     for x, s in ((x0, 1), (x1, -1)):                                   # guides
@@ -430,8 +452,8 @@ def shutter(g):
         pic(g, "t_onoff", 0.13, 0.03, 0.003, 0.13, 90)
     # sign above it, and what is left of the lettering on the slats
     with stand(g, (x0 + x1) / 2, ZF - 0.41, "back", H + 0.23):
-        card_pic(g, "exit", -0.72, 0.0, 0.0, 0.62, -1.5, 0.006, "room_metal_dark")
-        card_pic(g, "refunds", 0.62, 0.0, 0.0, 0.72, 1.0, 0.004, "room_paper")
+        card_pic(g, "exit", -1.13, 0.0, 0.010, 0.62, -1.5, 0.006, "room_metal_dark")          # over the small door
+        card_pic(g, "refunds", 1.14, 0.0, 0.010, 0.76, 1.0, 0.004, "room_paper")
 
 
 def services(g):

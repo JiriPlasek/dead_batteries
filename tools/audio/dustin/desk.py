@@ -1,7 +1,8 @@
 """The mixing desk: a clock, channels, four rooms, ducking, groups, edits of the whole mix, mastering.
 
 Channels are filled with sounds at exact times; what happens to them afterwards stands in one table per channel (see STRIP in mix.py):
-lufs (loudness of the channel by itself), eq, box (list of functions), duck (0..1), back (s), send {room: dB}, group, wide, auto [(s, dB)], mono."""
+lufs (loudness of the channel by itself), eq, box (list of functions), duck (0..1), back (s), ahead (s: how long before a kick it already closes),
+send {room: dB}, group, wide, auto [(s, dB)], mono."""
 import os
 import sys
 
@@ -34,7 +35,7 @@ class Song:
         self.map = np.concatenate([[0.0], np.cumsum(60.0 / self.bpm / k)])
         self.len = self.t(bars) + tail
         self.n = int(self.len * SR)
-        self.ch, self.kicks, self.marks, self.log = {}, [], [], []
+        self.ch, self.kicks, self.marks, self.tunes = {}, [], [], []
 
     def t(self, bar, beat=0.0):
         """Seconds of a place in the score."""
@@ -66,7 +67,7 @@ class Song:
         x[i:j] *= w[:, None].astype(np.float32)
 
 
-ROOMS = {"hall": dict(rt=3.4, pre=0.034, lo=240.0, hi=8200.0, damp=0.5, seed=41, size=0.07, build=0.05), "plate": dict(rt=1.5, pre=0.012, lo=420.0, hi=10500.0, damp=0.3, seed=42, size=0.03, build=0.006),
+ROOMS = {"arena": dict(rt=1.9, pre=0.026, lo=380.0, hi=9500.0, damp=0.4, seed=45, size=0.05, build=0.02), "hall": dict(rt=3.4, pre=0.034, lo=240.0, hi=8200.0, damp=0.5, seed=41, size=0.07, build=0.05), "plate": dict(rt=1.5, pre=0.012, lo=420.0, hi=10500.0, damp=0.3, seed=42, size=0.03, build=0.006),
          "dark": dict(rt=5.5, pre=0.05, lo=120.0, hi=2400.0, damp=0.6, seed=43, size=0.12, build=0.14, bass=1.3), "small": dict(rt=0.45, pre=0.004, lo=320.0, hi=9000.0, damp=0.3, seed=44, size=0.02, build=0.004)}
 
 
@@ -88,10 +89,10 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
     hits = song.kicks
     curves = {}
 
-    def dc(depth, back, power=1.0):
-        k = (round(depth, 3), round(back, 3), power)
+    def dc(depth, back, power=1.0, ahead=0.004):
+        k = (round(depth, 3), round(back, 3), power, ahead)
         if k not in curves:
-            curves[k] = boxes.ducker(n, hits, depth, 0.018, back, power=power)
+            curves[k] = boxes.ducker(n, hits, depth, 0.018, back, ahead=ahead, power=power)
         return curves[k]
 
     for name in strips:
@@ -116,7 +117,7 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
         for r, d in s.get("send", {}).items():
             sends[r] += (x * (d(n)[:, None] if callable(d) else g(d))).astype(np.float32)
         if s.get("duck"):
-            x = x * dc(s["duck"], s.get("back", 0.16), s.get("power", 1.0))[:, None]
+            x = x * dc(s["duck"], s.get("back", 0.16), s.get("power", 1.0), s.get("ahead", 0.004))[:, None]
         table[name] = _stat(x, song)
         gr = s.get("group", "music")
         if gr not in out:
@@ -126,7 +127,7 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
             sums[name] = x.astype(np.float32)
     R = dict(ROOMS)
     R.update(rooms or {})
-    rd = dict(hall=0.0, plate=0.0, dark=0.0, small=0.0, echo=0.0)
+    rd = dict(arena=0.0, hall=-2.5, plate=0.0, dark=-2.0, small=0.0, echo=0.0)
     rd.update(room_db or {})
     w = np.zeros((n, 2))
     if np.abs(sends["echo"]).max() > 0:
@@ -137,12 +138,14 @@ def mix(song, strips, duck=None, echo_s=None, verbose=True, solo=None, edits=(),
         if np.abs(sends[k]).max() > 0:
             y = core.reverb(sends[k], None, **R[k]) * g(rd[k])
             if k in ("hall", "dark"):
-                y = eq(y, ("bell", 320, -3, 0.8))
+                y = core.width(eq(y, ("bell", 320, -3, 0.8)), 0.8)
             w += y
-    w = w * dc(0.72, 0.21)[:, None]
+    w = w * dc(0.86, 0.22, 1.0, 0.030)[:, None]
     table["(rooms)"] = _stat(w, song)
     out["rooms"] = w
     total = sum(out.values())
+    if getattr(song, "trim", None):
+        total = total * boxes.auto(n, *song.trim)[:, None]
     for e in edits:
         total = e(total)
     if verbose:
@@ -276,7 +279,7 @@ def tame(x, f=3300.0, q=0.75, thr=-15.5, ratio=3.0, att=4.0, rel=70.0, top=7.0):
     return x - b * (1 - out)[:, None], out
 
 
-def master(x, loud, where, ceiling=-1.3, bands=(), push=None, verbose=True, steps=5, density=0.35):
+def master(x, loud, where, ceiling=-1.5, bands=(), push=None, verbose=True, steps=5, density=0.15):
     """where: (from s, to s), the part that should have the loudness `loud`. push: fixed input gain in dB instead."""
     x = core.mono_below(np.asarray(x, dtype=np.float64), 115.0)
     x = eq(x, ("hp", 27, 2), *bands)
@@ -286,14 +289,14 @@ def master(x, loud, where, ceiling=-1.3, bands=(), push=None, verbose=True, step
     key = np.abs(eq(x, ("hp", 130, 2))).max(axis=1)
     x = core.comp(x, 3.0, 1.8, 25, 180, 5.0, key=key)
     x, red = tame(x)
-    dens = boxes.ott(x, 0.5)                                         # parallel compression, only a part of it
+    dens = boxes.ott(x, 0.6, lift=0.0)                                         # parallel compression, only a part of it
     x = x + density * dens
     x = x * g(-14.0 - lufs(x[a:b]))
     d = 5.0 if push is None else push
 
     def run(d, y):
-        y = clipper(y * g(d), -2.2, 3.2)
-        y = clipper(y, -1.6, 7.0)
+        y = clipper(y * g(d), -0.6, 3.2)
+        y = clipper(y, -0.2, 7.0)
         return limiter(y, ceiling)
     if push is None:
         seg = x[max(0, a - SR): b]

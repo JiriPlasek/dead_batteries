@@ -31,7 +31,7 @@ neon_buzz_loop fridge_hum_loop lamp_swing:4 chair_scrape beer_open table_bump sn
 punch_jaw:4 punch_ribs:4 punch_nose:4 block_arms:4 parry_clang:4 kick_shin:4 bone_break_nose:4 bone_break_jaw:4 bone_break_ribs:4 bone_break_arm:4 bone_break_leg:4 bone_break_skull:3
 body_fall_concrete:4 bottle_break:4 brawl_bell_go brawl_bell_over
 crowd_ooh:3 crowd_boo:4 crowd_chant_loop footstep_concrete:6 footstep_wood:6 car_set_down:4 car_switch_click:4 car_motor_start:4 strip_light_hum_loop strip_light_flicker:4 camera_rise camera_dive
-tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
+fist_on_table:4 fist_on_table_far:3 tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
@@ -40,6 +40,8 @@ SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze
         "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive"}
 # voices and scrapes take a moment to open up
 SOFT = {"horn_g", "zombie_attack", "zombie_death", "alien_chatter", "knife_scrape", "sprinter_scream", "grunt_m", "grunt_f", "pain_m", "pain_f", "cloth_rustle"}
+# started together with another sound, so they wait this long (s) for it
+LEAD = {"car_motor_start": 0.05}
 # separate ticks laid out on a circle: silence against tick is not a bad join
 SPARSE = {"insect_skitter_loop", "chatter_teeth_loop", "heartbeat_loop"}
 bad = []
@@ -121,9 +123,11 @@ def sfx():
             if info.subtype != "PCM_16":
                 fault(base, info.subtype)
             env = np.abs(x)
-            first = int(np.argmax(env > pk * 10 ** (-26 / 20)))
+            first = int(np.argmax(env > pk * 10 ** (-26 / 20))) - int(LEAD.get(k, 0) * sr)
             if first > (0.06 if k in SOFT else 0.02) * sr and k not in SLOW:
                 fault(base, "starts after %.0f ms" % (1000 * first / sr))
+            if first < 0:
+                fault(base, "starts %.0f ms too early" % (-1000 * first / sr))
             tail = float(np.max(env[-int(0.002 * sr):]))
             if tail > pk * 10 ** (-40 / 20):
                 fault(base, "ends at %.0f dB" % (20 * np.log10(tail / pk)))

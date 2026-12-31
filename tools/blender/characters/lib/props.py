@@ -494,3 +494,51 @@ def locks(name, roots, normals, flow, length, width, collide, W, seed=0, lift=0.
         q.extra = {"hx": d3[:, 0], "hy": d3[:, 1], "hz": d3[:, 2], "hs": d3[:, 3], "hl": al, "hr": np.full(len(co), rng.uniform())}
         out.append(q)
     return merge(name, *out)
+
+
+# ---------------------------------------------------------------- things that came with the visitors
+def turned(name, prof, z=0.0, sides=10, bone="RightHand", color=STEEL, caps=(True, True), squash=1.0):
+    """Turned on a lathe: prof rows (y, radius), axis along +Y at height z."""
+    a = np.arange(sides) / sides * 2 * np.pi + np.pi / sides
+    P = np.array([np.stack([r * np.cos(a) * squash, np.full(sides, y), z + r * np.sin(a)], -1) for y, r in prof])
+    return flip(grid(name, P, True, bone, color, *caps))
+
+
+def plasma_pistol(bone="RightHand"):
+    """Fat little ray gun: cast body, cooling fins, a cell of something bright on top. Returns metal and cell."""
+    m = [turned("gun", [(-0.066, 0.006), (-0.060, 0.013), (-0.046, 0.022), (-0.012, 0.0295), (0.034, 0.0290), (0.076, 0.0205), (0.098, 0.0125)], 0.038, 10, bone),
+         turned("gun", [(0.094, 0.0088), (0.212, 0.0074)], 0.038, 8, bone, caps=(False, False)),
+         turned("gun", [(0.204, 0.0088), (0.209, 0.0140), (0.222, 0.0140), (0.228, 0.0098), (0.216, 0.0050)], 0.038, 8, bone, caps=(False, True))]
+    for y, r in ((0.120, 0.0195), (0.141, 0.0178), (0.162, 0.0160)):
+        m.append(turned("gun", [(y - 0.0045, 0.0075), (y - 0.0025, r), (y + 0.0025, r), (y + 0.0045, 0.0075)], 0.038, 8, bone, caps=(False, False)))
+    m.append(tube("gun", np.array([[0, 0.000, 0.020], [0, -0.012, -0.020], [0, -0.026, -0.058], [0, -0.034, -0.086]]), [0.0165, 0.0150, 0.0165, 0.0190], 8, bone, STEEL, True, (1, 0, 0), squash=0.86))
+    m.append(tube("gun", np.array([[0, 0.052, 0.014], [0, 0.046, -0.014], [0, 0.016, -0.026], [0, -0.012, -0.018]]), 0.0036, 4, bone, STEEL, False, (1, 0, 0)))
+    for y in (-0.022, 0.062):
+        m.append(move(box("gun", (0.022, 0.012, 0.026), 0.005, bone, STEEL), t=(0, y, 0.074)))
+    cell = turned("cell", [(-0.018, 0.0115), (0.058, 0.0115)], 0.077, 8, bone, (0.2, 0.8, 0.15), caps=(False, False))
+    return merge("gun", *m), cell
+
+
+def power_pack(w=0.088, d=0.036, h=0.118, bone="UpperChest"):
+    """Worn on the back: cast housing with two cells. Outside is -Y, origin on the body side."""
+    m = [move(box("pack", (w, d, h), 0.014, bone, STEEL, taper=(1, 1)), t=(0, -d / 2 - 0.004, 0)),
+         move(box("pack", (w * 0.62, 0.012, h * 0.52), 0.010, bone, STEEL), t=(0, -d - 0.009, -h * 0.06))]
+    cells = []
+    for sx in (-1, 1):
+        x = sx * (w / 2 + 0.008)
+        cells.append(cylinder("cell", (x, -d * 0.55, -h * 0.34), (x, -d * 0.55, h * 0.34), 0.0125, None, 8, bone, (0.2, 0.8, 0.15), False))
+        for z in (-1, 1):
+            m.append(cylinder("pack", (x, -d * 0.55, z * h * 0.33), (x, -d * 0.55, z * h * 0.43), 0.0150, 0.0125, 8, bone, STEEL))
+    return merge("pack", *m), merge("cell", *cells)
+
+
+def card(name, w, h, bone="Hips", bend=0.0, n=3, thick=0.0016, color=(0.6, 0.5, 0.35)):
+    """Piece of card in the XY plane, face up (+Z), hanging from its -Y end; two faces so that it shows on both sides."""
+    y = np.linspace(0, h, n + 1)
+    z = bend * (y / h) ** 2
+    top = np.array([[[w / 2 * s, y[i], z[i] + thick / 2] for s in (-1, 1)] for i in range(n + 1)])
+    a = grid(name, top, False, bone, color)
+    if a.vnormals()[:, 2].mean() < 0:
+        a = flip(a)
+    b = move(flip(a), t=(0, 0, -thick))
+    return merge(name, a, b)

@@ -1,5 +1,6 @@
 """Back of the room: Dale's counter, the wall of model kits, radiator, fridge, the corner with the mop."""
 import math
+import os
 import random
 
 from common import *  # noqa: F401,F403
@@ -7,6 +8,10 @@ import common as K
 import kit
 import parts
 import plan as L
+
+
+# what the makers of the small things have finished: ours stays away then
+OWN = {k: any(os.path.exists(os.path.join(kit.ROOT, "game", "assets", "room", "props", n + ".glb")) for n in v) for k, v in {"amplifier": ("pa_amplifier",), "microphone": ("pa_microphone", "microphone", "desk_microphone"), "till": ("till", "cash_register")}.items()}
 
 
 def dymo(g, x, z, y, w=0.07, mat="room_red"):
@@ -35,6 +40,15 @@ def amplifier(g):
     g.box(0.095, 0.004, 0.064, (0.0, 0.0215, 0.17), "room_black", c=0.001)
     for x, m in ((-0.10, "room_glow_red"), (-0.13, "room_glow_amber")):
         g.ball(0.0052, (x, 0.025, 0.165), 8, 5, m)
+    with g.at(0, -D + 0.02, 0, rz=180):                              # its back is what the customers see
+        pic(g, "amp_back", 0, H / 2 + 0.015, 0.0015, 0.475)
+        for i in range(5):
+            if i != 2:
+                g.cyl(0.0085, 0.022, (0.2375 - (420 + i * 112) / 960 * 0.475, 0.001, 0.015 + H / 2 + 0.104 - 202 / 420 * 0.2078), 10, "plastic_black", axis=(0, 1, 0), c=0.002)
+        for i, x in ((0, 0.03), (1, -0.025), (3, -0.136)):
+            x0 = 0.2375 - (420 + i * 112) / 960 * 0.475
+            z0 = 0.015 + H / 2 + 0.104 - 202 / 420 * 0.2078
+            wire(g, [(x0, 0.02, z0), (x0, 0.045, z0 - 0.01), (x0 - 0.015, 0.045, 0.03), (x0 - 0.05, 0.035, 0.006), (-0.272 - 0.008 * i, 0.028, 0.005), (-0.275 - 0.010 * i, -0.10, 0.005), (-0.285, -0.31, 0.005)], 0.0032, ("rubber", "room_red", "rubber", "room_ivory")[i])
     for i in range(11):                                              # slots on top, light under them
         g.box(0.30, 0.007, 0.001, (0.03, -0.06 - i * 0.018, H + 0.0156), "room_glow_amber" if i in (4, 5, 6) else "room_black", faces="Z")
 
@@ -103,6 +117,36 @@ def bingo_cage(g):
         g.ball(0.0112, (q * math.cos(a), q * math.sin(a), z), 8, 6, ("room_enamel", "room_red", "room_enamel", "room_yellow", "room_blue")[i % 5])
 
 
+def bank_lamp(g):
+    """Green glass over brass, for reading invoices one does not mean to pay."""
+    g.lathe([(0.086, 0), (0.088, 0.005), (0.083, 0.011), (0.066, 0.014), (0.062, 0.021), (0.034, 0.027), (0.018, 0.040), (0.011, 0.058)], 30, "room_brass")
+    g.lathe([(0.0095, 0.05), (0.0085, 0.13), (0.013, 0.137), (0.015, 0.146), (0.013, 0.155), (0.0085, 0.162), (0.0075, 0.268), (0.012, 0.272), (0.012, 0.282), (0.004, 0.290)], 16, "room_brass")
+    z0 = 0.300
+    for s in (-1, 1):                                                # the fork that holds the shade
+        g.tube(bend_path([(0, 0, 0.262), (s * 0.05, -0.004, 0.262), (s * 0.128, -0.006, 0.274), (s * 0.128, -0.004, z0 - 0.004)], 0.025, 5), 0.0036, 7, "room_brass")
+        g.cyl(0.0075, 0.010, (s * 0.128, -0.004, z0 - 0.004), 10, "room_brass", axis=(s, 0, 0), c=0.002)
+    us = [-1 + 2 * i / 28 for i in range(29)]
+    vs = [rad(-97 + 194 * j / 16) for j in range(17)]
+
+    def shade(a, b, c):
+        def f(u, v):                                                 # long trough whose ends are round
+            k = max(0.0, 1 - abs(u) ** 7) ** (1 / 3.2)
+            return (a * u, b * math.sin(v) * (0.30 + 0.70 * k), c * math.cos(v) * k + 0.004)
+        return f
+    with g.at(0, 0, z0, rx=-9):
+        g.grid(shade(0.128, 0.064, 0.058), us, vs, "room_shade_green")
+        g.grid(shade(0.1255, 0.0615, 0.0555), us, vs, "room_enamel", flip=True)
+        for j in (0, -1):                                            # the edge of the glass
+            f, h = shade(0.128, 0.064, 0.058), shade(0.1255, 0.0615, 0.0555)
+            g.grid(lambda u, v: f(u, vs[j]) if (v > 0) == (j == 0) else h(u, vs[j]), us, [0, 1], "room_green")
+        g.rod((-0.092, 0, 0.014), (0.092, 0, 0.014), 0.0125, 10, "lamp_warm")
+        for s in (-1, 1):
+            g.cyl(0.0135, 0.016, (s * 0.092, 0, 0.014), 10, "room_brass", axis=(s, 0, 0))
+    for i in range(13):                                              # chain to pull
+        g.ball(0.0021, (0.060, 0.020 + 0.0004 * i, z0 - 0.004 - i * 0.0062), 5, 4, "room_brass")
+    g.ball(0.0055, (0.060, 0.0255, z0 - 0.088), 8, 6, "room_brass")
+
+
 def telephone(g, wall=False):
     m = "room_red"
     g.box(0.15, 0.19, 0.05, (0, 0, 0.028), m, c=0.012, taper=(0.86, 0.8))
@@ -145,16 +189,18 @@ def counter(g):
         for i in range(8):
             g.stain((-1.2 + i * 0.35, W / 2, 0.0), (0.3, 0.3, 0.28), 0.35)
         # on the front: price list, league rules
-        card_pic(g, "paint", 0.74, 0.62, W / 2 - 0.050, 0.36, 1.2)
+        card_pic(g, "paint", 0.9375, 0.62, W / 2 - 0.0505, 0.36, 1.2)
         card_pic(g, "calendar", -0.98, 0.60, W / 2 - 0.0485, 0.22, -3, 0.001, curl=0.012)
         # on top. The customer's side is +y
-        with g.at(-0.86, -0.02, H):                                  # till looks to Dale
-            with g.at(rz=180):
+        if not OWN["till"]:
+            with g.at(-0.86, -0.02, H, rz=180):                      # till looks to Dale
                 till(g)
-        with g.at(0.66, -0.03, H, rz=176):
-            amplifier(g)
-        with g.at(0.06, -0.06, H, rz=190):
-            microphone(g)
+        if not OWN["amplifier"]:                                     # the good one comes with the props
+            with g.at(0.66, -0.03, H, rz=176):
+                amplifier(g)
+        if not OWN["microphone"]:
+            with g.at(0.06, -0.06, H, rz=190):
+                microphone(g)
         with g.at(1.12, -0.05, H, rz=12):
             bingo_cage(g)
         with g.at(-0.46, 0.10, H, rz=165):
@@ -167,21 +213,16 @@ def counter(g):
             for i in range(14):
                 with g.at(0, 0, 0.014 + i * 0.0065, rz=rng.uniform(0, 360), rx=rng.uniform(-3, 3)):
                     g.box(0.085, 0.13, 0.0012, (rng.uniform(-.02, .02), rng.uniform(-.03, .03), 0), "room_paper" if i % 3 else "room_ivory")
-        for i, (x, y, r) in enumerate(((0.02, 0.17, 8), (-0.06, 0.14, -14), (-0.22, -0.04, 40))):
-            with g.at(x, y, H + 0.001 + i * 0.0006, rz=r, rx=-90):
+        for i, (x, y, r) in enumerate(((0.03, 0.16, 8), (-0.13, 0.13, -14), (-0.20, -0.08, 168))):
+            with g.at(x, y, H + 0.001 + i * 0.0006, rz=r, rx=90):    # to be read from the customers' side, the last one from Dale's
                 pic(g, "paper%d" % i, 0, 0, 0.0005, 0.20)
         for i in range(9):                                           # tins of paint in a small rack
             for j in range(3):
                 paint_pot(g, -1.24 + i * 0.030, 0.16 - j * 0.030, H + 0.02 + (2 - j) * 0.028 - 0.02, ("room_red", "room_blue", "room_green", "room_yellow", "room_ivory", "room_black", "room_cream", "room_brass", "room_wood")[(i * 2 + j) % 9])
         for j in range(3):
             g.box(0.29, 0.030, 0.028 * (3 - j) - 0.026, (-1.12, 0.16 - (2 - j) * 0.030, H + (0.028 * (3 - j) - 0.026) / 2), "room_pine", c=0.001) if 3 - j > 1 else None
-        # lamp on the counter, green glass
         with g.at(-0.46, -0.13, H):
-            g.lathe([(0.075, 0), (0.078, 0.008), (0.06, 0.018), (0.014, 0.026), (0.010, 0.26)], 18, "room_brass")
-            with g.at(0, 0.0, 0.30, rx=0):
-                g.grid(lambda u, v: (0.145 * u, 0.062 * math.sin(v) - 0.0, 0.055 * math.cos(v) - 0.03), [-1 + i / 4 for i in range(9)], [rad(-92 + 184 * j / 10) for j in range(11)], "room_green")
-                g.grid(lambda u, v: (0.143 * u, 0.060 * math.sin(v) - 0.0, 0.053 * math.cos(v) - 0.03), [-1 + i / 4 for i in range(9)], [rad(-92 + 184 * j / 10) for j in range(11)], "room_enamel", flip=True)
-                g.rod((-0.10, 0, -0.012), (0.10, 0, -0.012), 0.011, 8, "lamp_warm")
+            bank_lamp(g)
     # behind the counter: lino, his stool, shelf on the wall, keys, the flap
     g.region(rect(-6.38, 2.75, -5.46, 5.95), mat="room_lino", step=0.4, z=0.004)
     g.box(0.92, 0.03, 0.005, (-5.92, 2.76, 0.004), "room_brass", c=0.001)
@@ -326,7 +367,6 @@ def radiator(g, w, h=0.62, z0=0.14, mat="room_cream"):
     for x in (-w / 2 + 0.12, w / 2 - 0.12):
         g.box(0.03, 0.10, z0 + 0.01, (x, 0.085, (z0 + 0.01) / 2), mat, c=0.006)
     g.cyl(0.022, 0.05, (w / 2 + 0.02, 0.085, z0 + 0.03), 10, "room_brass", axis=(1, 0, 0), c=0.004)
-    g.lathe([(0.0, 0.0)], 3) if False else None
     with g.at(w / 2 + 0.055, 0.085, z0 + 0.05):
         g.lathe([(0.018, 0), (0.024, 0.01), (0.022, 0.028), (0.0004, 0.032)], 10, "room_black")
 

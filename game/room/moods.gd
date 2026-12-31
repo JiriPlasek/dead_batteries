@@ -98,8 +98,14 @@ func _everybody(what: Array) -> void:
 func _later(slot: int, clip: String, secs: float) -> void:
 	await get_tree().create_timer(secs).timeout
 	var q: Crew.Seat = Game.crew.seats.get(slot)
-	if q and _free(q):
-		Game.crew.act(slot, clip)
+	if q == null or not _free(q):
+		return
+	if clip == "slam_table":
+		_slam(q)
+		return
+	Game.crew.act(slot, clip)
+	if clip == "drink" and Game.room.shown:
+		Sfx.at("beer_open", Crew.over(q.s, 0.1, 1.2), -5.0)
 
 
 ## A fist on the edge of the world.
@@ -109,7 +115,7 @@ func _slam(q: Crew.Seat) -> void:
 		return
 	_slammed = Time.get_ticks_msec() * 0.001
 	await get_tree().create_timer(0.43).timeout
-	if not is_instance_valid(q.person) or not Game.run.playing():
+	if not is_instance_valid(q.person) or Game.run.phase == Run.P.IDLE:
 		return
 	if Game.crew.big:
 		Game.cam.shake(0.22)

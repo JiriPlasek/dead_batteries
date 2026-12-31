@@ -190,10 +190,10 @@ def load(cid):
     return pickle.load(open(WORK / ("crowd_%s.pkl" % cid), "rb"))
 
 
-def finish_geometry(cid, low, high, J, T, scales=None, smart=(), size=1024, ao_dist=0.35, notes=None, extra=None):
+def finish_geometry(cid, low, high, J, T, scales=None, smart=(), size=1024, ao_dist=0.35, notes=None, extra=None, tight=False):
     """low: decimated parts, high: {low name: [high parts]}. Unwraps, shades, bakes AO and caches."""
     from . import lowpoly, mh
-    A = lowpoly.unwrap(low, scales or {}, size, 5, smart)
+    A = lowpoly.unwrap(low, scales or {}, size, 5, smart, tight=tight)
     no, ta = lowpoly.shading(A)
     ao = lowpoly.bake_ao(A, size // 2, 32, ao_dist)
     mh.clear()

@@ -42,8 +42,8 @@ def tyre_skid_loop():
 
 @sfx("tyre_hard_loop", mix=-31, loop=True, bus="engine", pitch_var=0.0, voices=8, range_m=35)
 def tyre_hard_loop():
-    roll = texture(even(load("skate_pov", 0.9, 3.9), 0.3), 5.0, 0.5, 8)
-    return [roll]
+    """Small wheels on a hard, flat floor. The recording is a car on a tyre without air, which has just this grain when it runs faster."""
+    return [noloop(even(hp(rate(load("flat_tire", 11.0, 18.5), 1.3), 200), 0.4), 4.5, 0.8)]
 
 
 @sfx("scrape_loop", mix=-21, loop=True, pitch_var=0.0, voices=4, range_m=55)
@@ -268,9 +268,9 @@ def car_switch_click():
     return out
 
 
-@sfx("car_motor_start", mix=-24, bus="room", range_m=22, voices=4, pitch_var=0.05, start=-34)
+@sfx("car_motor_start", mix=-24, bus="room", range_m=22, voices=4, pitch_var=0.05, start=-34, lead=0.05)
 def car_motor_start():
-    """Switched on: the speed controller says so, the steering looks left and right, and the motor clears its throat. Ends in silence; the driving loop takes over."""
+    """Started together with car_switch_click, so it waits 0.05 s for both clicks. Switched on: the speed controller says so, the steering looks left and right, and the motor clears its throat. Ends in silence; the driving loop takes over."""
     out = []
     for i, (peak, sag, t1, t2) in enumerate(((0.95, 0.42, 0.13, 0.42), (1.10, 0.38, 0.10, 0.36), (0.80, 0.46, 0.17, 0.50), (1.02, 0.34, 0.08, 0.30))):
         end = t2 + 0.42

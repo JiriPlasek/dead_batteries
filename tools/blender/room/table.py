@@ -120,7 +120,7 @@ def cell(g, x, y, z, r, h, rng, mat, up=(0, 0, 1)):
         k = rng.randrange(3, 7)
         for _ in range(k):                                           # salts
             a, q = rng.uniform(0, math.tau), rng.uniform(0.2, 0.95) * r
-            g.chunk(rng.uniform(0.004, 0.011), (q * math.cos(a), q * math.sin(a), h + rng.uniform(-0.002, 0.004)), "room_crust", flat=0.6)
+            K.crust(g, (q * math.cos(a), q * math.sin(a), h), (0.5 * math.cos(a), 0.5 * math.sin(a), 1), rng.uniform(0.005, 0.012) * (1 if r > 0.02 else 0.6), rng)
         for _ in range(2):
             a = rng.uniform(0, math.tau)
             g.tube([(r * math.cos(a), r * math.sin(a), h), (r * 1.03 * math.cos(a), r * 1.03 * math.sin(a), h * 0.7), (r * 1.02 * math.cos(a + .1), r * 1.02 * math.sin(a + .1), h * rng.uniform(0.2, 0.5))], 0.004, 5, "room_crust", radii=[0.006, 0.0045, 0.002])
@@ -182,7 +182,10 @@ def battery_box(g):
                 with g.at(x + s * w * 0.26, 0.062, 0.154 + h):
                     g.lathe([(0.011, 0), (0.008, 0.007), (0.009, 0.010), (0.004, 0.017), (0.0004, 0.017)], 8, "steel")
             for _ in range(5):
-                g.chunk(rng.uniform(0.005, 0.013), (x + rng.uniform(-w / 2, w / 2), 0.098, 0.154 + rng.uniform(0.2, 1.0) * h), "room_crust", flat=0.5)
+                if rng.random() < 0.5:                               # round the poles, or where the seam has given up
+                    K.crust(g, (x + rng.choice((-1, 1)) * w * 0.26 + rng.uniform(-0.012, 0.012), 0.062 + rng.uniform(-0.012, 0.03), 0.154 + h), (0, 0, 1), rng.uniform(0.008, 0.016), rng)
+                else:
+                    K.crust(g, (x + rng.uniform(-w * 0.42, w * 0.42), 0.0995, 0.154 + rng.choice((rng.uniform(0.02, 0.12), rng.uniform(0.86, 0.98))) * h), (0, 1, 0), rng.uniform(0.006, 0.015), rng)
         x = -0.065
         while x < 0.19:
             cell(g, x, rng.uniform(0.035, 0.09), 0.1535, 0.0165, 0.058, rng, cols[rng.randrange(6)])
@@ -200,7 +203,7 @@ def battery_box(g):
             g.tube(droop(a, b, 0.045, 10, (0, 0.03, 0)), 0.0034, 6, c)
             g.box(0.010, 0.012, 0.034, (a[0], a[1], a[2] - 0.004), "steel", c=0.002)
         for _ in range(30):
-            g.chunk(rng.uniform(0.003, 0.009), (rng.uniform(-W / 2 + 0.02, W / 2 - 0.02), rng.uniform(0.1, D), rng.choice((0.012, 0.156))), "room_crust", flat=0.5)
+            K.crust(g, (rng.uniform(-W / 2 + 0.02, W / 2 - 0.02), rng.uniform(0.1, D - 0.012), rng.choice((0.0112, 0.1535))), (0, 0, 1), rng.uniform(0.003, 0.009), rng)
 
 
 def knife_switch(g, x, z):
@@ -386,7 +389,7 @@ def leads(g):
             x, y = r.uniform(-3.2, 3.2), r.uniform(-0.3, 0.22)
             q = r.random()
             if q < 0.5:
-                g.lathe([(0.015, 0.0), (0.0135, 0.005), (0.0004, 0.006)], 8, "room_red") if False else kit.Geo.chunk(g, r.uniform(0.012, 0.035), (x, y, 0.0), "room_paper", rest=0.2)
+                g.chunk(r.uniform(0.012, 0.035), (x, y, 0.0), "room_paper", rest=0.2)
             elif q < 0.8:
                 bottle(g, x, y, 0.034, 0.23, 0.031, "room_bottle", True, None, None, 9)
             else:

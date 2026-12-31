@@ -50,7 +50,7 @@ def build(info):
         obs.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
     for o in obs:
-        without(o, ("lamp_warm", "lamp_cold"))
+        without(o, ("lamp_warm", "lamp_cold", "room_tube_dying"))
     look.dress(obs, False, True)
     for k in ("lamp", "shutter_door"):
         q = info["nodes"][k]

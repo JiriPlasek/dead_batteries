@@ -1,7 +1,7 @@
 {
  "materials": {
   "m0": {
-   "diff": "searsia_burchellii_diff.jpg",
+   "diff": "searsia_burchellii_cut.png",
    "nor": "searsia_burchellii_nor_gl.jpg",
    "arm": "searsia_burchellii_arm.jpg",
    "alpha": "cutout"
@@ -13,7 +13,7 @@
    "alpha": "opaque"
   },
   "m2": {
-   "diff": "searsia_burchellii_diff.jpg",
+   "diff": "searsia_burchellii_cut.png",
    "nor": "searsia_burchellii_nor_gl.jpg",
    "arm": "searsia_burchellii_arm.jpg",
    "alpha": "cutout"

@@ -101,7 +101,7 @@ LAMPS = [
     dict(id="office", kind="spot", at=(-5.82, 1.55, -5.95), dir=(0.12, -0.15, 1), colour="ffd9a0", energy=0.7, range=4.5, cone=70.0, group=3, shadow=False, size=0.4),
     dict(id="case", kind="spot", at=(-6.02, 1.80, -1.35), dir=(0.55, -0.83, 0), colour="ffd39a", energy=2.2, range=4.0, cone=75.0, group=3, shadow=False, size=0.4),
     dict(id="wall_left", kind="spot", at=(-6.12, 2.52, 3.35), dir=(0.72, -0.62, -0.32), colour="ffc27c", energy=2.0, range=5.0, cone=70.0, group=3, shadow=False, size=0.12),
-    dict(id="counter", kind="omni", at=(-5.20, 1.32, -4.50), dir=(0, -1, 0), colour="ffce8a", energy=0.7, range=3.0, cone=180.0, group=3, shadow=False, size=0.12),
+    dict(id="counter", kind="omni", at=(-5.20, 1.30, -4.52), dir=(0, -1, 0), colour="ffce8a", energy=0.45, range=3.0, cone=180.0, group=3, shadow=False, size=0.12),
     dict(id="bench", kind="spot", at=(5.80, 1.52, -3.35), dir=(0.12, -1, 0.05), colour="ffdca8", energy=1.3, range=3.2, cone=58.0, group=3, shadow=True, size=0.06),
     dict(id="ale", kind="omni", at=(6.14, 2.14, -0.52), dir=(-1, 0, 0), colour="ff9a3c", energy=0.8, range=4.5, cone=180.0, group=3, shadow=False, size=0.5),
     dict(id="sofa", kind="spot", at=(5.90, 2.92, 7.30), dir=(0.16, -1, 0), colour="ffc27c", energy=3.2, range=6.0, cone=74.0, group=3, shadow=False, size=0.12),
@@ -129,8 +129,10 @@ BAKED = [
     dict(kind="tube", at=(-6.015, 1.845, -1.35), dir=(-0.42, -0.9, 0), along=(0, 0, 1), length=1.40, colour="ffd39a", energy=1.5, size=0.03),
     dict(kind="spot", at=(-6.10, 2.575, 3.35), dir=(0.30, -0.95, -0.12), colour="ffc27c", energy=2.4, cone=72.0, size=0.05),
     dict(kind="spot", at=(5.86, 1.475, -3.09), dir=(-0.10, -0.95, -0.15), colour="ffdca8", energy=1.5, cone=66.0, size=0.04),
-    dict(kind="tube", at=(-5.31, 1.325, -4.56), dir=(0, -1, 0), along=(0, 0, 1), length=0.20, colour="ffce8a", energy=0.7, size=0.03),
-    dict(kind="omni", at=(-5.31, 1.50, -4.56), dir=(0, -1, 0), colour="d8e08a", energy=0.10, size=0.05),
+    dict(kind="spot", at=(6.095, 1.262, -2.055), dir=(-0.34, -0.94, 0.06), colour="ffe2b4", energy=0.75, cone=74.0, size=0.07),         # ring of the magnifier
+    dict(kind="omni", at=(-5.055, 1.165, -3.29), dir=(0, -1, 0), colour="ff9a3c", energy=0.035, size=0.05),                            # valves of the amplifier
+    dict(kind="tube", at=(-5.306, 1.335, -4.56), dir=(0, -1, 0), along=(0, 0, 1), length=0.18, colour="ffce8a", energy=0.7, size=0.03),
+    dict(kind="omni", at=(-5.306, 1.50, -4.56), dir=(0, -1, 0), colour="b8e08a", energy=0.09, size=0.05),
     dict(kind="spot", at=(5.90, 2.79, 7.30), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
     dict(kind="spot", at=(5.90, 2.79, 6.28), dir=(0.34, -0.94, 0), colour="ffc27c", energy=2.2, cone=70.0, size=0.05),
     dict(kind="omni", at=(6.02, 1.52, 8.72), dir=(0, -1, 0), colour="ffac5c", energy=1.1, size=0.05),
@@ -138,7 +140,7 @@ BAKED = [
     dict(kind="spot", at=(4.05, 2.375, 10.16), dir=(0, -0.90, 0.44), colour="ffc27c", energy=1.7, cone=68.0, size=0.05),
     dict(kind="spot", at=(-5.35, 2.468, 9.815), dir=(0, -0.72, 0.69), colour="ffe0b0", energy=1.8, cone=52.0, size=0.04),
 ]
-GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_green": 0.16, "room_glow_amber": 0.05, "room_glow_red": 0.03, "room_shade": 0.35, "room_frost": 0.25}
+GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_glow_green": 0.16, "room_glow_amber": 0.05, "room_glow_red": 0.03, "room_shade": 0.35, "room_frost": 0.25, "room_shade_green": 0.03}
 
 # Good places for the camera: position, what it looks at, vertical field of view
 CAMERAS = {

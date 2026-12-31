@@ -184,6 +184,31 @@ func at(id: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 			return
 
 
+## One particular recording in the world, a moment from now.
+func at_nth(id: String, i: int, pos: Vector3, db := 0.0, after := 0.0) -> void:
+	if after > 0.0:
+		await get_tree().create_timer(after).timeout
+	if _quiet or not defs.has(id):
+		return
+	var d: Def = defs[id]
+	var s := _streams(d)
+	if s.is_empty():
+		return
+	for p in _p3:
+		if not p.playing:
+			p.stream = s[clampi(i, 0, s.size() - 1)]
+			p.bus = d.bus
+			p.volume_db = d.db + db
+			p.pitch_scale = 1.0
+			p.unit_size = d.range_m * 0.16
+			p.max_distance = d.range_m * 1.5
+			p.global_position = pos
+			p.reset_physics_interpolation()
+			p.play()
+			_playing[p] = id
+			return
+
+
 ## A sound without a place: interface, and things that happen to you.
 func ui(id: String, db := 0.0, pitch := 1.0) -> void:
 	if _quiet or not defs.has(id):

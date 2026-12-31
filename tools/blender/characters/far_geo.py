@@ -301,7 +301,7 @@ def above(q, p, n):
     return s, m, (np.abs(s) < 0.03) & (side < 0.004)
 
 
-def push(p, low, full, gap, most=0.007):
+def push(p, low, full, gap, most=0.007, stiff=False):
     """The simple piece p goes outside of the simple ones below it, but only as far as the finished one is (an ear under a hat, a
     turned-in hem stay where they are), and never more than a few millimetres."""
     first = p.co.copy()
@@ -322,6 +322,9 @@ def push(p, low, full, gap, most=0.007):
             way[fold] = m[fold]
         if move.max() < 1e-4:
             break
+        if stiff:  # a card moves as a whole
+            way[:] = norm(np.sum(way * move[:, None], 0))
+            move[:] = move.max()
         d = p.co + way * move[:, None] - first
         far = np.linalg.norm(d, axis=1, keepdims=True)
         p.co = first + d * np.minimum(1, most / np.maximum(far, 1e-9))
@@ -345,7 +348,7 @@ def settle(cid, low, cl, skin0, piece):
             push(p, skin, skin0, 0.0025)
     for a, b in pairs:
         if a in cl and b in cl:
-            push(cl[b], [cl[a]], [piece[a]], 0.0035)
+            push(cl[b], [cl[a]], [piece[a]], 0.0035, stiff=b == "badge")
     return low + list(cl.values())
 
 

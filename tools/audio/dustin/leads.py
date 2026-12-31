@@ -62,10 +62,11 @@ def _clip(x, d, hard=2.4, bias=0.0):
     return y - bias / (1 + abs(bias) ** hard) ** (1 / hard) if bias else y
 
 
-def lead(notes, sec, seed=1, cents=17.0, octs=((-1, 0.55, 3), (0, 1.0, 9), (1, 0.62, 7)), d=9.0, slide=0.010, vib=12.0, open_=None, bite=0.5, sus=0.78, rel=0.05, body=0.35, hiss=0.05, top=15000.0, accent=0.5, gap=0.010):
+def lead(notes, sec, seed=1, cents=17.0, octs=((-1, 0.55, 3), (0, 1.0, 9), (1, 0.62, 7)), d=9.0, slide=0.010, vib=12.0, open_=None, bite=0.5, sus=0.78, rel=0.05, body=0.35, hiss=0.05, top=15000.0, accent=0.5, gap=0.010, blip=3.0, phase=0.35):
     """The big one. octs: (octave, level, voices). open_: Hz or curve for a low-pass over the whole line (automation)."""
     def make():
         f, a, s, v = plan(notes, sec, slide=slide, vib=(5.7, vib, 0.13), sus=sus, rel=rel)
+        f = f * 2 ** (blip * np.exp(-s / 0.009) / 12)
         n = len(f)
         x = np.zeros((n, 2))
         for i, (o, lv, vo) in enumerate(octs):
@@ -94,9 +95,10 @@ def lead(notes, sec, seed=1, cents=17.0, octs=((-1, 0.55, 3), (0, 1.0, 9), (1, 0
                 q[i - w: i] *= 1 - 0.85 * np.hanning(2 * w)[:w] ** 0.7
         x = x * q[:, None]
         x = eq(x, ("hp", 170, 2), ("bell", 900, -1.5, 0.8), ("bell", 3400, 2.0, 0.9), fs=FS)
-        return down(x, K)[: int(sec * SR)]
+        x = down(x, K)[: int(sec * SR)]
+        return core.flanger(x, 0.18, 0.0004, 0.0035, 0.35, phase) if phase else x
     k = None if open_ is None else core.tag(np.asarray(open_, dtype=np.float32))
-    return keep("lead", (5, [tuple(q) for q in notes], sec, seed, cents, octs, d, slide, vib, k, bite, sus, rel, body, hiss, top, accent, gap), make).astype(np.float64)
+    return keep("lead", (6, [tuple(q) for q in notes], sec, seed, cents, octs, d, slide, vib, k, bite, sus, rel, body, hiss, top, accent, gap, blip, phase), make).astype(np.float64)
 
 
 def _voice(kind, f, ph, n, seed, u):
@@ -134,15 +136,15 @@ def _fb(f, a, out):
 
 # recipe: oscillator, first clipper dB, path of the mouth, sharpness, share of the mouth, second clipper, bell (Hz, dB, q), third clipper, high-pass
 SCREECH = {
-    "eyow": dict(osc="saw", c1=12, path=((0, "i"), (0.35, "ae"), (0.7, "o"), (1, "u")), q=7.0, mix=0.92, shift=1.35, c2=15, bell=((0, 2900), (0.5, 1900), (1, 1100)), bg=13, bq=3.0, c3=9, hp=320),
-    "yoi": dict(osc="saw", c1=14, path=((0, "u"), (0.4, "o"), (0.62, "e"), (1, "i")), q=8.0, mix=0.95, shift=1.2, c2=16, bell=((0, 700), (0.5, 1500), (1, 3100)), bg=14, bq=3.0, c3=9, hp=260),
-    "metal": dict(osc="fm", c1=8, path=((0, "a"), (1, "e")), q=4.0, mix=0.35, shift=1.6, c2=12, bell=((0, 3600), (0.4, 2500), (1, 4100)), bg=9, bq=4.0, c3=8, hp=420),
-    "siren": dict(osc="feed", c1=9, path=((0, "a"), (0.5, "ae"), (1, "a")), q=3.5, mix=0.4, shift=1.5, c2=12, bell=((0, 2100), (1, 2900)), bg=8, bq=2.0, c3=8, hp=380),
+    "eyow": dict(osc="saw", c1=8, path=((0, "i"), (0.35, "ae"), (0.7, "o"), (1, "u")), q=7.0, mix=0.88, shift=1.35, c2=10, bell=((0, 2900), (0.5, 1900), (1, 1100)), bg=12, bq=3.5, c3=6, hp=320),
+    "yoi": dict(osc="saw", c1=9, path=((0, "u"), (0.4, "o"), (0.62, "e"), (1, "i")), q=8.0, mix=0.92, shift=1.2, c2=10, bell=((0, 700), (0.5, 1500), (1, 3100)), bg=13, bq=3.5, c3=6, hp=260),
+    "metal": dict(osc="fm", c1=4, path=((0, "a"), (1, "e")), q=4.0, mix=0.35, shift=1.6, c2=7, bell=((0, 3600), (0.4, 2500), (1, 4100)), bg=9, bq=4.0, c3=5, hp=420),
+    "siren": dict(osc="feed", c1=6, path=((0, "a"), (0.5, "ae"), (1, "a")), q=3.5, mix=0.4, shift=1.5, c2=8, bell=((0, 2100), (1, 2900)), bg=8, bq=2.0, c3=5, hp=380),
     "beep": dict(osc="square", c1=6, path=((0, "o"), (1, "o")), q=2.5, mix=0.2, shift=1.3, c2=10, bell=((0, 2400), (1, 2400)), bg=5, bq=1.4, c3=6, hp=420),
 }
 
 
-def scream(kind, m, sec, bend=((0, 0), (1, 0)), seed=1, vib=0.0, path=None, gate=None, wide=0.55, up_=0.0, rel=0.03, sand=0.18, trem=None):
+def scream(kind, m, sec, bend=((0, 0), (1, 0)), seed=1, vib=0.0, path=None, gate=None, wide=0.55, up_=0.0, rel=0.03, sand=0.05, trem=None):
     """One screech of one note. bend: semitones over its length. gate: string of x and - (slices of equal length). trem: (Hz from, Hz to, depth)."""
     p = SCREECH[kind]
 
@@ -184,7 +186,7 @@ def scream(kind, m, sec, bend=((0, 0), (1, 0)), seed=1, vib=0.0, path=None, gate
         x = eq(down(x * e, K), ("hp", p["hp"], 2), ("bell", 3000, -2, 0.8), ("lp", 14000, 2))
         x = core.spread(x, wide, seed + 9, 500.0)
         return x / rms(x) * 0.25
-    return keep("scream", (4, kind, m, round(sec, 5), bend, seed, vib, path, gate, wide, rel, sand, trem), make).astype(np.float64)
+    return keep("scream", (5, kind, m, round(sec, 5), bend, seed, vib, path, gate, wide, rel, sand, trem), make).astype(np.float64)
 
 
 def hoover(notes, sec, seed=3, rise=7.0, d=9.0, top=9000.0):

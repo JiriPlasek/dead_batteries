@@ -101,10 +101,10 @@ BASE = dict(
     tail=(("clip", 14, 2.2, 0.22), ("eq", ("bell", 240, 7, 1.1), ("bell", 470, -8, 1.2), ("bell", 900, 8, 1.0), ("bell", 1600, -7, 1.2), ("bell", 2800, 9, 0.9), ("hp", 60, 2)),
           ("room", -12, 0.24, 160.0, 9500.0), ("clip", 12, 2.6), ("eq", ("bell", 330, -5, 1.0), ("bell", 1250, 5, 1.0), ("high", 2600, 7), ("bell", 5200, 4, 0.9), ("lp", 13500, 2)), ("sand", -15, 3500), ("clip", 8, 3.5)),
     meet=(0.050, 0.105),                                          # where the punch hands over to the tail
-    level=((0.0, 1.0), (0.7, 0.96), (1.0, 0.86)),                 # of the tail over its length
-    gap=0.014,                                                    # the way it closes, s
+    level=((0.0, 1.0), (0.45, 0.92), (0.8, 0.74), (1.0, 0.60)),   # of the tail over its length
+    gap=0.016, air=0.030,                                         # the way it closes, s; the middle and the top close this much earlier
     sub=1.0, sub_level=((0.0, 0.55), (0.18, 1.0), (1.0, 0.95)), split=105.0,
-    glue=3.0, gate=None, tone=(("bell", 270, -3.5, 0.8), ("high", 3300, 4.5)), thin=-7.0, top=1.75)
+    glue=3.0, gate=None, tone=(("bell", 270, -3.5, 0.8), ("high", 3300, 4.5)), thin=-7.0, top=1.75, hollow=None)                          # hollow: (dB, from s, to s): the middle steps back after the punch
 
 
 KINDS = {
@@ -182,6 +182,19 @@ def _make(p, f0, sec):
         y = eq(y, *p["tone"])
         z = up(y / rms(y), 4) / p["top"]               # the needles that the last filter has made go off again
         y = down(z / (1 + np.abs(z) ** 7) ** (1 / 7), 4)[:m]
+    if p["air"] and sec > 0.2:                          # a breath before the next kick: only the bottom goes on
+        lo = lp0(y, 150.0, 2)
+        w = np.ones(m)
+        e, h = int(p["air"] * SR), int(0.018 * SR)
+        w[-e:] = 0
+        w[-e - h: -e] = ease(h)[::-1]
+        y = lo + (y - lo) * w
+    if p["hollow"]:
+        d, a, b = p["hollow"]
+        lo = lp0(y, 230.0, 2)
+        t = np.arange(len(y)) / SR
+        w = 0.5 - 0.5 * np.cos(np.pi * np.clip((t - a) / (b - a), 0, 1))
+        y = lo + (y - lo) * (1 - (1 - g(d)) * w)
     return norm(ends(y, 0.0, p["gap"] * 1000))
 
 
@@ -195,7 +208,7 @@ def kick(kind, note, sec, **more):
         f0 = glide(4096, *[(a, hz(b)) for a, b in note])
     else:
         f0 = hz(note)
-    return keep("kick", (9, kind, note, sec, sorted((k, repr(v)) for k, v in p.items() if k != "gate"), p["gate"].key if p["gate"] else None), lambda: _make(p, f0, sec)).astype(np.float64)
+    return keep("kick", (11, kind, note, sec, sorted((k, repr(v)) for k, v in p.items() if k != "gate"), p["gate"].key if p["gate"] else None), lambda: _make(p, f0, sec)).astype(np.float64)
 
 
 class Gate:

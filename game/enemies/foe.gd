@@ -68,6 +68,7 @@ var show := Vector3.ZERO
 var show_yaw := 0.0
 var struck := true
 var anim: StringName = &"walk"
+var act: StringName = &"attack"        ## What its present attack looks like: a blow, a shot, a throw.
 var anim_t := 0.0
 var from_row := 0.0
 var mix := 0.0

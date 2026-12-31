@@ -10,6 +10,7 @@ var far_mesh: ArrayMesh
 var mat: ShaderMaterial
 var outline: ShaderMaterial
 var anims: Dictionary[StringName, Vector3] = {}        ## first row, last frame, seconds
+var events: Dictionary[StringName, float] = {}         ## When a blow lands, a stick leaves the hand.
 var pivots: Dictionary = {}
 var near := MultiMeshInstance3D.new()
 var far := MultiMeshInstance3D.new()
@@ -74,6 +75,10 @@ func _load() -> void:
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + id + ".json"))
 	if j is Dictionary:
 		height = float((j as Dictionary).get("height_m", 1.8))
+		var clips: Dictionary = (j as Dictionary).get("clips", {})
+		for k: String in clips:
+			if (clips[k] as Dictionary).get("event_s") != null:
+				events[StringName(k)] = float(clips[k]["event_s"])
 		var ms: Dictionary = (j as Dictionary).get("materials", {})
 		if not ms.is_empty():
 			var d: Dictionary = ms.values()[0]

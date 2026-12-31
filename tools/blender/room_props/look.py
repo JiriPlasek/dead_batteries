@@ -1,6 +1,6 @@
 """Pictures of finished props as they will be seen: on worn wood, under one warm lamp, from the distance of somebody at the table.
 
-blender -b -P look.py -- <folder with .glb> <out folder> id [id ...] [--size=480x400] [--cam=az,el,zoom] [--lens=50] [--spp=48] [--wall] [--row]
+blender -b -P look.py -- <folder with .glb> <out folder> id [id ...] [--size=480x400] [--cam=az,el,zoom] [--lens=50] [--spp=48] [--wall] [--row] [--turn=180]
 Cameras: every prop gets its own; --row puts all given props side by side in one picture.
 """
 import math
@@ -172,6 +172,12 @@ if "row" in opt:
 else:
     for n, i in enumerate(ids):
         new, lo, hi = load(i)
+        if "turn" in opt:                                           # to see the back in the light
+            tm = Matrix.Rotation(math.radians(float(opt["turn"])), 4, "Z")
+            for o in [q for q in new if q.parent is None]:
+                o.matrix_world = tm @ o.matrix_world
+            q = np.array([tm @ Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+            lo, hi = q.min(0), q.max(0)
         off = Vector((n * 9.0, 0, 0))
         for o in [q for q in new if q.parent is None]:
             o.location += off

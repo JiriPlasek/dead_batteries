@@ -2549,6 +2549,90 @@
   "file": "RDGSFX007 - Rips and Tears v.2/RIPS AND TEARS DESIGNED Humanoid Guts 04.wav",
   "url": "https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized"
  },
+ "h_bridge_avg": {
+  "bundle": "GDC 2017",
+  "library": "Eiravaein Sound - Gravitas",
+  "file": "Eiravaein Sound - Gravitas/Gravitas,bridge,stomp,average,arched,wood,metal,lightiron,gully,stream,forest,strong,rattle,hum,XY.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "h_bridge_large": {
+  "bundle": "GDC 2017",
+  "library": "Eiravaein Sound - Gravitas",
+  "file": "Eiravaein Sound - Gravitas/Gravitas,bridge,stomp,large,arched,wood,metal,heavyiron,deepstream,greenway,strong,resonant,loose,XY.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "h_bridge_small": {
+  "bundle": "GDC 2017",
+  "library": "Eiravaein Sound - Gravitas",
+  "file": "Eiravaein Sound - Gravitas/Gravitas,bridge,stomp,small,flat,wood,gully,streamlet,dry,ruralpark,strong,rattle,gritty,top.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "h_bridge_xl": {
+  "bundle": "GDC 2017",
+  "library": "Eiravaein Sound - Gravitas",
+  "file": "Eiravaein Sound - Gravitas/Gravitas,bridge,stomp,xlarge,arched,wood,heavyiron,stream,urbanpark,strong,clatter,staggered,XY.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "h_case": {
+  "bundle": "GDC 2018",
+  "library": "Hzandbits - Vibration",
+  "file": "Hzandbits - Vibration/Vibration,Case,Objects,Rattle,Clatter,Rapid,Violent,Loop.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "h_chest": {
+  "bundle": "GDC 2020",
+  "library": "SoundFxwizard - Closets Small Doors",
+  "file": "SoundFxwizard - Closets Small Doors/CST_Chest_Ancient_Close2_SFXWiz.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "h_dishes": {
+  "bundle": "GDC 2018",
+  "library": "SoundBits - Rummage",
+  "file": "SoundBits - Rummage/Cupboard-Dishes_05.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "h_domino_box": {
+  "bundle": "GDC 2016",
+  "library": "George Karagioules - SFX for Board Games",
+  "file": "George Karagioules - SFX for Board Games/Domino Box 15.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized"
+ },
+ "h_knock_heavy": {
+  "bundle": "GDC 2020",
+  "library": "344 Audio - Practical Doors",
+  "file": "344 Audio - Practical Doors/Knocking On Heavy Door 1.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "h_lego": {
+  "bundle": "GDC 2018",
+  "library": "SoundBits - Rummage",
+  "file": "SoundBits - Rummage/Box-Lego-B_02.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized"
+ },
+ "h_mug_spin": {
+  "bundle": "GDC 2017",
+  "library": "Griffin Sound Design - Mugs",
+  "file": "Griffin Sound Design - Mugs/MUG_KitchenCounter_Spins_Top_Series.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized"
+ },
+ "h_pebbles": {
+  "bundle": "GDC 2020",
+  "library": "Tatak Audio - Rocks and Debris",
+  "file": "Tatak Audio - Rocks and Debris/Tatak_ROCKS_Pebbles Dust Tumbling Rolling Debris.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
+ "h_pieces": {
+  "bundle": "GDC 2026",
+  "library": "Epic Stock Media - Board Game - Sound Set Kit for Tabletop and Digital Games",
+  "file": "Epic Stock Media - Board Game - Sound Set Kit for Tabletop and Digital Games/GAMEBoard_Event Board Reset Organic Multiple Pieces Wood Small 02_ESM_BG.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized"
+ },
+ "h_rockdust": {
+  "bundle": "GDC 2020",
+  "library": "Bluezone - Tank - Explosion Sound Effects",
+  "file": "Bluezone - Tank - Explosion Sound Effects/Bluezone_BC0271_debris_falling_rock_dust_002.wav",
+  "url": "https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized"
+ },
  "hand_pop": {
   "bundle": "GDC 2024",
   "library": "Rogue Waves - Kawaii UI",

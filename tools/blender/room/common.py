@@ -15,15 +15,22 @@ import parts  # noqa: E402
 import plan as L  # noqa: E402
 from kit import Matrix, Vector, circle, frame, lerp, rad, rect, rrect  # noqa: E402,F401
 
-kit.OUT = os.path.join(kit.ROOT, "game", "assets", "room")
+kit.OUT = os.environ.get("ROOM_OUT") or os.path.join(kit.ROOT, "game", "assets", "room")            # ROOM_OUT: somewhere else, to try things out
 WORK = os.path.join(kit.ROOT, ".cache", "room_env")
 ATLAS = json.load(open(os.path.join(HERE, "atlas.json"), encoding="utf-8"))
 KITS = json.load(open(os.path.join(HERE, "kits.json"), encoding="utf-8"))
 kit.GRAIN.update({"room_boards": "v", "room_mahogany": "v", "room_wood": "u", "room_pine": "u"})
-parts.STROKES.setdefault("D", (0.62, [[(0, 0), (0, 1), (0.30, 1), (0.52, 0.86), (0.62, 0.62), (0.62, 0.38), (0.52, 0.14), (0.30, 0), (0, 0)]]))
-parts.STROKES.setdefault("B", (0.60, [[(0, 0), (0, 1), (0.36, 1), (0.53, 0.90), (0.55, 0.74), (0.44, 0.56), (0.30, 0.52), (0.06, 0.52)], [(0.30, 0.52), (0.52, 0.42), (0.60, 0.25), (0.52, 0.08), (0.34, 0), (0.05, 0)]]))
-parts.STROKES.setdefault("'", (0.10, [[(0.05, 1.02), (0.02, 0.80)]]))
-parts.STROKES.setdefault("U", (0.64, [[(0, 1), (0, 0.32), (0.06, 0.12), (0.20, 0), (0.44, 0), (0.58, 0.12), (0.64, 0.32), (0.64, 1)]]))
+_a = parts._arc
+NEON = dict(parts.STROKES)                                            # the letters of the structures, bent finer: these are read from two metres
+NEON.update({
+    "O": (0.80, [_a(0.40, 0.50, 0.40, 0.50, 100, 455, 38)]),
+    "S": (0.60, [_a(0.30, 0.74, 0.28, 0.26, 25, 235, 20)[:-1] + _a(0.30, 0.26, 0.30, 0.26, 70, -155, 22)]),
+    "D": (0.64, [[(0.18, 0), (0, 0), (0, 1), (0.18, 1)] + _a(0.20, 0.50, 0.44, 0.50, 90, -84, 24)]),
+    "B": (0.60, [[(0.04, 0.53), (0, 0.53), (0, 1), (0.26, 1)] + _a(0.28, 0.765, 0.27, 0.235, 90, -90, 16) + [(0.10, 0.53)], [(0, 0.47), (0, 0), (0.28, 0)] + _a(0.30, 0.235, 0.30, 0.235, -90, 90, 16) + [(0.10, 0.47)]]),
+    "U": (0.64, [[(0, 1), (0, 0.34)] + _a(0.32, 0.32, 0.32, 0.32, 180, 360, 20) + [(0.64, 1)]]),
+    "R": (0.64, [[(0, 0), (0, 1), (0.30, 1)] + _a(0.32, 0.74, 0.30, 0.26, 90, -90, 16) + [(0.05, 0.48)], [(0.30, 0.48), (0.64, 0)]]),
+    "'": (0.10, [[(0.05, 1.02), (0.02, 0.80)]]),
+})
 SEAMS = [0.030, 0.133, 0.236, 0.332, 0.427, 0.530, 0.630, 0.726, 0.832, 0.934]      # gaps between the boards in room_boards
 
 
@@ -91,8 +98,8 @@ def card_pic(g, name, x=0.0, z=0.0, y=0.0, w=None, tilt=0.0, t=0.004, mat="room_
     return w, h
 
 
-def bend_path(pts, R=0.05, n=4):
-    """Polyline with round corners."""
+def bend_path(pts, R=0.05, n=4, soft=0.02):
+    """Polyline with round corners; turns of less than `soft` stay as they are."""
     P = [Vector(p) for p in pts]
     out = [P[0]]
     for i in range(1, len(P) - 1):
@@ -103,7 +110,7 @@ def bend_path(pts, R=0.05, n=4):
             continue
         u, v = u / lu, v / lv
         ang = math.acos(max(-1, min(1, u.dot(v))))
-        if ang > math.pi - 0.02:
+        if ang > math.pi - soft:
             out.append(b)
             continue
         t = min(R / math.tan(ang / 2), lu * 0.49, lv * 0.49)
@@ -150,6 +157,41 @@ def pipe(g, pts, r=0.011, mat="room_metal", R=None, n=8, clips=0.0, normal=(0, 1
 
 def wire(g, pts, r=0.004, mat="rubber", n=5, R=0.03):
     g.tube(bend_path(pts, R, 3), r, n, mat, wear=0.0)
+
+
+def neon(g, t, h, mat="neon_red", x=0.0, z=0.0, y=0.045, r=0.009, track=0.22, dead=(), off="room_ivory", sx=1.0):
+    """Letters of glass tube with proper bends, centred on x, lower edge at z; black paint and a stand-off at both ends of every tube."""
+    W = sum((NEON[c][0] if c in NEON else 0.45) * h for c in t) + track * h * (len(t) - 1)
+    X = x + W * sx / 2                                               # seen from the front, x runs to the left
+    for i, ch in enumerate(t):
+        if ch not in NEON:
+            X -= (0.45 + track) * h * sx
+            continue
+        w, lines = NEON[ch]
+        for ln in lines:
+            pts = bend_path([(X - a * h * sx, y, z + b * h) for a, b in ln], r * 2.6, 4, 0.5)
+            g.tube(pts, r, 8, off if i in dead else mat, up=(0, 1, 0), wear=0.0)
+            for p, q in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+                d = (Vector(q) - Vector(p)).normalized()
+                g.rod(tuple(Vector(p) - d * 0.001), tuple(Vector(p) + d * min(0.022, 0.12 * h)), r * 1.12, 8, "room_black")
+                g.rod(tuple(Vector(p) + d * 0.012), (p[0] + d.x * 0.012, 0.0, p[2] + d.z * 0.012), r * 0.55, 6, "room_ivory", caps=False)
+        X -= (w + track) * h * sx
+
+
+def crust(g, at, n, r, rng, mat="room_crust", k=9):
+    """Salts that grew out of something: a flat, frayed lump with its foot on a surface that looks to n."""
+    n = Vector(n).normalized()
+    F = frame(n, kit.Y if abs(n.z) > 0.9 else kit.Z)
+    a0 = rng.uniform(0, 6.28)
+    R = [r * rng.uniform(0.55, 1.2) for _ in range(k)]
+    h = r * rng.uniform(0.25, 0.5)
+    with g.at(m=Matrix.Translation(Vector(at)) @ F), g.part(uvrand=True):
+        o = [(R[i] * math.cos(a0 + math.tau * i / k), R[i] * math.sin(a0 + math.tau * i / k), -0.0006) for i in range(k)]
+        q = [(p[0] * 0.62, p[1] * 0.62, h * rng.uniform(0.6, 1.0)) for p in o]
+        for i in range(k):
+            j = (i + 1) % k
+            g.face([o[i], o[j], q[j], q[i]], mat, out=(o[i][0] + o[j][0], o[i][1] + o[j][1], r), smooth=True, wear=0.2)
+            g.face([q[i], q[j], (0, 0, h * 1.1)], mat, out=(0, 0, 1), smooth=True, wear=0.2)
 
 
 def droop(p0, p1, sag, seg=8, side=(0, 0, 0)):
@@ -352,7 +394,8 @@ def carton(g, w, d, h, at=(0, 0, 0), rz=0.0, label=None, open_=False, rng=None, 
                 tx, ty = (0, 1) if sx else (1, 0)
                 c, s = math.cos(rad(a)), math.sin(rad(a))
                 q0 = [(nx * e - tx * W / 2, ny * e - ty * W / 2, h), (nx * e + tx * W / 2, ny * e + ty * W / 2, h)]
-                q1 = [(q[0] + nx * c * Lf, q[1] + ny * c * Lf, h + s * Lf * rng.choice((1, 1, -0.6))) for q in q0]
+                up = rng.choice((1, 1, -0.6))
+                q1 = [(q[0] + nx * c * Lf + tx * k_ * 0.006, q[1] + ny * c * Lf + ty * k_ * 0.006, h + s * Lf * up * rng.uniform(0.95, 1.05)) for q, k_ in zip(q0, (1, -1))]
                 g.face([q0[0], q0[1], q1[1], q1[0]], "room_card", wear=0.5)
                 g.face([q0[1], q0[0], q1[0], q1[1]], "room_card", wear=0.5)
                 for (s0, s1) in ((-1, 1),):
@@ -361,14 +404,35 @@ def carton(g, w, d, h, at=(0, 0, 0), rz=0.0, label=None, open_=False, rng=None, 
             g.box(w + 0.002, 0.05, 0.001, (0, 0, h + 0.0008), "room_tape", faces="Z")
             for sx in (-1, 1):
                 g.box(0.0012, 0.05, 0.07, (sx * (w / 2 + 0.001), 0, h - 0.035), "room_tape", faces="X" if sx > 0 else "x")
+        def on(name, x, z, pw, tilt, W, D):                          # follows the belly of the side it is on
+            pa = ATLAS[name]
+            ph = pw * pa["h"] / pa["w"]
+            c_, s_ = math.cos(rad(tilt)), math.sin(rad(tilt))
+
+            def f(u, v):
+                X_, Z_ = (0.5 - u) * pw, (v - 0.5) * ph
+                X_, Z_ = x + X_ * c_ + Z_ * s_, z - X_ * s_ + Z_ * c_
+                return 0.006 * max(0.0, 1 - abs(2 * X_ / W)) * max(0.0, 1 - abs(2 * Z_ / h - 1))
+            pic(g, name, x, z, D / 2 + 0.0018, pw, tilt, f, 6, 4)
         if label:
             a = ATLAS[label]
             q = min(a["w"], w * 0.86)
             q = min(q, h * 0.72 * a["w"] / a["h"])
-            pic(g, label, lx, h * 0.5, d / 2 + 0.0085, q, rng.uniform(-3, 3))
+            on(label, lx, h * 0.5, q, rng.uniform(-3, 3), w, d)
             if side:
                 with g.at(rz=-90):
-                    pic(g, side, 0, h * 0.5, w / 2 + 0.0085, min(ATLAS[side]["w"], d * 0.8), rng.uniform(-3, 3))
+                    on(side, 0, h * 0.5, min(ATLAS[side]["w"], d * 0.8), rng.uniform(-3, 3), d, w)
+        if h > 0.19 and w > 0.30:                                    # what the factory printed on it
+            r2 = random.Random(int(w * 1e4) * 7 + int(h * 1e4) * 13 + int(at[0] * 1e3))
+            for turn, W, D in ((0, w, d), (-90, d, w), (90, d, w)):
+                q = r2.random()
+                name = "print_up" if q < 0.32 else "print_glass" if q < 0.52 else "print_kits%d" % r2.randrange(3) if q < 0.86 else None
+                if name is None:
+                    continue
+                pw = min(ATLAS[name]["w"] * 0.9, W * 0.42)
+                ph = pw * ATLAS[name]["h"] / ATLAS[name]["w"]
+                with g.at(rz=turn):
+                    on(name, r2.choice((-1, 1)) * (W / 2 - pw / 2 - 0.022), ph / 2 + 0.018 if q < 0.9 and (turn == 0 or r2.random() < 0.6) else h - ph / 2 - 0.02, pw, 0.0, W, D)
 
 
 def bottle(g, x, y, z, h=0.24, r=0.033, mat="room_bottle", tip=False, cap=None, label=None, n=12):
@@ -382,7 +446,6 @@ def bottle(g, x, y, z, h=0.24, r=0.033, mat="room_bottle", tip=False, cap=None, 
 
 
 def paint_pot(g, x, y, z, mat, lid="room_ivory", r=0.0125, h=0.032):
-    g.lathe([(r * 0.95, 0), (r, 0.002), (r, h * 0.7)], 8, mat) if False else None
     with g.at(x, y, z):
         g.lathe([(r, 0.0), (r, h * 0.66)], 8, mat)
         g.lathe([(r * 1.06, h * 0.66), (r * 1.06, h), (0.0005, h)], 8, lid)

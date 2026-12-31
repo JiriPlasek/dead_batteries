@@ -715,11 +715,62 @@ def geo_marcus(cid="marcus"):
         return smoothstep(0.085, 0.13, x) * smoothstep(J["LeftUpperArm"][2] - 0.10, J["LeftUpperArm"][2] - 0.03, z) * (1 - smoothstep(0.02, 0.08, np.minimum((Q - J["LeftUpperArm"]) @ norm(J["LeftLowerArm"] - J["LeftUpperArm"]), 9) * (Q[:, 0] < 0) + np.minimum((Q - J["RightUpperArm"]) @ norm(J["RightLowerArm"] - J["RightUpperArm"]), 9) * (Q[:, 0] > 0)))
     top = hero.outside(iron(top, pads, 70), [b], 0.0085, 5)
     top = iron(top, lambda Q: 0.6 * pads(Q), 6)
+    # the flap over the zip is doubled over at its lower end
+    top = iron(top, lambda Q: smoothstep(0.085, 0.055, np.abs(Q[:, 0] - 0.012)) * (Q[:, 1] > 0) * smoothstep(z0 + 0.125, z0 + 0.09, Q[:, 2]) * (Q[:, 2] > z0 + 0.0015), 200)
+    top = calm(top, (0, J["Hips"][1] + 0.02), z0 + 0.10, z0 + 0.19)
+    top = outwards(top, lambda Q: (np.abs(Q[:, 0] - 0.012) < 0.085) & (Q[:, 1] > 0) & (Q[:, 2] < z0 + 0.125), z0 + 0.004)
+    top.co[:, 2] = np.maximum(top.co[:, 2], z0 - 0.012)
     ja_lo, ja = as_is(top, 6800, 0)
     c = np.array([0, J["Hips"][1] + 0.01, z0 + 0.004])
     band = hero.ring_profile("band", [ja, tr], c, (0, 0, 1), [(0.012, 0.001), (0.006, 0.009), (-0.016, 0.0115), (-0.040, 0.009), (-0.050, 0.004), (-0.050, -0.004)], n=40)
     skin = skin_on(b, J, [ja_lo, tr_lo, sh_lo], keep=neck_front(J, 0.06, 0.10), tris=12500, scalp=0.40)
     finish(cid, J, T, P, skin, [("jacket", ja_lo, [ja], 1.05), ("band", band, None, 1.0), ("trousers", above_hem(cloth_hidden(tr_lo, [ja_lo, band]), ja, J, 0.010), [tr], 0.8), ("shoes", sh_lo, [sh], 0.9)], cover=[ja])
+
+
+def calm(p, axis, z0, z1, loose=0.003):
+    """Below z0 (fading out up to z1) a garment is laid onto its own smoothed outline: no flaps, loops and spikes under a waistband."""
+    from scipy.interpolate import RegularGridInterpolator
+    from scipy.ndimage import gaussian_filter, median_filter
+    q = p.copy()
+    d = q.co[:, :2] - np.asarray(axis, float)[:2]
+    a, r, z = np.arctan2(d[:, 0], d[:, 1]), np.hypot(d[:, 0], d[:, 1]), q.co[:, 2]
+    arm = np.abs(q.co[:, 0]) > 0.24
+    na, dz = 60, 0.008
+    zz = np.arange(z.min(), z1 + 0.05, dz)
+    ia, iz = ((a + np.pi) / (2 * np.pi) * na).astype(int) % na, ((z - zz[0]) / dz + 0.5).astype(int)
+    G = np.full((na, len(zz)), np.nan)
+    for i in range(na):
+        for j in range(len(zz)):
+            k = (np.abs((ia - i + na // 2) % na - na // 2) <= 1) & (np.abs(iz - j) <= 2) & ~arm
+            if k.sum() > 2:
+                G[i, j] = np.percentile(r[k], 65)
+    for i in range(na):  # gaps in height
+        ok = np.isfinite(G[i])
+        G[i] = np.interp(zz, zz[ok], G[i, ok])
+    G = np.concatenate([G[-12:], G, G[:12]])  # round and round
+    G = gaussian_filter(median_filter(G, (7, 9), mode="nearest"), (1.6, 2.2), mode="nearest")[9:-9]
+    ang = (np.arange(-3, na + 3) + 0.5) / na * 2 * np.pi - np.pi
+    want = RegularGridInterpolator((ang, zz), G, bounds_error=False, fill_value=None)(np.stack([a, np.clip(z, zz[0], zz[-1])], -1))
+    w = smoothstep(z1, z0, z) * ~arm
+    new = want + np.clip(r - want, -loose, loose)
+    q.co[:, :2] += d / np.maximum(r, 1e-6)[:, None] * ((new - r) * w)[:, None]
+    return q
+
+
+def outwards(p, where, z0):
+    """Turns the layers of an ironed fold at the front that face inwards; below z0 they are taken out."""
+    q = p.copy()
+    ix = np.arange(len(q.lv)) + 1
+    ix[q.ls + q.lt - 1] = q.ls
+    a = q.co[q.lv]
+    e = a[ix]
+    n = np.add.reduceat(np.stack([(a[:, 1] - e[:, 1]) * (a[:, 2] + e[:, 2]), (a[:, 2] - e[:, 2]) * (a[:, 0] + e[:, 0]), (a[:, 0] - e[:, 0]) * (a[:, 1] + e[:, 1])], -1), q.ls)
+    m = np.add.reduceat(a, q.ls) / q.lt[:, None]
+    bad = where(m) & (n[:, 1] < 0.1 * np.linalg.norm(n, axis=1))
+    for f in np.nonzero(bad)[0]:
+        k = slice(q.ls[f], q.ls[f] + q.lt[f])
+        q.lv[k], q.uv[k] = q.lv[k][::-1].copy(), q.uv[k][::-1].copy()
+    return q.keep_faces(~(bad & (m[:, 2] < z0)))
 
 
 # ================================================================ Pat

@@ -881,3 +881,18 @@ g_stones_conc|2019|props stones small multiple dropped on the concrete floor
 g_shell_land|2016|ShotgunShell_Land_Concrete_02
 g_sawblade|2017|Sawblade Drop
 g_hubcap|2020|Metal Impact Hubcap Rolling Ring Out 03 C
+# --- 0.3: a fist on the table ---||
+h_knock_heavy|2020|Knocking On Heavy Door 1
+h_case|2018|Vibration,Case,Objects,Rattle,Clatter
+h_lego|2018|Box-Lego-B_02
+h_pieces|2026|GAMEBoard_Event Board Reset Organic Multiple Pieces Wood Small 02
+h_domino_box|2016|Domino Box 15
+h_dishes|2018|Rummage/Cupboard-Dishes_05
+h_bridge_small|2017|Gravitas,bridge,stomp,small,flat,wood
+h_bridge_avg|2017|Gravitas,bridge,stomp,average,arched,wood
+h_bridge_large|2017|Gravitas,bridge,stomp,large,arched,wood
+h_bridge_xl|2017|Gravitas,bridge,stomp,xlarge,arched,wood
+h_pebbles|2020|Tatak_ROCKS_Pebbles Dust Tumbling Rolling Debris
+h_rockdust|2020|Bluezone_BC0271_debris_falling_rock_dust_002
+h_mug_spin|2017|MUG_KitchenCounter_Spins_Top_Series
+h_chest|2020|CST_Chest_Ancient_Close2

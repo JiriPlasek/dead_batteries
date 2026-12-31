@@ -15,8 +15,8 @@ from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FONTS = os.path.join(ROOT, ".cache", "dl", "fonts")
-SIGNS = os.path.join(ROOT, "game", "assets", "room", "signs")
-TEX = os.path.join(ROOT, "game", "assets", "room", "textures")
+SIGNS = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, "game", "assets", "room"), "signs")
+TEX = os.path.join(os.environ.get("ROOM_OUT") or os.path.join(ROOT, "game", "assets", "room"), "textures")
 FN = {"anton": "anton/Anton-Regular.ttf", "gothic": "leaguegothic/LeagueGothic[wdth].ttf", "bebas": "bebasneue/BebasNeue-Regular.ttf", "alfa": "alfaslabone/AlfaSlabOne-Regular.ttf",
       "racing": "racingsansone/RacingSansOne-Regular.ttf", "oleo": "oleoscript/OleoScript-Bold.ttf", "bowlby": "bowlbyone/BowlbyOne-Regular.ttf", "passion": "passionone/PassionOne-Bold.ttf",
       "stencil": "stardosstencil/StardosStencil-Bold.ttf", "barlow": "BarlowCondensed-Bold.ttf", "medium": "BarlowCondensed-Medium.ttf", "lobster": "lobster/Lobster-Regular.ttf",
@@ -595,6 +595,125 @@ def walls():
         put("plate%d" % i, age(c.done(), 260 + i, .05, .4, .9, .3, .8), .52, "room_b")
 
 
+def more():
+    """What the fights are seen against: who won, and what the last tenant had painted on the wall."""
+    rng = np.random.default_rng(77)
+    W, HH = 1500, 620
+    c = C(W, HH)
+    c.text("A TIDY SHOP", 14, 12, W - 14, 288, "gothic", "3d1610", "lt")
+    c.text("IS A SAFE SHOP", 14, 332, W - 14, 608, "gothic", "3d1610", "lt")
+    a = c.done()
+    a[..., :3] *= (.80 + .34 * noise(W, HH, 90, rng, 4))[..., None]
+    n = noise(W, HH, 7, rng, 5) * .52 + noise(W, HH, 170, rng, 3) * .48
+    yy, xx = np.mgrid[0:HH, 0:W].astype(np.float32)
+    n += .15 * np.exp(-((xx / W - .46) / .20) ** 2 - ((yy / HH - .76) / .22) ** 2)              # the word that matters lasted longest
+    a[..., 3] *= np.clip((n - .345) * 9, 0, 1)
+    put("ghost", a, 2.45, "room_c")
+    # stencilled on the inside of the shutter
+    W, HH = 1500, 330
+    c = C(W, HH)
+    c.text("DELIVERIES TUESDAY", 14, 8, W - 14, 150, "stencil", "c4bb9e", "mt")
+    c.text("NOT THIS TUESDAY", 170, 190, W - 170, HH - 10, "stencil", "c4bb9e", "mb")
+    a = c.done()
+    n = noise(W, HH, 9, rng, 5) * .5 + noise(W, HH, 150, rng, 3) * .5
+    a[..., 3] *= np.clip((n - .31) * 7, 0, 1) * .9
+    a[..., :3] *= (.70 + .42 * noise(W, HH, 60, rng, 4))[..., None]
+    put("deliveries", a, 2.12, "room_c")
+    # printed on cartons
+    ink = "35200f"
+    c = C(300, 190)
+    for x in (52, 128):
+        c.poly([(x, 14), (x + 34, 62), (x + 13, 62), (x + 13, 130), (x - 13, 130), (x - 13, 62), (x - 34, 62)], ink)
+    c.rect(14, 142, 166, 154, ink)
+    c.text("THIS", 184, 16, 292, 58, "barlow", ink, "lm")
+    c.text("WAY", 184, 62, 292, 104, "barlow", ink, "lm")
+    c.text("UP", 184, 108, 292, 150, "barlow", ink, "lm")
+    c.text("(IT WAS)", 14, 160, 166, 186, "barlow", ink, "lm")
+    put("print_up", chip(c.done(), 311, .24, 5), .15, "room_c")
+    c = C(300, 190)
+    c.poly([(30, 14), (110, 14), (98, 70), (78, 88), (78, 128), (104, 142), (104, 152), (36, 152), (36, 142), (62, 128), (62, 88), (42, 70)], ink)
+    c.text("FRAGILE", 128, 14, 294, 74, "barlow", ink, "lm")
+    c.text("SO IS THE DRIVER", 128, 84, 294, 116, "barlow", ink, "lm")
+    c.line([(128, 130), (294, 130)], ink, 4)
+    put("print_glass", chip(c.done(), 312, .24, 5), .15, "room_c")
+    for i, (brand, q) in enumerate((("GLUMM", ("QTY 48     COLOUR: BEIGE", "NOT WANTED ON VOYAGE")), ("SPRUE & SON", ("QTY 24     PARTS: MOST", "GLUE NOT INCLUDED")), ("TEDIUM", ("QTY 60     ASSORTED, ALIKE", "KEEP DRY. KEEP THEM.")))):
+        c = C(520, 190)
+        c.text(brand, 12, 10, 508, 108, ("anton", "alfa", "bowlby")[i], ink, "lm")
+        c.line([(12, 118), (508, 118)], ink, 5)
+        c.text(q[0], 12, 126, 508, 154, "barlow", ink, "lm")
+        c.text(q[1], 12, 158, 508, 186, "barlow", ink, "lm")
+        put("print_kits%d" % i, chip(c.done(), 313 + i, .24, 5), .25, "room_c")
+    # arguments, won
+    W, HH = 1240, 860
+    c = C(W, HH, "cfc6a6")
+    c.text("ARGUMENTS", 44, 30, 560, 126, "marker", "a01c10", "lm")
+    c.text("SETTLED ON THE FLOOR SIDE", 600, 44, 1196, 84, "marker", "1d1b1a", "rm", size=36)
+    c.text("(CARPET NOT INCLUDED)", 720, 88, 1196, 122, "marker", "1d1b1a", "rm", size=30)
+    c.line([(40, 142), (1200, 136)], "1d1b1a", 4)
+    for x0, x1, t in ((330, 520, "WON"), (770, 900, "LOST"), (940, 1200, "REMARKS")):
+        c.text(t, x0, 152, x1, 188, "marker", "24408a", "lm", size=34)
+    r = random.Random(12)
+    for i, (n_, won, lost, rem) in enumerate((("RON", 14, "9", "KNEE"), ("DENISE", 22, "0", "ASK KEV"), ("KEV", 1, "47", "WALL, TWICE"), ("PAT", 11, "11", "TEA AT HALF TIME"), ("SVETLANA", 29, "1", "LET HIM"),
+                                              ("TERRY", 0, "3", "NOT THERE"), ("FR. MIKE", 18, "2", "SAYS SORRY FIRST"), ("MARCUS", 9, "6", "CHAIR"), ("DALE", 0, "0", "OWNS THE FLOOR"))):
+        y = 200 + i * 70
+        c.line([(40, y + 62), (1200, y + 60 + r.uniform(-2, 2))], "a49a80", 1.5)
+        c.text(n_, 44, y + 6, 320, y + 54, "marker", "1d1b1a", "lm", r.uniform(-1.2, 1.2), size=48)
+        x = 334
+        for j in range(won):
+            if j % 5 == 4:
+                c.line([(x - 45, y + 48), (x - 3, y + 12)], "a01c10", 4)
+                x += 15
+            else:
+                c.line([(x + r.uniform(-1, 1), y + 10), (x + r.uniform(-3, 3), y + 52)], "a01c10", 4)
+                x += 11.5
+        c.text(lost, 770, y + 8, 880, y + 54, "marker", "1d1b1a", "lm", r.uniform(-3, 3), size=46)
+        c.text(rem, 940, y + 12, 1200, y + 52, "marker", "24408a", "lm", r.uniform(-1.5, 1.5), size=34)
+    c.line([(470, 842), (1190, 838)], "a01c10", 3)
+    a = age(c.done(), 301, .05, .42, .7, .9, .5)
+    s = np.clip(noise(W, HH, 120, rng, 3, (5, .8)) - .52, 0, 1)[..., None] * .5               # where somebody wiped it with a sleeve
+    a[..., :3] = a[..., :3] * (1 - s) + np.array([176, 160, 128]) * s
+    put("tally", a, 1.18, "room_c")
+    # towel of the brewery
+    W, HH = 860, 380
+    c = C(W, HH, "4a1712")
+    for x in (0, W - 74):
+        c.rect(x, 0, x + 74, HH, "b9a578")
+        c.rect(x + 14, 0, x + 26, HH, "4a1712")
+        c.rect(x + 48, 0, x + 60, HH, "4a1712")
+    c.text("DOLDRUM", 108, 56, W - 108, 226, "playfair", "c9b27c")
+    c.text("PALE ALES.  ABSORBS MOST OF IT.", 128, 262, W - 128, 304, "barlow", "c9b27c")
+    a = age(c.done(), 302, .14, .5, .3, .5, .0)
+    a[..., :3] *= (.74 + .42 * noise(W, HH, 2.4, rng, 2) + .06 * np.sin(np.arange(HH) / 2.2)[:, None])[..., None]
+    yy, xx = np.mgrid[0:HH, 0:W].astype(np.float32)
+    for x, y, q in ((250, 210, 74), (600, 150, 96), (430, 300, 60)):
+        d = np.hypot(xx - x, yy - y) / q + (noise(W, HH, 50, rng, 3) - .5) * .5
+        a[..., :3] *= (1 - .45 * np.clip((1 - d) * 5, 0, 1))[..., None]
+    put("towel", a, .50, "room_c")
+    # back of the amplifier
+    W, HH = 960, 420
+    c = C(W, HH, "2c342d")
+    c.rect(10, 10, W - 11, HH - 11, None, "161a17", 4)
+    for i in range(9):
+        c.rect(40 + i * 34, 50, 58 + i * 34, 250, "0b0c0b", r=8)
+    c.text("PALAIS BINGO & SOCIAL CLUB", 372, 40, 920, 88, "stencil", "c9bd94", "lm")
+    c.text("NOT TO LEAVE THE BUILDING", 372, 96, 920, 130, "stencil", "c9bd94", "lm")
+    for i, t in enumerate(("HORN 1", "HORN 2", "HORN 3 (STOLEN)", "MIC", "EARTH")):
+        x = 420 + i * 112
+        c.oval(x - 24, 178, x + 24, 226, "121412", "8d8878", 3)
+        c.oval(x - 9, 193, x + 9, 211, "050505")
+        c.text(t, x - 52, 236, x + 52, 256, "barlow", "b9ae8a")
+    c.rect(40, 290, 620, 376, "b99a24", r=3)
+    c.text("NO USER SERVICEABLE PARTS INSIDE.", 56, 300, 604, 332, "barlow", "1b1a18", "lm")
+    c.text("NO SERVICEABLE USERS OUTSIDE.", 56, 338, 604, 368, "barlow", "1b1a18", "lm")
+    c.rect(690, 292, 900, 372, "c8bfa2")
+    c.text("PAT TESTED", 700, 298, 890, 330, "barlow", "1b1a18")
+    c.text("PAT FAILED", 700, 334, 890, 366, "marker", "a01c10", rot=-2)
+    for x, y in ((24, 24), (W - 24, 24), (24, HH - 24), (W - 24, HH - 24)):
+        c.oval(x - 8, y - 8, x + 8, y + 8, "7d7868", "1b1a18", 2)
+        c.line([(x - 5, y - 3), (x + 5, y + 3)], "1b1a18", 2)
+    put("amp_back", age(c.done(), 303, .08, .5, .7, .3, .8), .475, "room_c")
+
+
 def lit():
     """Glass with a lamp behind it."""
     W, HH = 560, 640
@@ -682,7 +801,7 @@ def lit():
 
 def pack():
     json_ = {}
-    for sheet, W in (("room", 4096), ("room_b", 2048), ("room_lit", 1280)):
+    for sheet, W in (("room", 4096), ("room_b", 2048), ("room_c", 2048), ("room_lit", 1280)):
         it = sorted([(n, a, m) for n, (a, m, s) in ITEMS.items() if s == sheet], key=lambda q: -q[1].shape[0])
         x = y = row = 4
         pos = []
@@ -730,17 +849,38 @@ def save(name, diff, nor=None, rough=.8, metal=0, q=88):
 
 
 def card():
+    """Kraft board: even brown paper with short fibres, the flutes showing through as soft lines, knocks and scuffs."""
     n = 1024
     rng = np.random.default_rng(5)
-    a = noise(n, n, 90, rng)
-    f = noise(n, n, 4, rng, 2, (14, 1))
-    x = np.arange(n)
-    ribs = np.sin(x / n * 2 * math.pi * 128)[None, :] * .5 + .5
-    g = np.array([158, 121, 78], np.float32)
-    im = g * (1 + (a[..., None] - .5) * .28 + (f[..., None] - .5) * .16 - .035 * ribs[..., None])
-    sp = np.clip(noise(n, n, 5, rng, 2) - .80, 0, 1)[..., None] * 1.6
-    im = im * (1 - sp) + np.array([110, 80, 48]) * sp
-    save("room_card", im, ribs * .5 + f * 1.5, .86)
+
+    def wrap(cell, oct=4):                                # noise that repeats, so that no seam shows on a big box
+        a = noise(n * 2, n * 2, cell, rng, oct)[:n + n // 4, :n + n // 4]
+        k = np.linspace(0, 1, n // 4, dtype=np.float32)
+        a[:n // 4] = a[:n // 4] * k[:, None] + a[n:] * (1 - k[:, None])
+        a[:, :n // 4] = a[:, :n // 4] * k[None, :] + a[:, n:] * (1 - k[None, :])
+        return a[:n, :n]
+    x = np.arange(n) / n * 2 * math.pi
+    ribs = (.5 + .5 * np.sin(x * 144))[None, :] ** 1.5 * (.55 + .45 * wrap(120, 3))
+    big, mid, fine = wrap(260, 3), wrap(34, 3), rng.random((n, n)).astype(np.float32)
+    fine = ndi.gaussian_filter(fine, .8, mode="wrap")
+    fine = (fine - fine.mean()) / fine.std()
+    im = np.array([150, 118, 80], np.float32) * (1 + (big[..., None] - .5) * .16 + (mid[..., None] - .5) * .07 + fine[..., None] * .022 - .030 * ribs[..., None])
+    im += (big[..., None] - .5) * np.array([10, 0, -9], np.float32)
+    lay = Image.new("L", (n, n), 0)                       # fibres and scuffs
+    d = ImageDraw.Draw(lay)
+    r = random.Random(9)
+    for _ in range(2600):
+        a, q, X, Y = r.uniform(0, 6.28), r.uniform(2, 7), r.uniform(0, n), r.uniform(0, n)
+        d.line([(X, Y), (X + q * math.cos(a), Y + q * math.sin(a))], fill=r.randrange(60, 200), width=1)
+    dark = np.asarray(lay, np.float32) / 255
+    lay = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(lay)
+    for _ in range(26):
+        a, q, X, Y = r.gauss(0, .5) + r.choice((0, 1.57)), r.uniform(20, 170), r.uniform(0, n), r.uniform(0, n)
+        d.line([(X, Y), (X + q * .5 * math.cos(a), Y + q * .5 * math.sin(a)), (X + q * math.cos(a + .1), Y + q * math.sin(a + .1))], fill=r.randrange(70, 190), width=r.choice((1, 1, 2)))
+    scuff = np.asarray(lay.filter(ImageFilter.GaussianBlur(.7)), np.float32) / 255
+    im = im * (1 - .20 * dark[..., None]) * (1 + .16 * scuff[..., None])
+    save("room_card", im, ribs * .28 + mid * 2.2 + fine * .06 - scuff * .5, .88, q=90)
 
 
 def peg():
@@ -810,9 +950,12 @@ if __name__ == "__main__":
     os.makedirs(SIGNS, exist_ok=True)
     unlit()
     walls()
+    more()
     lit()
     pack()
-    if "--signs" not in sys.argv:
+    if "--card" in sys.argv:
+        card()
+    elif "--signs" not in sys.argv:
         card()
         peg()
         rug()

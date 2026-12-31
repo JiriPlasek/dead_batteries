@@ -102,6 +102,53 @@ def table_bump():
     return out
 
 
+def _settle(x, rise=0.03, hold=0.07, tau=0.15):
+    """Small things that were all thrown up at once and come down again: a crowd of clicks that thins out."""
+    t = np.arange(len(x)) / SR
+    return (x * np.minimum(t / rise, 1.0) * np.where(t < hold, 1.0, np.exp(-(t - hold) / tau))).astype(np.float32)
+
+
+def _mug(r, *hits):
+    """A mug that leaves the table and lands: (place in the recording, s, loudness), ..."""
+    return stack(*[(seg("f_mug_wood", a, a + 0.15, r, out=70), t, l) for a, t, l in hits])
+
+
+@sfx("fist_on_table", mix=-17, lufs=-15, bus="room", range_m=16, voices=2, pitch_var=0.05, limit_db=8, low=45)
+def fist_on_table():
+    """A grown man's fist, once, on the wooden rim. The table does not mind. What stands on it jumps and lands again: plastic, tin, a mug."""
+    hands = ((1.198, 1.42, 0.80, 0.95, "h_bridge_small", 1.0), (0.880, 1.17, 0.80, 1.06, "h_bridge_large", 1.05), (0.578, 0.80, 0.74, 0.9, "h_bridge_small", 0.88), (0.310, 0.56, 0.86, 1.0, "h_bridge_avg", 0.96))
+    things = (((seg("h_lego", 5.30, 5.72, 0.9, out=120), 0.055, -22.5), (seg("f_tray", 8.455, 8.90, 1.05, out=200), 0.060, -25.5), (_settle(seg("h_mug_spin", 1.215, 1.80, 1.0, out=150), 0.004, 0.10, 0.19), 0.085, -20.5)),
+              ((seg("h_domino_box", 0.22, 0.90, 0.85, out=120), 0.045, -23.5), (seg("bottlecaps", 0.24, 0.62, 0.9, out=150), 0.075, -26.5), (_mug(1.0, (19.198, 0.0, -20), (0.332, 0.128, -24), (0.425, 0.205, -29)), 0.100, -20.5)),
+              ((np.concatenate([seg("h_lego", 4.015, 4.21, 0.95, out=60), seg("h_lego", 5.40, 5.62, 0.95, out=90)]), 0.060, -22.5), (seg("f_tray", 4.862, 5.25, 0.92, out=200), 0.050, -25.5), (_settle(seg("h_mug_spin", 10.515, 10.88, 0.94, out=120), 0.004, 0.10, 0.17), 0.075, -20.5)),
+              ((lp(seg("h_pieces", 0.235, 0.72, 0.9, out=120), 6500), 0.050, -23.5), (seg("h_dishes", 0.415, 0.60, 0.92, out=90), 0.070, -26.5), (_mug(0.94, (8.603, 0.0, -20), (8.702, 0.11, -23), (0.425, 0.20, -28)), 0.110, -20.5)))
+    out = []
+    for i, ((a, b, r, br, slab, sr), (plastic, tin, mug)) in enumerate(zip(hands, things)):
+        fist = stack((hit("h_knock_heavy", a, b, r, start=-18, out=70), 0, -14), (hit("body_slam8", None, None, br, start=-14, out=100)[: int(0.2 * SR)], 0, -21), (hp(seg(slab, 0.0, 0.58, sr, out=200), 95), 0.001, -21))
+        fist = bell(bell(fist, 170, 3.0, 0.9), 450, 2.0, 1.0)
+        x = stack((fist, 0, -14), (_settle(plastic[0], 0.015, 0.10, 0.15), *plastic[1:]), (_settle(tin[0], 0.003, 0.08, 0.14), *tin[1:]), mug)
+        out.append(reverb(firm(x, 15), "room", -25)[: int((0.80, 0.75, 0.72, 0.78)[i] * SR)])
+    return out
+
+
+@sfx("fist_on_table_far", mix=-9, lufs=-11, range_m=400, voices=2, pitch_var=0.04, limit_db=9, low=24)
+def fist_on_table_far():
+    """The same fist for somebody three centimetres tall. It comes through the ground: the wood of the whole world, then the houses hop, then the dust."""
+    out = []
+    for i, (a, b, r, slab, sb, sr, lr) in enumerate(((1.198, 1.42, 0.34, "h_bridge_small", 0.50, 0.42, 0.55), (0.880, 1.17, 0.31, "h_bridge_large", 0.55, 0.46, 0.48), (0.578, 0.80, 0.37, "h_bridge_xl", 0.60, 0.50, 0.60))):
+        fist = hit("h_knock_heavy", a, b, r, start=-16, out=300)
+        wood = hp(seg(slab, 0.0, sb, sr, out=350), 48)
+        lid = hp(hit("h_chest", 1.055, 1.60, lr, start=-16, out=400), 48)
+        ground = sat(at(thump((70, 64, 76)[i], 27, 0.9, 0.20), -14), 7)
+        houses = seg(*(("h_domino_box", 0.13, 0.62, 0.52), ("h_case", 1.26, 1.80, 0.55), ("h_lego", 5.30, 5.72, 0.46))[i], out=300)
+        panels = seg("rebuild_ducts", 4.0 + 6 * i, 4.8 + 6 * i, 0.8, out=400)
+        dust = seg(*(("h_rockdust", 0.42, 2.30, 0.95), ("h_pebbles", 1.56, 3.30, 0.90), ("h_rockdust", 0.18, 2.10, 0.85))[i], out=600)
+        dirt = seg("soil13", 0.05 + 0.25 * i, 1.4 + 0.25 * i, 0.9, out=700)
+        x = stack((fist, 0, -11), (wood, 0, -12), (lid, 0.004, -13), (ground, 0, -16), (seg("boom_dist2", 0, 1.3, 1.0, out=800), 0, -20), (_settle(houses, 0.02, 0.22, 0.20), 0.085, -17), (_settle(panels, 0.02, 0.18, 0.22), 0.06, -20),
+                  (_settle(dust, 0.10, 0.40, 0.35), 0.20, -20), (_settle(dirt, 0.05, 0.30, 0.35), 0.13, -21.5))
+        out.append(fade(reverb(firm(x, 13.5), "big", -15)[: int(1.75 * SR)], 0, 500))
+    return out
+
+
 @sfx("sneeze_giant", mix=-9, lufs=-11, bus="room", range_m=900, voices=1, pitch_var=0.0, limit_db=8, low=24, start=-40)
 def sneeze_giant():
     """Two warnings, then the weather. The blast is at 2.55 s; 5 s long."""

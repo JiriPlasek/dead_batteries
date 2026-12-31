@@ -17,12 +17,13 @@ ORDER = []
 
 
 def sfx(id, mix, lufs=None, pitch_var=0.06, voices=6, range_m=60, bus="sfx", loop=False, start=-30.0, end=-50.0, out=None,
-        limit_db=6.0, low=28.0, q=None, rel=None):
+        limit_db=6.0, low=28.0, q=None, rel=None, lead=0.0):
     """Register a recipe. out: fade-out in ms (default: a tenth of the sound, at least 8 ms). low: rumble cut in Hz.
-    rel: how much louder or quieter than the group each file is, for ids whose files are steps of one scale."""
+    rel: how much louder or quieter than the group each file is, for ids whose files are steps of one scale.
+    lead: seconds of silence before the sound, for one that is started together with another and has to come after it."""
     def deco(fn):
         REG[id] = dict(fn=fn, mix=mix, lufs=lufs if lufs is not None else (-20.0 if loop else -16.0), pitch_var=pitch_var, voices=voices,
-                       range_m=range_m, bus=bus, loop=loop, start=start, end=end, out=out, limit_db=limit_db, low=low, q=q, rel=rel)
+                       range_m=range_m, bus=bus, loop=loop, start=start, end=end, out=out, limit_db=limit_db, low=low, q=q, rel=rel, lead=lead)
         ORDER.append(id)
         return fn
     return deco
@@ -39,7 +40,8 @@ def finish(x, m):
     x = trim(x, m["start"], m["end"])
     ms = 1000.0 * len(x) / SR
     x = fade(x, 0.7, m["out"] if m["out"] is not None else max(8.0, ms * 0.12))
-    return level(x, m["lufs"], max_limit_db=m["limit_db"])
+    x = level(x, m["lufs"], max_limit_db=m["limit_db"])
+    return np.concatenate([np.zeros(int(m["lead"] * SR), np.float32), x]) if m["lead"] else x
 
 
 # --- helpers for recipes -------------------------------------------------------------------------------------------
