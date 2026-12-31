@@ -66,6 +66,7 @@ var crawl_until := 0.0                     ## By everybody's clock: something ha
 var hits := 0
 var stains := 0
 var done_t := 0.0                          ## Since this fighter was out or had won.
+var face := 0.0                            ## Which way to turn with the prize.
 
 var net_pos := Vector3.ZERO
 var net_vel := Vector3.ZERO
@@ -223,6 +224,8 @@ func _decide(k: float, f: Fight) -> void:
 				again = true
 		S.DODGE:
 			want = way * 4.6 * size * (1.0 - smoothstep(0.12, Moves.DODGE_SECS, t))
+		S.WON:
+			yaw = rotate_toward(yaw, face, 5.0 * k)
 	if turn > 0.0 and gap > 0.05:
 		yaw = rotate_toward(yaw, yaw_to(d) if target else yaw, turn * k)
 	vel = vel.lerp(want, 1.0 - exp(-k * (22.0 if state in [S.HIT, S.DODGE] else 13.0)))

@@ -658,6 +658,13 @@ func bonus(value: int) -> void:
 	money_changed.emit(-1)
 
 
+## Host: money for one person, or from them.
+func tip(slot: int, value: int) -> void:
+	earned[slot] = int(earned.get(slot, 0)) + value
+	_dirty = true
+	money_changed.emit(slot)
+
+
 ## Rounds so that it comes out right on average: small coins and small bonuses still add up.
 static func _whole(v: float) -> int:
 	return int(v) + (1 if randf() < v - int(v) else 0)

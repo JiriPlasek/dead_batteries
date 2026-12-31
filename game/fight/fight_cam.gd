@@ -6,6 +6,7 @@ extends RefCounted
 const BACK := 1.95
 const LEAN := 0.60                         ## Round to the side, so that my own back is not in the way.
 const HIGH := 1.56
+const HERO := 2.4                          ## This far from whoever has won.
 
 var yaw := 0.0
 var pitch := -0.06
@@ -26,6 +27,9 @@ var _side := 1.0                           ## Over which shoulder.
 var watched: Fighter                       ## Who a watcher is looking at, for how long still, and at which two of them.
 var _watch_t := 0.0
 var _pair_t := 0.0
+var _hero: Fighter                         ## Who has just won, seen from the front.
+var _hero_t := 0.0
+var _hero_a := 0.0
 var _lean := LEAN
 
 
@@ -35,6 +39,7 @@ func begin(f: Fight) -> void:
 	_inside = null
 	_close = false
 	watched = null
+	_hero = null
 	_own = Vector2.ZERO
 	_own_t = 9.0
 	var me := f.me()
@@ -90,10 +95,42 @@ func aimed(f: Fight) -> Fighter:
 	return best
 
 
+## Nothing to do but watch: came only for that, or is through with their own argument.
+func watching(f: Fight) -> bool:
+	var me := f.me()
+	return me == null or _hero == null and (me.state == Fighter.S.WON or not me.alive() and me.done_t > 2.2)
+
+
 ## Only looking on, and at this argument?
 func looks_on(f: Fight, group: int) -> bool:
-	var me := f.me()
-	return (me == null or not me.alive() and me.done_t > 2.0) and watched != null and watched.group == group
+	return watching(f) and watched != null and watched.group == group
+
+
+## Is this argument the one on the screen?
+func follows(f: Fight, group: int) -> bool:
+	return looks_on(f, group) or f.me() != null and f.me().group == group
+
+
+func elsewhere() -> void:
+	_watch_t = 0.0
+
+
+## An argument is settled, and this is the picture for the newspaper.
+func look_at_winner(who: Fighter) -> void:
+	_hero = who
+	_hero_t = 0.0
+	_fresh = true
+	watched = who
+	_watch_t = 0.0
+	_hero_a = front(who.pos)
+
+
+## From which side: from the middle of the floor, where there is room; from the middle itself, with the table behind them.
+static func front(p: Vector3) -> float:
+	var d := Vector2(-p.x, 7.1 - p.z)
+	if d.length() < 1.0:
+		d = Vector2(d.x * 0.3, 1.0)
+	return atan2(d.x, d.y)
 
 
 ## Stays with one argument for a while, then goes to see how the others are getting on. A cut, not a walk.
@@ -108,7 +145,8 @@ func _watch(dt: float, f: Fight) -> void:
 	if here >= 0 and f.quarrels[here].winner >= 0:
 		_watch_t = minf(_watch_t, 2.6)
 	if here < 0 or _watch_t <= 0.0:
-		_watch_t = 7.0
+		# While money can still be put on somebody, everybody gets a look at every pair.
+		_watch_t = 7.0 if f.clock() > Fight.BETS_UNTIL else (Fight.COUNT_SECS + Fight.BETS_UNTIL) / n
 		for i in n:
 			var j := posmod(here + 1 + i, n)
 			if j != here and f.quarrels[j].winner < 0:
@@ -150,7 +188,17 @@ func update(dt: float, f: Fight) -> void:
 	var to: Vector3
 	var fov := 58.0
 	var quick := 9.0
-	if me and me.alive() or me and me.done_t < 2.2:
+	if _hero:
+		_hero_t += dt
+		if not is_instance_valid(_hero.person) or _hero_t > 4.2 and f.open_quarrels() > 0:
+			_hero = null
+			_watch_t = 0.0
+	if _hero:
+		var a := _hero_a + _hero_t * 0.09 - _own.x * 0.5
+		at = _hero.pos + Vector3(sin(a) * HERO, 0.95, cos(a) * HERO)
+		to = _hero.pos + Vector3.UP * 1.24 * _hero.size
+		fov = 43.0
+	elif not watching(f):
 		var foe := me.target
 		var d := (foe.pos - me.pos) if foe else me.fwd() * 1.4
 		d.y = 0.0
@@ -220,7 +268,8 @@ func update(dt: float, f: Fight) -> void:
 	if f.phase == Fight.F.COUNT:
 		_intro += dt
 		var k := smoothstep(0.0, 1.0, clampf(_intro / 2.5, 0.0, 1.0))
-		var mid := me.pos.lerp(me.target.pos, 0.5) if me and me.target else Vector3(0, 0, 7.1)
+		var one := me if me else watched
+		var mid := one.pos.lerp(one.target.pos, 0.5) if one and one.target else Vector3(0, 0, 7.1)
 		var a := yaw + lerpf(2.1, 0.0, k)
 		var far := mid + Vector3(sin(a) * 2.4, lerpf(0.55, 1.5, k), cos(a) * 2.4)
 		at = _clear(mid + Vector3.UP, far.lerp(at, smoothstep(0.55, 1.0, k)))
@@ -239,7 +288,7 @@ func update(dt: float, f: Fight) -> void:
 	_out_of_the_way(dt, f, me)
 	# Somebody has to hold a lamp, or half of it happens in the dark.
 	var by := _at + Vector3.UP * 1.1 + cam.global_basis.x * (-1.3 * _side)
-	Game.room.spotlight(by, _to, 0.0 if inside() else 0.55)
+	Game.room.spotlight(by, _to, 0.0 if inside() else (0.8 if _hero else 0.55))
 
 
 ## Whoever stands between the camera and the two it is about, is hardly there.
@@ -249,10 +298,15 @@ func _out_of_the_way(dt: float, f: Fight, me: Fighter) -> void:
 	var keep: Array[Person] = []
 	if inside():
 		keep.append(_inside.person)
-	elif me:
+	elif _hero:
+		keep.append(_hero.person)
+	elif not watching(f):
 		keep.append(me.person)
 		if me.target:
 			keep.append(me.target.person)
+	else:
+		for x in f.pair():
+			keep.append(x.person)
 	var people: Array[Person] = []
 	for x: Fighter in f.all.values():
 		people.append(x.person)
@@ -262,8 +316,6 @@ func _out_of_the_way(dt: float, f: Fight, me: Fighter) -> void:
 		var q := Vector2(p.position.x, p.position.z)
 		var near := Geometry2D.get_closest_point_to_segment(q, a, b)
 		var hide := p not in keep and (near.distance_to(q) < 0.42 and near.distance_to(b) > 0.35 or a.distance_to(q) < 0.75)
-		if me == null and not inside() and a.distance_to(q) > 0.9:
-			hide = false
 		p.fade(move_toward(p.faded, 0.86 if hide else 0.0, dt * 6.0))
 
 

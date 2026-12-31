@@ -86,6 +86,14 @@ func _on_told(what: String, slot: int, by: int) -> void:
 	var me := Net.my_slot
 	var mine := slot == me
 	var by_me := by == me
+	if what.begins_with("bet:"):
+		var much := int(what.trim_prefix("bet:"))
+		if much > 0:
+			_say("+$%d" % much, ["You always believed in them", "Dale pays out in small coins", "Friendship is one thing"].pick_random(), Look.GREEN, 4.0, 0.78, 64)
+			Sfx.ui("cash_big")
+		else:
+			_say("-$%d" % -much, ["They looked bigger on the way in", "That was the petrol money", "It is only money. It was yours"].pick_random(), Look.RED, 4.0, 0.78, 64)
+		return
 	if what.begins_with("snap:"):
 		var part: String = Moves.NAMES.get(what.trim_prefix("snap:"), "SOMETHING")
 		if mine or by_me or f.eye.looks_on(f, f.all[slot].group):
@@ -118,9 +126,9 @@ func _on_told(what: String, slot: int, by: int) -> void:
 			var q := f.quarrel_of(slot)
 			var prize := _prize_name(q)
 			if mine:
-				_say("YOURS", prize, Look.GREEN, 4.0, 0.29, 150)
+				_say("YOURS", prize, Look.GREEN, 4.0, 0.68, 150)
 			elif q and q.slots.has(me) or not f.all.has(me):
-				_say("%s TAKES IT" % f.title_of(slot).to_upper(), prize, Look.AMBER, 4.0, 0.29, 110)
+				_say("%s TAKES IT" % f.title_of(slot).to_upper(), prize, Look.AMBER, 4.0, 0.64, 110)
 
 
 func _prize_name(q: Fight.Quarrel) -> String:
@@ -216,7 +224,7 @@ func _draw() -> void:
 	if f.phase == Fight.F.CALL:
 		_draw_call(W, H)
 		return
-	var me := f.me()
+	var me := null if f.eye.watching(f) else f.me()
 	var rival := me.target if me else null
 	if me:
 		var low := 1.0 - clampf(me.hp / 35.0, 0.0, 1.0) if me.alive() else 0.0
@@ -232,12 +240,9 @@ func _draw() -> void:
 			_draw_side(rival, true, W)
 	else:
 		# Looking on: the two one is looking at.
-		var a := f.eye.watched
-		var b := a.target if a else null
-		if a:
-			_draw_side(a if b == null or a.slot < b.slot else b, false, W)
-		if b:
-			_draw_side(b if a.slot < b.slot else a, true, W)
+		var two := f.pair()
+		for i in two.size():
+			_draw_side(two[i], i == 1, W)
 	_draw_heads(me, rival)
 	_draw_middle(W, me)
 	if not f.eye.inside():
@@ -286,6 +291,34 @@ func _draw_side(x: Fighter, right: bool, W: float) -> void:
 			draw_circle(Vector2(x0 + w * 0.35 - (18.0 + (3 - i) * 20.0) * s, y + 41.0 * s), 6.5 * s, Color(0.03, 0.028, 0.025, 0.8))
 			draw_circle(Vector2(x0 + w * 0.35 - (18.0 + (3 - i) * 20.0) * s, y + 41.0 * s), 4.5 * s, (Look.GREEN if i < 3 else Look.AMBER) if on else Color(1, 1, 1, 0.16))
 	_draw_bones(x, Vector2(out + (14.0 * s if right else -110.0 * s), y - 38.0 * s), right)
+	_draw_bets(x, right, x0 + w * 0.5, y + 84.0 * s)
+
+
+## Whose money is on this one, and the key to put mine there.
+func _draw_bets(x: Fighter, right: bool, mid: float, y: float) -> void:
+	var f := Game.fight
+	var names: Array[String] = []
+	var mine := false
+	for b: int in f.bets:
+		if int(f.bets[b][0]) == x.slot:
+			if b == Net.my_slot:
+				mine = true
+			else:
+				names.append(f.title_of(b))
+	if mine:
+		var label := "YOUR $%d" % int(f.bets[Net.my_slot][2])
+		var tw := Look.big.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28 * s)).x
+		draw_set_transform(Vector2(mid, y - 8.0 * s), -0.03 if right else 0.03)
+		draw_rect(Rect2(-tw * 0.5 - 12.0 * s, -20.0 * s, tw + 24.0 * s, 40.0 * s), Look.AMBER)
+		draw_string(Look.big, Vector2(-tw * 0.5, 11.0 * s), label, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28 * s), Color(0.10, 0.09, 0.08))
+		draw_set_transform(Vector2.ZERO)
+		y += 40.0 * s
+	elif f.betting():
+		var caps: Array[String] = [Inputs.label(&"steer_right" if right else &"steer_left")]
+		Coach.draw_line_of(self, Vector2(mid, y), caps, "$%d on %s" % [mini(Fight.STAKE, Game.run.money_of(Net.my_slot)), x.title], s * 0.92, 1.0, false, true)
+		y += 40.0 * s
+	if not names.is_empty():
+		_str(Look.semi, Vector2(mid, y), "Money on %s: %s" % ["you" if x.slot == Net.my_slot else "them", ", ".join(names)], 22, Color(Look.AMBER, 0.9), 1)
 
 
 ## Runs out towards the middle of the screen.
@@ -377,6 +410,8 @@ func _draw_heads(me: Fighter, rival: Fighter) -> void:
 		if cam.is_position_behind(top):
 			continue
 		var q := cam.unproject_position(top)
+		if q.y < 190.0 * s:
+			continue                               # Under the bars.
 		var far := clampf(3.2 / maxf(cam.global_position.distance_to(top), 0.5), 0.6, 1.15)
 		var w := 104.0 * s * far
 		var ours := me == null or x.group == me.group
@@ -402,6 +437,8 @@ func _draw_middle(W: float, me: Fighter) -> void:
 		var icon := ItemCard.icon_for(p.id)
 		if icon:
 			draw_texture_rect(icon, Rect2(o - Vector2.ONE * 40.0 * s, Vector2.ONE * 80.0 * s), false)
+	if f.betting():
+		_str(Look.bold, Vector2(W * 0.5, 202.0 * s), "BETS CLOSE IN %d" % ceili(Fight.BETS_UNTIL - f.clock()), 22, Look.AMBER, 1)
 	if f.phase != Fight.F.GO:
 		return
 	if f.overtime():
@@ -418,7 +455,11 @@ func _draw_bottom(W: float, H: float, me: Fighter) -> void:
 		if f.lookers.has(Net.my_slot) and f.phase == Fight.F.GO:
 			var wait := f.lookers[Net.my_slot].next - Net.now()
 			var caps: Array[String] = [Inputs.label(&"punch")]
-			Coach.draw_line_of(self, Vector2(W * 0.5, H - 44.0 * s), caps, "Throw a bottle" if wait <= 0.0 else "Looking for another bottle", s, 1.0 if wait <= 0.0 else 0.45, false, true)
+			var more := f.open_quarrels() > 1
+			Coach.draw_line_of(self, Vector2(W * (0.41 if more else 0.5), H - 44.0 * s), caps, "Throw a bottle" if wait <= 0.0 else "Looking for another bottle", s, 1.0 if wait <= 0.0 else 0.45, false, true)
+			if more:
+				var other: Array[String] = [Inputs.label(&"power")]
+				Coach.draw_line_of(self, Vector2(W * 0.59, H - 44.0 * s), other, "Look at the other fight", s, 1.0, false, true)
 		return
 	if _keys > 0.01 and me.alive():
 		_draw_keys(W, H, _keys)

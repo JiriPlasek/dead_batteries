@@ -1,6 +1,6 @@
 extends Node
 ## Lets people hit each other and looks at it.
-##   --by-hand --n=2 [--who=ron,kev,...] [--alone] [--watch] [--quarrels=2]      who fights
+##   --by-hand --n=2 [--who=ron,kev,...] [--alone] [--watch [--bet]] [--quarrels=2]      who fights; --bet: money on the one on the left
 ##   --shots [--every=0.5] [--to=20] [--film] [--snap]     pictures; --film starts with the vote; --snap: a picture of every break
 ##   --runs=40                                              no pictures: how long, who wins, what breaks
 const OUT := "C:/github/personal/dead_batteries/shots/dev/fight_%s.jpg"
@@ -131,6 +131,27 @@ func _show(n: int) -> void:
 		for x: Fighter in f.all.values():
 			for b: String in x.wear:
 				x.wear[b] *= 0.3
+	if App.has("bet"):
+		var had: Dictionary[int, int] = {}
+		for s: int in Net.players:
+			Game.run.tip(s, 200)
+			had[s] = Game.run.money_of(s)
+		f.told.connect(func(what: String, slot: int, _by: int) -> void:
+			if what == "won":
+				await get_tree().process_frame
+				for s: int in f.bets:
+					print("%s wins. %s had %d on %s: %d -> %d" % [f.title_of(slot), f.title_of(s), f.bets[s][2], f.title_of(int(f.bets[s][0])), had[s], Game.run.money_of(s)]))
+		await _wait(0.5)
+		await App.shot(OUT % "bet_0")
+		for down: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = KEY_A
+			e.physical_keycode = KEY_A
+			e.pressed = down
+			Input.parse_input_event(e)
+			await _wait(0.15)
+		await _wait(0.3)
+		await App.shot(OUT % "bet_1")
 	var every := float(App.opt("every", "0.5"))
 	var next := 0.0
 	var i := 0

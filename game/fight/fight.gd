@@ -17,11 +17,14 @@ const COUNT_SECS := 3.0
 const LONG := 60.0                         ## After this long everything hurts twice as much...
 const LAST := 84.0                         ## ...and after this long the one who looks better wins.
 const AFTER_SECS := 4.6
+const STAKE := 50                          ## What those who only watch can put on somebody...
+const BETS_UNTIL := 8.0                    ## ...until so long after the bell.
 const DALE := 8                            ## Fights for himself when nobody else will.
 const FLOOR := Rect2(-4.2, 4.3, 8.4, 5.7)
 const TABLE_LIGHT := 0.45                  ## The table steps back, the open floor steps forward.
 const STRIPS := 1.25
 const SEND_EVERY := 4
+const ELBOWS := 0.72                       ## Nobody gets closer than this to somebody who only watches.
 ## Where each quarrel has its place, and where people stand who have come to look.
 const MIDDLES: Array[Array] = [[Vector3(0, 0, 7.1)], [Vector3(-2.1, 0, 7.1), Vector3(2.1, 0, 7.1)],
 	[Vector3(-2.5, 0, 6.2), Vector3(2.5, 0, 6.2), Vector3(0, 0, 8.6)], [Vector3(-2.4, 0, 5.9), Vector3(2.4, 0, 5.9), Vector3(-2.4, 0, 8.5), Vector3(2.4, 0, 8.5)]]
@@ -54,6 +57,7 @@ var quarrels: Array[Quarrel] = []
 var all: Dictionary[int, Fighter] = {}
 var lookers: Dictionary[int, Looker] = {}
 var bottles: Array[Bottle] = []
+var bets: Dictionary[int, Array] = {}      ## Who has money on somebody: on whom, in which quarrel, how much, how many times that they win.
 var t_go := 0.0
 var t_over := INF
 var fx: RoomFx
@@ -221,12 +225,13 @@ func catch_up(peer: int) -> void:
 	var state := {}
 	for f: Fighter in all.values():
 		state[f.slot] = [f.hp, f.breath, f.wear, f.broken, f.state, f.pos.x, f.pos.z, f.yaw]
-	_join_in.rpc_id(peer, list, t_go, phase, state)
+	_join_in.rpc_id(peer, list, t_go, phase, state, bets)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _join_in(list: Array[Array], t: float, phase_: int, state: Dictionary) -> void:
+func _join_in(list: Array[Array], t: float, phase_: int, state: Dictionary, bets_: Dictionary[int, Array]) -> void:
 	clear()
+	bets = bets_
 	t_go = t
 	t_over = INF
 	for x in list:
@@ -400,6 +405,7 @@ func clear() -> void:
 	all.clear()
 	lookers.clear()
 	quarrels.clear()
+	bets.clear()
 	if fx:
 		fx.settle()
 	phase = F.NONE
@@ -471,6 +477,8 @@ func _physics_process(dt: float) -> void:
 		phase = F.GO
 		Sfx.ui("brawl_bell_go")
 		changed.emit()
+	if phase == F.COUNT:
+		_listen()
 	if phase in [F.GO, F.OVER]:
 		_listen()
 		for f: Fighter in all.values():
@@ -508,14 +516,24 @@ func _listen() -> void:
 		w.block = Input.is_action_pressed(&"block")
 		w.dodge = w.dodge or Input.is_action_just_pressed(&"dodge")
 		f.target = eye.rival(f, self)
-	elif free and _punches > 0 and lookers.has(Net.my_slot):
-		_throw()
+	elif free and lookers.has(Net.my_slot):
+		if _punches > 0:
+			_throw()
+		if Input.is_action_just_pressed(&"power") and open_quarrels() > 1:
+			eye.elsewhere()
+		if betting():
+			var two := pair()
+			if Input.is_action_just_pressed(&"steer_left") and not two.is_empty():
+				bet(two[0].slot)
+			elif Input.is_action_just_pressed(&"steer_right") and two.size() > 1:
+				bet(two[1].slot)
 	_punches = 0
 
 
 ## Host: who has won what, and is it over?
 func _judge() -> void:
 	if phase == F.GO:
+		_bots_bet()
 		var open := false
 		for i in quarrels.size():
 			var q := quarrels[i]
@@ -555,10 +573,14 @@ func _won(i: int, slot: int) -> void:
 	if all.has(slot):
 		var f := all[slot]
 		f.set_state(Fighter.S.WON)
+		f.face = FightCam.front(f.pos) + PI + 0.25
 		f.person.play("win_pose", 0.25)
 		f.person.feel("angry", 0.0)
 		f.person.feel("grin", 1.0)
+	if all.has(slot) and (open_quarrels() == 0 or eye.follows(self, i)):
+		eye.look_at_winner(all[slot])
 	told.emit("won", slot, -1)
+	_pay_out(i, slot)
 	Sfx.ui("ko_bell" if quarrels.size() > 1 else "brawl_bell_over")
 	Sfx.at("crowd_cheer", Vector3(0, 1.6, 7.0), 0.0)
 	if slot == Net.my_slot:
@@ -919,6 +941,72 @@ func _react_all(noise: String) -> void:
 			_react(l, ["cheer", "facepalm", "cheer", "point"].pick_random())
 
 
+## The two a watcher is looking at, in the order of the bars at the top.
+func pair() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	if eye.watched:
+		out.append(eye.watched)
+		if eye.watched.target:
+			out.append(eye.watched.target)
+			if out[1].slot < out[0].slot:
+				out.reverse()
+	return out
+
+
+func open_quarrels() -> int:
+	var n := 0
+	for q in quarrels:
+		n += int(q.winner < 0)
+	return n
+
+
+## Is there still time to put money on somebody?
+func betting() -> bool:
+	return lookers.has(Net.my_slot) and phase in [F.COUNT, F.GO] and clock() < BETS_UNTIL and Game.run.money_of(Net.my_slot) > 0
+
+
+func bet(on_: int) -> void:
+	_bet.rpc(Net.my_slot, on_)
+
+
+## Everybody sees who has faith in whom.
+@rpc("any_peer", "call_local", "reliable", 5)
+func _bet(slot: int, on_: int) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if not phase in [F.COUNT, F.GO] or clock() > BETS_UNTIL + 1.0 or not lookers.has(slot) or not Net.players.has(slot) or (from != 0 and Net.players[slot].peer != from) or not all.has(on_):
+		return
+	var i := all[on_].group
+	var much := mini(STAKE, Game.run.money_of(slot))
+	if quarrels[i].winner >= 0 or much <= 0 or (bets.has(slot) and int(bets[slot][0]) == on_):
+		return
+	bets[slot] = [on_, i, much, quarrels[i].slots.size() - 1]
+	if slot == Net.my_slot:
+		Sfx.ui("vote_cast")
+	_react(lookers[slot], "point")
+
+
+## Host: machines like a flutter, too.
+func _bots_bet() -> void:
+	if _tick % 50 != 0 or clock() > BETS_UNTIL or lookers.is_empty():
+		return
+	var s: int = lookers.keys().pick_random()
+	if Net.players.has(s) and Net.players[s].bot and not bets.has(s) and not all.is_empty():
+		_bet.rpc(s, int(all.keys().pick_random()))
+
+
+## The others lose what they put in. Somebody has left? Then nobody has lost anything.
+func _pay_out(i: int, winner: int) -> void:
+	for s: int in bets:
+		var b := bets[s]
+		if int(b[1]) != i or not all.has(int(b[0])) or winner < 0:
+			continue
+		var gain := int(b[2]) * int(b[3]) if int(b[0]) == winner else -int(b[2])
+		if multiplayer.is_server():
+			Game.run.tip(s, gain)
+		if s == Net.my_slot:
+			told.emit("bet:%d" % gain, s, winner)
+
+
 ## Something to do for those who only came to look.
 func _throw() -> void:
 	var l := lookers[Net.my_slot]
@@ -1008,6 +1096,13 @@ func keep_inside(f: Fighter) -> void:
 			if d.length() < 0.001:
 				d = Vector3(0.01, 0, f.slot * 0.01 + 0.01)
 			f.pos += d.normalized() * (least - d.length()) * 0.5
+	# Those who look on do not step aside.
+	for l: Looker in lookers.values():
+		var d := Vector2(f.pos.x - l.spot.x, f.pos.z - l.spot.z)
+		if d.length() < ELBOWS and d.length() > 0.01:
+			d = d.normalized() * ELBOWS
+			f.pos.x = l.spot.x + d.x
+			f.pos.z = l.spot.z + d.y
 	var r := Fighter.RADIUS * f.size
 	for w in _walls:
 		var g := w.grow(r)

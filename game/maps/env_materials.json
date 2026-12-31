@@ -124,6 +124,8 @@
  "room_amp": {"set": "amp", "tile": 1.0, "dust": 0.2},
  "room_till": {"set": "till", "tile": 1.0, "dust": 0.2},
  "room_mic": {"set": "mic", "tile": 1.0, "dust": 0.2},
+ "room_desk": {"set": "desk", "tile": 1.0, "dust": 0.2},
+ "screen": {"flat": "26302c", "rough": 0.12},
  "room_glass_valve": {"flat": "c8a878", "rough": 0.04, "glass": true},
  "room_tube_dying": {"flat": "dcefdc", "glow": 5.0},
  "room_models": {"set": "models", "tile": 1.0, "dust": 0.2},
