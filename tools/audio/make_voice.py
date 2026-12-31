@@ -547,8 +547,20 @@ def finish(y, lufs=LUFS):
     return z
 
 
+# Dustin's factory announcements, through a small built-in speaker.
+DV = {"voice": {"bf_emma": 0.7, "bf_lily": 0.3}, "speed": 1.08, "recipe": 1}
+DV_SPEED = {"dv_eaten_2": 0.94}  # separate "foreign" from "object" over Hunger
+
+
 def make(id, event, say, speed=None, voice=None):
     seed = int(hashlib.md5(id.encode()).hexdigest()[:8], 16)
+    if event.startswith("dv_"):
+        parts = [sentence(t, DV["voice"], speed or DV["speed"]) for t in re.split(r"(?<=[.!?])\s+", say)]
+        x = np.concatenate([np.r_[np.zeros(2205), monotone(dsp.rate(t, 1.12), 245, 0.32)] for t in parts])
+        if len(x) > 3.92 * SR:
+            x = dsp.rate(x, len(x) / (3.92 * SR))
+        y = finish(dsp.lp(dsp.hp(x, 320), 7800), -15.0)
+        return np.pad(y, (0, max(1323, SR - len(y))))
     dry = speech(say, voice, speed, landlord(event))
     if landlord(event):
         return finish(ship(dry, seed, event in DYING), LL["lufs"])
@@ -564,6 +576,7 @@ NUM = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6
 
 
 def words(t):
+    t = t.replace("%", " percent")
     t = t.lower().replace("’", "'").replace("-", " ").replace("½", " and a half").replace("51.5", "51 and a half")
     out = []
     for w in re.findall(r"[a-z0-9']+", t):
@@ -572,6 +585,7 @@ def words(t):
     # number words to digits: "fifty one" and "51", "two thousand and nine" and "2009"
     s = " " + " ".join(out) + " "
     s = s.replace(" two thousand and nine ", " 2009 ").replace(" twenty five ", " 25 ").replace(" fifty one ", " 51 ").replace("'", "")
+    s = s.replace(" seventy five ", " 75 ")
     return [str(NUM[w]) if w in NUM else w for w in s.split()]
 
 
@@ -603,6 +617,11 @@ def hear(x):
 # --- everything together --------------------------------------------------------------------------------------------
 
 def key(id, event, text):
+    if event.startswith("dv_"):
+        recipe = [DV, text]
+        if id in DV_SPEED:
+            recipe.append(DV_SPEED[id])
+        return hashlib.sha1(json.dumps(recipe).encode()).hexdigest()[:16]
     if landlord(event):
         return hashlib.sha1(json.dumps([LL, SAY.get(text, text), event in DYING]).encode()).hexdigest()[:16]
     return hashlib.sha1(json.dumps([RECIPE, VOICE, SPEED, TAPE, LUFS, SAY.get(text, text), event in IN_PERSON, id in SQUEAL]).encode()).hexdigest()[:16]
@@ -632,7 +651,7 @@ def main():
     def publish():
         js = {}
         for e in lines:
-            ok = [{"file": "%s_%d.ogg" % (e, i + 1), "text": t, "secs": state["%s_%d" % (e, i + 1)]["secs"], **({"who": "landlord"} if landlord(e) else {})} for i, t in enumerate(lines[e])
+            ok = [{"file": "%s_%d.ogg" % (e, i + 1), "text": t, "secs": state["%s_%d" % (e, i + 1)]["secs"], **({"who": "landlord"} if landlord(e) else {"who": "dustin"} if e.startswith("dv_") else {})} for i, t in enumerate(lines[e])
                   if state.get("%s_%d" % (e, i + 1), {}).get("text") == t and os.path.exists(os.path.join(OUT, "%s_%d.ogg" % (e, i + 1)))]
             if ok:
                 js[e] = ok
@@ -650,7 +669,7 @@ def main():
             if "--force" not in opt and state.get(id, {}).get("key") == k and state[id].get("text") == text and os.path.exists(path):
                 continue
             best = None
-            usual = LL["speed"] if landlord(e) else SPEED
+            usual = DV_SPEED.get(id, DV["speed"]) if e.startswith("dv_") else LL["speed"] if landlord(e) else SPEED
             for speed in (usual, usual * 0.93, usual * 1.06, usual * 0.87):
                 y = make(id, e, SAY.get(text, text), speed)
                 h = hear(y)

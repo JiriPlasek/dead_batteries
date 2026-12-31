@@ -214,20 +214,24 @@ def voice():
                 fault(id, "secs %.2f but the file is %.2f s" % (o["secs"], len(x) / sr))
             l = mv.active(x)
             lo, hi = min(lo, l), max(hi, l)
-            if abs(l - (mv.LL["lufs"] if mv.landlord(e) else mv.LUFS)) > 0.8:
+            dustin = e.startswith("dv_")
+            if dustin and (not 1 <= len(x) / sr <= 4 or np.abs(x[:441]).max() > 0.01):
+                fault(id, "Dustin duration or onset")
+            if abs(l - (-15.0 if dustin else mv.LL["lufs"] if mv.landlord(e) else mv.LUFS)) > 0.8:
                 fault(id, "%.1f LUFS" % l)
             if np.abs(x).max() > 0.95:
                 fault(id, "peak %.2f" % np.abs(x).max())
             if np.abs(x[-441:]).max() > 0.01:
                 fault(id, "cut off at the end")
-            if (o.get("who") == "landlord") != mv.landlord(e):
+            if (o.get("who") == "landlord") != mv.landlord(e) or (o.get("who") == "dustin") != dustin:
                 fault(id, "who: %s" % o.get("who"))
             s = state.get(id, {})
             worst = min(worst, s.get("alike", 0))
             if s.get("alike", 0) < mv.PASS:
                 fault(id, "recogniser heard: %s   for: %s" % (s.get("heard"), t))
             # talking speed: something is wrong with a line that is far too short or long for its words
-            q = (len(x) / sr - 0.7) / max(1, len(t))
+            # Dustin has only a short lead and tail, without the PA effects.
+            q = (len(x) / sr - (0.08 if dustin else 0.7)) / max(1, len(t))
             if not 0.035 < q < 0.21:
                 fault(id, "%.2f s for %d letters" % (len(x) / sr, len(t)))
     for e in js:

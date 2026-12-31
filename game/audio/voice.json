@@ -482,5 +482,56 @@
 ],
 "du_last": [
  {"file": "du_last_1.ogg", "text": "That isn't music any more. That's a complaint.", "secs": 4.289}
+],
+"dv_25": [
+ {"file": "dv_25_1.ogg", "text": "Charging. Twenty-five percent.", "secs": 2.13, "who": "dustin"}
+],
+"dv_50": [
+ {"file": "dv_50_1.ogg", "text": "Charging. Fifty percent. Please do not stand on the charging station.", "secs": 3.95, "who": "dustin"}
+],
+"dv_75": [
+ {"file": "dv_75_1.ogg", "text": "Charging. Seventy-five percent. Dustin can see you.", "secs": 3.425, "who": "dustin"}
+],
+"dv_100": [
+ {"file": "dv_100_1.ogg", "text": "Fully charged. Thank you for waiting.", "secs": 2.379, "who": "dustin"}
+],
+"dv_wake": [
+ {"file": "dv_wake_1.ogg", "text": "Good evening. Cleaning has started.", "secs": 2.292, "who": "dustin"}
+],
+"dv_charge": [
+ {"file": "dv_charge_1.ogg", "text": "Obstacle detected. Removing obstacle.", "secs": 2.701, "who": "dustin"},
+ {"file": "dv_charge_2.ogg", "text": "Please lift your feet.", "secs": 1.441, "who": "dustin"}
+],
+"dv_ram": [
+ {"file": "dv_ram_1.ogg", "text": "Dustin is stuck. Please help Dustin.", "secs": 2.569, "who": "dustin"},
+ {"file": "dv_ram_2.ogg", "text": "Error four. Wall.", "secs": 1.686, "who": "dustin"}
+],
+"dv_knives": [
+ {"file": "dv_knives_1.ogg", "text": "Side brushes extended.", "secs": 1.607, "who": "dustin"},
+ {"file": "dv_knives_2.ogg", "text": "Now cleaning the edges.", "secs": 1.383, "who": "dustin"}
+],
+"dv_suck": [
+ {"file": "dv_suck_1.ogg", "text": "Carpet detected. Increasing power.", "secs": 2.542, "who": "dustin"},
+ {"file": "dv_suck_2.ogg", "text": "Deep clean.", "secs": 1.0, "who": "dustin"}
+],
+"dv_dust": [
+ {"file": "dv_dust_1.ogg", "text": "Bin full. Emptying bin.", "secs": 2.139, "who": "dustin"}
+],
+"dv_eaten": [
+ {"file": "dv_eaten_1.ogg", "text": "You have been tidied up.", "secs": 1.328, "who": "dustin"},
+ {"file": "dv_eaten_2.ogg", "text": "Foreign object removed.", "secs": 1.722, "who": "dustin"}
+],
+"dv_lid": [
+ {"file": "dv_lid_1.ogg", "text": "Please do not open the lid during operation.", "secs": 2.341, "who": "dustin"},
+ {"file": "dv_lid_2.ogg", "text": "Changing the music. One moment.", "secs": 2.204, "who": "dustin"}
+],
+"dv_faster": [
+ {"file": "dv_faster_1.ogg", "text": "Turbo mode.", "secs": 1.061, "who": "dustin"}
+],
+"dv_last": [
+ {"file": "dv_last_1.ogg", "text": "Battery low. Dustin does not mind.", "secs": 2.376, "who": "dustin"}
+],
+"dv_dead": [
+ {"file": "dv_dead_1.ogg", "text": "Cleaning complete. Good night.", "secs": 1.996, "who": "dustin"}
 ]
 }
