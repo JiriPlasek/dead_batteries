@@ -140,6 +140,49 @@ static func draw_mark(c: CanvasItem, r: int, at: Vector2, size: float, col: Colo
 	c.draw_colored_polygon(p, col)
 
 
+## The four kinds of damage that have a name, each a shape of its own: a flame, a snowflake, a drop with two bubbles, a bolt.
+static func draw_element(c: CanvasItem, e: int, at: Vector2, size: float, col: Color) -> void:
+	match e:
+		Element.FIRE:
+			c.draw_colored_polygon(_shape(FLAME, at, size), col)
+			c.draw_colored_polygon(_shape(FLAME_IN, at, size), Color(col.darkened(0.62), col.a))
+		Element.FROST:
+			for i in 6:
+				var d := Vector2.from_angle(PI * i / 3.0 - PI * 0.5)
+				var n := d.orthogonal()
+				var w := maxf(size * 0.115, 1.2)
+				c.draw_line(at, at + d * size * 0.54, col, w, true)
+				c.draw_line(at + d * size * 0.27, at + (d * 0.43 + n * 0.17) * size, col, w * 0.85, true)
+				c.draw_line(at + d * size * 0.27, at + (d * 0.43 - n * 0.17) * size, col, w * 0.85, true)
+		Element.ACID:
+			c.draw_colored_polygon(_shape(DROP, at, size), col)
+			c.draw_circle(at + Vector2(0.36, -0.30) * size, size * 0.12, col, true, -1.0, true)
+			c.draw_circle(at + Vector2(0.44, 0.02) * size, size * 0.075, col, true, -1.0, true)
+		Element.ELECTRIC:
+			c.draw_colored_polygon(_shape(BOLT, at, size), col)
+
+
+## The same inside a shield: somebody takes less of that.
+static func draw_resist(c: CanvasItem, e: int, at: Vector2, size: float, alpha := 1.0, hit := 0.0) -> void:
+	c.draw_colored_polygon(_shape(SHIELD, at, size * 1.24), Color(0.02, 0.018, 0.015, 0.9 * alpha))
+	c.draw_colored_polygon(_shape(SHIELD, at, size * 1.10), Color(Element.colour(e).lerp(PAPER, 0.35).lerp(Color.WHITE, hit), alpha))
+	c.draw_colored_polygon(_shape(SHIELD, at, size * 0.90), Color(Color(0.10, 0.09, 0.08).lerp(Element.colour(e), 0.55 * hit), alpha))
+	draw_element(c, e, at + Vector2(0, -0.02) * size, size * 0.56, Color(Element.colour(e).lerp(Color.WHITE, 0.15 + 0.6 * hit), alpha))
+
+
+const FLAME: PackedVector2Array = [Vector2(0.04, -0.58), Vector2(0.10, -0.36), Vector2(0.27, -0.16), Vector2(0.37, 0.08), Vector2(0.33, 0.31), Vector2(0.18, 0.48), Vector2(0.0, 0.53),
+	Vector2(-0.18, 0.48), Vector2(-0.33, 0.31), Vector2(-0.37, 0.10), Vector2(-0.31, -0.10), Vector2(-0.21, -0.24), Vector2(-0.15, -0.06), Vector2(-0.05, -0.20), Vector2(-0.03, -0.42)]
+const FLAME_IN: PackedVector2Array = [Vector2(0.03, 0.02), Vector2(0.15, 0.20), Vector2(0.13, 0.36), Vector2(0.0, 0.44), Vector2(-0.13, 0.36), Vector2(-0.14, 0.22), Vector2(-0.05, 0.14)]
+const DROP: PackedVector2Array = [Vector2(-0.08, -0.55), Vector2(0.04, -0.28), Vector2(0.19, -0.04), Vector2(0.25, 0.16), Vector2(0.21, 0.34), Vector2(0.09, 0.47), Vector2(-0.08, 0.52),
+	Vector2(-0.25, 0.47), Vector2(-0.37, 0.34), Vector2(-0.41, 0.16), Vector2(-0.35, -0.04), Vector2(-0.20, -0.28)]
+const BOLT: PackedVector2Array = [Vector2(0.10, -0.58), Vector2(-0.31, 0.09), Vector2(-0.04, 0.09), Vector2(-0.16, 0.58), Vector2(0.32, -0.13), Vector2(0.04, -0.13), Vector2(0.26, -0.58)]
+const SHIELD: PackedVector2Array = [Vector2(-0.48, -0.44), Vector2(-0.22, -0.46), Vector2(0.0, -0.58), Vector2(0.22, -0.46), Vector2(0.48, -0.44), Vector2(0.47, 0.06), Vector2(0.30, 0.38), Vector2(0.0, 0.62), Vector2(-0.30, 0.38), Vector2(-0.47, 0.06)]
+
+
+static func _shape(p: PackedVector2Array, at: Vector2, size: float) -> PackedVector2Array:
+	return Transform2D(0.0, Vector2.ONE * size, 0.0, at) * p
+
+
 ## Words with an edge around them, readable on anything. `s` is the scale of the whole interface.
 static func write(on: CanvasItem, s: float, f: Font, p: Vector2, words: String, size_: int, col: Color, align := 0, shadow := 0.7) -> void:
 	size_ = maxi(6, roundi(size_ * s))

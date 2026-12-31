@@ -250,7 +250,7 @@ func _smoulder(b: Build, dt: float) -> void:
 		return
 	_aura_t = 0.5
 	for f in Game.horde.near(p + Vector3.UP * 0.6, r):
-		Arsenal.strike(car.slot, f, b.fx("aura_burn") * 0.5, Foe.IGNITE | Foe.DOT, Vector3.ZERO, 0.0)
+		Arsenal.strike(car.slot, f, b.fx("aura_burn") * 0.5, Foe.IGNITE | Foe.DOT | Element.FIRE_HIT, Vector3.ZERO, 0.0)
 
 
 # --- Garden Gnome ----------------------------------------------------------------------------------------------------------------------

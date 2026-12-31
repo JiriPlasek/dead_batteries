@@ -130,7 +130,7 @@ static func describe_gun(g: Content.Gun, b: Build = null) -> String:
 	var at := b.upgrade_at(g.id)
 	if at >= 0:
 		var mk := b.guns[at].mk + 1
-		var gain := "" if g.kind == "hole" else "Damage a second: %d > %d. " % [b.worth(g.id, mk - 1, at == 0), b.worth(g.id, mk, at == 0)]
+		var gain := "" if g.kind == "hole" else "Damage a second: %d > %d%s. " % [b.worth(g.id, mk - 1, at == 0), b.worth(g.id, mk, at == 0), _each(g, mk)]
 		match mk:
 			2:
 				return gain + "Next, Mk III: " + g.mk3
@@ -141,12 +141,17 @@ static func describe_gun(g: Content.Gun, b: Build = null) -> String:
 		return gain + "New: " + g.mk5
 	if g.kind == "hole":
 		return WHAT["hole"]
-	return "%s %d damage a second if you aim it, %d on the side." % [WHAT.get(g.kind, "Shoots things."), b.worth(g.id, 1, true), b.worth(g.id, 1, false)]
+	return "%s %d damage a second%s if you aim it, %d on the side." % [WHAT.get(g.kind, "Shoots things."), b.worth(g.id, 1, true), _each(g, 1), b.worth(g.id, 1, false)]
+
+
+## A chain does its damage to several people, to each of them once.
+static func _each(g: Content.Gun, mk: int) -> String:
+	return " to each of %d" % g.links(mk) if g.kind == "chain" else ""
 
 
 const WHAT: Dictionary[String, String] = {
 	"bullet": "Fast and straight.", "pellets": "Huge up close.", "rocket": "Explodes.", "flame": "Short flame, sets things alight.", "glob": "Sticky puddles that slow.",
-	"saw": "Goes through people and bounces.", "beam": "Hotter the longer it touches.", "chain": "Jumps from one to the next.", "rail": "Charges, then goes through everything.",
+	"saw": "Goes through people and bounces.", "beam": "Hotter the longer it touches.", "chain": "Jumps from one to the next. One hit in eight stuns.", "rail": "Charges, then goes through everything.",
 	"mortar": "Lobs a shell with a very large bang.", "finger": "Squashes what you point at.", "lens": "Burns a spot you steer.", "papers": "Homing, and they explode.",
 	"hole": "Opens a drain in the ground. Whoever stands near it does not stand there for long.", "wasps": "Find somebody by themselves.",
 }
@@ -226,6 +231,14 @@ func _draw() -> void:
 		draw_texture_rect(pic, Rect2(r.position + Vector2(5, 7), r.size), false, Color(0, 0, 0, 0.28))
 		draw_texture_rect(pic, r, false, Color(dim, dim, dim, 1.0))
 	draw_texture_rect(_blister, well, false)
+	var made: int = Content.guns[id].element if kind == "gun" and Content.guns.has(id) else Element.NONE
+	if made != Element.NONE:
+		# Its own dark label: the colours of the paper mean how rare something is.
+		var says := Element.title(made).to_upper()
+		var wide := Look.bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 42.0
+		draw_rect(Rect2(o + Vector2(22, 76), Vector2(wide, 27)), Color(0.07, 0.062, 0.054, 0.92))
+		Look.draw_element(self, made, o + Vector2(38, 89.5), 19.0, Element.colour(made))
+		_words(Look.bold, o + Vector2(53, 96), says, 19, Look.PAPER)
 	if tag != "":
 		var tw := Look.bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 22.0
 		draw_rect(Rect2(o + Vector2(22, 202), Vector2(tw, 27)), Color("7d1408") if wasted else Color("1d5f13"))

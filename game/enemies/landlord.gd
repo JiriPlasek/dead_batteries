@@ -1479,7 +1479,7 @@ func _fire(gun: int, to: Vector3, late: float) -> void:
 	var tip := body.muzzle(gun)
 	var dir := (to - tip).normalized()
 	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * Game.horde.dmg_scale, late, "landlord")
-	Game.vfx.flash(tip, dir, 2.2, Color(0.5, 1.0, 0.35))
+	Game.vfx.flash(tip, dir, 2.2, Color(0.65, 0.4, 1.0))
 
 
 func _run_bursts(now: float, dt: float) -> void:

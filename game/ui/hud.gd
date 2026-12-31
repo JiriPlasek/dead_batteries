@@ -12,6 +12,8 @@ class Pop:
 	var drift := Vector2.ZERO
 	var value := 0.0
 	var foe := -1
+	var made := Element.NONE
+	var less := false                  ## Part of it was shrugged off.
 
 class Hurt:
 	var from := Vector3.ZERO
@@ -72,7 +74,11 @@ func _ready() -> void:
 	Game.cars.hurt_by.connect(_on_hurt)
 	Game.cars.went_down.connect(func(slot: int, cause: String) -> void:
 		if slot == Net.my_slot:
-			_killer = Content.culprit(cause))
+			_killer = Content.culprit(cause)
+			# "Killed by acid · Acid" helps nobody.
+			var what := Element.title(Game.cars.made)
+			if what != "" and not _killer.to_lower().contains(what.to_lower()):
+				_killer += " · " + what)
 	Game.run.phase_changed.connect(_on_phase)
 	Game.loot.collected.connect(func(kind: int, slot: int, value: int) -> void:
 		if kind == Loot.Kind.COIN:
@@ -89,14 +95,20 @@ func _on_struck(f: Foe, d: float, flags: int, slot: int) -> void:
 	if slot != Net.my_slot or d <= 0.0:
 		return
 	var crit := flags & Foe.CRIT != 0
+	var less := f.lets_in(flags) < 1.0
+	if less:
+		f.shrugged = Net.now()
+		if f.boss:
+			f.boss.shrugged = f.shrugged
 	if flags & Foe.DOT == 0:
 		_mark = 1.0
 		_mark_kind = 1 if crit else 0
 	if not Settings.on("game/numbers"):
 		return
-	# Fast guns add up on one number instead of raining digits.
+	# Fast guns add up on one number instead of raining digits. What is made of something else counts by itself.
+	var made := Element.of(flags)
 	for p in pops:
-		if p.foe == f.id and p.t < 0.28 and not crit:
+		if p.foe == f.id and p.made == made and p.t < 0.28 and not crit:
 			p.value += d
 			p.text = str(roundi(p.value))
 			p.t = minf(p.t, 0.1)
@@ -104,10 +116,12 @@ func _on_struck(f: Foe, d: float, flags: int, slot: int) -> void:
 			return
 	var p := Pop.new()
 	p.foe = f.id if not crit else -1
+	p.made = made
+	p.less = less
 	p.value = d
 	p.at = f.centre() + Vector3.UP * f.top() * 0.45
 	p.text = str(maxi(1, roundi(d)))
-	p.col = Look.AMBER if crit else (Color(1.0, 0.55, 0.2) if flags & Foe.DOT else Color(0.96, 0.94, 0.88))
+	p.col = Look.AMBER if crit else (Color(0.96, 0.94, 0.88) if made == Element.NONE else Element.colour(made).lerp(Color.WHITE, 0.25))
 	p.size = clampi(roundi((22.0 + sqrt(d) * 1.5) * (1.25 if crit else 1.0)), 20, 58)
 	p.drift = Vector2(randf_range(-26, 26), randf_range(-70, -46))
 	pops.append(p)
@@ -124,8 +138,10 @@ func killed(f: Foe, flags: int, streak: int) -> void:
 		_streak_word = "ROADKILL"
 	elif flags & Foe.BLAST:
 		_streak_word = "IN PIECES"
-	elif flags & Foe.DOT:
+	elif flags & Foe.DOT and flags & Foe.IGNITE:
 		_streak_word = "MEDIUM RARE"
+	elif flags & Foe.DOT and flags & Foe.BLEED:
+		_streak_word = "BLED DRY"
 	else:
 		_streak_word = "DOWN"
 
@@ -470,6 +486,11 @@ func _draw_boss(W: float) -> void:
 	var x := W * 0.5 - w * 0.5 + sin(_boss_hit * 30.0) * 3.0 * _boss_hit * s
 	var y := 74.0 * s
 	_str(Look.big, Vector2(x, y - 14.0 * s), b.title.to_upper(), 36, Look.PAPER)
+	if b.resists != Element.NONE:
+		var at := x + Look.big.get_string_size(b.title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(36 * s)).x + 30.0 * s
+		var since := Net.now() - b.shrugged
+		Look.draw_resist(self, b.resists, Vector2(at, y - 28.0 * s), 30.0 * s, 1.0, clampf(1.0 - since * 3.0, 0.0, 1.0))
+		_str(Look.bold, Vector2(at + 24.0 * s, y - 18.0 * s), "%s -%d%%" % [Element.title(b.resists), roundi(Element.LESS * 100.0)], 22, Look.PAPER)
 	_str(Look.big, Vector2(x + w, y - 14.0 * s), "%d%%" % ceili(_boss * 100.0), 30, Look.PAPER, 2)
 	_bar(Rect2(x, y, w, 24.0 * s), _boss, Look.RED.lerp(Color.WHITE, _boss_hit * 0.35), _boss_ghost, 3)
 	# One tile per plate: what is still in the way.
@@ -496,17 +517,35 @@ func _draw_world(me: Car) -> void:
 		var q := _on_screen(p.at) + p.drift * s * (1.0 - pow(1.0 - k, 2.0))
 		var grow := 1.0 + 0.5 * maxf(0.0, 1.0 - p.t * 9.0)
 		var far := clampf(1.25 - eye.distance_to(p.at) / 130.0, 0.55, 1.0)
-		_str(Look.big, q, p.text, roundi(p.size * grow * far), Color(p.col, 1.0 - smoothstep(0.55, 1.0, k)), 1, 0.85)
+		var fade := 1.0 - smoothstep(0.55, 1.0, k)
+		_str(Look.big, q, p.text, roundi(p.size * grow * far), Color(p.col.darkened(0.25) if p.less else p.col, fade), 1, 0.85)
+		if p.less:
+			Look.draw_resist(self, p.made, q - Vector2(Look.big.get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(p.size * grow * far * s)).x * 0.5 + 13.0 * s, p.size * 0.36 * far * s), 17.0 * far * s, fade)
+	var badges := 0
 	for f in Game.horde.list:
-		if f.elite and not f.under and not cam.is_position_behind(f.show):
-			var top := f.show + Vector3.UP * (f.top() + 0.7)
-			var d := eye.distance_to(top)
-			if d < 120.0:
-				var q := _on_screen(top)
-				var w := clampf(1700.0 / d, 46.0, 130.0) * s
-				_bar(Rect2(q.x - w * 0.5, q.y, w, 7.0 * s), f.hp / maxf(f.max_hp, 1.0), Look.RED)
-				if f.def.elite:
-					_str(Look.bold, Vector2(q.x, q.y - 9.0 * s), f.def.name.to_upper(), 20, Look.PAPER, 1)
+		if f.under or not f.elite and f.def.resists == Element.NONE or cam.is_position_behind(f.show):
+			continue
+		var since := Net.now() - f.shrugged
+		# Elites wear theirs for as long as one sees their health. On the others it shows when it matters: while one aims at them, and when
+		# they have just shrugged something off.
+		var badge := f.def.resists != Element.NONE and (f.elite or badges < 3 and (f == cam.aim_foe or since < 1.1))
+		if not f.elite and not badge:
+			continue
+		var top := f.show + Vector3.UP * (f.top() + 0.7)
+		var d := eye.distance_to(top)
+		if d > 120.0:
+			continue
+		var q := _on_screen(top)
+		var at := q
+		if f.elite:
+			var w := clampf(1700.0 / d, 46.0, 130.0) * s
+			_bar(Rect2(q.x - w * 0.5, q.y, w, 7.0 * s), f.hp / maxf(f.max_hp, 1.0), Look.RED)
+			if f.def.elite:
+				_str(Look.bold, Vector2(q.x, q.y - 9.0 * s), f.def.name.to_upper(), 20, Look.PAPER, 1)
+			at += Vector2(w * 0.5 + 16.0 * s, 3.0 * s)
+		if badge:
+			badges += 1
+			_draw_shrug(f, at, 24.0 if f.elite else 27.0, clampf(1.0 - since * 3.0, 0.0, 1.0))
 	if me and me.alive and me.hp < me.max_hp() * 0.6:
 		_draw_medkits(me)
 	_draw_rush()
@@ -550,6 +589,18 @@ func _draw_world(me: Car) -> void:
 		_str(Look.bold, q + Vector2(0, 44.0 * s), Units.far((pg[0] as Vector3).distance_to(me.global_position)), 20, col, 1)
 
 
+## What it takes less of. The first few times it says so in words as well.
+func _draw_shrug(f: Foe, at: Vector2, size_: float, hit: float) -> void:
+	var e := f.def.resists
+	Look.draw_resist(self, e, at, size_ * (1.0 + 0.18 * hit) * s, 1.0, hit)
+	if f == Game.cam.aim_foe or hit > 0.0:
+		var told: float = _told.get(e, 0.0)
+		if told < 6.0:
+			_told[e] = told + get_process_delta_time()
+			_str(Look.bold, at + Vector2(size_ * 0.9, size_ * 0.32) * s, "%d%% LESS FROM %s" % [roundi(Element.LESS * 100.0), Element.title(e).to_upper()], 19, Color(Look.PAPER, clampf((6.0 - told) * 2.0, 0.0, 1.0)))
+
+
+var _told: Dictionary[int, float] = {} ## Seconds that each of the four has been explained for.
 var _edge_at := Vector2.ZERO
 
 
@@ -705,6 +756,10 @@ func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
 		var col: Color = Content.RARITY_COLOURS[g.def().rarity]
 		var name_ := g.def().name.to_upper()
 		var mk: String = ["", "", " II", " III", " IV", " V"][g.mk]
+		var e := g.def().element
+		if e != Element.NONE:
+			var wide := (Look.big if i == 0 else Look.bold).get_string_size(name_ + mk, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi((34 if i == 0 else 23) * s)).x
+			Look.draw_element(self, e, Vector2(x - wide - (17.0 if i == 0 else 13.0) * s, y - (13.0 if i == 0 else 8.0) * s), (25.0 if i == 0 else 18.0) * s, Element.colour(e))
 		if i == 0:
 			_str(Look.big, Vector2(x, y), name_ + mk, 34, col, 2)
 			y -= 40.0 * s
@@ -789,7 +844,11 @@ func _draw_builds(W: float, H: float) -> void:
 		p.y += 62.0 * s
 		for g in c.build.guns:
 			Look.draw_mark(self, g.def().rarity, p + Vector2(8, -8) * s, 15.0 * s, Content.RARITY_COLOURS[g.def().rarity])
-			_str(Look.bold, p + Vector2(24, 0) * s, "%s%s" % [g.def().name, ["", "", " II", " III", " IV", " V"][g.mk]], 23, Content.RARITY_COLOURS[g.def().rarity])
+			var words := "%s%s" % [g.def().name, ["", "", " II", " III", " IV", " V"][g.mk]]
+			_str(Look.bold, p + Vector2(24, 0) * s, words, 23, Content.RARITY_COLOURS[g.def().rarity])
+			if g.def().element != Element.NONE:
+				var wide := Look.bold.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(23 * s)).x
+				Look.draw_element(self, g.def().element, p + Vector2(38.0 * s + wide, -8.0 * s), 18.0 * s, Element.colour(g.def().element))
 			p.y += 27.0 * s
 		p.y += 8.0 * s
 		var left := int((h - (p.y - y0 - ((i - 1) / 4) * h)) / (24.0 * s)) - 1

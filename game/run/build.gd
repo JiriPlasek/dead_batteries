@@ -245,7 +245,7 @@ static func _says(k: String, each: float, n: int) -> String:
 		"air_jumps":
 			return "jump as often as you like" + (", each jump %d%% harder" % (20 * (n - 1)) if n > 1 else "")
 		"hazmat":
-			return "immune to acid and fire"
+			return "fire and acid do nothing to you"
 		"float":
 			return "fall slower while holding jump"
 		"contagion":
@@ -291,14 +291,14 @@ static func tow_reach(n: float) -> float:
 	return 11.0 + 5.0 * (n - 1.0)
 
 
-## What a gun does to one target in a second on this car, luck aside.
+## What a gun does to one target in a second on this car, luck and shields aside.
 func per_second(slot: int) -> int:
 	return worth(guns[slot].id, guns[slot].mk, slot == 0)
 
 
 func worth(id: String, mk: int, main: bool) -> int:
 	var g := Content.guns[id]
-	return roundi(g.dmg * g.count * g.rate * MK_DMG[mk - 1] * MK_RATE[mk - 1] * dmg * rate * (MAIN_DMG if main else SIDE_DMG * SIDE_RATE))
+	return roundi(g.dmg * (1 if g.kind == "chain" else g.count) * g.rate * MK_DMG[mk - 1] * MK_RATE[mk - 1] * dmg * rate * (MAIN_DMG if main else SIDE_DMG * SIDE_RATE))
 
 
 func pack() -> Dictionary:

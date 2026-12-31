@@ -215,7 +215,7 @@ func fired(f: Foe, from: Vector3, dir: Vector3, kind: int) -> void:
 	if f.node is MachineModel:
 		from = (f.node as MachineModel).muzzle(from)
 	if kind == Horde.KIND_PLASMA:
-		Game.vfx.flash(from, dir, 0.7, Color(0.3, 1.0, 0.4))
+		Game.vfx.flash(from, dir, 0.7, Color(0.6, 0.35, 1.0))
 		Sfx.at("alien_shot", from)
 	else:
 		Game.vfx.flash(from, dir, 0.8, Color(1.0, 0.7, 0.35))
@@ -617,7 +617,7 @@ func _ray(f: Foe, dt: float) -> void:
 		f.goal = to
 		if absf(to.y - Game.ground(to)) < 1.0:
 			Game.arena.scorch(to, 1.15)
-			Game.shots.zone("fire", to, 0.9, 1.8, 14.0 * horde.dmg_scale, -1, false)
+			Game.shots.zone("fire", to, 0.9, 1.8, 14.0 * horde.dmg_scale, -1, false, f.def.id)
 
 
 ## Goes where the car goes. What can be hit of him is where he is seen, however far he leans.

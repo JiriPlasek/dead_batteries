@@ -73,6 +73,7 @@ var climb := 0.0
 var goal := Vector3.ZERO
 var how := 0                       ## What it is winding up for: Horde.How.
 var blink_at := 0.0                ## Not before then does it step out of somebody's way again.
+var shrugged := -9.0               ## When it last took less from something of mine than I threw at it.
 
 # All or nothing over the last few metres, and what comes of it. Whose car it hangs on is the same on every machine.
 var lunge_at := 0.0                ## Not before then does it try again.
@@ -175,6 +176,12 @@ func core(p: Vector3) -> Vector3:
 		if q.distance_squared_to(p) < best.distance_squared_to(p):
 			best = q
 	return best
+
+
+## How much of something made like this gets through to it.
+func lets_in(flags: int) -> float:
+	var e := boss.resists if boss else def.resists
+	return 1.0 - Element.LESS if e != Element.NONE and e == Element.of(flags) else 1.0
 
 
 func radius() -> float:

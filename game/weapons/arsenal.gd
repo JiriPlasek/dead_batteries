@@ -368,12 +368,12 @@ func _rail(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, dmg: flo
 	Game.vfx.light(from.lerp(end, 0.4), g.colour, 5.0, 16.0, 0.2)
 	for h: Array in Game.horde.along(from, dir, from.distance_to(end), 0.45):
 		if car.mine:
-			strike(car.slot, h[1], dmg, Foe.PIERCE_SHIELD | (Foe.STUN if m.mk >= 5 else 0), dir, g.knock)
+			strike(car.slot, h[1], dmg, Foe.PIERCE_SHIELD | Element.hit(g.element) | (Foe.STUN if m.mk >= 5 else 0), dir, g.knock)
 	if car.mine:
 		car.shove(-dir * 4.0)
 		if m.mk >= 5:
 			for k in 5:
-				Game.shots.zone("fire", from.lerp(end, 0.15 + k * 0.18), 2.0, 2.0, dmg * 0.15, car.slot, true)
+				Game.shots.zone("live", from.lerp(end, 0.15 + k * 0.18), 2.0, 2.0, dmg * 0.15, car.slot, true)
 
 
 func _flame(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, dmg: float) -> void:
@@ -390,7 +390,7 @@ func _flame(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, dmg: fl
 		var to := f.centre() - from
 		var d := to.length()
 		if d < reach + f.radius() and (d < 2.5 or to.dot(dir) / d > cone - f.radius() / maxf(d, 1.0)) and Game.horde.clear_line(from, f.centre()):
-			strike(car.slot, f, dmg, Foe.IGNITE | Foe.PIERCE_SHIELD, dir, g.knock)
+			strike(car.slot, f, dmg, Foe.IGNITE | Foe.PIERCE_SHIELD | Element.hit(g.element), dir, g.knock)
 
 
 func _solder(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, b: Barrel, dmg: float) -> void:
@@ -406,7 +406,7 @@ func _solder(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, b: Bar
 		got.resize(1)
 	for h: Array in got:
 		if car.mine:
-			strike(car.slot, h[1], dmg * k, Foe.IGNITE if randf() < 0.06 + b.heat * 0.1 else 0, dir, g.knock)
+			strike(car.slot, h[1], dmg * k, Element.hit(g.element) | (Foe.IGNITE if randf() < 0.06 + b.heat * 0.1 else 0), dir, g.knock)
 	Game.vfx.beam(from, end, 0.30 + b.heat * 0.26, Color(1.0, 0.24 + b.heat * 0.14, 0.05), 0.09, 0.02)
 	Game.trails.dot(from, 0.4 + b.heat * 0.3, Color(1.0, 0.4, 0.1))
 	Game.trails.leave(end, end + Vector3.UP * 0.01, 0.55 + b.heat * 0.5, 0.55 + b.heat * 0.5, Color(1.0, 0.35, 0.08, 0.0), 0.07)
@@ -428,14 +428,14 @@ func _chain(from: Vector3, dir: Vector3, g: Content.Gun, m: Build.Mount, b: Barr
 	var seen := {}
 	var at := from
 	var f := first
-	for k in g.count + (2 if m.mk >= 3 else 0):
+	for k in g.links(m.mk):
 		seen[f.id] = true
 		var p := f.centre()
 		Game.vfx.beam(at, p, 0.34, Color(0.2, 0.5, 1.0), 0.15, 0.55)
 		Game.vfx.beam(at, p, 0.16, Color(0.45, 0.75, 1.0), 0.10, 0.95)
 		Game.vfx.sparks(p, Vector3.UP, 3, g.colour)
 		if car.mine:
-			var dead := strike(car.slot, f, dmg * pow(0.86, k), Foe.PIERCE_SHIELD | (Foe.STUN if randf() < 0.12 else 0), (p - at).normalized(), g.knock)
+			var dead := strike(car.slot, f, dmg * pow(0.86, k), Foe.PIERCE_SHIELD | Element.hit(g.element) | (Foe.STUN if randf() < 0.12 else 0), (p - at).normalized(), g.knock)
 			if dead and m.mk >= 5:
 				car.charge(4.0)
 		at = p
@@ -499,7 +499,7 @@ func do_special(aim: Vector3) -> void:
 					var to := f.centre() - p
 					to.y = 0.0
 					if to.normalized().dot(dir) > 0.55 or to.length() < 4.0:
-						strike(car.slot, f, s.dmg, Foe.FREEZE | Foe.PIERCE_SHIELD, to.normalized(), 0.0)
+						strike(car.slot, f, s.dmg, Foe.FREEZE | Foe.PIERCE_SHIELD | Element.hit(s.element), to.normalized(), 0.0)
 		"special_coffin":
 			Sfx.at("coffin_open", p)
 			var from := p + Vector3.UP * 2.2

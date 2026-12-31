@@ -88,7 +88,7 @@ static func _lens(a: Arsenal, g: Content.Gun, m: Build.Mount, b: Arsenal.Barrel,
 	for f in Game.horde.near(b.last + Vector3.UP * 0.6, r):
 		var d := maxf((f.show - b.last).length() - f.radius(), 0.0) if not f.boss else maxf(f.skin(b.last), 0.0)
 		var k := (0.35 + 0.65 * focus) * (1.0 - 0.5 * clampf(d / r, 0.0, 1.0))
-		Arsenal.strike(c.slot, f, dmg * k, Foe.PIERCE_SHIELD | (Foe.IGNITE if b.count % 4 == 0 else 0), Vector3.DOWN, 0.0)
+		Arsenal.strike(c.slot, f, dmg * k, Foe.PIERCE_SHIELD | Element.hit(g.element) | (Foe.IGNITE if b.count % 4 == 0 else 0), Vector3.DOWN, 0.0)
 	if m.mk >= 5 and b.count % 5 == 0:
 		Game.shots.zone("molten", b.last, r * 0.7, 3.0, dmg * 1.6, c.slot, true)
 

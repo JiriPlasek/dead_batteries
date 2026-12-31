@@ -50,7 +50,7 @@ static func after_hit(c: Car, f: Foe, dmg: float, flags: int) -> void:
 			seen[o.id] = true
 			Game.vfx.beam(at, o.centre(), 0.12, Color(0.55, 0.8, 1.0), 0.12, 0.6)
 			# Half of what the hit came to. Everything the car adds is in there already.
-			Game.horde.hit(o, dmg * 0.5, Foe.PIERCE_SHIELD, (o.centre() - at).normalized(), b.knock, c.slot)
+			Game.horde.hit(o, dmg * 0.5, Foe.PIERCE_SHIELD | Element.ELECTRIC_HIT, (o.centre() - at).normalized(), b.knock, c.slot)
 		Sfx.at("zap", at, -8.0)
 		_depth -= 1
 
@@ -77,19 +77,19 @@ static func killed(c: Car, f: Foe, flags: int) -> void:
 	if _depth < 2 and on:
 		_depth += 1
 		for o in Game.horde.near(p, 6.0):
-			Arsenal.strike(c.slot, o, 8.0, on, Vector3.UP, 0.0)
+			Arsenal.strike(c.slot, o, 8.0, on | (Element.FIRE_HIT if on & Foe.IGNITE else 0), Vector3.UP, 0.0)
 		_depth -= 1
 	c.charge(2.5 if f.elite else 0.7)
 
 
 ## Being hit. Returns what is left of the damage.
-static func soften(c: Car, dmg: float, cause: String) -> float:
+static func soften(c: Car, dmg: float, element := Element.NONE) -> float:
 	var b := c.build
 	if b.fx("dodge") > 0.0 and randf() < minf(b.fx("dodge"), 0.4):
 		if c.slot == Net.my_slot and Game.hud:
 			Game.hud.word(c.global_position + Vector3.UP * 2.0, "QUACK", Color(1.0, 0.85, 0.2))
 		return 0.0
-	if b.fx("hazmat") > 0.0 and cause in ["acid", "fire", "gas"]:
+	if b.fx("hazmat") > 0.0 and element in [Element.FIRE, Element.ACID]:
 		return 0.0
 	dmg *= 1.0 - b.armour
 	if b.fx("last_stand") > 0.0 and c.hp < c.max_hp() * 0.35:

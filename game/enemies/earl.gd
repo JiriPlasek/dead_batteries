@@ -1210,8 +1210,8 @@ func _fly_butt(now: float, dt: float) -> void:
 	if k >= 1.0:
 		_butt.visible = false
 		Game.vfx.explosion(_butt_to, 5.0)
-		squash(_butt_to, 6.0, 30.0, 10.0, 6.0, "fire")
-		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0 * Game.horde.dmg_scale, -1, true)
+		squash(_butt_to, 6.0, 30.0, 10.0, 6.0, "butt", Element.FIRE)
+		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0 * Game.horde.dmg_scale, -1, true, "butt")
 		return
 	k = maxf(k, 0.0)
 	var p := _butt_from.lerp(_butt_to, k) + Vector3.UP * sin(k * PI) * 7.0

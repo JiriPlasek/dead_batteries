@@ -92,6 +92,8 @@ var crumbs := "shell"                  ## What it is made of, when it comes off.
 var _waves: Array[Wave] = []
 var _loose: Array[Loose] = []
 var _dot := 0.0                        ## Damage from fires and wounds still to come.
+var resists := Element.NONE            ## The one element it takes a quarter less from.
+var shrugged := -9.0                   ## When it last did that to something of mine.
 var _brittle := 0.0                    ## Cold plastic cracks.
 var _t := 0.0                          ## Seconds into the move, in the move's own tempo.
 var _was := -1.0
@@ -342,9 +344,10 @@ func take(f: Foe, dmg: float, flags: int, dir: Vector3, slot: int) -> void:
 		dmg *= 1.35
 	if flags & Foe.DOT == 0:
 		if flags & Foe.IGNITE:
-			_dot += dmg * 0.25 * Horde.lasting(slot)
+			_dot += dmg * 0.25 * Horde.lasting(slot) * f.lets_in(Element.FIRE_HIT)
 		if flags & Foe.BLEED and p.broken:
 			_dot += dmg * 0.3 * Horde.lasting(slot)
+	dmg *= f.lets_in(flags)                     # What it sets off counts from the whole hit.
 	hp -= dmg
 	f.hit_by = slot
 	if p.plate and not p.broken:
@@ -551,7 +554,7 @@ func _follow() -> void:
 # --- What it does to cars -----------------------------------------------------------------------------------------------------
 
 ## Something heavy came down here.
-func squash(at: Vector3, radius: float, dmg: float, out: float, up: float, cause: String) -> void:
+func squash(at: Vector3, radius: float, dmg: float, out: float, up: float, cause: String, element := Element.NONE) -> void:
 	for c: Car in Game.cars.all.values():
 		if not c.mine or not c.alive:
 			continue
@@ -564,7 +567,7 @@ func squash(at: Vector3, radius: float, dmg: float, out: float, up: float, cause
 			continue
 		var k := 1.0 - 0.5 * gap / radius
 		var away := d.normalized() if d.length() > 0.1 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-		Game.cars.hurt(c.slot, dmg * Game.horde.dmg_scale * k, at, cause, away * out * k + Vector3.UP * up * k)
+		Game.cars.hurt(c.slot, dmg * Game.horde.dmg_scale * k, at, cause, away * out * k + Vector3.UP * up * k, element)
 
 
 ## Everywhere: a ring sets off over the ground.

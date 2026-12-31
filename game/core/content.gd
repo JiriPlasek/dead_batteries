@@ -123,12 +123,17 @@ class Gun:
 	var charge := 0.0
 	var colour := Color(1.0, 0.75, 0.35)
 	var sfx := "shot_nail"
+	var element := Element.NONE        ## What its damage is made of. What it sets off besides is not.
 	var price := 0
 	var special := false
 	var what := ""                     ## Specials: what happens, for somebody who has never seen it.
 	var cooldown := 12.0
 	var mk3 := ""
 	var mk5 := ""
+
+	## How many people a chain reaches.
+	func links(mk: int) -> int:
+		return count + (2 if mk >= 3 else 0)
 
 static var guns: Dictionary[String, Gun] = {}
 
@@ -150,7 +155,7 @@ static func _gun(id: String, name: String, rarity: Rarity, kind: String, blurb: 
 
 static func _build_guns() -> void:
 	_gun("nail_gun", "Nail Gun", Rarity.COMMON, "bullet", "For hanging pictures. Of people. By the hands.",
-		"Nails go through one more body.", "Every fourth nail is red hot.",
+		"Nails go through one more body.", "Every fourth nail sets fire to whoever it hits.",
 		{"dmg": 11.0, "rate": 7.5, "spread": 0.7, "range_m": 110.0, "sfx": "shot_nail", "colour": Color(1.0, 0.85, 0.55)})
 	_gun("staple_gun", "Staple Gun", Rarity.COMMON, "bullet", "Office supplies, twelve a second.",
 		"+25% fire rate.", "Staples slow what they hit.",
@@ -163,7 +168,7 @@ static func _build_guns() -> void:
 		{"dmg": 34.0, "rate": 1.9, "speed": 58.0, "aoe": 5.0, "range_m": 130.0, "knock": 8.0, "sfx": "shot_rocket", "colour": Color(1.0, 0.5, 0.2)})
 	_gun("hairspray_torch", "Hairspray Torch", Rarity.UNCOMMON, "flame", "Extra firm hold.",
 		"Longer flame.", "Burning things spread it to their friends.",
-		{"dmg": 5.0, "rate": 14.0, "range_m": 17.0, "spread": 11.0, "pierce": 99, "knock": 0.5, "sfx": "torch_loop", "colour": Color(1.0, 0.45, 0.12)})
+		{"dmg": 5.0, "rate": 14.0, "range_m": 17.0, "spread": 11.0, "pierce": 99, "knock": 0.5, "sfx": "torch_loop", "colour": Color(1.0, 0.45, 0.12), "element": Element.FIRE})
 	_gun("glue_gun", "Glue Gun", Rarity.UNCOMMON, "glob", "Slows them down and ruins their clothes.",
 		"Bigger puddles.", "Stuck things take 30% more damage.",
 		{"dmg": 14.0, "rate": 3.2, "speed": 46.0, "aoe": 3.2, "range_m": 60.0, "knock": 0.0, "sfx": "shot_glue", "colour": Color(0.95, 0.9, 0.7)})
@@ -172,22 +177,22 @@ static func _build_guns() -> void:
 		{"dmg": 30.0, "rate": 1.7, "speed": 62.0, "pierce": 6, "range_m": 120.0, "knock": 3.0, "sfx": "shot_saw", "colour": Color(0.8, 0.85, 0.9)})
 	_gun("jumper_cables", "Jumper Cables", Rarity.RARE, "chain", "Red to dead, black to also dead.",
 		"Two more jumps.", "Kills give battery back.",
-		{"dmg": 17.0, "rate": 3.6, "count": 4, "range_m": 34.0, "knock": 1.0, "sfx": "zap", "colour": Color(0.55, 0.8, 1.0)})
+		{"dmg": 17.0, "rate": 3.6, "count": 4, "range_m": 34.0, "knock": 1.0, "sfx": "zap", "colour": Color(0.55, 0.8, 1.0), "element": Element.ELECTRIC})
 	_gun("soldering_beam", "Soldering Beam", Rarity.RARE, "beam", "Smells of burnt dust and regret.",
 		"Heats up faster.", "Cuts through everything in line.",
-		{"dmg": 8.5, "rate": 15.0, "range_m": 70.0, "knock": 0.2, "sfx": "beam_loop", "colour": Color(1.0, 0.35, 0.15)})
+		{"dmg": 8.5, "rate": 15.0, "range_m": 70.0, "knock": 0.2, "sfx": "beam_loop", "colour": Color(1.0, 0.35, 0.15), "element": Element.FIRE})
 	_gun("firework_mortar", "Firework Mortar", Rarity.EPIC, "mortar", "Legal in some places. Not here, not there.",
 		"Two shells.", "Each shell drops a grand finale.",
 		{"dmg": 78.0, "rate": 0.95, "speed": 40.0, "aoe": 8.5, "range_m": 110.0, "knock": 14.0, "sfx": "mortar_shot", "colour": Color(0.9, 0.4, 1.0)})
 	_gun("coat_hanger_railgun", "Coat Hanger Railgun", Rarity.EPIC, "rail", "Wire hangers, sixteen capacitors, no supervision.",
-		"Charges 30% faster.", "Stuns, and leaves the line on fire.",
-		{"dmg": 145.0, "rate": 1.0, "charge": 0.55, "range_m": 220.0, "pierce": 99, "knock": 16.0, "sfx": "rail_shot", "colour": Color(0.5, 0.9, 1.0)})
+		"Charges 30% faster.", "Stuns, and the line stays live for two seconds.",
+		{"dmg": 145.0, "rate": 1.0, "charge": 0.55, "range_m": 220.0, "pierce": 99, "knock": 16.0, "sfx": "rail_shot", "colour": Color(0.5, 0.9, 1.0), "element": Element.ELECTRIC})
 	_gun("the_finger", "The Finger", Rarity.LEGENDARY, "finger", "Somebody up there does not like them.",
 		"Two fingers.", "The whole hand.",
 		{"dmg": 260.0, "rate": 0.62, "aoe": 6.5, "range_m": 140.0, "knock": 18.0, "sfx": "finger_descend", "colour": Color(1.0, 0.85, 0.6)})
 	_gun("magnifying_glass", "The Magnifying Glass", Rarity.LEGENDARY, "lens", "You did this to ants once. This is how it felt.",
 		"Wider spot.", "The ground stays molten.",
-		{"dmg": 21.0, "rate": 12.0, "aoe": 3.4, "range_m": 150.0, "knock": 0.0, "sfx": "lens_burn_loop", "colour": Color(1.0, 0.95, 0.7)})
+		{"dmg": 21.0, "rate": 12.0, "aoe": 3.4, "range_m": 150.0, "knock": 0.0, "sfx": "lens_burn_loop", "colour": Color(1.0, 0.95, 0.7), "element": Element.FIRE})
 	_gun("divorce_papers", "Divorce Papers", Rarity.LEGENDARY, "papers", "They find you. They always find you.",
 		"Two more copies.", "Half of everything: double cash from kills.",
 		{"dmg": 26.0, "rate": 5.0, "count": 2, "speed": 44.0, "aoe": 3.2, "range_m": 120.0, "knock": 3.0, "sfx": "paper_shot", "colour": Color(0.95, 0.93, 0.85)})
@@ -205,7 +210,7 @@ static func _build_guns() -> void:
 		["special_stomper", "Ground Rules", "One stomp. Everybody sits down.",
 			"Stamps on the ground right where you are. Everybody around you is thrown into the air and comes down stunned.", 10.0, {"dmg": 110.0, "aoe": 16.0, "knock": 20.0}],
 		["special_freezer", "Brain Freeze", "Everything in front of you stops having ideas.",
-			"A blast of cold in the direction you aim. Whoever is in it stands there frozen, and shields do not help them.", 13.0, {"dmg": 40.0, "aoe": 24.0, "knock": 0.0}],
+			"A blast of cold in the direction you aim. Whoever is in it stands there frozen, and shields do not help them.", 13.0, {"dmg": 40.0, "aoe": 24.0, "knock": 0.0, "element": Element.FROST}],
 		["special_coffin", "Open Casket", "Sorry for your loss. Sorry for theirs, mostly.",
 			"Throws a coffin to where you aim. It drags everybody around it together for a second. Then it blows up.", 14.0, {"dmg": 190.0, "aoe": 13.0, "speed": 38.0, "knock": 14.0}],
 		["special_subwoofer", "Drop the Bass", "Music for people you want further away.",
@@ -295,7 +300,7 @@ static func _build_items() -> void:
 	_item("tape_measure", "Tape Measure", Rarity.COMMON, "measuring_tape_01", "+12% blast size.", "Measured twice. Cut everyone.", {"aoe%": 12.0})
 	_item("adrenaline", "Tyre Pump", Rarity.COMMON, "tire_pump", "+7% damage.", "Everything is under more pressure now.", {"dmg%": 7.0})
 	# Uncommon: they start to do things.
-	_item("frayed_wiring", "Frayed Wiring", Rarity.UNCOMMON, "circuit_board", "+4% critical hit chance. Critical hits arc to 2 more enemies for half the damage.", "Passed inspection. By Dale.", {"arc": 2.0, "crit": 0.04})
+	_item("frayed_wiring", "Frayed Wiring", Rarity.UNCOMMON, "circuit_board", "+4% critical hit chance. Critical hits arc to 2 more enemies for half the damage, as electricity.", "Passed inspection. By Dale.", {"arc": 2.0, "crit": 0.04})
 	_item("lighter", "Somebody's Lighter", Rarity.UNCOMMON, "vintage_lighter", "12% chance on hit to set enemies on fire.", "Engraved: 'To Brian'. You are not Brian.", {"ignite": 0.12})
 	_item("boombox", "Boombox", Rarity.UNCOMMON, "boombox", "Landing from a height sends out a shock wave.", "One tape. It is stuck in there.", {"landing": 1.0})
 	_item("propane", "Propane", Rarity.UNCOMMON, "propane_tank", "Enemies you kill have a 14% chance to explode.", "And propane accessories.", {"kill_boom": 0.14})
@@ -313,7 +318,7 @@ static func _build_items() -> void:
 	_item("alarm_clock", "Alarm Clock", Rarity.UNCOMMON, "alarm_clock_01", "Using a special gives +30% fire rate for 4 seconds.", "Snooze button is missing. So is Snooze.", {"special_haste": 0.30})
 	# Rare: builds start here.
 	_item("bucket_battery", "Oil Lamp", Rarity.RARE, "vintage_oil_lamp", "+20% damage while your battery is above 70%.", "Rubbed it. Nothing came out. Phoned the number, nothing.", {"full_power": 0.20})
-	_item("gas_mask", "Gas Mask", Rarity.RARE, "old_gas_mask", "Immune to acid and fire. +40 health.", "Still smells of 1943.", {"hp": 40.0, "hazmat": 1.0}, 0)
+	_item("gas_mask", "Gas Mask", Rarity.RARE, "old_gas_mask", "Fire and acid do nothing to you, and puddles do not hold you. +40 health.", "Still smells of 1943.", {"hp": 40.0, "hazmat": 1.0}, 0)
 	_item("mixtape", "Best of '84", Rarity.RARE, "portable_cassette_player", "Each kill gives +3% fire rate for 5 seconds, up to 10.", "Side B is just someone crying.", {"spree": 0.03})
 	_item("gnome", "Garden Gnome", Rarity.RARE, "garden_gnome", "Rides on your roof and throws rocks that stun. Every fourth one is dynamite.", "He has done this before.", {"gnome": 1.0})
 	_item("bull", "Bull", Rarity.RARE, "bull_head", "At nitro speed, take 30% less damage and ram for 60% more.", "He was fine with it.", {"bull": 1.0})
@@ -392,6 +397,7 @@ class EnemyDef:
 	var flies := false
 	## What it is made of decides what comes out: flesh, metal, slime, bug, plastic, bone
 	var stuff := "flesh"
+	var resists := Element.NONE        ## The one element it takes a quarter less from.
 	var models: Array[String] = []
 	var scale := 1.0
 	var shot_speed := 60.0
@@ -487,7 +493,7 @@ static func _build_enemies() -> void:
 
 
 ## Not everything that kills people has a name of its own.
-const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "gas": "gas",
+const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "plasma": "plasma", "butt": "Big Earl's cigarette",
 	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat",
 	"landlord": "the Landlord", "repossessed": "a repossession", "stamp": "an eviction", "letter": "a letter from the Landlord", "wall": "a wall",
 	"estate": "a falling block of flats", "tenants": "the neighbours' furniture"}
