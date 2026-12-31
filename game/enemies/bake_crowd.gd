@@ -4,6 +4,9 @@ class_name CrowdBaker
 
 const OUT := "res://assets/characters/baked/"
 const FPS := 30.0
+## So many triangles are left of somebody far away. Thin legs, feelers and wings are the first to go: these need more.
+const FAR := 900
+const FAR_MORE: Dictionary[String, int] = {"fly": 1300, "rat": 1300, "roach": 1300}
 ## Body parts that can come off, in the order of their bits.
 const PARTS: Array[String] = ["torso", "head", "arm_l", "arm_r", "leg_l", "leg_r"]
 
@@ -50,6 +53,8 @@ static func bake(id: String, glb: String) -> Dictionary:
 	var xf := sk.global_transform.affine_inverse() * mi.global_transform
 	var mats: Array[String] = []
 	var tris := 0
+	var middles: Array[Vector4] = []       # What hangs on each bone: the sum of its corners, and how many there are.
+	middles.resize(binds)
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
 		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
@@ -78,6 +83,9 @@ static func bake(id: String, glb: String) -> Dictionary:
 				left -= q
 				c0[v * 4 + k] = int(w.y)
 				c1[v * 4 + k] = q
+			var main := int(pick[0].y)
+			var at: Vector3 = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[v]
+			middles[main] += Vector4(at.x, at.y, at.z, 1.0)
 			# Which part this corner belongs to, for taking it off.
 			col[v] = Color((part[int(pick[0].y)] + 0.5) / 8.0, 1.0, 1.0, 1.0)
 		var b := []
@@ -137,9 +145,16 @@ static func bake(id: String, glb: String) -> Dictionary:
 			var o := sk.get_bone_global_rest(bone_of[i]).origin
 			piv[p] = [o.x, o.y, o.z, i]
 	info["pivots"] = piv
+	# Where the middle of each bone's flesh is at rest, for whoever wants to know where a head, a trap or a claw is right now.
+	var limbs := {}
+	for i in binds:
+		if middles[i].w > 0.0:
+			var q := middles[i] / middles[i].w
+			limbs[sk.get_bone_name(bone_of[i])] = [snappedf(q.x, 0.001), snappedf(q.y, 0.001), snappedf(q.z, 0.001), i]
+	info["limbs"] = limbs
 	DirAccess.make_dir_recursive_absolute(OUT)
 	ResourceSaver.save(out, OUT + id + ".mesh.res", ResourceSaver.FLAG_COMPRESS)
-	ResourceSaver.save(_lighter(out, 900), OUT + id + ".far.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(_lighter(out, FAR_MORE.get(id, FAR)), OUT + id + ".far.res", ResourceSaver.FLAG_COMPRESS)
 	var img := Image.create_from_data(binds * 3, rows.size(), false, Image.FORMAT_RGBAH, data)
 	ResourceSaver.save(img, OUT + id + ".anim.res", ResourceSaver.FLAG_COMPRESS)
 	var f := FileAccess.open(OUT + id + ".json", FileAccess.WRITE)
