@@ -7,6 +7,8 @@ The way down (AUD-0048) uses original procedural effects from tools/audio/sfx_do
 The table_rattle effects use original Foley generated with OpenAI Sound.
 The Till uses original modal synthesis and clockwork Foley generated with OpenAI Sound.
 Jump pads combine original resonances with Foley generated with OpenAI Sound.
+Round door grinding generated with OpenAI Sound (tools/audio/roll63.wav). Rams, switch and shutter synthesized in tools/audio/sfx_down.py.
+The Residents' Association layers existing project Foley with rat calls generated with OpenAI Sound (tools/audio/rats62.wav).
 The happy_tune organ waltz and drum machine are original music for Dead Batteries.
 
 Everything was changed: cut, mixed, filtered, pitched, levelled or made to loop. No file ships as it was downloaded. Sounds without a source below

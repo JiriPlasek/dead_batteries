@@ -12,8 +12,10 @@ SPEC = dict(
     down_wire_snap=(.35,2,-16,45), wire_blast=(.9,2,-15,90), mine_tick=(.05,2,-23,45),
     mine_blast=(.8,3,-16,90), press_hiss=(.4,2,-17,45), press_slam=(.5,3,-17,90),
     lights_die=(1.6,1,-18,45), lights_back=(.9,1,-18,45), flood_loop=(6,1,-25,45),
-    next_please=(.7,1,-19,45), air_low=(.4,1,-17,0))
-LOOPS = {'turret_servo','pusher_loop','flood_loop'}
+    next_please=(.7,1,-19,45), air_low=(.4,1,-17,0),
+    round_door_roll=(5,1,-22,90), ram_burst=(.9,2,-15,90),
+    switch_hit=(.5,1,-18,60), side_door_up=(.9,2,-19,60))
+LOOPS = {'turret_servo','pusher_loop','flood_loop','round_door_roll'}
 
 
 def render(k,d,i):
@@ -42,7 +44,31 @@ def render(k,d,i):
         phase = np.cumsum(freq)*2*np.pi/SR
         x[:] += amp*(np.sin(phase)+.43*np.sin(2*phase)+.22*np.sin(3*phase))
 
-    if k == 'flood_loop':
+    if k == 'round_door_roll':
+        wheel,sr = sf.read(Path(__file__).with_name('roll63.wav'),always_2d=True)
+        x = signal.resample_poly(wheel.mean(1),SR,sr)[SR//4:SR//4+len(t)]
+        x += x.std()*(.37*grain(105,410)+.12*grain(900,2300)*sin(2.7)**8)
+    elif k == 'ram_burst':
+        strike(0,690,.047,1.3)
+        strike(.023,375,.082,.72)
+        x += .49*grain(1450,4650)*np.interp(t,[0,.03,.19,.48,.7],[0,1,.71,.13,0])
+        drop = u(.43,.56)
+        strike(drop,147,.105,1.35)
+        strike(drop+.106,283,.069,.48)
+    elif k == 'switch_hit':
+        strike(0,318,.037,.97)
+        strike(.056,592,.026,1.23)
+        for a in [.058,.074,.093]:
+            x += .63*grain(2700,5100)*np.exp(-abs(t-a)/.004)
+        strike(.108,444,.048,.29)
+    elif k == 'side_door_up':
+        motor(186+110*t,.106*np.clip((.8-t)*16,0,1))
+        x += .085*grain(630,1770)*np.clip((.78-t)*8,0,1)
+        for a in .74*np.linspace(0,1,13+i)**.86:
+            strike(a,u(730,920),.024,u(.31,.59))
+            strike(a+.012,473,.015,.21)
+        strike(.776,226,.043,.86)
+    elif k == 'flood_loop':
         water,sr = sf.read(Path(__file__).with_name('down_water.wav'),always_2d=True)
         x = signal.resample_poly(water.mean(1),SR,sr)[SR//2:SR//2+len(t)]
     elif k == 'down_siren':

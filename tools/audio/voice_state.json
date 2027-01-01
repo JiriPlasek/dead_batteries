@@ -443,5 +443,17 @@
 "down3_half_2": {"key": "d3a5554c1261af79", "text": "Fewer of them. Less arguing.", "secs": 3.314, "alike": 1.0, "heard": "Fewer of them. Less arguing.", "speed": 0.96},
 "boss_fed_up_1": {"key": "c1d40b54227c5b01", "text": "He's had enough. So have I, if anybody's asking.", "secs": 4.443, "alike": 1.0, "heard": "He's had enough so have I if anybody's asking", "speed": 0.96},
 "boss_fed_up_2": {"key": "878121a5c5b10280", "text": "Four minutes. He's got somewhere to be.", "secs": 3.486, "alike": 1.0, "heard": "Four minutes. He's got somewhere to be.", "speed": 0.96},
-"boss_fed_up_3": {"key": "d80d8b96e1ba0b85", "text": "That's him out of patience. Finish it.", "secs": 3.756, "alike": 1.0, "heard": "That's him out of patience. Finish it.", "speed": 0.96}
+"boss_fed_up_3": {"key": "d80d8b96e1ba0b85", "text": "That's him out of patience. Finish it.", "secs": 3.756, "alike": 1.0, "heard": "That's him out of patience. Finish it.", "speed": 0.96},
+"rats_first_1": {"key": "a5a1f8934fe1f1be", "text": "That's a vacancy. They won't be filling it.", "secs": 3.789, "alike": 1.0, "heard": "That's a vacancy. They won't be filling it.", "speed": 0.96},
+"rats_first_2": {"key": "7b09681f22e133f0", "text": "One less for the biscuits.", "secs": 2.399, "alike": 1.0, "heard": "One less for the biscuits.", "speed": 0.96},
+"rats_fewer_1": {"key": "8c667214b3de682e", "text": "The fewer there are, the shorter the meetings. That's not good for you.", "secs": 5.248, "alike": 1.0, "heard": "The fewer there are the shorter the meetings. That's not good for you", "speed": 0.96},
+"rats_fewer_2": {"key": "a6ff0fe214608a35", "text": "It was the arguing that kept them slow.", "secs": 2.968, "alike": 1.0, "heard": "It was the arguing that kept them slow", "speed": 0.96},
+"rats_last_1": {"key": "37f8f4f9d4449d7e", "text": "Just the one. Nobody left to say no.", "secs": 3.93, "alike": 1.0, "heard": "Just the one. Nobody left to say no.", "speed": 0.96},
+"rats_last_2": {"key": "52fd0967b432462b", "text": "A committee of one. Worst kind.", "secs": 3.72, "alike": 1.0, "heard": "A committee of one. Worst kind.", "speed": 0.96},
+"rats_free_1": {"key": "dcc6290660b266b1", "text": "It's resigned. With immediate effect.", "secs": 3.573, "alike": 1.0, "heard": "It's resigned with immediate effect", "speed": 0.96},
+"rats_free_2": {"key": "b07ad102f75b3f4e", "text": "Bit its own tail off. That's commitment.", "secs": 3.814, "alike": 1.0, "heard": "Bit its own tail off. That's commitment", "speed": 0.96},
+"rats_motion_1": {"key": "c62e05a5ef6d5d3a", "text": "Motion carried. Move.", "secs": 2.925, "alike": 1.0, "heard": "Motion carried. Move.", "speed": 0.96},
+"rats_motion_2": {"key": "8a1850414c6edd39", "text": "That's a yes, then. From everybody.", "secs": 3.648, "alike": 1.0, "heard": "That's a yes, then. From everybody.", "speed": 0.96},
+"rats_objection_1": {"key": "b059300c09fb371b", "text": "Somebody objects. Get out from under it.", "secs": 3.926, "alike": 1.0, "heard": "Somebody objects. Get out from under it.", "speed": 0.96},
+"rats_objection_2": {"key": "4d16e005cebe6b19", "text": "Going round in circles. Thirty years of that.", "secs": 4.508, "alike": 1.0, "heard": "Going round in circles. 30 years of that.", "speed": 0.96}
 }

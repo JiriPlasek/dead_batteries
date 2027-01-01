@@ -793,5 +793,29 @@
  "He's had enough. So have I, if anybody's asking.",
  "Four minutes. He's got somewhere to be.",
  "That's him out of patience. Finish it."
+],
+"rats_first": [
+ "That's a vacancy. They won't be filling it.",
+ "One less for the biscuits."
+],
+"rats_fewer": [
+ "The fewer there are, the shorter the meetings. That's not good for you.",
+ "It was the arguing that kept them slow."
+],
+"rats_last": [
+ "Just the one. Nobody left to say no.",
+ "A committee of one. Worst kind."
+],
+"rats_free": [
+ "It's resigned. With immediate effect.",
+ "Bit its own tail off. That's commitment."
+],
+"rats_motion": [
+ "Motion carried. Move.",
+ "That's a yes, then. From everybody."
+],
+"rats_objection": [
+ "Somebody objects. Get out from under it.",
+ "Going round in circles. Thirty years of that."
 ]
 }

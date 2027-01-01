@@ -1,4 +1,23 @@
 {
+"rats_sniff": [],
+"rats_gather": [],
+"rats_growl": [],
+"rats_bite": [],
+"rats_order": [],
+"rats_aye": [],
+"rats_carried": [],
+"rats_gallop_loop": [],
+"rats_wall": [],
+"rats_hit": [],
+"rats_objection": [],
+"rats_spin_loop": [],
+"rats_gnaw_loop": [],
+"rats_snap": [],
+"rats_pounce": [],
+"rats_land": [],
+"rats_hurt": [],
+"rats_die": [],
+"rats_over": [],
 "motor_loop": [
 "rc_crash"
 ],
@@ -2455,5 +2474,9 @@
 "chicken_low",
 "geese3",
 "wings_e"
-]
+],
+"round_door_roll": [],
+"ram_burst": [],
+"switch_hit": [],
+"side_door_up": []
 }

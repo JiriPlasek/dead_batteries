@@ -793,5 +793,29 @@
  {"file": "boss_fed_up_1.ogg", "text": "He's had enough. So have I, if anybody's asking.", "secs": 4.443},
  {"file": "boss_fed_up_2.ogg", "text": "Four minutes. He's got somewhere to be.", "secs": 3.486},
  {"file": "boss_fed_up_3.ogg", "text": "That's him out of patience. Finish it.", "secs": 3.756}
+],
+"rats_first": [
+ {"file": "rats_first_1.ogg", "text": "That's a vacancy. They won't be filling it.", "secs": 3.789},
+ {"file": "rats_first_2.ogg", "text": "One less for the biscuits.", "secs": 2.399}
+],
+"rats_fewer": [
+ {"file": "rats_fewer_1.ogg", "text": "The fewer there are, the shorter the meetings. That's not good for you.", "secs": 5.248},
+ {"file": "rats_fewer_2.ogg", "text": "It was the arguing that kept them slow.", "secs": 2.968}
+],
+"rats_last": [
+ {"file": "rats_last_1.ogg", "text": "Just the one. Nobody left to say no.", "secs": 3.93},
+ {"file": "rats_last_2.ogg", "text": "A committee of one. Worst kind.", "secs": 3.72}
+],
+"rats_free": [
+ {"file": "rats_free_1.ogg", "text": "It's resigned. With immediate effect.", "secs": 3.573},
+ {"file": "rats_free_2.ogg", "text": "Bit its own tail off. That's commitment.", "secs": 3.814}
+],
+"rats_motion": [
+ {"file": "rats_motion_1.ogg", "text": "Motion carried. Move.", "secs": 2.925},
+ {"file": "rats_motion_2.ogg", "text": "That's a yes, then. From everybody.", "secs": 3.648}
+],
+"rats_objection": [
+ {"file": "rats_objection_1.ogg", "text": "Somebody objects. Get out from under it.", "secs": 3.926},
+ {"file": "rats_objection_2.ogg", "text": "Going round in circles. Thirty years of that.", "secs": 4.508}
 ]
 }
