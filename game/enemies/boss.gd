@@ -283,6 +283,11 @@ func shelter(_c: Car) -> Vector3:
 	return Vector3.INF
 
 
+## For people who drive themselves: no closer than this to the middle of it.
+func berth() -> float:
+	return 0.0
+
+
 ## For people who drive themselves: is something about to come along that has to be jumped over?
 func should_jump(c: Car) -> bool:
 	var now := Net.now()

@@ -2,7 +2,7 @@ class_name Landlord
 extends Boss
 ## The Landlord. A block of flats that flies on its own four boilers. Through the whole act he hangs over the runway on lengths
 ## of fishing line and comes a little lower with every wave; then he calls about the rent. Without his boilers he falls out
-## of the sky, and goes on collecting from down there: lying on his edge, and rolling on it like a dropped coin.
+## of the sky, stands up on the point of his belly and does the grounds: see mower.gd.
 ##
 ## Where he is follows from the clock alone, on every machine: in the air from the pieces of flight the host hands out, on
 ## the ground from the move he is in. One can drive on him all the time.
@@ -21,11 +21,8 @@ const FALLS_AT := 0.50                 ## Below this he cannot stay up, whatever
 const DROP := 2.40                     ## Seconds from up there to down here. His sounds are cut to that.
 const WOBBLE := 4.6
 const TIPPED := 0.78                   ## So far he leans over when he hits the ground.
-const UPRIGHT := 1.38
-const HEAVE := 1.7                     ## Getting up on his edge.
-const ROLLS := 17.0                    ## m/s
-const TOPPLE := 3.8
-const HOPS: Array[float] = [1.0, 2.1, 3.2]
+const KEEL := 2.4                      ## So long he takes to go over when he dies while he spins.
+const SPUN := 32                       ## Where his decks are while he spins. Nothing but his own question for them looks there.
 const DOOR := Vector3(0.0, -4.6, -11.3)
 const BACK_DOOR := Vector3(0.0, -4.6, 11.3)
 const CHIMNEY := Vector3(-7.4, 12.2, 8.2)
@@ -47,7 +44,7 @@ const SPRINKLES := 6.5
 
 const HURRY := 0.8                     ## He has less time than the Sheriff had.
 ## Seconds before he may do the same thing again.
-const PAUSE: Dictionary[String, float] = {"gas": 5.0, "carousel": 34.0, "beam": 26.0, "stamp": 11.0, "mail": 32.0, "doors": 30.0, "shake": 9.0, "roll": 5.0, "thump": 9.0, "post": 15.0}
+const PAUSE: Dictionary[String, float] = {"gas": 5.0, "carousel": 34.0, "beam": 26.0, "stamp": 11.0, "mail": 32.0, "doors": 30.0, "shake": 9.0}
 const LOOKS_BELOW := 0.92              ## The first time he inspects anybody: when he has lost so much...
 const LOOKS_AFTER := 25.0              ## ...or after so long.
 const LOOKS_EVERY := Vector2(24.0, 32.0)
@@ -130,6 +127,12 @@ var _papers: Dictionary[String, Texture2D] = {}
 var _mail := Mail.new()
 var _gas := GasBill.new()
 var _eyes := Inspection.new()
+var _mow := Mower.new()
+var _top: TopPilot                     ## Host.
+var _mown: Dictionary[int, float] = {} ## Until when he leaves one of the big ones alone.
+var _named := false                    ## What this is called has been on the screen.
+var _falls := 0                        ## How often he has run down already...
+var _loose_at := 0.0                   ## ...and when the next of his blades comes off.
 var _look_at := 0.0                    ## Host: when he wants to have a look round the next time...
 var _looked: Array[int] = []           ## ...whom he has looked at last...
 var _twice := false                    ## ...whether once is going to be enough...
@@ -164,7 +167,7 @@ func _ready() -> void:
 	_home = data.on_ground(float(at[0]), float(at[1]))
 	_home_yaw = deg_to_rad(135.0)
 	_high = HANGS[clampi(Game.run.in_act(), 0, 3)]
-	_ask.collision_mask = DECK
+	_ask.collision_mask = DECK | SPUN
 	var d := LandlordBody.decks()
 	_house = d[0]
 	_band = d[1]
@@ -183,7 +186,8 @@ func _ready() -> void:
 	body.burning = 0.0
 	body.place(_xf, 0.0)
 	_make_parts()
-	for n: Node3D in [_mail, _gas, _eyes]:
+	_mow.boss = self
+	for n: Node3D in [_mail, _gas, _eyes, _mow]:
 		add_child(n)
 	_follow()
 	if multiplayer.is_server():
@@ -259,12 +263,37 @@ func worth(f: Foe) -> float:
 	var p := parts[f.part]
 	match p.id:
 		"eye":
-			return 2.0 if body.gape > 0.4 else 0.3
+			return (3.0 if dizzy() else 2.0) if body.gape > 0.4 else 0.3
 		"hull":
-			return 0.65 if down else 0.4
+			return (1.0 if dizzy() else 0.65) if down else 0.4
 		"stamp":
 			return 1.3
-	return 1.4 if p.broken else 1.0
+	return (1.4 if p.broken else 1.0) * (1.5 if dizzy() else 1.0)
+
+
+## Lying there with his blades in the ground. That is when one gets even.
+func dizzy() -> bool:
+	return move.kind == "dizzy" and _since(_pt) >= Mower.DOWN and not dead
+
+
+## Nobody can drive on him, and nobody bumps into him: there are six blades between him and everybody else.
+func spinning() -> bool:
+	var u := _since(_pt)
+	return move.kind == "mow" and u > Mower.THROWS - 0.05 or move.kind == "dizzy" and u < Mower.DOWN or move.kind == "keel" and u < KEEL
+
+
+## How far he has turned on his point.
+func own_turn(t: float) -> float:
+	var u := _since(t)
+	match move.kind:
+		"mow":
+			return move.yaw0 + Mower.turned(u)
+		"dizzy":
+			return move.yaw0 - Mower.ran_down(Mower.DOWN) + Mower.ran_down(t - move.t0)
+		"keel":
+			var k := minf(u, KEEL)
+			return move.yaw0 + Mower.TURNS * (k - k * k / (2.0 * KEEL))
+	return move.yaw0
 
 
 func engines_left() -> int:
@@ -299,8 +328,19 @@ func pose_at(t: float) -> Transform3D:
 	if not down:
 		return _flying(t)
 	var u := _since(t)
-	if move.kind == "fall" and u < DROP:
-		return _falling(t, u)
+	match move.kind:
+		"fall":
+			if u < DROP:
+				return _falling(t, u)
+		"mow":
+			if u < Mower.UP:
+				var up := Mower.rises(move, smoothstep(0.0, 1.3, u), own_turn(t))
+				return up if _mow.way.pieces.is_empty() else up.interpolate_with(_mow.spins(t, own_turn(t)), smoothstep(0.9, Mower.UP, u))
+			return _mow.spins(t, own_turn(t))
+		"dizzy":
+			return _mow.falls(move, t, u)
+		"keel":
+			return _keeling(t, u)
 	var g := _lies(u)
 	return Rim.about(g[0], g[1], g[2], g[3], g[4])
 
@@ -399,7 +439,23 @@ func _falling(t: float, u: float) -> Transform3D:
 	return from.interpolate_with(Transform3D(Basis(side, lean) * Basis(Vector3.UP, m.yaw0), at), smoothstep(0.0, 0.3, k))
 
 
-## How he lies, wobbles, hops or rolls: [the ground under his middle, which way he leans, how far, his own turn, how deep].
+## Done for in the middle of a turn: on the way he was going, round and round, and over.
+func _keeling(t: float, u: float) -> Transform3D:
+	var m := move
+	var own := own_turn(t)
+	var k := clampf(u / KEEL, 0.0, 1.0)
+	var at := m.pts[0].bezier_interpolate(m.pts[0] + m.pts[1] * KEEL / 3.0, m.at, m.at, k)
+	at.y = lerpf(Mower.ground(Vector2(at.x, at.z))[0], m.at.y, smoothstep(0.6, 1.0, k))
+	var lean := lerpf(m.num, Rim.REST, pow(k, 1.7))
+	var phi := m.yaw1 - (1.0 - k) * (1.0 - k) * 11.0 * clampf(m.pts[1].length() / 20.0, 0.0, 1.0)
+	var side := Vector3.UP.cross(Rim.toward(phi)).normalized()
+	var xf := Transform3D(Basis(side, lean) * Basis(Vector3.UP, own), at + Vector3.UP * (Mower.stands(lean) - Rim.SUNK * smoothstep(0.85, 1.0, k)))
+	if u < 0.5 and not _mow.way.pieces.is_empty() and m.pts[1].length() > 1.0:
+		return _mow.spins(t, own).interpolate_with(xf, smoothstep(0.0, 0.5, u))
+	return xf
+
+
+## How he lies or wobbles: [the ground under his middle, which way he leans, how far, his own turn, how deep].
 func _lies(u: float) -> Array:
 	var m := move
 	match m.kind:
@@ -412,69 +468,7 @@ func _lies(u: float) -> Array:
 			var s := Rim.settle(u, 2.6, maxf(m.num, Rim.REST))
 			var far := clampf((m.num - Rim.REST) / 0.6, 0.0, 1.0)
 			return [m.at, m.yaw1 + (Rim.run(2.6, 2.6) - s.y) * far, s.x, m.yaw0, maxf(m.pts[0].y, Rim.dug_in(u, 2.6))]
-		"thump":
-			return [m.at, m.yaw1, Rim.REST + 0.30 * _hop(u), m.yaw0, Rim.SUNK]
-		"roll":
-			return _rolls(u)
 	return [m.at, m.yaw1, Rim.REST, m.yaw0, Rim.SUNK]
-
-
-## Up slowly, down at once.
-static func _hop(u: float) -> float:
-	for h in HOPS:
-		if u < h:
-			var w := h - u
-			if w > 0.8:
-				return 0.0
-			return smoothstep(0.8, 0.22, w) if w > 0.2 else 1.0 - pow(1.0 - w / 0.2, 2.0)
-	return 0.0
-
-
-func _rolls(u: float) -> Array:
-	var m := move
-	var to := m.pts[0]
-	var way := Vector3(to.x - m.at.x, 0.0, to.z - m.at.z)
-	var far := way.length()
-	way /= maxf(far, 0.1)
-	var phi := _phi_for(way, m.num)
-	if u < HEAVE:
-		var k := smoothstep(0.0, HEAVE, u)
-		return [m.at, lerp_angle(m.yaw1, phi, k), lerpf(Rim.REST, UPRIGHT, k * k), m.yaw0, Rim.SUNK * (1.0 - k)]
-	var run := _run_of(u - HEAVE, far)
-	var own := m.yaw0 + m.num * run / Rim.STEEP.x
-	var last := HEAVE + _roll_secs(far)
-	if u < last:
-		var mid := m.at.lerp(to, run / far)
-		mid.y = _footing(mid.x, mid.z)
-		return [mid, phi, UPRIGHT, own, 0.0]
-	var s := Rim.settle(u - last, TOPPLE, UPRIGHT)
-	return [to, phi + (Rim.run(TOPPLE, TOPPLE) - s.y) * m.num, s.x, own, Rim.dug_in(u - last, TOPPLE)]
-
-
-## He leans to the side of the way he goes. `side`: 1 for the one, -1 for the other.
-static func _phi_for(way: Vector3, side: float) -> float:
-	var d := Vector3.UP.cross(way) * side
-	return atan2(-d.x, -d.z)
-
-
-static func _roll_secs(far: float) -> float:
-	return far / ROLLS + 1.2
-
-
-## How far he has got: he needs a moment to get going, and one to stop.
-static func _run_of(t: float, far: float) -> float:
-	var all := _roll_secs(far)
-	if t < 1.2:
-		return ROLLS * t * t / 2.4
-	if t > all - 1.2:
-		var w := maxf(all - t, 0.0)
-		return far - ROLLS * w * w / 2.4
-	return ROLLS * (t - 0.6)
-
-
-func _footing(x: float, z: float) -> float:
-	var d := Game.arena.map.data
-	return (d.height(x, z) * 2.0 + d.height(x + 2.5, z) + d.height(x - 2.5, z) + d.height(x, z + 2.5) + d.height(x, z - 2.5)) / 6.0
 
 
 ## Every physics tick: what one can drive on goes along.
@@ -498,6 +492,13 @@ func _carry(dt: float) -> void:
 		_band.take_along()
 	pos = _xf.origin
 	hub = pos
+	if down:
+		var l := SPUN if spinning() else 0 if dead and move.kind == "keel" and _since(_pt) < KEEL else DECK
+		if _house.collision_layer != l:
+			_house.collision_layer = l
+			_band.collision_layer = l
+		if awake and not dead:
+			_mow.touch(move.kind, _pt, _since(_pt))
 
 
 func _spin_want() -> float:
@@ -689,7 +690,13 @@ func _air_over(p: Vector3) -> float:
 
 ## Two hundred tons and a car do not fit into the same place. Everybody looks after his own.
 func _make_room(dt: float) -> void:
-	if not down:
+	if not down or spinning():
+		for slot: int in _ghost:
+			var g := Game.cars.get_car(slot)
+			if g:
+				for d: Deck in [_house, _band]:
+					g.remove_collision_exception_with(d)
+		_ghost.clear()
 		return
 	var now := Net.now()
 	for c: Car in Game.cars.all.values():
@@ -721,10 +728,9 @@ func _make_room(dt: float) -> void:
 			if a > most:
 				most = a
 				out = w
-		if float(_pressed.get(c.slot, 0.0)) < now:
+		if maxf(float(_pressed.get(c.slot, 0.0)), float(_mow.cuts.get(c.slot, 0.0))) < now:
 			_pressed[c.slot] = now + 0.8
-			var hard := 60.0 if _upright() else 46.0
-			Game.cars.hurt(c.slot, hard * sting(), at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
+			Game.cars.hurt(c.slot, 46.0 * sting(), at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
 			Sfx.at("crash_heavy", at, 2.0, 0.7)
 			Game.vfx.dust(at, out * 5.0, 2.2, 0.7)
 			if c.slot == Net.my_slot:
@@ -736,10 +742,6 @@ func _make_room(dt: float) -> void:
 		if float(_stuck[c.slot]) > 0.9:
 			_stuck.erase(c.slot)
 			_put_beside(c)
-
-
-func _upright() -> bool:
-	return _xf.basis.y.y < 0.45
 
 
 ## Out from under him, to the nearest place with a sky.
@@ -807,20 +809,17 @@ func keep_off(c: Car) -> Vector2:
 		d = Vector2(at.x - move.pts[1].x, at.z - move.pts[1].z)
 		if u < DROP + WOBBLE and d.length() < 27.0:
 			return d.normalized()
-	elif move.kind == "roll":
-		var a := Vector2(move.at.x, move.at.z)
-		var b := Vector2(move.pts[0].x, move.pts[0].z)
-		var far := a.distance_to(b)
-		if u > HEAVE + _roll_secs(far) - 2.0:
-			d = Vector2(at.x - b.x, at.z - b.y)
-			return d.normalized() if d.length() < 27.0 and u < HEAVE + _roll_secs(far) + TOPPLE else Vector2.ZERO
-		var q := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(pos.x, pos.z), b)
-		var off := Vector2(at.x, at.z) - q
-		if off.length() < 9.0:
-			return off.normalized() if off.length() > 0.5 else (b - a).normalized().orthogonal()
-	elif move.kind == "thump" and d.length() < 23.0 and _air_over(at) < 4.0:
-		return d.normalized()
+	elif not dizzy():
+		return _mow.away(c, _pt, 0.35)
 	return _mail.away_from(at)
+
+
+func should_jump(c: Car) -> bool:
+	return super(c) or _mow.jumps(c, _pt)
+
+
+func berth() -> float:
+	return Mower.WIDE + 14.0 if down and not dizzy() else 0.0
 
 
 ## Somebody has seen a red line, a moment ago, and is not going to be where it ends. Every other one nobody notices in time.
@@ -1072,27 +1071,14 @@ func go(kind: String, mark: Car) -> void:
 		"stamp":
 			var line := -1 if share() > 0.82 else randi() % WORDS.size()
 			_do("stamp", FIRST_PRESS + (1.6 if line < 0 else 4.4), 0.6, PackedVector3Array(), line, 1.0)
-		"mail", "post":
+		"mail":
 			_do(kind, 2.6, 0.8, _addresses(7 + 3 * Net.players.size(), 15.0))
 		"doors":
 			_do("doors", 4.6, 0.6, PackedVector3Array(), 0.0, 1.0)
 		"shake":
 			_do("shake", 5.2, 0.6)
-		"thump":
-			_do("thump", 3.9, 0.5, PackedVector3Array(), 0.0, 1.0)
-		"rest":
-			_do("rest", 4.6 - 1.4 * (1.0 - share()), 0.0, PackedVector3Array(), 6.0 + 3.0 * Net.players.size(), 1.0)
-		"roll":
-			var near: Array[Vector2] = []
-			for c in Game.cars.alive_cars():
-				near.append(Vector2(c.global_position.x, c.global_position.z))
-			var from: Vector3 = _lies(maxf(_since(Net.now()), move.secs))[0]
-			var to := pilot.roll(from, near)
-			if to == Vector2.INF:
-				go("thump", mark)
-				return
-			var far := Vector2(from.x, from.z).distance_to(to)
-			_do("roll", HEAVE + _roll_secs(far) + TOPPLE, 0.0, PackedVector3Array([Game.arena.map.data.on_ground(to.x, to.y)]), 1.0 if randf() < 0.5 else -1.0, 1.0)
+		"mow":
+			_wind_up(mark)
 
 
 ## Host: a look round the property. Only at somebody who can hide from it, and from far enough away that a wall helps. `again`: straight
@@ -1203,8 +1189,10 @@ func during(now: float) -> void:
 				var p := d + Vector3(randf_range(0.5, 5.0), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
 				p.y = Game.ground(p)
 				Game.horde.spawn("grey" if _count % 4 == 0 else "infected", p, false)
-		"rest":
-			if _count < int(move.num) and u >= 0.5 + _count * minf(0.24, (move.secs - 1.4) / move.num):
+		"mow":
+			_mows(now)
+		"dizzy":
+			if _count < int(move.num) and u >= Mower.DOWN + 0.5 + _count * minf(0.45, (move.secs - Mower.DOWN - 1.4) / move.num):
 				_throw_out(_count, now + LEAD)
 				_count += 1
 
@@ -1367,29 +1355,83 @@ func _come_down() -> void:
 
 
 func _think_down(now: float) -> void:
-	var cars := Game.cars.alive_cars()
-	if cars.is_empty():
+	var c := Game.cars.nearest_alive(pos)
+	if c == null:
 		_free = now + 0.5
 		return
-	var c := Game.cars.nearest_alive(pos)
-	_mark = c.slot
-	if _last != "rest":
-		go("rest", c)
+	go("mow", c)
+
+
+## Host: up on his point, and off. It is over when he has no more spin left, and nobody knows yet when that is.
+func _wind_up(mark: Car) -> void:
+	if _top == null:
+		_top = TopPilot.new(pilot, Game.arena.map.data, _mow.way)
+	_top.wind_up()
+	_do("mow", 999.0, 0.0, PackedVector3Array(), _falls, 1.0)
+	_free = INF
+	_loose_at = move.t0 + Mower.UP + 1.0
+	tell("way", _top.stand(move.t0, Vector2(move.at.x, move.at.z), mark).pack())
+
+
+## Host, while he spins: the next bit of his way, always further ahead than the carpet lies.
+func _mows(now: float) -> void:
+	var w := _mow.way
+	if w.pieces.is_empty():
 		return
-	var close := 0
-	for o in cars:
-		if o.global_position.distance_to(pos) < 34.0:
-			close += 1
-	var bag := {}
-	_offer(bag, "roll", 3.4, now)
-	_offer(bag, "thump", 1.4 + close * 1.2, now)
-	_offer(bag, "post", 1.6, now)
-	var kind := Earl._draw(bag)
-	if kind == "":
-		_last = ""
-		_free = now + 0.1
+	if w.stops() == INF:
+		for i in 4:
+			if w.end() > now + Mower.SHOWN + 0.15:
+				break
+			tell("way", _top.grow(now, Game.cars.alive_cars(), share()).pack())
+	elif now >= w.stops() - LEAD:
+		_run_down()
 		return
-	go(kind, c)
+	if share() < Mower.LOSES_BELOW and now > _loose_at and _mow.lost.size() < Mower.BLADES - Mower.KEEPS and w.stops() > now + 1.0:
+		_loose_at = now + Mower.LOSES_EVERY
+		_lose_a_blade(now)
+
+
+## Host: no more spin left. He goes over where his way ends, and lies there with the high side towards somebody: that is where his eye is.
+func _run_down() -> void:
+	var l := _mow.way.last()
+	var end := l.place(l.end())
+	var m := Move.new()
+	m.kind = "dizzy"
+	m.t0 = l.t0
+	m.at = Game.arena.map.data.on_ground(end.x, end.y)
+	m.yaw0 = own_turn(l.t0) + Mower.ran_down(Mower.DOWN)
+	var near := Game.cars.nearest_alive(m.at)
+	var to := near.global_position - m.at if near else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+	m.yaw1 = atan2(to.x, to.z)
+	m.secs = Mower.DOWN + maxf(Mower.LIES - 0.5 * _falls, Mower.LIES_AT_LEAST)
+	m.num = 3.0 + 1.5 * Net.players.size()
+	_falls += 1
+	_count = 0
+	_last = "dizzy"
+	_free = m.t0 + m.secs
+	tell("move", m.pack())
+
+
+## Host: one of them sets off after somebody, along a straight line, until something stops it.
+func _lose_a_blade(now: float) -> void:
+	var c := Game.cars.alive_cars().pick_random() as Car if not Game.cars.alive_cars().is_empty() else null
+	if c == null:
+		return
+	var t0 := now + LEAD + Mower.WAITS
+	var hub_ := _mow.way.place(t0)
+	var to := Vector2(c.global_position.x, c.global_position.z) + Vector2(c.linear_velocity.x, c.linear_velocity.z) * (Mower.WAITS + 0.5) * randf_range(0.5, 1.0)
+	var d := (to - hub_).normalized() if to.distance_to(hub_) > 1.0 else Vector2.RIGHT
+	var from := hub_ + d * (Mower.WIDE - Mower.RUNAWAY)
+	var far := 0.0
+	while far < 110.0:
+		var p := from + d * (far + 4.0)
+		if MapData.up_the_edge(p.x, p.y) > 2.0 or pilot.top_at(p.x, p.y) > Game.arena.map.data.height(p.x, p.y) + 3.0:
+			break
+		far += 4.0
+	if far < 16.0:
+		return
+	var left := range(Mower.BLADES).filter(func(i: int) -> bool: return i not in _mow.lost)
+	tell("loose", [t0, left.pick_random(), from, atan2(-d.x, -d.y), far])
 
 
 func broke(p: Part) -> void:
@@ -1414,6 +1456,10 @@ func _pay() -> float:
 
 ## Where he ends up if this was it: [the ground under his middle, which way he leans].
 func grave() -> Array:
+	if spinning():
+		var v := _mow.way.pace(Net.now())
+		var end := _top.grave(Vector2(pos.x, pos.z), v) if v.length() > 1.0 else Vector2(pos.x, pos.z)
+		return [Game.arena.map.data.on_ground(end.x, end.y), randf() * TAU]
 	if down:
 		var g := _lies(_since(Net.now())) if not (move.kind == "fall" and _since(Net.now()) < DROP) else [move.pts[1], move.yaw1]
 		return [g[0], g[1]]
@@ -1434,6 +1480,10 @@ func catch_up(peer: int) -> void:
 	if dead:
 		Game.horde.tell_boss_to(peer, "move", move.pack())
 	super(peer)
+	for p in _mow.way.pieces:
+		Game.horde.tell_boss_to(peer, "way", p.pack())
+	for i in _mow.lost:
+		Game.horde.tell_boss_to(peer, "loose", [0.0, i, Vector2.ZERO, 0.0, 1.0])
 
 
 # --- Messages -----------------------------------------------------------------------------------------------------------------
@@ -1455,6 +1505,10 @@ func heard(what: String, args: Array) -> void:
 				Sfx.at("servo_twitch", body.muzzle(b.gun), 0.0, 1.4)
 		"gas":
 			_gas.lock(float(args[0]), int(args[1]), args[2])
+		"way":
+			_mow.way.add(TopWay.Piece.unpack(args), Net.now())
+		"loose":
+			_mow.off(float(args[0]), int(args[1]), args[2], float(args[3]), float(args[4]))
 		"out":
 			_out_of_the_window(float(args[0]), int(args[1]), args[2], float(args[3]))
 		"press":
@@ -1480,19 +1534,21 @@ func begin(m: Move) -> void:
 	_left_at = _pt
 	_sprinkled.fill(0)
 	_nth = 0
-	if m.kind in ["fall", "drop", "rest", "roll", "thump", "post"]:        # Also for somebody who came in while he was lying there.
+	if m.kind in ["fall", "drop", "mow", "dizzy", "keel"]:        # Also for somebody who came in while he was lying there.
 		down = true
 	if m.kind in ["carousel", "lurch", "glide", "shake", "fall", "drop"]:
 		_bursts = _bursts.filter(func(b: Burst) -> bool: return b.fired > 0)
 	if m.kind == "gas":
 		_gas.send(m.t0, m.pts)
+	if m.kind == "mow":
+		_mow.wind_up(m)
 	if m.kind == "inspect":
 		_eyes.begin(m)
 	else:
 		_eyes.stop()
-	if m.kind in ["mail", "post"]:
+	if m.kind == "mail":
 		for i in m.pts.size():
-			var out := _xf * (BACK_DOOR if m.kind == "mail" else CHIMNEY)
+			var out := _xf * BACK_DOOR
 			var n := Game.arena.map.data.normal(m.pts[i].x, m.pts[i].z)
 			_mail.post(out, m.pts[i], n, m.t0 + (0.7 + i * 0.09) / m.tempo, 2.4 + 0.1 * (i % 5))
 
@@ -1579,11 +1635,11 @@ func _play(now: float, dt: float) -> void:
 				Sfx.say("ll_stamp", int(WORDS[int(m.num)][0]))
 			if beat(m.secs - 0.79):
 				Sfx.at("shutter_close", _xf * DOOR, 3.0)
-		"mail", "post":
+		"mail":
 			if beat(0.0):
 				Sfx.dale("ll_paper", 1, 14.0)
 			if beat(0.6):
-				Sfx.at("paper_shot", _xf * (BACK_DOOR if m.kind == "mail" else CHIMNEY), 6.0, 0.6)
+				Sfx.at("paper_shot", _xf * BACK_DOOR, 6.0, 0.6)
 		"doors":
 			if beat(0.0):
 				Sfx.dale("ll_doors", 2, 14.0)
@@ -1604,16 +1660,20 @@ func _play(now: float, dt: float) -> void:
 				Sfx.dale("ll_fall", 3, 0.0)
 		"fall":
 			_play_fall(now)
-		"rest":
-			if beat(0.3):
-				Sfx.dale("ll_down", 1, 16.0)
-		"thump":
-			_play_thump(now)
-		"roll":
-			_play_roll(now, dt)
+		"mow":
+			_play_mow()
+		"dizzy":
+			_play_dizzy()
+		"keel":
+			if beat(0.0):
+				Sfx.at("mower_down", pos, 8.0)
+			if beat(KEEL):
+				_slam(m.at, 0.0)
+				Game.vfx.explosion(m.at + Vector3.UP * 3.0, 11.0, true)
 		"drop":
 			if beat(2.6):
 				_slam(m.at, 0.0)
+	_mow.run(_pt - (1.0 - Engine.get_physics_interpolation_fraction()) / 120.0, dt, m.kind, _t)
 	if dead:
 		_play_dead(now)
 
@@ -1626,8 +1686,8 @@ func _look(now: float, dt: float) -> void:
 		open = 0.55
 	elif down:
 		open = 1.0
-		if move.kind == "roll" and u > 0.6 and u < move.secs - 1.6:
-			open = 0.0
+		if move.kind == "mow" or move.kind == "dizzy" and u < Mower.DOWN:
+			open = 0.0                 # That is what he stands on.
 		elif move.kind == "fall" and u < DROP + 2.0:
 			open = 1.0 if u < DROP else 0.2
 	elif move.kind == "beam":
@@ -1927,14 +1987,54 @@ func _slam(g: Vector3, wave_dmg: float) -> void:
 		ripple(g, Net.now(), 25.0, 58.0, wave_dmg)
 
 
-func _play_thump(_now: float) -> void:
-	for h in HOPS:
-		if beat(h - 0.8):
-			Sfx.at("estate_rattle", pos, 2.0, 1.15)
-			Game.vfx.warn(move.at, 21.0, 0.8 / move.tempo)
-		if beat(h):
-			_slam(move.at, 19.0)
-			squash(move.at, 19.0, 42.0, 17.0, 9.0, "estate")
+## Up on his point. Everybody off.
+func _play_mow() -> void:
+	if beat(0.0) and _t < 0.5:
+		Sfx.at("mower_out", pos, 8.0)
+		Sfx.at("giant_groan", pos, 4.0, 0.8)
+		if _named:
+			Sfx.dale("ll_mower", 2, 9.0)
+		else:
+			_named = true
+			Sfx.dale("boss2_mower", 3, 300.0)
+			Game.hud.title("GROUNDS MAINTENANCE", "Get off the red carpet. Tall things throw him back.", Look.RED)
+	if beat(0.35) and _t < 0.9:
+		Sfx.at("mower_up", pos, 8.0)
+	if beat(Mower.THROWS):
+		_blast_of_air(move.at, 1.2)
+		Game.cam.shake(0.7, pos)
+		_crush(move.at, 23.0)
+	if multiplayer.is_server() and _t > Mower.UP and Engine.get_process_frames() % 5 == 0:
+		_mow_down_the_crowd()
+
+
+func _play_dizzy() -> void:
+	var m := move
+	if beat(0.0) and _t < 0.5:
+		Sfx.at("mower_down", pos, 8.0)
+	if beat(Mower.DOWN):
+		_slam(m.at, 0.0)
+		_crush(m.at, 23.0)
+		for i in 5:
+			var p := m.at + Rim.toward(m.yaw1 + (i - 2) * 0.35) * 21.0
+			p.y = Game.ground(p)
+			Game.vfx.chunks("rock", p, Vector3.UP * 11.0, 12)
+			Game.vfx.dust(p, Vector3.UP * 6.0, 4.0, 0.9, 1.2)
+		Sfx.dale("ll_dizzy", 2, 6.0)
+
+
+## Host: whoever is in his way and not a car comes apart. The big ones only once in a while.
+func _mow_down_the_crowd() -> void:
+	var at := Vector3(pos.x, 0.0, pos.z)
+	at.y = Game.ground(at)
+	for f in Game.horde.near(at, Mower.WIDE):
+		if f.boss or absf(f.pos.y - Game.ground(f.pos)) > 3.0:
+			continue
+		if f.elite:
+			if float(_mown.get(f.id, 0.0)) > _pt:
+				continue
+			_mown[f.id] = _pt + 2.0
+		Game.horde._take(f, f.max_hp * 0.5 if f.elite else 9999.0, Foe.BLAST, (f.pos - at).normalized(), 16.0, -1)
 
 
 ## Everywhere: one piece of somebody's furniture, through a window that was shut.
@@ -1949,59 +2049,6 @@ func _out_of_the_window(t0: float, i: int, to: Vector3, secs: float) -> void:
 	Game.vfx.warn(to, 3.0, secs - late)
 	Sfx.at("window_break", from, 1.0)
 	Game.vfx.chunks("glass", from, (to - from).normalized() * 6.0, 9)
-
-
-func _play_roll(now: float, _dt: float) -> void:
-	var m := move
-	var to := m.pts[0]
-	var far := Vector2(to.x - m.at.x, to.z - m.at.z).length()
-	var last := HEAVE + _roll_secs(far)
-	if beat(0.0):
-		Sfx.at("estate_rattle", pos, 7.0, 0.9)
-		Sfx.at("giant_groan", pos, 5.0, 0.7)
-		var n := clampi(int(far / 8.0), 4, 15)
-		for i in n + 1:
-			var s := far * i / n
-			var p := m.at.lerp(to, i / float(n))
-			p.y = Game.ground(p)
-			# The rings go out one after the other, when he has been there.
-			var t := HEAVE + (_when(s, far) if s < far else _roll_secs(far) + 1.0)
-			Game.vfx.warn(p, 4.6 if i < n else 22.0, t)
-	if _t > HEAVE and _t < last:
-		var l := _lies(_t)
-		var foot: Vector3 = l[0] + Rim.toward(l[1]) * Rim.reach(l[2])
-		foot.y = Game.ground(foot)
-		var way := (to - m.at).normalized()
-		_puff -= now - _soot
-		if _puff <= 0.0:
-			_puff = 0.03
-			Game.vfx.dust(foot, -way * 5.0 + Vector3(randf_range(-4, 4), 4.0, randf_range(-4, 4)), 3.2, 0.75, 1.1)
-			Game.vfx.sparks(foot, -way + Vector3.UP * 0.4, 5)
-			_crush(foot, 4.5)
-			Game.arena.map.litter.blow(foot, 6.0)
-			Game.cam.shake(0.22, foot)
-		var turned := int(_run_of(_t - HEAVE, far) / 12.0)
-		if turned != int(_run_of(maxf(_was - HEAVE, 0.0), far) / 12.0):
-			Sfx.at("rim_wub", foot, 7.0, 0.7)
-	_soot = now
-	if _t >= last:
-		_wobble(to, _t - last, TOPPLE)
-	if beat(last + TOPPLE):
-		_slam(to, 0.0)
-		ripple(to, now, 24.0, 40.0, 20.0)
-
-
-## When on his way he gets that far.
-static func _when(s: float, far: float) -> float:
-	var a := 0.0
-	var b := _roll_secs(far)
-	for i in 14:
-		var m := (a + b) * 0.5
-		if _run_of(m, far) < s:
-			a = m
-		else:
-			b = m
-	return b
 
 
 # --- What burns, smokes and falls off -----------------------------------------------------------------------------------------
@@ -2109,6 +2156,7 @@ func died() -> void:
 	_mail.clear()
 	_gas.clear()
 	_eyes.stop()
+	_mow.stop()
 	for c: Car in Game.cars.all.values():
 		c.light_at = Vector3.INF
 	if not late:
@@ -2126,8 +2174,18 @@ func died() -> void:
 		m.at = flight.place(_died)
 		m.yaw0 = flight.facing(_died)
 		m.pts = PackedVector3Array([Vector3.ZERO, at])
-	elif move.kind == "fall" and u < DROP + WOBBLE:
+	elif move.kind == "fall" and u < DROP + WOBBLE or move.kind == "keel":
 		m = move                       # He is on his way already.
+	elif spinning():
+		var v := _mow.way.pace(_died) if move.kind != "mow" or u > Mower.UP else Vector2.ZERO
+		m.kind = "keel"
+		m.secs = KEEL
+		m.yaw0 = own_turn(_died)
+		m.num = 0.0 if move.kind != "mow" or u > Mower.UP else Rim.REST * (1.0 - smoothstep(0.0, 1.3, u))
+		if m.num > 0.0:
+			m.yaw1 = move.yaw1
+		var from := _mow.way.place(_died)
+		m.pts = PackedVector3Array([Game.arena.map.data.on_ground(from.x, from.y), Vector3(v.x, 0.0, v.y)])
 	else:
 		var g := _lies(u)
 		m.kind = "drop"
@@ -2163,7 +2221,7 @@ func _play_dead(now: float) -> void:
 			body.lamps = maxf(body.lamps - 0.13, 0.05) if i < 8 else 0.0
 			if not t.part.broken:
 				t.part.broken = true
-	var end := move.t0 - _died + (DROP if move.kind == "fall" else 2.2)
+	var end := move.t0 - _died + (DROP if move.kind == "fall" else KEEL if move.kind == "keel" else 2.2)
 	if u >= end and was < end:
 		body.dark()
 		Sfx.dale("boss2_dead", 3, 0.0)

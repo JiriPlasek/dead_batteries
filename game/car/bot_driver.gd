@@ -213,7 +213,7 @@ func _circle(boss: Boss) -> void:
 	out.y = 0.0
 	if randf() < 0.05:
 		_side = -_side
-	var far := clampf(car.build.guns[0].def().range_m * 0.55, 13.0, 27.0)
+	var far := maxf(clampf(car.build.guns[0].def().range_m * 0.55, 13.0, 27.0), boss.berth())
 	var at := boss.pos + out.normalized().rotated(Vector3.UP, 0.75 * _side) * far
 	goal = Vector3(at.x, Game.ground(at), at.z)
 
@@ -285,6 +285,7 @@ func _drive(dt: float) -> void:
 		_stuck = 0.0
 		return
 	var data := Game.horde.data
+	var flees := false                     # Something is coming that is as wide as a house.
 	var duck := Vector2.ZERO               # Away from something that is about to hurt, whatever else it had in mind.
 	if _awake:
 		# Red rings are for everybody, and so are rays.
@@ -296,6 +297,7 @@ func _drive(dt: float) -> void:
 		duck = away
 		if away == Vector2.ZERO and Game.boss and Game.boss.awake and not _hides:
 			away = Game.boss.keep_off(car)
+			flees = away != Vector2.ZERO and Game.boss.berth() > 0.0
 		if away != Vector2.ZERO:
 			dir = away
 			d = 30.0
@@ -339,7 +341,10 @@ func _drive(dt: float) -> void:
 		if car.speed > most:
 			c.throttle = -1.0
 			c.boost = false
-	if duck != Vector2.ZERO:
+	if flees:
+		c.boost = absf(err) < 0.6 and car.battery > 4.0 and car.grounded
+		c.slide = absf(err) > 0.8 and car.speed > 12.0
+	elif duck != Vector2.ZERO:
 		var on := duck.dot(Vector2(fwd.x, fwd.z).normalized())
 		if on < -0.4 and car.speed > 6.0:
 			c.throttle = -1.0                  # It comes down in front of it.

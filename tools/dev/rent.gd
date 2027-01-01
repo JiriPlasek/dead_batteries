@@ -1,13 +1,14 @@
 extends Node
 ## Does everything the Landlord does keep its word? Who gets out of the ring is not hit, who stands in a shadow is not seen, and
 ## where the red carpet lies is where he goes. In numbers, without a picture.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,out,loose,duck,end] [--log]
 var bad := 0
 var me: Car
 var boss: Landlord
 var lost := 0.0                        ## Health, since it was last set to nothing.
 var blows := 0
 var shot: Dictionary[int, bool] = {}   ## Who got it, in the last inspection.
+var health := 0.6                      ## Of him: he gets no weaker than this.
 var drive := Callable()                ## What the car does, every tick.
 
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "out": _out, "loose": _loose, "duck": _duck, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -62,7 +63,7 @@ func _physics_process(_dt: float) -> void:
 		drive.call()
 	# He is not the one who is being measured, and nobody dies here.
 	boss._pest = INF
-	boss.hp = maxf(boss.hp, boss.max_hp * 0.6)
+	boss.hp = maxf(boss.hp, boss.max_hp * health)
 
 
 ## The bots stand aside, or they take part.
@@ -472,3 +473,367 @@ func _ticks(n: int) -> void:
 
 func _secs(s: float) -> void:
 	await _ticks(roundi(s * 120.0))
+
+
+# --- The top ------------------------------------------------------------------------------------------------------------------
+
+## Down, without the way there: he lies at a place where he could have come down.
+func _down(at := Vector2.INF) -> void:
+	if at == Vector2.INF:
+		at = boss.pilot.lands.pick_random()
+	var g := Game.arena.map.data.on_ground(at.x, at.y)
+	boss._mow.way.clear()
+	boss._do("fall", Landlord.DROP + Landlord.WOBBLE + 0.4, 0.0, PackedVector3Array([Vector3.ZERO, g]), 0.0, 1.0)
+	boss.move.t0 -= Landlord.DROP + Landlord.WOBBLE
+	boss.move.at = g
+	boss._free = INF
+	await _ticks(3)
+
+
+func _mow_at(c: Car) -> void:
+	boss.go("mow", c)
+
+
+func _mowing() -> bool:
+	return boss.move.kind == "mow"
+
+
+## Whoever is on him, under him or next to him when he gets up is rid of him in time, and nobody is hurt by that.
+func _stand() -> void:
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	_drivers(false)
+	_rest(false)
+	var hurt := 0
+	var close := 0
+	var n := 0
+	var hp: Dictionary[int, float] = {}
+	var note := func(slot: int, dmg: float, _from: Vector3) -> void:
+		if Game.cars.why in ["mower", "estate"]:
+			hp[slot] = float(hp.get(slot, 0.0)) + dmg
+	Game.cars.hurt_by.connect(note)
+	for k in 5:
+		await _down()
+		var mid := boss.pos
+		for i in cars.size():
+			var a := TAU * (i + k * 0.37) / cars.size()
+			var r: float = [3.0, 9.0, 16.0, 26.0][i]
+			var p := mid + Vector3(r, 0.0, 0.0).rotated(Vector3.UP, a)
+			# Every other one up on his roofs.
+			p.y = (boss._xf * Vector3(0.0, 9.0, 0.0)).y + 6.0 if (i + k) % 2 == 0 and r < 20.0 else Game.ground(p) + 0.5
+			cars[i].place(Transform3D(Basis(Vector3.UP, a), p))
+			if not cars[i].alive:
+				Game.cars.revive(cars[i].slot, 1.0)
+		await _secs(0.5)
+		hp.clear()
+		_mow_at(cars[0])
+		var t0 := boss.move.t0
+		drive = func() -> void:
+			for c in cars:
+				c.hp = c.full_hp()
+				c.control.clear()
+		await _until(t0 + Mower.UP)
+		for c in cars:
+			n += 1
+			if hp.has(c.slot):
+				hurt += 1
+				print("      %d was hurt by it: %.0f" % [c.slot, hp[c.slot]])
+			if boss._mow.sees(c, Net.now()).x < Mower.WIDE:
+				close += 1
+				print("      %d is still %.1f m from the middle" % [c.slot, boss._mow.sees(c, Net.now()).x])
+		drive = Callable()
+	Game.cars.hurt_by.disconnect(note)
+	_ok(hurt == 0 and close == 0, "%d cars on him, under him and around him when he gets up: %d hurt, %d not clear of him" % [n, hurt, close])
+
+
+## Where he goes: where the carpet lay, never off the table, never through anything tall, never standing still.
+func _way() -> void:
+	_drivers(false)
+	_rest(false)
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	var spins: Array[float] = []
+	var knocks: Array[int] = []
+	var worst := 0.0
+	var out := -999.0
+	var through := 0
+	var crawls := 0
+	var ticks := 0
+	var fastest := 0.0
+	var tight := INF
+	var ends := 0
+	var costs := 0.0
+	var met: Array = [0]
+	var note := func(slot: int, _dmg: float, _from: Vector3) -> void:
+		if Game.cars.why == "mower":
+			met[0] += 1
+	Game.cars.hurt_by.connect(note)
+	drive = func() -> void:
+		for c in cars:
+			c.battery = 100.0
+			if not c.alive:
+				Game.cars.revive(c.slot, 1.0)
+			c.hp = c.full_hp()
+			_steer(c, sin(Net.now() * 0.6 + c.slot * 2.0) * 0.6, 1.0)
+			if c.speed < 2.0 and c.grounded:
+				_steer(c, 0.8, -1.0)
+	for k in int(App.opt("spins", "6")):
+		await _down()
+		health = [0.5, 0.3, 0.1][k % 3]
+		boss.hp = boss.max_hp * health
+		for c in cars:
+			var p := _field(30.0)
+			c.place(Transform3D(Basis(Vector3.UP, randf() * TAU), p + Vector3.UP * 0.5))
+		_mow_at(cars[k % cars.size()])
+		var t0 := boss.move.t0
+		var told: Array[Vector3] = []
+		var next := 0.0
+		var data := Game.arena.map.data
+		while _mowing():
+			await get_tree().physics_frame
+			var now := boss._pt
+			if Net.now() > next:
+				next = Net.now() + 0.1
+				for s: float in [0.3, 0.8, Mower.SHOWN]:
+					var q := boss._mow.way.place(now + s)
+					told.append(Vector3(q.x, now + s, q.y))
+			var p := Vector2(boss.pos.x, boss.pos.z)
+			for i in range(told.size() - 1, -1, -1):
+				if told[i].y <= now:
+					worst = maxf(worst, Vector2(told[i].x, told[i].z).distance_to(boss._mow.way.place(told[i].y)))
+					told.remove_at(i)
+			ticks += 1
+			out = maxf(out, MapData.up_the_edge(p.x, p.y))
+			if boss.pilot.top_at(p.x, p.y) > data.height(p.x, p.y) + 8.0:
+				through += 1
+			var fast := boss._mow.way.pace(now).length()
+			fastest = maxf(fastest, fast)
+			if now > t0 + Mower.UP + 0.9 and fast < 17.0:
+				crawls += 1
+			for piece in boss._mow.way.pieces:
+				if absf(piece.bend) > 0.0001:
+					tight = minf(tight, 1.0 / absf(piece.bend))
+			if now > t0 + 60.0:
+				break
+		spins.append(boss._mow.way.stops() - t0 - Mower.UP)
+		knocks.append(boss._top.bounced)
+		var end := Vector2(boss.move.at.x, boss.move.at.z)
+		if boss.move.kind == "dizzy" and boss.pilot._flat(end, 18.0, 4.6):
+			ends += 1
+		else:
+			print("      he lies at %s, and there is something in the way" % end.round())
+		await _until(boss._free - 0.5)
+	drive = Callable()
+	Game.cars.hurt_by.disconnect(note)
+	health = 0.6
+	print("   spins of %s s, thrown back %s times, up to %.0f m/s, bends down to %.0f m, %d cars run over" % [str(spins.map(func(x: float) -> float: return snappedf(x, 0.1))), str(knocks), fastest, tight, met[0]])
+	_ok(worst < 1.0, "the carpet is never wrong by more than %.2f m" % worst)
+	_ok(out < -10.0, "he stays on the table: his middle never further out than %.0f m before the edge" % -out)
+	_ok(through == 0, "he goes through nothing tall (%d of %d ticks)" % [through, ticks])
+	_ok(crawls == 0, "he never stands still (%d of %d ticks)" % [crawls, ticks])
+	_ok(ends == spins.size(), "%d of %d times he falls over where there is room" % [ends, spins.size()])
+
+
+## A car that has just got the front edge of the carpet under its wheels, so many metres from the middle of it. Which of them get out?
+func _out() -> void:
+	_drivers(false)
+	_rest(false)
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	var cut: Dictionary[int, bool] = {}
+	var note := func(slot: int, _dmg: float, _from: Vector3) -> void:
+		if Game.cars.why == "mower":
+			cut[slot] = true
+	Game.cars.hurt_by.connect(note)
+	var sum: Dictionary[String, Array] = {}
+	# What there is to try: how it stands or drives, with the nitro or without, and how far from the middle.
+	var todo: Array = []
+	for round_ in int(App.opt("rounds", "2")):
+		for style: String in ["still", "across", "along", "towards"]:
+			for nitro: bool in [true, false]:
+				for x: float in [0.5, -3.0, 10.0, -16.0]:
+					todo.append([style, nitro, x * (1.0 if randf() < 0.5 else -1.0)])
+	todo.shuffle()
+	health = float(App.opt("health", "0.3"))
+	var spin := 0
+	var until := Net.now() + float(App.opt("patience", "260"))
+	while not todo.is_empty() and Net.now() < until:
+		if not _mowing() or boss._mow.way.stops() < INF or boss._mow.way.end() < Net.now() + Mower.SHOWN:
+			boss.hp = boss.max_hp * health
+			await _down()
+			spin += 1
+			_rest(true)
+			me.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(-190.0, -196.0) + Vector3.UP))
+			_mow_at(cars[0])
+			await _until(boss.move.t0 + Mower.UP + 0.9)
+			_rest(false)
+			continue
+		await _ticks(4)
+		var now := boss._pt
+		var way := boss._mow.way
+		var tip := way.place(now + Mower.SHOWN)
+		var v := way.pace(now + Mower.SHOWN)
+		if v.length() < 20.0:
+			continue
+		var fwd := v.normalized()
+		var tried: Dictionary[int, Array] = {}
+		var side: Dictionary[int, Vector2] = {}
+		for c in cars:
+			for k in todo.size():
+				var x: float = todo[k][2]
+				var p := tip + fwd * sqrt(Mower.WIDE * Mower.WIDE - x * x) + fwd.orthogonal() * x
+				var out := fwd.orthogonal() * signf(x)
+				if tried.values().any(func(o: Array) -> bool: return (o[3] as Vector2).distance_to(p) < 6.0) or not Game.arena.map.data.inside(p.x, p.y, 20.0) \
+						or way.nearest(p, now, now + Mower.SHOWN - 0.05).x < Mower.WIDE - 1.0 or not boss.pilot._flat(p, 6.0, 1.6) or not boss.pilot._flat(p + out * 14.0, 9.0, 1.6) or not boss.pilot._flat(p + out * 26.0, 7.0, 2.0):
+					continue
+				var t: Array = todo.pop_at(k)
+				t.append(p)
+				tried[c.slot] = t
+				side[c.slot] = out
+				var nose: Vector2 = {"still": out, "across": out, "along": fwd, "towards": -fwd}[t[0]]
+				c.place(Transform3D(Basis(Vector3.UP, atan2(-nose.x, -nose.y)), Game.arena.map.data.on_ground(p.x, p.y) + Vector3.UP * 0.4), Vector3(nose.x, 0.0, nose.y) * (0.0 if t[0] == "still" else 24.0))
+				break
+		if tried.is_empty():
+			continue
+		cut.clear()
+		drive = func() -> void:
+			for c in cars:
+				c.battery = 100.0
+				c.hp = c.full_hp()
+				if not tried.has(c.slot):
+					continue
+				if Net.now() < now + 0.35:
+					_steer(c, 0.0, 0.0 if tried[c.slot][0] == "still" else 1.0)
+					continue
+				var out: Vector2 = side[c.slot]
+				var nose := -c.global_basis.z
+				var err := angle_difference(atan2(-nose.x, -nose.z), atan2(-out.x, -out.y))
+				_steer(c, clampf(-err * 2.5, -1.0, 1.0), 1.0, tried[c.slot][1] and absf(err) < 0.5)
+				c.control.slide = absf(err) > 0.9 and c.speed > 10.0
+		await _secs(Mower.SHOWN + 1.0)
+		drive = Callable()
+		for slot: int in tried:
+			var key := "%-8s %s, %4.1f m off the middle" % [tried[slot][0], "with nitro   " if tried[slot][1] else "without nitro", absf(float(tried[slot][2]))]
+			var a: Array = sum.get_or_add(key, [0, 0])
+			a[1] += 1
+			a[0] += 0 if cut.has(slot) else 1
+	Game.cars.hurt_by.disconnect(note)
+	var keys := sum.keys()
+	keys.sort()
+	var with := [0, 0]
+	var without := [0, 0]
+	for k: String in keys:
+		print("   %s: %d of %d get out" % [k, sum[k][0], sum[k][1]])
+		if k.contains("with nitro"):
+			with[0] += sum[k][0]
+			with[1] += sum[k][1]
+		elif k.contains("10.0") or k.contains("16.0"):
+			without[0] += sum[k][0]
+			without[1] += sum[k][1]
+	health = 0.6
+	_ok(todo.size() < 8, "enough places to try it (%d left, %d spins)" % [todo.size(), spin])
+	_ok(with[0] == with[1], "with the nitro %d of %d get off the carpet" % with)
+	_ok(without[0] == without[1], "without it %d of %d, from everywhere but the middle third" % without)
+
+
+## His blades, on their own.
+func _loose() -> void:
+	_drivers(false)
+	_rest(true)
+	var hits := {"stays": 0, "jumps": 0, "leaves": 0}
+	var n := 0
+	health = 0.3
+	for k in 12:
+		await _down()
+		var at := Vector2(boss.pos.x, boss.pos.z)
+		var d := Vector2.ZERO
+		var p := at
+		for i in 24:
+			d = Vector2.RIGHT.rotated(TAU * i / 24.0 + k)
+			p = at + d * 52.0
+			if boss.pilot._flat(p, 7.0, 1.6) and boss.pilot._flat(p + d.orthogonal() * 10.0, 6.0, 1.6) and boss.pilot._flat(at + d * 34.0, 6.0, 2.6):
+				break
+			p = at
+		if p == at:
+			continue
+		n += 1
+		for how: String in hits:
+			_put(Vector3(p.x, 0.0, p.y), randf() * TAU)
+			_fresh()
+			await _ticks(20)
+			var t0 := Net.now() + Mower.WAITS
+			boss.tell("loose", [t0, k % 6, at + d * 20.0, atan2(-d.x, -d.y), 60.0])
+			drive = func() -> void:
+				me.control.clear()
+				if how == "jumps" and me.grounded and boss._mow.jumps(me, boss._pt):
+					me.control.jump = true
+					me.control.jump_pressed = true
+				elif how == "jumps" and not me.grounded:
+					me.control.jump = true
+				elif how == "leaves" and Net.now() > t0 - Mower.WAITS + 0.35:
+					_steer(me, 0.0, 1.0)
+			if how == "leaves":
+				me.place(Transform3D(Basis(Vector3.UP, atan2(-d.orthogonal().x, -d.orthogonal().y)), me.global_position))
+			await _until(t0 + 2.0)
+			drive = Callable()
+			if blows > 0:
+				hits[how] += 1
+		boss._mow.stop()
+	_ok(n >= 4 and hits["stays"] == n and hits["jumps"] == 0 and hits["leaves"] == 0, "a loose blade, %d times: hits %d who stay, %d who jump and %d who drive off" % [n, hits["stays"], hits["jumps"], hits["leaves"]])
+	health = 0.6
+
+
+## The computer drivers, while he mows: do they get out of his way more often than somebody who does not care?
+func _duck() -> void:
+	_rest(false)
+	_drivers(true)
+	me.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(-190.0, -196.0) + Vector3.UP))
+	health = 0.3
+	var got: Array = [0, 0.0]
+	var count := func(slot: int, dmg: float, _from: Vector3) -> void:
+		if Game.cars.why == "mower" and slot != me.slot:
+			got[0] += 1
+			got[1] += dmg / Game.cars.get_car(slot).full_hp()
+	Game.cars.hurt_by.connect(count)
+	var secs := 0.0
+	for k in 3:
+		boss.hp = boss.max_hp * health
+		await _down()
+		for c: Car in Game.cars.all.values():
+			if c != me:
+				c.place(Transform3D(Basis(Vector3.UP, randf() * TAU), _field(30.0) + Vector3.UP * 0.5))
+		_mow_at(Game.cars.nearest_alive(boss.pos))
+		var t0 := Net.now()
+		while _mowing() and Net.now() < t0 + 60.0:
+			await get_tree().physics_frame
+		secs += Net.now() - t0
+	Game.cars.hurt_by.disconnect(count)
+	health = 0.6
+	_drivers(false)
+	_ok(got[1] < 6.0, "three computer drivers, %.0f s of it: run over %d times, %.2f cars each" % [secs, got[0], got[1] / 3.0])
+
+
+## The end of him in the middle of a turn.
+func _end() -> void:
+	_drivers(false)
+	_rest(true)
+	health = 0.0
+	_put(_field(30.0))
+	await _down()
+	_mow_at(me)
+	await _until(boss.move.t0 + Mower.UP + 5.0)
+	var fast := boss._mow.way.pace(Net.now()).length()
+	var was := boss._xf.origin
+	var leap := 0.0
+	boss.hp = 0.0
+	boss._check()
+	_ok(boss.dead and boss.move.kind == "keel", "dies at %.0f m/s" % fast)
+	var before := was
+	while Net.now() < boss._died + Landlord.KEEL + 0.5:
+		await get_tree().physics_frame
+		leap = maxf(leap, boss._xf.origin.distance_to(before))
+		before = boss._xf.origin
+	var end := boss.move.at
+	_ok(leap < 0.9, "goes over %.0f m further on, no step longer than %.2f m" % [was.distance_to(end), leap])
+	_ok(absf(boss.pos.y - end.y - Rim.high(Rim.REST) + Rim.SUNK) < 0.05 and boss.pilot._flat(Vector2(end.x, end.z), 18.0, 3.1), "and lies where there is room")
+	await _secs(6.0)
