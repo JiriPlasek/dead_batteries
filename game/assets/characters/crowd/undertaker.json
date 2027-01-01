@@ -1,0 +1,192 @@
+{
+ "materials": {
+  "body": {
+   "diff": "undertaker_body_diff.jpg",
+   "nor": "undertaker_body_nor.png",
+   "arm": "undertaker_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 1.009,
+ "notes": "The Undertaker: an old vulture in a black coat and a white collar, with somebody's label on its leg.",
+ "clips": {
+  "idle": {
+   "length_s": 3.0,
+   "loop": true,
+   "box": [
+    [
+     -1.922,
+     0.068,
+     -0.879
+    ],
+    [
+     1.919,
+     1.229,
+     0.886
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 0.8,
+   "loop": true,
+   "speed_mps": 14.0,
+   "box": [
+    [
+     -1.846,
+     -0.658,
+     -0.914
+    ],
+    [
+     1.846,
+     2.017,
+     0.907
+    ]
+   ]
+  },
+  "howl": {
+   "length_s": 0.8,
+   "loop": false,
+   "event_s": 0.2,
+   "box": [
+    [
+     -1.853,
+     -0.024,
+     -0.94
+    ],
+    [
+     1.853,
+     1.839,
+     1.11
+    ]
+   ]
+  },
+  "attack": {
+   "length_s": 1.2,
+   "loop": false,
+   "event_s": 0.6,
+   "box": [
+    [
+     -1.754,
+     0.004,
+     -0.934
+    ],
+    [
+     1.724,
+     2.04,
+     1.264
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 1.2,
+   "loop": true,
+   "speed_mps": 0.4,
+   "box": [
+    [
+     -1.357,
+     -0.059,
+     -0.652
+    ],
+    [
+     1.331,
+     1.342,
+     0.894
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.467,
+   "loop": false,
+   "event_s": 0.067,
+   "box": [
+    [
+     -1.856,
+     -0.094,
+     -0.884
+    ],
+    [
+     1.899,
+     1.179,
+     1.192
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 1.5,
+   "loop": false,
+   "box": [
+    [
+     -1.849,
+     -0.0,
+     -1.206
+    ],
+    [
+     1.934,
+     3.693,
+     1.039
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 1.5,
+   "loop": false,
+   "box": [
+    [
+     -1.849,
+     -0.058,
+     -1.075
+    ],
+    [
+     1.975,
+     1.441,
+     0.882
+    ]
+   ]
+  }
+ },
+ "bones": 27,
+ "triangles": 4989,
+ "extra_bones": [
+  "Hips",
+  "Chest",
+  "Neck",
+  "NeckUpper",
+  "Head",
+  "HeadJaw",
+  "Tail",
+  "TailEnd",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightLowerArm",
+  "LeftLowerArm",
+  "RightHand",
+  "LeftHand",
+  "RightHandEnd",
+  "LeftHandEnd",
+  "RightUpperLeg",
+  "LeftUpperLeg",
+  "RightLowerLeg",
+  "LeftLowerLeg",
+  "RightFoot",
+  "LeftFoot",
+  "RightFootToes",
+  "LeftFootToes",
+  "RightFootBack",
+  "LeftFootBack",
+  "RightLegTag"
+ ],
+ "box": [
+  [
+   -1.922,
+   -0.658,
+   -1.206
+  ],
+  [
+   1.975,
+   3.693,
+   1.264
+  ]
+ ]
+}

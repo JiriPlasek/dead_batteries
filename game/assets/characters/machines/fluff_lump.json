@@ -1,0 +1,55 @@
+{
+ "id": "fluff_lump",
+ "size": [
+  5.4388,
+  4.195,
+  5.8484
+ ],
+ "aabb": {
+  "min": [
+   -2.6813,
+   -1.956,
+   -3.0572
+  ],
+  "max": [
+   2.7575,
+   2.239,
+   2.7912
+  ]
+ },
+ "triangles": 17468,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "lump",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 17468
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "fluff",
+  "red",
+  "rubber",
+  "rust",
+  "wood"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ },
+ "note": "its middle is the origin; about 4.6 across"
+}

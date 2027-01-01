@@ -1,0 +1,138 @@
+{
+ "materials": {
+  "body": {
+   "diff": "final_demand_body_diff.jpg",
+   "nor": "final_demand_body_nor.png",
+   "arm": "final_demand_body_arm.jpg",
+   "alpha": "opaque",
+   "double_sided": true,
+   "kind": "skin"
+  }
+ },
+ "height_m": 0.358,
+ "notes": "Final Demands: an unpaid bill folded into a dart, with the nail it was pulled off.",
+ "clips": {
+  "idle": {
+   "length_s": 1.0,
+   "loop": true,
+   "box": [
+    [
+     -0.483,
+     -0.058,
+     -1.155
+    ],
+    [
+     0.483,
+     0.421,
+     0.863
+    ]
+   ]
+  },
+  "walk": {
+   "length_s": 1.0,
+   "loop": true,
+   "speed_mps": 6.0,
+   "box": [
+    [
+     -0.483,
+     -0.058,
+     -1.155
+    ],
+    [
+     0.483,
+     0.421,
+     0.863
+    ]
+   ]
+  },
+  "run": {
+   "length_s": 0.4,
+   "loop": true,
+   "speed_mps": 30.0,
+   "box": [
+    [
+     -0.446,
+     -0.007,
+     -1.155
+    ],
+    [
+     0.45,
+     0.479,
+     0.851
+    ]
+   ]
+  },
+  "hit": {
+   "length_s": 0.333,
+   "loop": false,
+   "event_s": 0.067,
+   "box": [
+    [
+     -0.457,
+     -0.022,
+     -1.155
+    ],
+    [
+     0.466,
+     0.767,
+     0.865
+    ]
+   ]
+  },
+  "death_back": {
+   "length_s": 1.0,
+   "loop": false,
+   "box": [
+    [
+     -0.51,
+     -0.0,
+     -1.18
+    ],
+    [
+     0.854,
+     1.124,
+     0.859
+    ]
+   ]
+  },
+  "death_front": {
+   "length_s": 1.0,
+   "loop": false,
+   "box": [
+    [
+     -0.457,
+     -0.0,
+     -1.182
+    ],
+    [
+     0.815,
+     1.198,
+     0.859
+    ]
+   ]
+  }
+ },
+ "bones": 7,
+ "triangles": 158,
+ "extra_bones": [
+  "Hips",
+  "Head",
+  "Tail",
+  "RightUpperArm",
+  "LeftUpperArm",
+  "RightHand",
+  "LeftHand"
+ ],
+ "box": [
+  [
+   -0.51,
+   -0.058,
+   -1.182
+  ],
+  [
+   0.854,
+   1.198,
+   0.865
+  ]
+ ]
+}

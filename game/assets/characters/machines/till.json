@@ -1,0 +1,245 @@
+{
+ "id": "till",
+ "size": [
+  1.6537,
+  2.2474,
+  1.211
+ ],
+ "aabb": {
+  "min": [
+   -0.6849,
+   -0.0014,
+   -0.554
+  ],
+  "max": [
+   0.9688,
+   2.246,
+   0.657
+  ]
+ },
+ "triangles": 21274,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "body",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 10958
+  },
+  {
+   "name": "drawer",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.945,
+    0.59
+   ],
+   "triangles": 1663
+  },
+  {
+   "name": "keys_a",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.32,
+    0.2585
+   ],
+   "triangles": 1261
+  },
+  {
+   "name": "keys_b",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.32,
+    0.2585
+   ],
+   "triangles": 1358
+  },
+  {
+   "name": "sale",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.697,
+    -0.065
+   ],
+   "triangles": 344
+  },
+  {
+   "name": "no_sale",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    1.697,
+    -0.065
+   ],
+   "triangles": 194
+  },
+  {
+   "name": "key",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.612,
+    1.33,
+    -0.06
+   ],
+   "triangles": 462
+  },
+  {
+   "name": "receipt",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.612,
+    1.545,
+    0.02
+   ],
+   "triangles": 224
+  },
+  {
+   "name": "wheel_hip_l",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.25,
+    0.72,
+    0.02
+   ],
+   "triangles": 365
+  },
+  {
+   "name": "thigh_l",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.325,
+    0.72,
+    0.02
+   ],
+   "triangles": 684
+  },
+  {
+   "name": "shin_l",
+   "kind": "mesh",
+   "parent": "thigh_l",
+   "origin": [
+    -0.335,
+    0.4764,
+    -0.3098
+   ],
+   "triangles": 382
+  },
+  {
+   "name": "foot_l",
+   "kind": "mesh",
+   "parent": "shin_l",
+   "origin": [
+    -0.345,
+    0.15,
+    0.0
+   ],
+   "triangles": 974
+  },
+  {
+   "name": "wheel_hip_r",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.25,
+    0.72,
+    0.02
+   ],
+   "triangles": 365
+  },
+  {
+   "name": "thigh_r",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.325,
+    0.72,
+    0.02
+   ],
+   "triangles": 684
+  },
+  {
+   "name": "shin_r",
+   "kind": "mesh",
+   "parent": "thigh_r",
+   "origin": [
+    0.335,
+    0.4764,
+    -0.3098
+   ],
+   "triangles": 382
+  },
+  {
+   "name": "foot_r",
+   "kind": "mesh",
+   "parent": "shin_r",
+   "origin": [
+    0.345,
+    0.15,
+    0.0
+   ],
+   "triangles": 974
+  },
+  {
+   "name": "spill",
+   "kind": "empty",
+   "parent": "drawer",
+   "origin": [
+    0.0,
+    0.96,
+    0.78
+   ],
+   "looks_along": [
+    0.0,
+    0.4472,
+    0.8944
+   ]
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "chrome",
+  "copper",
+  "metal",
+  "paper",
+  "plastic_green",
+  "red",
+  "trim",
+  "white",
+  "wood",
+  "yellow"
+ ],
+ "material_hints": {
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
+   0.0
+  ]
+ },
+ "motion": {
+  "drawer": "position.z from 0 (shut) to about +0.55 (open, behind it)",
+  "thigh_*, shin_*, foot_*": "rotation.x, the knee goes forwards",
+  "sale, no_sale": "scale.y from 0 (down) to 1 (up in the window); only one of the two is up",
+  "key, wheel_hip_*": "rotation.x",
+  "keys_a, keys_b": "up and down by 0.02 along (0, 0.75, 0.66)",
+  "receipt": "rotation.x, streams backwards"
+ }
+}

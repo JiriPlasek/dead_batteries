@@ -1,0 +1,129 @@
+{
+ "id": "neighbourhood_watch",
+ "size": [
+  1.5067,
+  0.8904,
+  1.2405
+ ],
+ "aabb": {
+  "min": [
+   -0.773,
+   -0.4775,
+   -0.5675
+  ],
+  "max": [
+   0.7337,
+   0.4129,
+   0.673
+  ]
+ },
+ "triangles": 7587,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "body",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 4342
+  },
+  {
+   "name": "rotor_1",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.505,
+    0.215,
+    -0.41
+   ],
+   "triangles": 254
+  },
+  {
+   "name": "rotor_2",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.505,
+    0.215,
+    -0.41
+   ],
+   "triangles": 254
+  },
+  {
+   "name": "rotor_3",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    -0.505,
+    0.215,
+    0.41
+   ],
+   "triangles": 254
+  },
+  {
+   "name": "rotor_4",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.505,
+    0.215,
+    0.41
+   ],
+   "triangles": 254
+  },
+  {
+   "name": "turret",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    -0.15,
+    -0.03
+   ],
+   "triangles": 2229
+  },
+  {
+   "name": "muzzle",
+   "kind": "empty",
+   "parent": "turret",
+   "origin": [
+    0.0,
+    -0.341,
+    -0.285
+   ],
+   "looks_along": [
+    0.0,
+    0.0,
+    -1.0
+   ]
+  }
+ ],
+ "materials": [
+  "brass",
+  "chrome",
+  "copper",
+  "fabric",
+  "glass",
+  "light_rear",
+  "metal",
+  "plastic",
+  "plastic_green",
+  "red",
+  "rubber",
+  "trim",
+  "white",
+  "yellow"
+ ],
+ "material_hints": {
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
+   0.0
+  ]
+ }
+}
