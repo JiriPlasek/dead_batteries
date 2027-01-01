@@ -653,5 +653,51 @@
 "further": [
  "That's further than you've ever got. Still dead, though.",
  "New record, that. Write it down. In pencil."
+],
+"loyalty_fifth": [
+ "That's five. There. Don't tell the others.",
+ "Five stamps. I knew that card was a mistake.",
+ "It used to be a sandwich. You'd have wanted the money."
+],
+"till_first": [
+ "That's not one of mine. That's my till.",
+ "It's taken the float. Somebody stop it.",
+ "Thirty seconds and it's over the edge. With my rent.",
+ "Again. I tied it to the counter this time."
+],
+"till_half": [
+ "Mind the paint. That's older than you.",
+ "That's my money you're driving over.",
+ "Stop shooting it. No, don't stop. I don't know."
+],
+"till_gone": [
+ "No sale. Story of my life.",
+ "And that's the rent gone.",
+ "It'll be back. It always runs out of spring."
+],
+"till_dead": [
+ "I've had that since nineteen eighty-six.",
+ "Pick it up. All of it. I know how much there was.",
+ "That's coming off somebody's bill."
+],
+"vulture_first": [
+ "That's the Undertaker. He's early. He's always early.",
+ "Don't look unwell. He goes for whoever looks unwell.",
+ "He only wants the one who's worst off. So don't be that one."
+],
+"bills_first": [
+ "Those are addressed to you, those.",
+ "Final demands. I folded mine and threw them out of the window.",
+ "Don't open them. That's how they get you."
+],
+"watch_first": [
+ "Neighbourhood Watch. Smile.",
+ "Keep out of its picture. Everybody else is looking at the picture.",
+ "That's Pauline from number nine. She's got four of them now."
+],
+"rush_sky": [
+ "Look up. No, don't look up. Drive.",
+ "That's everything with wings. In one go.",
+ "They've found out about stairs."
 ]
 }

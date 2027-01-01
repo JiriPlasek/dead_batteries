@@ -20,6 +20,12 @@ USED = os.path.join(dsp.HERE, "sfx_used.json")
 PARTS = ["sfx_car", "sfx_guns", "sfx_enemies", "sfx_rewards", "sfx_fight", "sfx_room", "sfx_brawl", "sfx_landlord", "sfx_fear", "sfx_dustin", "sfx_happy", "sfx_hard"]
 
 
+PARTS.append("sfx_counter")
+PARTS.append("sfx_till")
+PARTS.append("sfx_pads")
+PARTS.append("sfx_flyers")
+
+
 def recipes():
     for p in PARTS:
         if os.path.exists(os.path.join(dsp.HERE, p + ".py")):

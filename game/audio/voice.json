@@ -653,5 +653,51 @@
 "further": [
  {"file": "further_1.ogg", "text": "That's further than you've ever got. Still dead, though.", "secs": 4.456},
  {"file": "further_2.ogg", "text": "New record, that. Write it down. In pencil.", "secs": 4.789}
+],
+"loyalty_fifth": [
+ {"file": "loyalty_fifth_1.ogg", "text": "That's five. There. Don't tell the others.", "secs": 4.307},
+ {"file": "loyalty_fifth_2.ogg", "text": "Five stamps. I knew that card was a mistake.", "secs": 4.268},
+ {"file": "loyalty_fifth_3.ogg", "text": "It used to be a sandwich. You'd have wanted the money.", "secs": 4.367}
+],
+"till_first": [
+ {"file": "till_first_1.ogg", "text": "That's not one of mine. That's my till.", "secs": 3.804},
+ {"file": "till_first_2.ogg", "text": "It's taken the float. Somebody stop it.", "secs": 3.694},
+ {"file": "till_first_3.ogg", "text": "Thirty seconds and it's over the edge. With my rent.", "secs": 4.73},
+ {"file": "till_first_4.ogg", "text": "Again. I tied it to the counter this time.", "secs": 3.793}
+],
+"till_half": [
+ {"file": "till_half_1.ogg", "text": "Mind the paint. That's older than you.", "secs": 3.553},
+ {"file": "till_half_2.ogg", "text": "That's my money you're driving over.", "secs": 3.081},
+ {"file": "till_half_3.ogg", "text": "Stop shooting it. No, don't stop. I don't know.", "secs": 4.66}
+],
+"till_gone": [
+ {"file": "till_gone_1.ogg", "text": "No sale. Story of my life.", "secs": 3.328},
+ {"file": "till_gone_2.ogg", "text": "And that's the rent gone.", "secs": 2.089},
+ {"file": "till_gone_3.ogg", "text": "It'll be back. It always runs out of spring.", "secs": 4.402}
+],
+"till_dead": [
+ {"file": "till_dead_1.ogg", "text": "I've had that since nineteen eighty-six.", "secs": 3.113},
+ {"file": "till_dead_2.ogg", "text": "Pick it up. All of it. I know how much there was.", "secs": 5.073},
+ {"file": "till_dead_3.ogg", "text": "That's coming off somebody's bill.", "secs": 2.535}
+],
+"vulture_first": [
+ {"file": "vulture_first_1.ogg", "text": "That's the Undertaker. He's early. He's always early.", "secs": 5.187},
+ {"file": "vulture_first_2.ogg", "text": "Don't look unwell. He goes for whoever looks unwell.", "secs": 4.23},
+ {"file": "vulture_first_3.ogg", "text": "He only wants the one who's worst off. So don't be that one.", "secs": 4.969}
+],
+"bills_first": [
+ {"file": "bills_first_1.ogg", "text": "Those are addressed to you, those.", "secs": 2.433},
+ {"file": "bills_first_2.ogg", "text": "Final demands. I folded mine and threw them out of the window.", "secs": 5.173},
+ {"file": "bills_first_3.ogg", "text": "Don't open them. That's how they get you.", "secs": 3.809}
+],
+"watch_first": [
+ {"file": "watch_first_1.ogg", "text": "Neighbourhood Watch. Smile.", "secs": 3.051},
+ {"file": "watch_first_2.ogg", "text": "Keep out of its picture. Everybody else is looking at the picture.", "secs": 4.917},
+ {"file": "watch_first_3.ogg", "text": "That's Pauline from number nine. She's got four of them now.", "secs": 4.443}
+],
+"rush_sky": [
+ {"file": "rush_sky_1.ogg", "text": "Look up. No, don't look up. Drive.", "secs": 4.312},
+ {"file": "rush_sky_2.ogg", "text": "That's everything with wings. In one go.", "secs": 3.948},
+ {"file": "rush_sky_3.ogg", "text": "They've found out about stairs.", "secs": 2.328}
 ]
 }

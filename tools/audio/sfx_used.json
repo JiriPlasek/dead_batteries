@@ -2334,5 +2334,126 @@
 "button64",
 "metal_hit90",
 "switch42"
+],
+"zapper_zap": [
+"hv_arcs",
+"hv_water"
+],
+"zapper_hum_loop": [
+"humbuzz3",
+"l_transformer",
+"weld_micro"
+],
+"spark_plug_hit": [
+"hv_shock",
+"weld_micro",
+"wood_hard1"
+],
+"taxi_meter_tick": [
+"gear_click11"
+],
+"taxi_meter_start": [
+"elec_switch",
+"gear_click11",
+"latch_thunk"
+],
+"taxi_meter_paid": [
+"coins_register",
+"gear_click11",
+"paper_flick",
+"ratchet_click"
+],
+"breakdown_cover": [
+"bell_waiter",
+"ratchet_click"
+],
+"loyalty_stamp": [
+"elec_switch",
+"gear_click3",
+"wood_hard1"
+],
+"loyalty_cashback": [
+"elec_switch",
+"gear_click3",
+"paper_flick",
+"register_drawer",
+"wood_hard1"
+],
+"till_bell": [],
+"till_loop": [],
+"till_step": [],
+"till_land": [],
+"till_hop": [],
+"till_drawer": [],
+"till_tick": [],
+"till_gone": [],
+"till_spring": [],
+"till_break": [],
+"till_bits": [],
+"mattress_spring": [],
+"weightless_throw": [],
+"weightless_hum_loop": [],
+"vulture_cry": [
+"chicken_high",
+"chicken_low"
+],
+"vulture_dive": [
+"whoosh_gust",
+"wings_e"
+],
+"vulture_hit": [
+"car_metal1",
+"metal_scrape_med",
+"wings_e"
+],
+"vulture_growl": [
+"air_hiss3",
+"chicken_several",
+"geese3"
+],
+"vulture_yelp": [
+"geese3",
+"wings_e"
+],
+"bills_loop": [
+"air_hiss3",
+"fw_whistle",
+"paper_a4"
+],
+"bills_turn": [
+"fw_whistle",
+"paper_a4",
+"paper_newspaper"
+],
+"bills_hit": [
+"paper_flick",
+"y_nailsmetal"
+],
+"bills_tear": [
+"paper_rip2",
+"paper_tear5"
+],
+"watch_loop": [
+"motor_long",
+"servo_spin"
+],
+"watch_focus": [
+"robo_servo"
+],
+"watch_caught": [
+"motor_long",
+"surge_relay"
+],
+"watch_lost": [
+"ratchet_click",
+"robo_servo"
+],
+"sky_horn": [
+"t_siren_hand"
+],
+"sky_scream": [
+"chicken_low",
+"geese3",
+"wings_e"
 ]
 }

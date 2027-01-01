@@ -46,7 +46,7 @@ FIRST = """wave_start wave_last wave_clear act1_start car_down car_down_solo rev
 kill_streak elite_spawn bloater_first defeat menu_welcome""".split()
 # he is standing in the room himself in these, not at the microphone
 IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power", "table_power_back", "board_finale", "board_finale_alone"}
-DALE_SPEED = {"board_finale_3": 0.89}
+DALE_SPEED = {"board_finale_3": 0.89, "till_dead_2": 0.89}
 # the microphone rings for a moment before he speaks
 SQUEAL = {"menu_welcome_2", "act1_start_1", "boss2_intro_1", "victory_2"}
 # the current goes instead of the switch
@@ -591,6 +591,7 @@ def words(t):
     s = s.replace(" seventy five ", " 75 ")
     s = s.replace(" seventy four ", " 74 ").replace(" nineteen ninety eight ", " 1998 ")
     s = s.replace(" nineteen ninety four ", " 1994 ")
+    s = s.replace(" thirty ", " 30 ").replace(" nineteen eighty six ", " 1986 ")
     return [str(NUM[w]) if w in NUM else w for w in s.split()]
 
 

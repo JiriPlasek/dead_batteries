@@ -23,6 +23,12 @@ shatter_ice bass_drop coffin_open
 zombie_idle:6 zombie_attack:4 zombie_death:6 sprinter_scream:3 bloater_gurgle bloater_burst gib_splat:6 bone_crunch:6 roadkill_thump:6 rifle_shot dynamite_fuse enemy_car_loop drone_loop alien_chatter:5
 alien_death:4 alien_shot saucer_loop tractor_beam_loop insect_skitter_loop insect_squash:5 insect_screech toy_soldier_shout chatter_teeth_loop fly_buzz_loop rat_squeal sheriff_shot giant_step:4 giant_laugh
 stamp_land:2 stamp_peel:2
+zapper_zap:5 zapper_hum_loop spark_plug_hit:3 taxi_meter_start:2 taxi_meter_tick:4 taxi_meter_paid:2 breakdown_cover:2 loyalty_stamp:2 loyalty_cashback
+till_bell:2 till_loop till_step:6 till_land:3 till_hop:3 till_drawer:4 till_tick till_gone till_spring:2 till_break:2 till_bits:5
+mattress_spring:4 weightless_throw:3 weightless_hum_loop
+vulture_cry:3 vulture_dive:2 vulture_hit:3 vulture_growl:4 vulture_yelp:3
+bills_loop bills_turn:3 bills_hit:5 bills_tear:5
+watch_loop watch_focus:2 watch_caught watch_lost:2 sky_horn sky_scream:2
 giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop vacuum_rev vacuum_beep knife_scrape vacuum_powerdown
 trap_drag_loop rat_step:5
 dustin_knives_out:2 dustin_slash:4 dustin_charge:2 dustin_ram:2 dustin_wave:4 dustin_suck_loop dustin_spit:3
