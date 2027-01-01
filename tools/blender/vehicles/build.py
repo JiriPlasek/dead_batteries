@@ -66,6 +66,11 @@ MODELS = {
     "wheel_clamp": ("wheel_clamp.py", MACHINES, ["--size", "1000x760", "--views", "none", "--at", "out:0.2,0,-0.1,4.6,75,8", "--at", "front34:0.2,0,-0.1,4.6,35,18",
                                                   "--at", "inside:0,0,-0.1,4.6,-60,10", "--at", "plate:0.6,0,0.0,2.4,70,12"]),
     "wire_reel": ("wire_reel.py", MACHINES, ["--size", "900x900", "--views", "none", "--at", "left:0,0,-0.6,3.6,35,15", "--at", "right:0,0,-0.6,3.6,130,8"]),
+    "landlord_blades": ("landlord_blades.py", MACHINES, ["--size", "1300x700", "--views", "none", "--low", "0.6", "--cam", "above:-40,32,0.62", "--cam", "below:-40,-30,0.62",
+                                                          "--at", "edge:-0.6,14.5,-0.3,11,-75,9", "--at", "root:0,8.6,0.2,7.5,-60,24", "--at", "hinge:0,2.2,0.6,8.5,-50,22",
+                                                          "--at", "tip:0.3,17.3,0,7.5,55,16"]),
+    "gas_bottle": ("gas_bottle.py", MACHINES, ["--size", "1000x1000", "--views", "none", "--at", "side:0,0,0,6.4,20,6", "--at", "diving:0,0,0,6.4,110,-28",
+                                                "--at", "bell:0,0,1.1,2.4,50,42", "--at", "burner:0,0,-1.0,2.8,75,-35", "--at", "bill:0,0,-0.3,2.2,-15,4"]),
     "stamp_prints": ("stamp_prints.py", "fx", None),
     "bait": (("bait.py", "bait_ground.py"), MACHINES, None),                          # worm, stump and piece; mound and hole. Its pictures are taken in the game
     "tenants_furniture": ("tenants_furniture.py", MACHINES, None),                    # six things on top of each other; pictures from the game as well

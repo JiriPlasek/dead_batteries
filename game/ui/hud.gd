@@ -988,4 +988,8 @@ func _draw_title(W: float, H: float) -> void:
 	var y := H * (0.30 if over else 0.215)
 	var size_ := roundi((128.0 if over else 84.0) * (1.0 + 0.5 * maxf(0.0, 1.0 - _title_t * 6.0)))
 	_str(Look.big, Vector2(W * 0.5, y), _title, size_, Color(_title_col, k), 1, 0.8)
+	if _sub != "" and not over:
+		# It is the sentence that helps, and behind it may be anything.
+		var wide := Look.semi.get_string_size(_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(27.0 * s)).x + 28.0 * s
+		draw_rect(Rect2(W * 0.5 - wide * 0.5, y + 11.0 * s, wide, 37.0 * s), Color(0.03, 0.028, 0.025, 0.72 * k))
 	_str(Look.semi, Vector2(W * 0.5, y + (50.0 if over else 38.0) * s), _sub, 34 if over else 27, Color(Look.PAPER, k), 1, 0.8)

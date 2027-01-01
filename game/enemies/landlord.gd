@@ -313,7 +313,7 @@ static func pieces() -> Array[Node]:
 	var b := LandlordBody.new()
 	b._ready()
 	b.mark(true)
-	return [b, Mail.sheet()] as Array[Node]
+	return [b, Mail.sheet(), MowerArm.make(MowerArm.SIGN_ON), GasBill.bottle(), Carpet.new(), Shade.new()] as Array[Node]
 
 
 func figure() -> Node3D:

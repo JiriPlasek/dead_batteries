@@ -23,6 +23,7 @@ const BELOW := 2.2                     ## ...and so far under it they go over th
 const COVER := 3.0                     ## Behind something taller than that one is safe.
 const HURTS := 19.0                    ## Half a car.
 const PEACE := 1.2
+const GRINDS := 0.6                    ## So long the sparks fly where he has run into something.
 const LOSES_BELOW := 0.2               ## Below this they come off...
 const LOSES_EVERY := 2.5               ## ...one after the other.
 const KEEPS := 2
@@ -38,12 +39,16 @@ class Runaway:
 	var carpet: Carpet
 	var buzz: AudioStreamPlayer3D
 	var done: Dictionary[int, bool] = {}
+	var came := 0.0                    ## When it came off...
+	var off := Transform3D.IDENTITY    ## ...and where its middle was then.
 
 	func place(t: float) -> Vector2:
 		return from + TopWay.toward(yaw) * clampf((t - t0) * RUNS, 0.0, far)
 
 const RUNS := 40.0                     ## m/s
 const RUNAWAY := 5.0                   ## From its middle to its tips.
+const MIDDLE := 4.55                   ## From its bolt to its middle...
+const SHRUNK := 0.917                  ## ...and what makes it exactly so long.
 const WAITS := 0.75                    ## So long one sees where it is going to go.
 const JUMPED := 1.5                    ## Wheels higher than this are over it.
 const RUNAWAY_HURTS := 13.0            ## A third of a car.
@@ -54,7 +59,9 @@ var lost: Array[int] = []              ## The ones that are off.
 var runaways: Array[Runaway] = []
 var cuts: Dictionary[int, float] = {}  ## Until when nobody is cut again.
 var _hub := Node3D.new()
-var _arms: Array[Node3D] = []
+var _arms: Array[MowerArm] = []
+var _work := OmniLight3D.new()         ## Somebody has to see what they are cutting.
+var _posed := -1                       ## The frame in which somebody has last said where they are.
 var _carpet := Carpet.new(WIDE)
 var _loop: AudioStreamPlayer3D
 var _dust := 0.0
@@ -70,36 +77,33 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_hub.visible = false
 	add_child(_hub)
 	for i in BLADES:
-		var arm := Node3D.new()
-		arm.rotation.y = TAU * i / BLADES
+		var arm := MowerArm.make(i)
 		_hub.add_child(arm)
-		var b := blade()
-		b.position = Vector3(0.0, 0.0, -6.0)
-		arm.add_child(b)
-		_arms.append(b)
+		_arms.append(arm)
+	_work.light_color = Color(1.0, 0.72, 0.42)
+	_work.omni_range = 31.0
+	_work.omni_attenuation = 0.7
+	_work.light_specular = 1.6
+	_work.light_volumetric_fog_energy = 0.8
+	_work.visible = false
+	_hub.add_child(_work)
 	add_child(_carpet)
 	_loop = Sfx.loop3d("mower_loop", _hub, 6.0)
 	Sfx.level(_loop, 0.0)
 	Vfx.keep_marks_off(_hub)
 
 
-## One blade with its arm: from the hinge at 6 m to the tip, along -z.
+## While nobody says anything else they are in their racks. He has just been put where he is: children come after their parents.
+func _process(_dt: float) -> void:
+	if _posed != Engine.get_process_frames():
+		_pose(0.0, "", 0.0)
+
+
+## One blade on its own: from its bolt to the tip, along -z.
 static func blade() -> Node3D:
-	if PartPack.exists(MODEL):
-		var n := PartPack.open(MODEL)
-		return n
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(2.2, 0.25, 19.0)
-	b.material = Shots._plain(Color(0.45, 0.42, 0.40), 0.8, 0.45)
-	m.mesh = b
-	m.position = Vector3(0.0, 0.0, -9.5)
-	var out := Node3D.new()
-	out.add_child(m)
-	return out
+	return MowerArm.loose()
 
 
 # --- How he stands ------------------------------------------------------------------------------------------------------------
@@ -338,6 +342,8 @@ func jumps(c: Car, t: float) -> bool:
 ## A new spin: all his blades are there again, and the way begins where he lies.
 func wind_up(m: Boss.Move) -> void:
 	way.pieces = way.pieces.filter(func(p: TopWay.Piece) -> bool: return p.t0 >= m.t0 - 0.01)
+	for i in lost:
+		_arms[i].unfold(0.0)           # A new one, out of the rack.
 	lost.clear()
 	_thrown.clear()
 
@@ -362,12 +368,14 @@ func off(t0: float, i: int, from: Vector2, yaw: float, far: float) -> void:
 	r.from = from
 	r.yaw = yaw
 	r.far = far
+	r.came = Net.now()
+	r.off = _arms[i].blade.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -MIDDLE))
 	runaways.append(r)
-	var at := Vector3(from.x, 0.0, from.y)
-	at.y = Game.ground(at) + 1.0
+	var at := _arms[i].blade.global_position
 	Sfx.at("mower_blade", at, 6.0)
-	Game.vfx.sparks(at, Vector3.UP, 24)
+	Game.vfx.sparks(at, Vector3.UP, 30)
 	Game.vfx.explosion(at, 3.0, false, true)
+	Game.vfx.chunks("metal", at, Vector3.UP * 9.0, 10)
 
 
 func _drop(r: Runaway) -> void:
@@ -378,39 +386,86 @@ func _drop(r: Runaway) -> void:
 
 func run(now: float, dt: float, kind: String, u: float) -> void:
 	_runaways(now, dt)
+	_pose(now, kind, u)
 	if kind not in ["mow", "dizzy", "keel"] or way.pieces.is_empty():
 		_carpet.visible = false
-		_hub.visible = false
 		Sfx.level(_loop, 0.0)
 		return
 	var mows := kind == "mow"
-	var out := smoothstep(0.25, 1.3, u) if mows else 1.0
-	_hub.visible = out > 0.01
-	var level := _blades_at(now, 0.0)
-	var with_him := boss.body.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -10.27 + TALL, 0.0))
-	var own := boss.own_turn(now)
-	level.basis = level.basis * Basis(Vector3.UP, own)
-	# Lying there they go with him, in the ground on one side and up in the air on the other.
-	var k := 1.0 - smoothstep(0.2, 1.3, u) if mows else smoothstep(0.6, 1.0, u / DOWN)
-	_hub.global_transform = level if k <= 0.0 else with_him if k >= 1.0 else level.interpolate_with(with_him, k)
-	for i in _arms.size():
-		var a := _arms[i]
-		a.visible = i not in lost
-		# Hinged at the hub: they come round one after the other.
-		var w := smoothstep(0.0, 0.6, clampf(out * 1.5 - i * 0.1, 0.0, 1.0))
-		a.rotation.y = (1.0 - w) * 2.2
 	var spin := clampf(u / UP, 0.0, 1.0) if mows else clampf(1.0 - u / DOWN, 0.0, 1.0)
 	Sfx.level(_loop, spin if kind != "keel" else 0.0, 0.6 + 0.4 * spin)
 	var shows := smoothstep(0.1, 0.5, u) if mows else 1.0 if kind == "dizzy" and u < DOWN - 0.05 else 0.0
 	_carpet.roll_out(way.ahead(now, SHOWN, Carpet.SPOTS) if shows > 0.0 else PackedVector2Array(), shows)
+	_lamps(spin)
 	_throw_up(now, dt, spin)
+
+
+## Where his blades are: in their racks under him, on the way out, or all round him just over the ground.
+func _pose(now: float, kind: String, u: float) -> void:
+	_posed = Engine.get_process_frames()
+	var with_him := boss.body.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, TALL - 10.27, 0.0))
+	# Lying there they go with him, in the ground on one side and up in the air on the other.
+	var k := 1.0
+	if kind in ["mow", "dizzy", "keel"] and not way.pieces.is_empty():
+		k = 1.0 - smoothstep(0.2, 1.3, u) if kind == "mow" else smoothstep(0.6, 1.0, u / DOWN)
+	if k < 1.0:
+		var level := _blades_at(now, boss.own_turn(now))
+		_hub.global_transform = level if k <= 0.0 else level.interpolate_with(with_him, k)
+	else:
+		_hub.global_transform = with_him
+	for i in _arms.size():
+		var a := _arms[i]
+		match kind:
+			"mow":
+				# One after the other. Whoever has only been lying down has them out already.
+				a.unfold(maxf(a.out, clampf((u - 0.12 - i * 0.06) / 1.2, 0.0, 1.0)))
+			"dizzy":
+				a.unfold(1.0)
+			_:
+				if not boss.down:
+					a.unfold(0.0)
+		a.position.y = lerpf(MowerArm.RACKED - TALL + 10.27, 0.0, MowerArm.lowered(a.out))
+		a.blade.visible = i not in lost
+	# Between the blades and his belly, where it is as dark as in a cellar otherwise.
+	var lit := _arms[0].out * (1.0 if boss.body.lamps > 0.1 else 0.0)
+	_work.visible = lit > 0.02
+	_work.position = Vector3(0.0, 3.1, 0.0)
+	_work.light_energy = lit * 5.5
+
+
+## What one sees of them when they are too fast to be seen: the lamps at their ends draw a ring exactly as wide as he reaches.
+func _lamps(spin: float) -> void:
+	if spin < 0.12:
+		return
+	for i in _arms.size():
+		if i not in lost and _arms[i].out > 0.9:
+			_draws(_hub.global_transform, _arms[i].lamp(), TURNS * spin * 0.10, spin)
+
+
+## One lamp on its way round the middle of `about`, and what it has drawn into the dark.
+static func _draws(about: Transform3D, p: Vector3, swept: float, bright: float) -> void:
+	const STEPS := 7
+	Game.trails.dot(p, 1.5, Color(1.0, 0.10, 0.04) * (0.7 + 0.5 * bright))
+	var mid := about.origin
+	var up := about.basis.y.normalized()
+	var was := p
+	var before := Vector3.ZERO
+	for n in range(1, STEPS + 1):
+		var q := mid + (p - mid).rotated(up, -swept * n / STEPS)
+		var d := was - q
+		if before == Vector3.ZERO:
+			before = d
+		var fades := 1.0 - float(n) / STEPS
+		Game.trails.strip(q, was, d, before, 0.42 * fades, 0.42 * (fades + 1.0 / STEPS), fades * bright, (fades + 1.0 / STEPS) * bright, Color(1.0, 0.09, 0.03, 0.0))
+		before = d
+		was = q
 
 
 ## Grass, dust and whatever else lay there.
 func _throw_up(now: float, dt: float, spin: float) -> void:
 	if spin < 0.1:
 		return
-	_dust += dt * 60.0 * spin
+	_dust += dt * 46.0 * spin
 	while _dust > 1.0:
 		_dust -= 1.0
 		var a := randf() * TAU
@@ -418,7 +473,7 @@ func _throw_up(now: float, dt: float, spin: float) -> void:
 		var p := _hub.global_position + o * randf_range(17.0, WIDE)
 		p.y = Game.ground(p) + 0.3
 		var w := Vector3.UP.cross(o)
-		Game.vfx.dust(p, w * 15.0 + o * 9.0 + Vector3.UP * randf_range(1.0, 5.0), 2.6, 0.6, 0.9)
+		Game.vfx.dust(p, w * 17.0 + o * 7.0 + Vector3.UP * randf_range(0.0, 2.5), randf_range(4.5, 7.5), 0.26, 0.85)
 		if randf() < 0.3:
 			Game.vfx.chunks("rock", p, w * 12.0 + o * 8.0 + Vector3.UP * 7.0, 1)
 		if Game.arena.map.data.is_blocked(p.x, p.z) and randf() < 0.5:
@@ -427,8 +482,11 @@ func _throw_up(now: float, dt: float, spin: float) -> void:
 		Game.arena.map.litter.blow(_hub.global_position, WIDE)
 		Game.cam.shake(0.16 * spin, _hub.global_position)
 	for p in way.pieces:
-		if p.hit != Vector2.ZERO and p.t0 <= now and p.t0 > now - dt:
+		if p.hit == Vector2.ZERO or p.t0 > now or now > p.t0 + GRINDS:
+			continue
+		if p.t0 > now - dt:
 			_bumped(p)
+		_grinds(p, now, dt)
 
 
 func _bumped(p: TopWay.Piece) -> void:
@@ -439,8 +497,34 @@ func _bumped(p: TopWay.Piece) -> void:
 	Game.vfx.sparks(at, back, 50)
 	Game.vfx.explosion(at, 6.0, false, true)
 	Game.vfx.chunks("rock", at, back * 11.0, 22)
+	for i in 12:
+		var side := Vector3.UP.cross(back).normalized() * randf_range(-12.0, 12.0)
+		Game.vfx.dust(at + side + Vector3.UP * randf_range(-5.0, 2.0), back * randf_range(2.0, 7.0) + side * 0.5 + Vector3.UP * randf_range(1.0, 6.0), randf_range(5.0, 8.0), 0.4, 1.0)
 	Game.vfx.chunks("metal", at, back * 9.0, 16)
 	Game.cam.shake(0.9, at)
+
+
+## For as long as they are against the wall, they saw at it: a sheaf of sparks, the way they turn.
+func _grinds(p: TopWay.Piece, now: float, dt: float) -> void:
+	var k := 1.0 - (now - p.t0) / GRINDS
+	var wall := -Vector3(p.hit.x, 0.0, p.hit.y)
+	var along := Vector3.UP.cross(wall)
+	# On the face of whatever it is, where a blade or his rim scrapes along it.
+	var from := Vector3(p.at.x, 0.0, p.at.y) + along * randf_range(-4.0, 9.0)
+	from.y = Game.ground(from) + (randf_range(1.2, 3.0) if randf() < 0.6 else randf_range(7.0, 10.0))
+	_ask.from = from
+	_ask.to = from + wall * (WIDE + 3.0)
+	var on := get_world_3d().direct_space_state.intersect_ray(_ask)
+	var at: Vector3 = on["position"] - wall * 0.4 if on else from + wall * 21.0
+	for i in 4:
+		# Big ones: this is steel as thick as an arm, and one sees it from the other end of the land.
+		var way_out := (along * randf_range(0.6, 1.3) + Vector3.UP * randf_range(-0.1, 1.0) - wall * randf_range(0.1, 0.7)).normalized()
+		var starts := at + way_out * randf_range(0.0, 3.0)
+		Game.trails.leave(starts, starts + way_out * randf_range(2.5, 8.0) * (0.4 + 0.6 * k), randf_range(0.05, 0.13), 0.0, Color(1.0, randf_range(0.42, 0.7), 0.16), randf_range(0.08, 0.24), 0.4, 0.0, 7.0)
+	Game.trails.dot(at, 3.0 * (0.4 + k), Color(1.0, 0.62, 0.28))
+	if randf() < dt * 60.0 * (0.3 + k):
+		Game.vfx.sparks(at, along * 1.4 + Vector3.UP * 0.7 - wall * 0.5, 18)
+		Game.vfx.light(at - wall * 2.0 + Vector3.UP, Color(1.0, 0.6, 0.25), 10.0 * k, 28.0, 0.09)
 
 
 func _runaways(now: float, dt: float) -> void:
@@ -457,8 +541,8 @@ func _runaways(now: float, dt: float) -> void:
 		if r.node == null:
 			r.node = Node3D.new()
 			var b := blade()
-			b.position = Vector3(0.0, 0.0, RUNAWAY)
-			b.scale = Vector3.ONE * (RUNAWAY * 2.0 / 19.0)
+			b.position = Vector3(0.0, 0.0, MIDDLE * SHRUNK)
+			b.scale = Vector3.ONE * SHRUNK
 			r.node.add_child(b)
 			add_child(r.node)
 			r.node.top_level = true
@@ -467,8 +551,17 @@ func _runaways(now: float, dt: float) -> void:
 			r.carpet = Carpet.new(RUNAWAY, 2.5)
 			add_child(r.carpet)
 		var at := r.place(now)
-		var up := maxf(r.t0 - now, 0.0)
-		r.node.global_transform = Transform3D(Basis(Vector3.UP, now * 17.0), Vector3(at.x, Game.ground(Vector3(at.x, 0.0, at.y)) + 0.7 + up * 3.0, at.y))
+		var g := ground(at)
+		# It runs on its edge, and staggers.
+		var sways := Vector3(sin(now * 11.0), 0.0, cos(now * 9.0)) * 0.05
+		var runs := Transform3D(_upright(((g[1] as Vector3) + sways).normalized()) * Basis(Vector3.UP, now * 17.0), Vector3(at.x, Game.ground(Vector3(at.x, 0.0, at.y)) + 0.75, at.y))
+		if now < r.t0:
+			# From where it came off in one leap to where it is going to touch the ground.
+			var k := clampf((now - r.came) / maxf(r.t0 - r.came, 0.05), 0.0, 1.0)
+			runs.origin = r.off.origin.lerp(runs.origin, k) + Vector3.UP * 7.0 * 4.0 * k * (1.0 - k)
+			runs.basis = Basis(Vector3(cos(r.yaw), 0.0, -sin(r.yaw)), sin(k * PI) * 0.9) * r.off.basis.orthonormalized().slerp(runs.basis, smoothstep(0.0, 1.0, k))
+		r.node.global_transform = runs
+		_draws(runs, runs * Vector3(-0.4, 0.15, -4.6), 1.1 if now > r.t0 else 0.25, 1.0)
 		var spots := PackedVector2Array()
 		for k in Carpet.SPOTS:
 			spots.append(r.place(now + 1.1 * k / (Carpet.SPOTS - 1)))
