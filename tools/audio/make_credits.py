@@ -123,6 +123,8 @@ Best Before 1987 layers the credited impacts and scrapes with steel, pressure an
 
 The Moth combines OpenAI Sound fabric, sail and powder takes (tools/audio/felt.wav, sail.wav and scales.wav) with the credited cloth, paper and room effects in tools/audio/sfx_moth.py. Dale uses the same Kokoro voice and tannoy as the other announcements.
 
+The desk fan and table drop use OpenAI Sound (tools/audio/deskfan.wav and tools/audio/timber.wav). They and whoosh_flip reuse the credited room, car, cloth and impact effects in tools/audio/sfx_small.py.
+
 Round door grinding generated with OpenAI Sound (tools/audio/roll63.wav). Rams, switch and shutter synthesized in tools/audio/sfx_down.py.
 The Residents' Association layers existing project Foley with rat calls generated with OpenAI Sound (tools/audio/rats62.wav).
 The happy_tune organ waltz and drum machine are original music for Dead Batteries.

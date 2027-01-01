@@ -1,4 +1,4 @@
-"""Van, petrol, roof, spit and saucer. Seconds, takes, mix, metres, voices."""
+"""The small things on the table and on the floor. Seconds, takes, mix, metres, voices."""
 import numpy as np
 
 from foley import Foley
@@ -6,11 +6,13 @@ from sfxlib import sfx
 
 SPEC = dict(heal_chime=(1.2, 3, -26, 40, 2), petrol_sip=(.5, 3, -22, 30, 3),
             roof_over=(.5, 3, -20, 40, 3), acid_line=(.7, 3, -16, 70, 3),
-            saucer_lock=(.6, 2, -18, 70, 2))
+            saucer_lock=(.6, 2, -18, 70, 2),
+            whoosh_flip=(.5, 3, -20, 40, 4), table_jolt=(1.6, 1, -17, 900, 1),
+            fan_loop=(2*np.pi, 1, -32, 110, 1))
 
 
 def render(k, d, i):
-    f = Foley(d, 6700 + 10 * list(SPEC).index(k) + i)
+    f = Foley(d + (.5 if k == "fan_loop" else 0), 6700 + 10 * list(SPEC).index(k) + i)
     cut, u = f.cut, f.u
     if k == "heal_chime":
         # Three strokes of the van's comb. The little speaker sags under load,
@@ -60,13 +62,46 @@ def render(k, d, i):
             band=(480, 3400), attack=.039, release=.087)
         cut("saucer_loop", .318, .34, 2.1, .28, 1.23+i, end_speed=1.92,
             band=(780, 3300), attack=.053, release=.13)
+    elif k == "whoosh_flip":
+        cut("cloth_rustle", 0, .35, 1.65, .21, .03, take=i+1)
+        cut("whoosh_heavy", 0, 1, 1.21, .38, take=i+1, end_speed=.71)
+        cut("flip", .022, .47, 1.18, .38, take=i+1)
+        for j in range(3+i):
+            t = .109+.056*j+u(0, .019)
+            cut("whoosh_light", t, .45, u(.87, 1.52), .19, take=j+1)
+            cut("body_fall", t, .46-.058*j, u(1.43, 1.85), .12,
+                take=1+(i+j)%4, band=(150, 3600))
+    elif k == "table_jolt":
+        # Wire and joint creak come from collapse.gd. The lowest point of
+        # its damped oscillation is 163 ms after the wire goes.
+        cut("timber", 0, .39, .85, .167, 1.931)
+        cut("timber", .132, 1.2, .92, .83, 3.0)
+        cut("table_bump", .147, .82, .76, .9, take=1, band=(41, 470), release=.39)
+        cut("table_rattle_source", .17, .61, 1.08, .44, 1.73)
+        cut("timber", .284, .63, 1.22, .89, 1.915)
+        for j, t in enumerate([.21, .256, .316, .393, .443, .57]):
+            cut("plastic_clatter", t, .28, u(.68, 1.19), .29, take=1+j%5)
+        for j in range(14):
+            cut("tooth_tick", .612+.039*j+.002*j*j, .2*.91**j,
+                1.46-.037*j, .095, take=j%6+1)
+        f.reflection((.029, .21), (.072, -.12), (.14, .065))
+    elif k == "fan_loop":
+        # floor_things.gd spins five blades at 11 rad/s. Eleven complete
+        # turns in 2*pi seconds. The bearing catches once per revolution.
+        cut("deskfan", 0, 1, .8, start=.74, band=(39, 1700))
+        cut("deskfan", 0, .77, .98, start=1.09, band=(185, 2400),
+            envelope=lambda t: 1+.49*np.cos(55*t)+.18*np.sin(11*t))
+        for t in .536+np.arange(11)*d/11:
+            cut("taxi_meter_tick", t, u(.14, .23), .53, .067, take=2, band=(340, 2300))
+        return f.loop()
     else:
         raise KeyError(k)
     return f.finish(k in ("acid_line", "saucer_lock"))
 
 
 def register(k, d, count, mix, radius, voices):
-    @sfx(k, mix, range_m=radius, voices=voices, pitch_var=0, start=-150, end=-150, out=14)
+    @sfx(k, mix, range_m=radius, voices=voices, pitch_var=0, start=-150, end=-150, out=14,
+         bus="room" if k == "table_jolt" else "sfx", loop=k == "fan_loop")
     def takes():
         return [render(k, d, i) for i in range(count)]
 
