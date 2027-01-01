@@ -51,7 +51,7 @@ func survey(space: PhysicsDirectSpaceState3D, n: int) -> void:
 	if _at >= G * G and not done:
 		done = true
 		for tall: float in [1.6, 2.6, 4.0]:
-			_find_lands(tall)
+			lands = rooms(tall)
 			if lands.size() >= 12:
 				break
 
@@ -157,8 +157,8 @@ func _flat(p: Vector2, r: float, tall: float) -> bool:
 	return true
 
 
-func _find_lands(tall: float) -> void:
-	lands.clear()
+func rooms(tall: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
 	var step := 8.0
 	var x := -EDGE
 	while x <= EDGE:
@@ -166,9 +166,10 @@ func _find_lands(tall: float) -> void:
 		while z <= EDGE:
 			var p := Vector2(x, z)
 			if _flat(p, ROOM, tall):
-				lands.append(p)
+				out.append(p)
 			z += step
 		x += step
+	return out
 
 
 func land_near(p: Vector3) -> Vector2:

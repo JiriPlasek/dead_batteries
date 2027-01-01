@@ -7,8 +7,8 @@ G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_c
 W=${1:-whole}
 P=$((27700 + $$ % 90))
 D="$(cygpath -m "$PWD/tools/dev/net_rent.gd")"
-mkdir -p .cache/rent
-one() { .cache/bin/hidden_run.exe -t 400 "$(cygpath -w "$G")" --headless --max-fps 60 --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --by-hand --port=$P --part=$W "$@" 2>&1 | grep --line-buffered -v "^Godot Engine\|^$"; }
+mkdir -p .cache/rent; rm -f .cache/rent/cue.txt
+one() { .cache/bin/hidden_run.exe -t 400 "$(cygpath -w "$G")" --headless --max-fps 60 --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --by-hand --port=$P --part=$W --cue="$(cygpath -m "$PWD/.cache/rent/cue.txt")" "$@" 2>&1 | grep --line-buffered -v "^Godot Engine\|^$"; }
 one --role=host > .cache/rent/$W.host.log &
 one --role=guest > .cache/rent/$W.guest.log &
 wait

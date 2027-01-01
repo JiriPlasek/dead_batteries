@@ -27,6 +27,7 @@ const SPUN := 32                       ## Where his decks are while he spins. No
 const DOOR := Vector3(0.0, -4.6, -11.3)
 const BACK_DOOR := Vector3(0.0, -4.6, 11.3)
 const CHIMNEY := Vector3(-7.4, 12.2, 8.2)
+const ONE_MORE := 40.0                 ## If it is further than that to where he can come down, he has something for them on the way.
 const LOOKS_AT := 11.0                 ## m/s, on his way to where he can see somebody.
 const PRESS_OUT := 0.32                ## Seconds from the door to the ground...
 const PRESS_STAYS := 0.95
@@ -106,6 +107,7 @@ var _up_since := 0.0                   ## When he began to fly.
 var _light := 1.0                      ## What things weigh around him.
 var _ready_at: Dictionary[String, float] = {}
 var _last := ""
+var _lands_at := Vector2.INF           ## Host: where he is going to come down, and already on his way to.
 var _mark := -1                        ## Host: whom he is after.
 var _next := 0.0                       ## Host: the next burst, stamp or tenant.
 var _pest := 0.0                       ## Host: the next burst that has nothing to do with what he is doing.
@@ -253,12 +255,12 @@ func toughness() -> float:
 
 ## Up there he is out of reach for most of what a table of four has on its roofs, and only so many fit round him on the ground.
 func by_heads() -> Array[float]:
-	return [1.2, 2.0, 2.8, 3.5, 4.2, 5.0, 5.8, 6.5]
+	return [0.65, 1.9, 2.2, 2.5, 3.0, 3.5, 4.0, 4.5]
 
 
 ## By the time he comes down they can take three times what they could in the desert, and everything he does is meant for one of them.
 func together() -> Array[float]:
-	return [2.3, 2.7, 2.8, 3.0, 3.2, 3.4, 3.4, 3.4]
+	return [2.3, 4.0, 4.1, 4.2, 4.3, 4.4, 4.4, 4.4]
 
 
 func plate_share(p: Part) -> float:
@@ -957,6 +959,7 @@ func fight() -> void:
 	_foot.foe.alive = false
 	_look_at = now + LOOKS_AFTER
 	_fell = INF
+	_lands_at = Vector2.INF
 	_score = LandlordScore.new() if has_a_score() else null
 	if _score:
 		_score.begin(Game.run.starts, now)
@@ -1191,7 +1194,7 @@ func _ahead(c: Car, secs: float, share := randf_range(0.6, 1.0)) -> Vector3:
 func during(now: float) -> void:
 	_watch_roof()
 	var u := _since(now)
-	if engines_left() == 0 and not down and move.kind not in ["lurch", "glide", "fall"]:
+	if engines_left() == 0 and not down and _lands_at == Vector2.INF and move.kind not in ["lurch", "glide", "fall"]:
 		_free = now
 		return
 	match move.kind:
@@ -1211,7 +1214,7 @@ func during(now: float) -> void:
 				var off := Vector2(at.x - door.x, at.z - door.z).limit_length(10.0)
 				at = Vector3(door.x + off.x, 0.0, door.z + off.y)
 				at.y = Game.ground(at)
-				tell("press", [hits, at, flight.facing(hits), _count < _presses_in(move)])
+				tell("press", [hits, at, flight.facing(hits), _count < _presses_in(move), _nth])
 		"doors":
 			if _count < 5 + 2 * Net.players.size() and u >= 1.0 + _count * 0.24:
 				_count += 1
@@ -1358,6 +1361,9 @@ func _steer(now: float) -> void:
 				var off := -flat.normalized().rotated(0.7) * 15.0 if flat.length() > 1.0 else Vector2(15.0, 0.0)
 				pilot.goal = at + off
 				pilot.pace = 9.0 if flat.length() < 80.0 else 13.0
+				if _lands_at != Vector2.INF:
+					pilot.goal = _lands_at
+					pilot.pace = 11.0
 	if move.kind == "carousel":
 		pilot.face = l.facing(l.end()) + 0.8
 		pilot.turn = 0.4
@@ -1375,8 +1381,14 @@ func _come_down() -> void:
 	var at := pilot.land_near(pos)
 	var far := at.distance_to(Vector2(pos.x, pos.z))
 	if far > 9.0 and move.kind != "glide":
+		var c := Game.cars.nearest_alive(pos)
+		_lands_at = at
+		if far > ONE_MORE and c:
+			go("gas" if _last != "gas" else "mail", c)
+			return
 		_do("glide", far / 8.0 + 1.0, 0.0, PackedVector3Array([Vector3(at.x, 0.0, at.y)]), 0.0, 1.0)
 		return
+	_lands_at = Vector2.INF
 	var way := Rim.toward(randf() * TAU)
 	var near := Game.cars.nearest_alive(pos)
 	if near:
@@ -1570,8 +1582,7 @@ func heard(what: String, args: Array) -> void:
 			p.hits = float(args[0])
 			p.at = args[1]
 			p.yaw = float(args[2])
-			if args.size() > 4:
-				_nth = int(args[4])        # For somebody who has not seen the ones before.
+			_nth = int(args[4])            # Somebody who has just come in has not seen the ones before.
 			if move.kind == "stamp" and move.num >= 0.0:
 				p.says = SERIES[clampi(int(move.num), 0, SERIES.size() - 1)][mini(_nth, 2)]
 			_nth += 1

@@ -3,6 +3,7 @@ extends Node
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 100 tools/dev/topway.gd [--spins=150] [--people=4] [--map] [--log] [--lured]
 ## GUARDS enemies/top_ enemies/landlord_pilot.gd maps/map_data.gd maps/area :: -t 300 --alone --spins=40
 ## --map draws where there is no room for him. --lured: everybody stands behind something tall, and waits.
+const PARTS: Array[String] = ["north-west", "north-east", "south-west", "south-east"]
 var bad := 0
 var boss: Landlord
 var data: MapData
@@ -70,6 +71,7 @@ func _series(top: TopPilot, lured: bool) -> void:
 	var grown := 0
 	var slow := 0
 	var slow_ones: Dictionary[String, int] = {}
+	var parts: Dictionary[String, Array] = {}
 	for k in n:
 		way.clear()
 		top.wind_up()
@@ -80,7 +82,13 @@ func _series(top: TopPilot, lured: bool) -> void:
 		for i in cars.size():
 			_somewhere(i)
 			hides[i] = _flat(cars[i])
+		# Every part of the map in turn, as far as he can come down there.
 		var at := boss.pilot.lands.pick_random() as Vector2
+		for i in 200:
+			if _part(at) == PARTS[k % 4]:
+				break
+			at = boss.pilot.lands.pick_random()
+		var part := "%s%s" % [_part(at), "" if top.leads(at) == 2 else ", tight"]
 		var gets_up := Time.get_ticks_usec()
 		way.add(top.stand(nows, at, cars[k % cars.size()]), nows)
 		gets_up = Time.get_ticks_usec() - gets_up
@@ -107,7 +115,7 @@ func _series(top: TopPilot, lured: bool) -> void:
 				worst = maxi(worst, t)
 				if t > 8000:
 					slow += 1
-					var what := "%s%s%s" % [TopPilot.Does.keys()[does], " hit" if p.hit != Vector2.ZERO else "", " end" if p.last else ""]
+					var what := "%s%s%s%s%s" % [TopPilot.Does.keys()[does], " tight" if top._tight else "", " without a plan" if top._plan.is_empty() else "", " hit" if p.hit != Vector2.ZERO else "", " end" if p.last else ""]
 					slow_ones[what] = maxi(slow_ones.get(what, 0), t / 1000)
 				grown += 1
 				if p.hit != Vector2.ZERO:
@@ -125,12 +133,16 @@ func _series(top: TopPilot, lured: bool) -> void:
 			out = maxf(out, MapData.up_the_edge(q.x, q.y))
 		secs.append(way.stops() - 101.8 - k * 100.0)
 		on_purpose += top.lured
+		var sum: Array = parts.get(part, [0, 0, 0.0])
+		parts[part] = [sum[0] + 1, sum[1] + top.bounced - top.lured, sum[2] + way.stops() - 101.8 - k * 100.0]
 		knocks[top.bounced] = knocks.get(top.bounced, 0) + 1
 	secs.sort()
 	var total := 0.0
 	for s in secs:
 		total += s
 	print("TOPWAY %s: %d spins, %.1f s on average (%.1f to %.1f, half of them over %.1f)" % ["lured" if lured else "left alone", n, total / n, secs[0], secs[n - 1], secs[n / 2]])
+	for part in parts:
+		print("   from the %s: %d spins, %d knocks of his own, %.1f s" % [part, parts[part][0], parts[part][1], parts[part][2] / parts[part][0]])
 	print("   cars near the edge %.0f %% of the time, near something tall %.0f %%" % [100.0 * at_the_edge / seen_cars, 100.0 * at_a_wall / seen_cars])
 	if App.has("log"):
 		print("   the longest to think about, in ms: ", slow_ones)
@@ -144,6 +156,10 @@ func _series(top: TopPilot, lured: bool) -> void:
 	bad += 0 if good else 1
 	print("   %s: %d times he ran into something nobody had led him to" % ["ok" if good else "BAD", own])
 	print("   through something tall %d, furthest out %.0f m, over somebody %.1f times in a spin, %.2f ms for a piece, %.1f at most, %.2f %% over 8, %.1f to get up, %.1f at most" % [through, out, met / float(n), us * 0.001 / grown, worst * 0.001, 100.0 * slow / grown, stands * 0.001 / n, stood * 0.001])
+
+
+func _part(p: Vector2) -> String:
+	return PARTS[(0 if p.y < 0.0 else 2) + (0 if p.x < 0.0 else 1)]
 
 
 func _flat(c: Car) -> Vector2:

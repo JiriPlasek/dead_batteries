@@ -1,7 +1,7 @@
 extends Node
 ## Does everything the Landlord does keep its word? Who gets out of the ring is not hit, who stands in a shadow is not seen, and
 ## where the red carpet lies is where he goes. In numbers, without a picture.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,several,twice,dizzy,sheds,end] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,several,twice,dizzy,sheds,down,end] [--log]
 var bad := 0
 var me: Car
 var boss: Landlord
@@ -39,7 +39,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "dizzy": _dizzy, "sheds": _sheds, "end": _end}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "dizzy": _dizzy, "sheds": _sheds, "down": _comes_down, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -1172,6 +1172,52 @@ func _sheds() -> void:
 	_ok(short > Mower.WAITS - 0.05 and far_off < 1.0, "each of them is shown %.2f s before it sets off, from his rim (%.1f m off)" % [short, far_off])
 	_ok(through == 0, "and none of them goes through anything")
 	health = 0.6
+
+
+## Half of him is gone: he makes for somewhere he can come down, and sends one more bill if that is far.
+func _comes_down() -> void:
+	_drivers(false)
+	_rest(true)
+	var was := health
+	health = 0.45
+	var idle := 0.0
+	var took := 0.0
+	var bills := 0
+	var far := 0.0
+	var good := 0
+	for n in 4:
+		boss.down = false
+		boss.hp = boss.max_hp * health
+		_put(_field(6.0))
+		# As far away from every such place as he gets.
+		var best := Vector2.ZERO
+		for i in 200:
+			var p := Vector2(randf_range(-170, 170), randf_range(-170, 170))
+			if boss.pilot.land_near(Vector3(p.x, 0.0, p.y)).distance_to(p) > boss.pilot.land_near(Vector3(best.x, 0.0, best.y)).distance_to(best):
+				best = p
+		_hang(best)
+		var seen := ""
+		far = maxf(far, boss.pilot.land_near(Vector3(best.x, 0.0, best.y)).distance_to(best))
+		boss._last = ""
+		boss._free = Net.now()
+		var t0 := Net.now()
+		while boss.move.kind != "fall" and Net.now() < t0 + 60.0:
+			_fresh()
+			bills += 1 if boss.move.kind == "gas" and boss._since(Net.now()) < 1.0 / 120.0 else 0
+			if not seen.ends_with(boss.move.kind):
+				seen += " %.1f %s" % [Net.now() - t0, boss.move.kind]
+			if boss.move.kind == "glide":
+				idle = maxf(idle, boss._since(Net.now()))
+			await get_tree().physics_frame
+		took = maxf(took, Net.now() - t0)
+		print("      ", seen, " fall, from %.0f m" % boss.pilot.land_near(Vector3(best.x, 0.0, best.y)).distance_to(best))
+		var g: Vector3 = boss.move.pts[1]
+		good += 1 if boss.move.kind == "fall" and boss.pilot.lands.has(Vector2(g.x, g.z)) else 0
+		await _until(boss.move.t0 + boss.move.secs)
+		boss._free = INF
+	health = was
+	_ok(good == 4 and took < 30.0, "up to %.0f m away from everywhere he can lie: he comes down in such a place after %.0f s at most" % [far, took])
+	_ok(idle < 9.0, "with bills and mail on the way he does nothing but glide for %.0f s of it" % idle)
 
 
 ## The end of him, whatever he is doing down there: over he goes, in one piece, and nobody is hurt by it any more.

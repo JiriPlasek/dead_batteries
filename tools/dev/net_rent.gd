@@ -2,11 +2,11 @@ extends Node
 ## The Landlord between two computers: is a guest where he is, are the rings, the light and the red carpet the same for both, is
 ## the guest hurt by what it sees and by nothing else, and what about somebody who sits down in the middle of it? Started twice
 ## by net_rent.sh; both write down what they see four times a second, and net_rent.py puts the two side by side.
-##   --role=host|guest --port=27200 --part=whole|late
+##   --role=host|guest --port=27200 --part=whole|late --cue=<a file the host says in what comes next>
 
 const GRID := 0.25
-const CUE := "user://net_rent_cue.txt"
 
+var _cue_file := App.opt("cue", "user://net_rent_cue.txt")
 var role := ""
 var part := ""
 var boss: Landlord
@@ -46,11 +46,11 @@ func _secs(s: float) -> void:
 
 
 func _cue() -> String:
-	return FileAccess.get_file_as_string(CUE) if FileAccess.file_exists(CUE) else ""
+	return FileAccess.get_file_as_string(_cue_file) if FileAccess.file_exists(_cue_file) else ""
 
 
 func _give(what: String) -> void:
-	var f := FileAccess.open(CUE, FileAccess.WRITE)
+	var f := FileAccess.open(_cue_file, FileAccess.WRITE)
 	f.store_string(what)
 
 
@@ -377,6 +377,11 @@ func _guest(scene: String, secs: float) -> void:
 	var t := Net.now()
 	while Net.humans() < 2 and Net.now() < t + 20.0:
 		await get_tree().process_frame
+	if Net.humans() < 2:
+		print("BAD nobody comes: ", scene)
+		_give("over")
+		get_tree().quit(1)
+		return
 	print("CAME ", scene, " after ", snappedf(Net.now() - t, 0.01), " s, ", boss.move.kind, " ", snappedf(boss._since(Net.now()), 0.01))
 	await _secs(secs)
 	_give("off " + scene)

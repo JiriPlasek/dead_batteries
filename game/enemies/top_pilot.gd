@@ -41,6 +41,11 @@ const OUTS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
 const SPOTS := 10                      ## So often he looks under him in each of them.
 const NOT_YET := -1
 const DONE := -2
+const ROUGH: Array[float] = [1.6, 2.6, 4.0]    ## What may lie about where he comes down: the flattest places first...
+const APART := 24.0                    ## ...and a rougher one only if none of those is so near...
+const TIGHT_APART := 70.0              ## ...and one where it is tight only if there is no better one in this part of the map.
+const FIELD := 3                       ## So many more of them have to be around it then.
+const ROUNDS := 7                      ## Where it is tight he tries a whole spin long whether there really is a way on.
 enum Does {AIMS, GOES_ON, GOES_HOME}
 
 var way: TopWay
@@ -82,7 +87,9 @@ var _out: Array[float] = []            ## The way out that was found last: bends
 var _plan: Array[float] = []           ## The one he goes by if nothing else is left...
 var _plan_left := 0.0                  ## ...and how much is left of its first bend.
 var _led := false                      ## He has been after somebody without looking, and has not had a way out since.
-var _leads: Dictionary[int, bool] = {} ## What leads_out has found out, square by square.
+var _leads: Dictionary[int, bool] = {} ## What leads has found out, square by square.
+var _walls: Dictionary[int, PackedVector2Array] = {}    ## Square by square: what is in his way there.
+var _tight := false                    ## Where he is now one can go on, but never with room to spare.
 var _good: Array = []                  ## Where he may come down.
 var _been: Dictionary[int, bool] = {}
 var _tries := 0
@@ -135,7 +142,22 @@ func _survey() -> void:
 	for i in out.size():
 		out[i] += sure[i]
 	_goes = out
-	_good = _tops.lands.filter(leads_out)
+	_places()
+
+
+## Where he may come down: in every part of the map, or he would mow in the same corner every time and fly half a minute to get there.
+func _places() -> void:
+	var best: Array[Vector2] = []
+	for want: int in [2, 1]:
+		for tall in ROUGH:
+			var more: Array[Vector2] = []
+			for l in _tops.rooms(tall):
+				var apart := APART if want == 2 else TIGHT_APART
+				if leads(l) == want and not best.any(func(b: Vector2) -> bool: return b.distance_to(l) < (apart if leads(b) > want else APART)):
+					more.append(l)
+			# One narrow place by itself is a corner between two walls and not a field.
+			best.append_array(more if want == 2 else more.filter(func(l: Vector2) -> bool: return more.filter(func(m: Vector2) -> bool: return m.distance_to(l) < 40.0).size() > FIELD))
+	_good = best
 
 
 ## From a square he goes on for a bit, in one of five bends. Where none of them leads to a square he can go on from there is no way on either,
@@ -198,16 +220,36 @@ func leads_on(p: Vector2) -> bool:
 	return k >= 0 and k < i + WINDS
 
 
-## The same, but tried: from exactly there, in one direction or another.
-func leads_out(p: Vector2) -> bool:
-	var at := LandlordPilot._square(p.x, p.y)
+## The same, but tried: from exactly there, in one direction or another. 2: for ever. 1: for ever, but it is tight. 0: no.
+func leads(p: Vector2) -> int:
+	return 2 if _leads_to(p, 2) else 1 if _leads_to(p, 1) else 0
+
+
+func _leads_to(p: Vector2, want: int) -> bool:
+	var at := LandlordPilot._square(p.x, p.y) * 4 + want
 	if not _leads.has(at):
 		_leads[at] = false
 		for w in range(0, WINDS, 4):
-			if _way_on(p, TAU * w / WINDS) == 2 and way_out(p, TAU * w / WINDS, 40):
+			if _way_on(p, TAU * w / WINDS) >= want and way_out(p, TAU * w / WINDS, 40, want) and (want == 2 or _stays_on(p, TAU * w / WINDS)):
 				_leads[at] = true
 				break
 	return _leads[at]
+
+
+## One way out after the other, each from where the last one ends. The tables are too kind to him where it is tight.
+func _stays_on(p: Vector2, yaw: float) -> bool:
+	for k in ROUNDS:
+		if not way_out(p, yaw, 120, 1):
+			return false
+		for b in _out:
+			p += TopWay.arc(yaw, b, HOP)
+			yaw += b * HOP
+	return true
+
+
+## As good a place as the one he is at?
+func leads_out(p: Vector2) -> bool:
+	return _leads_to(p, 2) or _tight and _leads_to(p, 1)
 
 
 ## For the tests: what he knows of the map, in numbers. The same map has to give the same ones.
@@ -322,7 +364,10 @@ func _offenders(i: int, one := false) -> Array[Vector2]:
 ## Which way whatever is in his way there pushes him.
 func _shove(p: Vector2) -> Vector2:
 	var out := Vector2.ZERO
-	for c in _offenders(LandlordPilot._square(p.x, p.y)):
+	var i := LandlordPilot._square(p.x, p.y)
+	if not _walls.has(i):
+		_walls[i] = PackedVector2Array(_offenders(i))
+	for c in _walls[i]:
 		var d := p - c
 		out += d / maxf(d.length_squared(), 4.0)
 	return out.normalized() if out.length() > 0.0001 else Vector2.ZERO
@@ -430,6 +475,7 @@ func stand(t0: float, at: Vector2, to: Car) -> TopWay.Piece:
 	n.t0 = t0
 	n.secs = Mower.UP
 	n.at = at
+	_tight = leads(at) < 2
 	var d := Vector2(to.global_position.x, to.global_position.z) - at
 	var yaw := atan2(-d.x, -d.y)
 	var best := -1e9
@@ -438,7 +484,7 @@ func stand(t0: float, at: Vector2, to: Car) -> TopWay.Piece:
 		var room := 0.0
 		while room < 60.0 and not shut(at + TopWay.toward(yaw + a) * (room + 4.0)) and _to_edge(at + TopWay.toward(yaw + a) * (room + 4.0)) > 2.0:
 			room += 4.0
-		var v := room / 60.0 - 0.28 * absf(angle_difference(0.0, a)) + (1.0 if _way_on(at, yaw + a) > 0 and way_out(at, yaw + a, 60) else 0.0)
+		var v := room / 60.0 - 0.28 * absf(angle_difference(0.0, a)) + (1.0 if _way_on(at, yaw + a) > 0 and way_out(at, yaw + a, 60, 1 if _tight else 2) else 0.0)
 		if v > best:
 			best = v
 			n.yaw = yaw + a
@@ -551,7 +597,10 @@ func way_out(p: Vector2, yaw: float, tries := 220, least := 2) -> bool:
 ## instead. Without this he drove into dead ends in one spin out of fifteen, and could have turned away until the last moment.
 func _keep_a_way_out(n: TopWay.Piece) -> void:
 	var far := n.run(n.end())
-	if _free(n.at, n.yaw, n.bend, far) and way_out(n.place(n.end()), n.heading(n.end())):
+	# Out of a narrow part of the map he may get into a wide one. Never the other way round.
+	if _tight and _way_on(n.at, n.yaw) == 2 and way_out(n.at, n.yaw, 60):
+		_tight = false
+	if _free(n.at, n.yaw, n.bend, far) and way_out(n.place(n.end()), n.heading(n.end()), 220, 1 if _tight else 2):
 		_plan.assign(_out)
 		_plan_left = HOP
 		_led = false
@@ -777,7 +826,7 @@ func _bounce(n: TopWay.Piece) -> void:
 		while room < 44.0 and not _runs_into(n.at + d * (room + 4.0), yaw + a):
 			room += 4.0
 		var v := room / 44.0 - absf(a) * 0.35 - minf(_too_far_out(n.at + d * 8.0, yaw + a), 12.0) * 0.5
-		if room > 8.0 and way_out(n.at, yaw + a, 50):
+		if room > 8.0 and way_out(n.at, yaw + a, 50, 1 if _tight else 2):
 			v += 1.5
 		if v > best:
 			best = v
