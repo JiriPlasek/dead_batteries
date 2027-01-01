@@ -40,6 +40,7 @@ const SERIES: Array[Array] = [["overdue", "final", "evicted"], ["denied", "denie
 const BOLTS := 8
 const BOLT_EVERY := 0.075
 const BOLT_SPEED := 62.0
+const BOLT_WIDE := 2.4                 ## Each of them goes off where it lands. A burst is a strip on the ground, and there is a red line down the middle of it.
 const PESTER := Vector2(3.0, 5.0)      ## Seconds between two bursts while he is busy with something else: at his end, and at the beginning.
 const SPRINKLE := 0.12                 ## Seconds between two shots of one gun while he turns.
 const SPRINKLES := 6.5
@@ -1545,7 +1546,7 @@ func _look(now: float, dt: float) -> void:
 func _fire(gun: int, to: Vector3, late: float) -> void:
 	var tip := body.muzzle(gun)
 	var dir := (to - tip).normalized()
-	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * sting(), late, "landlord")
+	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * sting(), late, "landlord", BOLT_WIDE)
 	Game.vfx.flash(tip, dir, 2.2, Color(0.65, 0.4, 1.0))
 
 
@@ -1558,7 +1559,9 @@ func _run_bursts(now: float, dt: float) -> void:
 		var k := clampf((now - b.t0) / (BOLTS * BOLT_EVERY), 0.0, 1.0)
 		body.aim(b.gun, b.a.lerp(b.b, k), dt, 9.0)
 		if now < b.t0:
-			Game.vfx.beam(body.muzzle(b.gun), b.a.lerp(b.b, 0.5), 0.07, Color(1.0, 0.16, 0.08), 0.03)
+			var up := Vector3.UP * 0.3
+			Game.vfx.beam(body.muzzle(b.gun), b.a.lerp(b.b, 0.5) + up, 0.07, Color(1.0, 0.16, 0.08), 0.03)
+			Game.vfx.beam(b.a + up, b.b + up, 0.16, Color(1.0, 0.16, 0.08), 0.03)
 			continue
 		while b.fired < BOLTS and now >= b.t0 + b.fired * BOLT_EVERY:
 			_fire(b.gun, b.a.lerp(b.b, b.fired / float(BOLTS - 1)), now - b.t0 - b.fired * BOLT_EVERY)

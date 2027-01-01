@@ -206,12 +206,12 @@ static func breath() -> float:
 ## How many times stronger it is for so many people. Eight are not twice as good as four, and how much they get in each other's
 ## way depends on who they are fighting. Measured: with these a fight takes about as long for all of them.
 func by_heads() -> Array[float]:
-	return [1.25, 3.1, 4.6, 5.8, 6.9, 7.9, 8.9, 9.9]
+	return [1.35, 3.1, 4.6, 5.8, 6.9, 7.9, 8.9, 9.9]
 
 
 ## What his own blows are multiplied with. Among several people there is always one to pick up the others, and everything he does
 ## is meant for one of them: so that one has to feel it.
-const TOGETHER: Array[float] = [1.0, 1.15, 1.25, 1.35, 1.4, 1.45, 1.5, 1.5]
+const TOGETHER: Array[float] = [1.0, 1.4, 1.5, 1.6, 1.65, 1.7, 1.75, 1.8]
 
 static func sting() -> float:
 	return Game.horde.dmg_scale * TOGETHER[clampi(Net.players.size(), 1, TOGETHER.size()) - 1]

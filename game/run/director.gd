@@ -56,9 +56,11 @@ const STILL_MORE := 1.18               ## For those who go round again.
 ## their share.
 const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
-## How hard they hit so many people, and how much more they can take for everybody who sits down. One or two have nobody, or
-## only one, who picks them up. From three on somebody always does, so there it has to hurt more.
-const BITE: Array[float] = [0.74, 0.80, 0.94, 1.08, 1.12, 1.16, 1.20, 1.24]
+## How hard they hit so many people, in the first act and from the second on, and how much more they can take for everybody who
+## sits down. Whoever is alone has a spare battery instead of friends; more people than that are finished when all of them are
+## down, and they pull each other into it. Bosses have their own: Boss.TOGETHER.
+const BITE: Array[float] = [0.74, 0.76, 0.86, 0.96, 1.0, 1.04, 1.08, 1.12]
+const BITE_ON: Array[float] = [0.74, 0.70, 0.80, 0.92, 0.96, 1.0, 1.04, 1.08]
 const TOUGHER := 0.13
 ## The big ones are made for a table. One or two people get so much of them.
 const BIG: Array[float] = [0.7, 0.85]
@@ -111,7 +113,7 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
 	var level := Difficulty.at()
-	var bite := BITE[clampi(players_, 1, BITE.size()) - 1]
+	var bite := (BITE if wave_ < Run.WAVES else BITE_ON)[clampi(players_, 1, BITE.size()) - 1]
 	h.hp_scale = grit(wave_) * (1.0 + TOUGHER * (players_ - 1)) * level.foe_hp * HouseRules.of("foe_hp")
 	h.big_scale = BIG[players_ - 1] if players_ <= BIG.size() else 1.0
 	h.dmg_scale = sting(wave_) * (bite if wave_ < 2 * Run.WAVES else maxf(bite, 1.0)) * level.foe_dmg * HouseRules.of("foe_dmg")

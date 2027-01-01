@@ -318,9 +318,11 @@ func zone(kind: String, p: Vector3, radius: float, life: float, dps: float, slot
 
 # --- From the other side --------------------------------------------------------------------------------------------------------
 
-func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, late: float, by := "") -> void:
+## `splash`: how far from where it lands it still hurts. For the heavy ones.
+func foe_shot(kind: int, from: Vector3, dir: Vector3, speed: float, dmg: float, late: float, by := "", splash := 0.0) -> void:
 	var s := Shot.new()
 	s.by = by
+	s.aoe = splash
 	s.kind = "plasma" if kind == Horde.KIND_PLASMA else "bullet"
 	s.vel = dir * speed
 	s.pos = from + s.vel * clampf(late, 0.0, 0.12)
@@ -473,11 +475,29 @@ func _foe_step(s: Shot, next: Vector3) -> bool:
 			return true
 	var hit := _world(s.pos, next)
 	if not hit.is_empty():
+		if s.aoe > 0.0:
+			_splash(s, hit["position"])
+			return true
 		Game.vfx.impact(hit["position"], hit["normal"])
 		Sfx.at("bullet_impact_dirt", hit["position"], -6.0)
 		return true
 	s.pos = next
 	return false
+
+
+## Where a heavy bolt lands the ground goes up with it.
+func _splash(s: Shot, p: Vector3) -> void:
+	Game.vfx.shock(p, s.aoe, Color(0.62, 0.36, 1.0), 0.3)
+	Game.vfx.sparks(p, Vector3.UP, 7, Color(0.75, 0.55, 1.0))
+	Game.vfx.dust(p, Vector3.UP * 2.5, 0.9, 0.5, 0.5)
+	Sfx.at("bullet_impact_dirt", p, -2.0)
+	for c in _who:
+		if not c.mine or not c.alive:
+			continue
+		var gap := Horde.car_gap(c, p)
+		if gap < s.aoe:
+			Game.cars.who = s.by
+			Game.cars.hurt(c.slot, s.dmg * (1.0 - 0.6 * gap / s.aoe), p, s.kind, (c.middle() - p).normalized() * 1.5 + Vector3.UP, Element.ELECTRIC if s.kind == "plasma" else Element.NONE)
 
 
 func _burst(s: Shot) -> void:

@@ -183,12 +183,29 @@ func _flat() -> void:
 
 
 ## Once round in a circle was enough to be missed by everybody. Somebody who watches knows where a circle goes.
+## Somewhere flat with nothing in the way for thirty metres.
+func _car_park() -> Vector3:
+	var data := Game.arena.map.data
+	var best := Vector3.ZERO
+	var least := 1e9
+	for x in range(-150, 151, 15):
+		for z in range(-150, 151, 15):
+			var bad := 0.0
+			for i in 60:
+				var q := Vector2(x, z) + Vector2.from_angle(i * 2.4) * sqrt(i / 60.0) * 32.0
+				bad += 100.0 if data.is_blocked(q.x, q.y) or data.is_hole(q.x, q.y) else (1.0 - data.normal(q.x, q.y).y) * 30.0 + absf(data.height(q.x, q.y) - data.height(x, z)) * 0.2
+			if bad < least:
+				least = bad
+				best = data.on_ground(x, z)
+	return best
+
+
 func _circles() -> void:
 	print("-- driving in circles")
 	Game.horde.wipe()
 	Game.run.set_physics_process(false)
 	me.safe = 99.0
-	var at := Game.arena.map.data.on_ground(0.0, 30.0)
+	var at := _car_park()
 	for side: float in [1.0, -1.0]:
 		me.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.6), Vector3.FORWARD * 20.0)
 		me.control.throttle = 0.7
