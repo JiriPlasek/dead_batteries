@@ -57,6 +57,7 @@ var _rung := false                     ## The bell of this wave has gone.
 var _sat_down := 0                     ## The act I came in.
 var _booked := false                   ## This run is in the book...
 var _told := false                     ## ...and how it ended is, too.
+var _beaten := false                   ## Somebody has got all the way in this run. That happens once, however long they go on.
 var _cause := ""                       ## What took my car apart the last time.
 var _falls := 0                        ## Times it was.
 var _streak := 0
@@ -227,6 +228,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	_sat_down = 0
 	_booked = false
 	_told = false
+	_beaten = false
 	_cause = ""
 	_falls = 0
 	Game.fight.wipe()
@@ -238,7 +240,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Game.change.stop()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
-	spares = _set_of_spares()
+	spares = Difficulty.at().spares
 	began = Net.now()
 	if by_hand():
 		_set_phase(P.PLACE, 0, Net.now(), Net.now() + Placing.SECS)
@@ -559,8 +561,10 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 			lasted = Net.now() - began
 			boss_left = Game.boss.share() if not won and reached % Career.STEPS == WAVES and Game.boss else -1.0
 			_book()
-			if won and counts() and Difficulty.at().counts:
-				Career.beaten(Difficulty.at().id, lasted)
+			if won and not _beaten and counts():
+				_beaten = true
+				var b := build_of(Net.my_slot)
+				Career.beaten(Difficulty.at().id, lasted, b.car if b else "", Net.humans())
 			_tell("won" if won else "lost")
 			Sfx.music("victory" if won else "defeat")
 			if won:
@@ -766,17 +770,13 @@ func _ring_the_bell() -> void:
 	Game.horde.pace = _pace * Director.haste(over_by())
 
 
-## Whoever plays alone has nobody to pick them up.
-func _set_of_spares() -> int:
-	return Difficulty.at().spares.x if Net.players.size() == 1 else Difficulty.at().spares.y
-
-
 @rpc("authority", "call_local", "reliable")
 func _use_spares() -> void:
 	spares -= 1
 	if Game.hud:
 		var alone := "That was the spare battery." if spares <= 0 else "A spare battery. There is one more."
-		Game.hud.note(alone if Net.players.size() == 1 else "Spare batteries for everybody. There are no more.", Color(0.7, 1.0, 0.3))
+		var table := "Spare batteries for everybody. " + ("There are no more." if spares <= 0 else "One more set after this.")
+		Game.hud.note(alone if Net.players.size() == 1 else table, Color(0.7, 1.0, 0.3))
 
 
 ## Host: what comes after what.
@@ -861,7 +861,7 @@ func _on_we_go(act_: int, stage_: int, t0: float) -> void:
 	act = act_
 	stage = stage_
 	won = false
-	spares = _set_of_spares()
+	spares = Difficulty.at().spares
 	_dead_t = 0.0
 	Game.fight.wipe()
 	Game.main.menu.close()

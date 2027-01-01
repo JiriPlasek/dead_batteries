@@ -226,7 +226,8 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 			on.draw_set_transform_matrix(xf)
 	# The name, and under it what there is to say about them.
 	var nx := box.position.x + (50.0 if slim else 58.0)
-	var fs := fit(Look.hand, r.name, roundi((26.0 if slim else 30.0) * minf(1.0, small + 0.12)), name_w)
+	var medal: int = (Net.players[r.slot] as Net.Player).medal if not r.gone and Net.players.has(r.slot) else 0
+	var fs := fit(Look.hand, r.name, roundi((26.0 if slim else 30.0) * minf(1.0, small + 0.12)), name_w - (20.0 if medal > 0 else 0.0))
 	var under := ""
 	if r.gone:
 		under = "went home"
@@ -239,6 +240,7 @@ static func _row(on: CanvasItem, xf: Transform2D, r: ScoreBoard.Row, v: ScoreBoa
 	var two := under != "" and not tight
 	var base := up + fs * 0.34 - (10.0 if two else 0.0)
 	var nw := say(on, Look.hand, Vector2(nx, base), r.name, fs, ink)
+	Look.draw_medal(on, medal, Vector2(nx + nw + 15.0, base - fs * 0.33), fs * 0.95)
 	if r.gone or r.left:
 		on.draw_line(Vector2(nx - 4, base - fs * 0.30), Vector2(nx + nw + 5, base - fs * 0.40), Color(Look.INK, 0.5), 2.2, true)
 	if two:

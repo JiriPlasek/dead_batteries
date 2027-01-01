@@ -198,9 +198,17 @@ func _book() -> void:
 	run.act_done()
 	await _secs(0.4)
 	_ok(run.won and run.phase == Run.P.OVER, "won")
-	_ok(int(Career.of(id)["wins"]) == (1 if run.counts() else 0) * (1 if Difficulty.at().counts else 0), "which goes into the book on a setting that counts (%d)" % int(Career.of(id)["wins"]))
+	_ok(run.counts() and int(Career.of(id)["wins"]) == 1, "which goes into the book (%d)" % int(Career.of(id)["wins"]))
+	_ok(str(Career.plate(id).get("name", "")) == str(Profile.data["name"]) and str(Career.plate(id)["car"]) != "", "with a plate: %s" % [Career.plate(id)])
 	_ok(Career.medal() == (Difficulty.now if Difficulty.at().counts else 0), "medal %d" % Career.medal())
 	print("      ", Career.in_words(Difficulty.at()))
+	run.go_on()
+	await _secs(0.5)
+	_ok(not run.won and run.stage == Content.ACTS_BUILT, "they go on")
+	run.won = true
+	run._go(Run.P.OVER, run.stage * Run.WAVES, 0.0)
+	await _secs(0.3)
+	_ok(int(Career.of(id)["wins"]) == 1, "and one evening is one win, however long they go on")
 
 
 ## So many of them, as far off as the table allows.

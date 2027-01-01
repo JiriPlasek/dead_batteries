@@ -4,6 +4,8 @@ extends Node
 ##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
 ##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
 ##   things in between, but --without=rent_book. --absent=strider,rat: these do not come at all.
+##   --endless: there is always another spare battery. Every wave gets played in every run that way, and what counts is how often
+##   everybody was down at once.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -22,6 +24,8 @@ var _move_t0 := -1.0
 var still: Dictionary[int, int] = {}
 var _floor: Dictionary[String, int] = {}
 var stood := 0
+var wipes := 0
+const PLENTY := 99
 
 
 func _ready() -> void:
@@ -85,6 +89,11 @@ func _ready() -> void:
 	var acts := int(App.opt("acts", "1"))
 	while run.phase != Run.P.OVER and Net.now() - t0 < 1500.0 * acts:
 		_take_wheel()
+		if App.has("endless") and run.spares != PLENTY:
+			if run.spares > PLENTY / 2:
+				wipes += 1
+				print("      %.0f s: everybody down%s" % [Net.now() - phase_t, ", boss %.0f%%" % (Game.boss.share() * 100.0) if Game.boss and Game.boss.awake else ""])
+			run.spares = PLENTY
 		if run.phase != was:
 			_report(was)
 			was = run.phase
@@ -230,7 +239,7 @@ func _report(p: int) -> void:
 	top.sort_custom(func(a: String, b: String) -> bool: return hurt_by[a] > hurt_by[b])
 	var boss := Game.boss
 	print("phase %d wave %d: %.0f s, kills %d, money %d, downs %d, spares %d%s, hurt by %s" % [p, run.wave + 1, Net.now() - phase_t,
-		_kills(), run.earned[0], downs, run.spares,
+		_kills(), run.earned[0], downs, run.spares if not App.has("endless") else PLENTY - wipes,
 		", boss %.0f%% of %.0f" % [boss.share() * 100.0, boss.max_hp] if p == Run.P.BOSS and boss else "",
 		", ".join(top.slice(0, 9).map(func(k: String) -> String: return "%s %.0f" % [k, hurt_by[k]]))])
 	hurt_by.clear()

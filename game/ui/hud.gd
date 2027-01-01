@@ -365,7 +365,7 @@ func _draw() -> void:
 		if run.phase != Run.P.OVER:
 			_draw_reticle(c, W, H)
 			if c.alive:
-				_draw_flat(c, W, H)
+				_draw_flat(c, W)
 			_draw_car(c, m, W, H)
 			_draw_guns(c, m, W, H)
 	_draw_team(m)
@@ -694,7 +694,7 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		if _killer != "":
 			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
 		if Net.players.size() == 1:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.at().spares.x > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.at().spares > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:
@@ -738,8 +738,9 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 	var hc := Look.RED if _hp < c.max_hp() * 0.35 else Look.PAPER
 	var bar := Rect2(x, y - 84.0 * s, w, 24.0 * s)
 	_bar(bar, _hp / full, hc, _hp_ghost / full, int(full / 25.0))
-	_str(Look.big, Vector2(x, y - 96.0 * s), str(ceili(maxf(_hp, 0.0))), 52, hc)
-	_str(Look.semi, Vector2(x + Look.big.get_string_size(str(ceili(_hp)), 0, -1, roundi(52 * s)).x + 10.0 * s, y - 98.0 * s), "/ %d" % roundi(c.max_hp()), 26, Look.DIM)
+	var left := str(ceili(maxf(_hp, 0.0))) if c.alive else "0"
+	_str(Look.big, Vector2(x, y - 96.0 * s), left, 52, hc)
+	_str(Look.semi, Vector2(x + Look.big.get_string_size(left, 0, -1, roundi(52 * s)).x + 10.0 * s, y - 98.0 * s), "/ %d" % roundi(c.max_hp()), 26, Look.DIM)
 	if c.dented() > 0.0:
 		var good := w * c.max_hp() / full
 		Look.hatch(self, s, Rect2(bar.position + Vector2(good, 0), Vector2(w - good, bar.size.y)), Color(Look.RED, 0.8))
@@ -765,7 +766,7 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 		_str(Look.bold, Vector2(r.end.x + 24.0 * s, r.position.y + 28.0 * s), "CHARGING", 22, Look.GREEN)
 	# What there is for when it goes wrong.
 	var n_ := Game.run.spares
-	_str(Look.semi, Vector2(x + w + 24.0 * s, y - 66.0 * s), "no spares" if n_ <= 0 else ("1 spare" if n_ == 1 else "%d spares" % n_), 21, Look.DIM if n_ > 0 else Look.RED)
+	_str(Look.bold, Vector2(x + w + 20.0 * s, y - 64.0 * s), "NO SPARES" if n_ <= 0 else ("1 SPARE" if n_ == 1 else "%d SPARES" % n_), 22, Look.PAPER if n_ > 0 else Look.RED, 0, 0.9)
 
 
 func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
@@ -866,7 +867,7 @@ func _draw_left(run: Run, x: float) -> void:
 	_str(Look.big, Vector2(x, 104.0 * s), "%d LEFT" % Game.horde.count(), roundi(50.0 * (1.0 + 0.22 * _left_pop)), Look.RED.lerp(Look.PAPER, _left_pop), 1)
 	var worse := Director.rage(run.over_by()) - 1.0
 	if worse > 0.04:
-		_str(Look.bold, Vector2(x, 138.0 * s), "They hit %d%% harder. Get it over with" % roundi(worse * 100.0), 23, Look.PAPER, 1)
+		_str(Look.bold, Vector2(x, 138.0 * s), "They hit %d%% harder. Get it over with." % roundi(worse * 100.0), 23, Look.PAPER, 1)
 
 
 ## ...and when it is only a few, where they are. Nobody has to go looking.
@@ -892,16 +893,16 @@ func _draw_last_ones(me: Car) -> void:
 
 
 ## Nobody has been hurt by this car for a while. What that costs, a moment before it begins to.
-func _draw_flat(c: Car, W: float, H: float) -> void:
+func _draw_flat(c: Car, W: float) -> void:
 	var left := Game.run.nerve.left(c.slot)
 	if left > Nerve.WARN:
 		return
-	var p := Vector2(W * 0.5, H * 0.5 + 168.0 * s)
+	var p := Vector2(W * 0.5, 326.0 * s)               # Under the titles and over everything one has to look at.
 	if left > 0.0:
 		_str(Look.big, p, "GOING FLAT IN %d" % ceili(left), 40, Look.AMBER, 1, 0.9)
 	else:
 		_str(Look.big, p, "GOING FLAT", 56, Look.RED if fmod(_ring, 0.36) < 0.24 else Look.PAPER, 1, 0.9)
-	_str(Look.semi, p + Vector2(0, 36.0 * s), "Hurt somebody. It is the only thing that keeps the battery going" if _flat_told < 3 else "Hurt somebody", 25, Look.PAPER, 1, 0.9)
+	_str(Look.semi, p + Vector2(0, 36.0 * s), "Hurt somebody. Nothing else keeps the battery going." if _flat_told < 3 else "Hurt somebody.", 25, Look.PAPER, 1, 0.9)
 
 
 ## Tab, and then the key for ready: who carries what.

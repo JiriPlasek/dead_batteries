@@ -160,7 +160,7 @@ func figure() -> Node3D:
 
 
 func toughness() -> float:
-	return 15000.0
+	return 36000.0
 
 
 func plate_share(p: Part) -> float:

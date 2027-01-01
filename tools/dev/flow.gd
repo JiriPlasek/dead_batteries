@@ -236,18 +236,22 @@ func _ready() -> void:
 	me = Game.my_car()
 	_ok(me.build.guns.size() + me.build.items.size() == kit and me.hp < health, "with everything on it and a few scratches (%.0f of %.0f)" % [me.hp, health])
 	await App.shot(OUT + "flow_back.jpg")
-	# Dying alone: two spares, then the end
-	_ok(Game.run.spares == 2, "whoever plays alone has two spare batteries")
-	for i in 2:
+	# Dying alone: one spare, then the end
+	_ok(Game.run.spares == 1, "there is one spare battery")
+	for i in Difficulty.at().spares:
 		me.safe = 0.0
+		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+		_ok(me.alive, "no single blow kills a car that was whole")
 		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
 		_ok(not me.alive, "enough damage kills the battery")
 		await _secs(1.0)
 		await App.shot(OUT + "flow_dead.jpg")
 		await _until(func() -> bool: return me.alive, 6.0, "a spare battery gets fitted")
+	_ok(me.dents == 1, "coming back leaves a dent")
 	me.safe = 0.0
-	Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
-	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 6.0, "the third time it is over")
+	for i in 2:
+		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 6.0, "the second time it is over")
 	await _until(func() -> bool: return Game.main.menu.view == Menu.V.OVER, 6.0, "the results appear")
 	await _secs(0.5)
 	await App.shot(OUT + "flow_over.jpg")
