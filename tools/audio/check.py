@@ -83,7 +83,8 @@ TIMED.update(dict(tins_creak=0.8, tins_tip=0.5, tins_topple=0.7, tins_join=0.25,
 TIMED.update(dict(moth_loop=5.4, moth_wind_up=1.05, moth_beat=1.2, moth_shake=1.1, moth_dust_loop=4, moth_hit=1.4,
                   moth_dies=2.5, moth_lands=2))
 TIMED.update(dict(whoosh_flip=.5, table_jolt=1.6, fan_loop=2*np.pi))
-WARNINGS = {"acid_line", "saucer_lock"}
+TIMED.update(dict(press_hiss=.4, press_slam=.5, down_wire_snap=.35, wire_blast=.9, flood_loop=6))
+WARNINGS = {"acid_line", "saucer_lock", "press_hiss", "down_wire_snap"}
 WARNINGS.update(["tins_ram", "tins_climb", "tins_wind", "tins_coil", "tins_hiss", "tins_swell"])
 WARNINGS.update(["moth_wind_up", "moth_beat", "moth_shake"])
 # these are meant to begin quietly
@@ -136,7 +137,7 @@ def seam_report(x, name, kind):
 
 # Also check the decoded seams as they cross the listener at each pitch limit.
 PITCH_LIMITS = {"tins_roll_loop": (7, 15), "tins_whistle_loop": (6, 18),
-                "moth_loop": (5, 15), "moth_dust_loop": (5, 15), "fan_loop": (5, 15)}
+                "moth_loop": (5, 15), "moth_dust_loop": (5, 15), "fan_loop": (5, 15), "flood_loop": (5, 15)}
 
 
 def pitched_seams(x, name, rates):
