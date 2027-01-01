@@ -469,6 +469,19 @@ def board_mvp():
             for i, r in enumerate((.91, 1.08))]
 
 
+@sfx("trophy_down", mix=-14, bus="ui", voices=1, pitch_var=0, end=-100)
+def trophy_down():
+    out = []
+    for r, delay in ((.96, .112), (1.04, .135)):
+        base = hit("wood_hard1", 0, .25, .53*r, start=-12, out=180)
+        brass = seg("metallic_ring", 2.26, 2.8, .48*r, inn=5)
+        glass = hit("wineglass_hit", 1.08, 1.68, .84*r, start=-14, out=420)
+        x = stack((lp(base, 1900), 0, -14), (lp(brass, 1250), .006, -25),
+                  (glass, delay, -32))
+        out.append(fade(x[:round(.9*SR)], out_ms=470))
+    return out
+
+
 @sfx("board_title", mix=-22, bus="ui", voices=4, pitch_var=.025)
 def board_title():
     return [mix((_press(i, r), 0, 0), (lp(_page(i, r, .12), 2400), .003, -11))
