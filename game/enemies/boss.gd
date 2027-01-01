@@ -72,7 +72,7 @@ class Loose:
 const FIRST_ID := 65001
 const STATE_EVERY := 14                ## Physics ticks between two reports on its health.
 const SOLID := 8                       ## Only cars bump into this.
-const BREATH := 0.72                   ## Of the rest he used to have. Hard is the norm.
+const BREATH := 0.62                   ## Of the rest he used to have. Hard is the norm.
 const DECK := 16                       ## What cars can drive on although it goes somewhere by itself. Shots don't see it.
 
 var title := "Somebody"
@@ -202,9 +202,12 @@ static func breath() -> float:
 	return BREATH * Difficulty.at().boss_rest
 
 
-## How many times stronger it is for so many people. Eight get in each other's way: they are not twice as good as four.
+## How many times stronger it is for so many people. Two drive into each other more than they help, four know what they are
+## doing, and eight are not twice as good as four. Measured: with these a fight takes about as long for all of them.
+const CROWD: Array[float] = [1.5, 2.5, 4.1, 5.9, 7.0, 8.0, 9.0, 10.0]
+
 static func _crowd(n: int) -> float:
-	return 1.5 + 1.33 * (mini(n, 4) - 1) + 0.9 * maxi(n - 4, 0)
+	return CROWD[clampi(n, 1, CROWD.size()) - 1]
 
 
 func plate_share(_p: Part) -> float:

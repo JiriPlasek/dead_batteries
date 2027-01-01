@@ -96,6 +96,9 @@ func _ready() -> void:
 				Game.run.reached = Career.goal() - 1 if v == "won" else int(App.opt("reached", "3"))
 				Game.run.best_before = int(App.opt("before", "1"))
 				Game.run.boss_left = float(App.opt("left", "-100")) * 0.01
+				# --by=sheriff: what did it.
+				Game.run.cause = App.opt("by", "sheriff")
+				Game.run.pain = {"gunhand": 212.0, Game.run.cause: 130.0, "wall": 61.0, "coyote": 48.0, "dynamite_dan": 33.0, "sprinter": 20.0}
 				Game.run.act = Game.run.reached / Career.STEPS
 				var book := Career.of(Difficulty.at().id)
 				book["runs"] = 14

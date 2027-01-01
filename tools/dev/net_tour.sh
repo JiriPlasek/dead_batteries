@@ -7,6 +7,7 @@
 # With "change" and "change_back" the same happens while the table changes from one act into the next.
 # With "freeze" somebody's machine hangs right then, longer than the others wait.
 # In every round the host has changed the rules of the house, and the first guest drives off the table once.
+# The host plays the worst setting (LEVEL=norm before it for another), and the first guest has won on the hard one before.
 #   tools/dev/net_tour.sh [people] [bots] [leaver|back|change|change_back|freeze]
 # With LAG=0.1 before it, everything the guests hear and say takes that many seconds each way (slow_line.py).
 cd "$(dirname "$0")/../.."
@@ -24,7 +25,7 @@ if [ -n "$LAG" ]; then
 	sleep 1
 fi
 one() { .cache/bin/hidden_run.exe -t 420 "$(cygpath -w "$G")" --headless --max-fps 60 --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --by-hand --port=$P "$@" 2>&1 | grep -v "^Godot Engine\|^$"; }
-one --role=host --name=host --humans=$N --bots=$B --rules=${RULES:-foe_hp:125,hp:150,dmg:125} --flag="$FLAG" > .cache/tour/host.log & ALL=$!
+one --role=host --name=host --humans=$N --bots=$B --rules=${RULES:-foe_hp:125,hp:150,dmg:125} --level=${LEVEL:-worse} --flag="$FLAG" > .cache/tour/host.log & ALL=$!
 P=$L          # The guests take the slow line, if there is one.
 i=1
 when=fight; case "$3" in change*) when=change;; freeze) when=boss;; esac

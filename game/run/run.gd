@@ -58,7 +58,8 @@ var _sat_down := 0                     ## The act I came in.
 var _booked := false                   ## This run is in the book...
 var _told := false                     ## ...and how it ended is, too.
 var _beaten := false                   ## Somebody has got all the way in this run. That happens once, however long they go on.
-var _cause := ""                       ## What took my car apart the last time.
+var cause := ""                        ## What took my car apart the last time...
+var pain: Dictionary[String, float] = {}            ## ...and where its health went the whole evening, by what it was.
 var _falls := 0                        ## Times it was.
 var _streak := 0
 var _streak_t := 0.0
@@ -82,6 +83,9 @@ func _ready() -> void:
 	nerve = Nerve.new()
 	Game.horde.died.connect(_on_died)
 	Game.cars.went_down.connect(_on_down)
+	Game.cars.hurt_by.connect(func(slot: int, amount: float, _from: Vector3) -> void:
+		if slot == Net.my_slot and fighting():
+			pain[Game.cars.why] = snappedf(pain.get(Game.cars.why, 0.0) + amount, 0.1))
 	Game.cars.came_back.connect(_on_back)
 	Net.player_left.connect(func(slot: int, _who: String) -> void:
 		if phase != P.IDLE:
@@ -229,7 +233,8 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	_booked = false
 	_told = false
 	_beaten = false
-	_cause = ""
+	cause = ""
+	pain.clear()
 	_falls = 0
 	Game.fight.wipe()
 	director = Director.new()
@@ -240,7 +245,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	Game.change.stop()
 	Game.arena.open(act)
 	Game.loot.lay_out(Game.arena.map.data)
-	spares = Difficulty.at().spares
+	spares = Difficulty.spares()
 	began = Net.now()
 	if by_hand():
 		_set_phase(P.PLACE, 0, Net.now(), Net.now() + Placing.SECS)
@@ -637,7 +642,7 @@ func _tell(how: String) -> void:
 	Profile.save()
 	Career.write_down({"when": Time.get_datetime_string_from_system(), "version": App.version, "level": Difficulty.at().id, "rules": HouseRules.in_words(),
 		"people": Net.humans(), "bots": Net.players.size() - Net.humans(), "car": b.car if b else "", "came": _sat_down, "how": how, "reached": reached, "boss": snappedf(boss_left, 0.01),
-		"secs": roundi(Net.now() - began), "kills": me.kills if me else 0, "falls": _falls, "by": _cause, "money": int(earned.get(Net.my_slot, 0))})
+		"secs": roundi(Net.now() - began), "kills": me.kills if me else 0, "falls": _falls, "by": cause, "lost_to": pain.duplicate(), "money": int(earned.get(Net.my_slot, 0))})
 
 
 ## Host: whoever is lying about gets put back on their wheels.
@@ -861,7 +866,7 @@ func _on_we_go(act_: int, stage_: int, t0: float) -> void:
 	act = act_
 	stage = stage_
 	won = false
-	spares = Difficulty.at().spares
+	spares = Difficulty.spares()
 	_dead_t = 0.0
 	Game.fight.wipe()
 	Game.main.menu.close()
@@ -966,9 +971,9 @@ func _purses(e: Dictionary[int, int]) -> void:
 
 
 ## What a kill is worth compared with what stands in the table of enemies, for one to eight people. More people means more
-## enemies and everybody is paid for all of them, so each one is worth less. Friends are still worth something, because what
-## they meet can take more as well: two earn a quarter more than one, four almost twice as much.
-const PAY: Array[float] = [0.80, 0.57, 0.47, 0.41, 0.365, 0.33, 0.30, 0.28]
+## enemies and everybody is paid for all of them, so each one is worth less. What they meet can take more as well, so a table
+## earns a little more each than somebody alone: two a tenth, four a third.
+const PAY: Array[float] = [0.80, 0.53, 0.42, 0.33, 0.29, 0.265, 0.245, 0.23]
 
 
 static func share_of(people: int) -> float:
@@ -1022,9 +1027,9 @@ func _rent(slot: int) -> float:
 	return 1.0 + floorf(_rents[slot] / 25.0)
 
 
-func _on_down(slot: int, cause: String) -> void:
+func _on_down(slot: int, by: String) -> void:
 	if slot == Net.my_slot:
-		_cause = cause
+		cause = by
 		_falls += 1
 	if Net.players.size() > 1:
 		var up := Game.cars.alive_cars().size()

@@ -25,7 +25,7 @@ class Level:
 	var cash := 1.0
 	var medkits := 1.0
 	var repair := 1.0                  ## What the shop takes for it.
-	var spares := 1                    ## Spare batteries per act, for when nobody is left to help.
+	var spares := Vector2i(1, 0)       ## Spare batteries per act, for when nobody is left to help: for one or two people, and for more.
 	var revive_secs := 4.0
 	var revive_hp := 0.35
 	var dent := 0.10                   ## What going down takes off the most a car can have, until it is repaired.
@@ -57,7 +57,7 @@ static func _static_init() -> void:
 	easy.cash = 1.25
 	easy.medkits = 2.0
 	easy.repair = 0.6
-	easy.spares = 2
+	easy.spares = Vector2i(2, 1)
 	easy.revive_secs = 3.0
 	easy.revive_hp = 0.5
 	easy.dent = 0.0
@@ -83,7 +83,7 @@ static func _static_init() -> void:
 	worse.cash = 0.9
 	worse.medkits = 0.6
 	worse.repair = 1.25
-	worse.spares = 0
+	worse.spares = Vector2i(0, 0)
 	worse.revive_secs = 5.0
 	worse.revive_hp = 0.25
 	worse.dent = 0.15
@@ -94,6 +94,11 @@ static func _static_init() -> void:
 ## The one this table plays.
 static func at() -> Level:
 	return all[now]
+
+
+## Three and more have each other.
+static func spares() -> int:
+	return at().spares.x if Net.players.size() < 3 else at().spares.y
 
 
 static func index_of(id: String) -> int:

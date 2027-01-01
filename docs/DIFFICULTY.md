@@ -10,8 +10,9 @@ get away with, and the numbers on top.
 
 ## What we want
 
-- **The normal setting is the hard one.** A table of people who know what they are doing gets through an act about one time in
-  three. Over three acts that is **one run in twenty**. As long as the game has two acts it is about one in eight.
+- **The normal setting is the hard one.** Out of twenty runs of people who know what they are doing, **one gets all the way**: through
+  every act there is. As long as there are two of them, an act is survived about one time in four or five. When the third one comes,
+  the first two give a little, so that it stays one in twenty.
 - There is a softer setting for people who want to see the sights, and a worse one for people who have won.
 - Hard, never unfair: everything that kills says so beforehand, and the screen says what it was. What gets dearer is ignoring it.
 - Losing costs something, winning is worth something, and both are written down.
@@ -43,6 +44,15 @@ differs is in that one file.
 | Meant to be won | mostly | **one run in twenty** | hardly ever |
 | Winning | counts as practice | **trophy, name in gold** | trophy, name in red |
 
+| Spare batteries for an act: one or two people / more | 2 / 1 | **1 / none** | none / none |
+| Health and damage of enemies | 52 %, 55 % | **100 %** | 125 %, 125 % |
+| How many, how quick | 85 %, 88 % | **100 %** | 112 %, 108 % |
+| Bosses: health, pause between two things they do | 70 %, 140 % | **100 %** | 115 %, 80 % |
+| Money, medkits, price of a repair | 125 %, 200 %, 60 % | **100 %** | 90 %, 60 %, 125 % |
+| Jump-starting: seconds, health afterwards | 3 s, 50 % | **4 s, 35 %** | 5 s, 25 % |
+| What going down takes off the most a car can have | nothing | **10 %** | 15 % |
+| Seconds without hurting anybody before the battery goes | 16 | **9** | 7 |
+
 HOUSE RULES (health and damage in percent) stay on top of that, for finding out what plays best. An evening with house rules does
 not go into the book.
 
@@ -53,18 +63,23 @@ not go into the book.
    comes up in front of you, and the last ones are marked. No batteries or medkits come back until it is over.
 2. **The battery is charged by fighting, and goes flat by running.** Kills charge it, more than before. By itself it hardly does.
    Whoever has not hurt anybody for a while, with enough of them about, hears about it, then loses the battery, then the car: a
-   twentieth of its health a second until they hit something. That goes for roofs, drains and tunnels too. Near the end of a wave,
-   when there are only a few left, it does not count.
-3. **They catch up.** Runners, coyotes and rustlers are quicker than a car that is not on nitro wants them to be. Gunmen aim at
-   where you are going to be.
+   twentieth of its health a second until they hit something. That goes for roofs too. Near the end of a wave, when there are only a
+   few left, it does not count, and with a boss about it takes twice as long.
+   **Under the ground there is no signal.** Nobody can get at a car deep in the storm drain or the quarantine tunnel, so after five
+   seconds down there shooting out of it does not count either. Driving through is as good as ever.
+3. **They catch up.** Everybody is quicker: a Shambler walks at 6.4 m/s instead of 5.4, Sprinters run at 18, Coyotes at 21, Rustlers
+   drive at 34, and a car without nitro does 32. Gunmen aim at where you are going to be.
 4. **Going down leaves a dent.** The car comes back with less health than it had, and the most it can have is less as well, until
    somebody pays to have it beaten out in the shop. It is drawn on the bar.
-5. **Help is scarcer.** A table has no spare batteries; whoever plays alone has one for each act. Jump-starting takes longer and
-   gives back less. Medkits are rarer, and no longer likelier the worse off you are.
+5. **Help is scarcer.** One or two people have one spare battery for an act, three and more have each other and nothing else.
+   Jump-starting takes longer and gives back less. Medkits are rarer, and no longer likelier the worse off you are.
 6. **You grow slower.** They take about twice as much as before, so there is less money in a wave, and what it buys gets dearer
    quicker.
-7. **Bosses give less rest** between two blows and hit harder. They do not get longer: a fight is meant to last three to four
-   minutes.
+7. **Bosses do not stop.** They rest about a third less between two things they do, and a fight is meant to last three to four
+   minutes. Measured on 0.4.2 it was one to two, and hardly anybody went down. Big Earl on his hands and knees could be shot to
+   pieces from thirty metres away. Now every time he hits the ground, what flies up comes down on whoever keeps their distance.
+8. **No single blow kills a car that is whole.** The worst there is takes 70 % of what it can have. So whoever goes down has made
+   more than one mistake, and the screen names the last one.
 
 ## What winning is worth
 

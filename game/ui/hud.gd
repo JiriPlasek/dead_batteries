@@ -38,6 +38,7 @@ var _sub := ""
 var _title_t := 99.0
 var _title_col := Look.PAPER
 var _killer := ""
+var _lesson := ""                      ## What to do about that one.
 var _said := ""
 var _said_t := 0.0
 var _said_by := ""
@@ -81,6 +82,7 @@ func _ready() -> void:
 	Game.cars.went_down.connect(func(slot: int, cause: String) -> void:
 		if slot == Net.my_slot:
 			_killer = Content.culprit(cause)
+			_lesson = Content.lesson(cause)
 			# "Killed by acid · Acid" helps nobody.
 			var what := Element.title(Game.cars.made)
 			if what != "" and not _killer.to_lower().contains(what.to_lower()):
@@ -692,9 +694,10 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 	if not c.alive:
 		_str(Look.big, o + Vector2(0, -90.0 * s), "DEAD BATTERY", 84, Look.RED, 1)
 		if _killer != "":
-			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
+			_str(Look.bold, o + Vector2(0, (-172.0 if _lesson == "" else -214.0) * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
+			_str(Look.hand, o + Vector2(0, -180.0 * s), _lesson, 24, Look.PAPER, 1)
 		if Net.players.size() == 1:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.at().spares > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.spares() > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:
@@ -902,7 +905,8 @@ func _draw_flat(c: Car, W: float) -> void:
 		_str(Look.big, p, "GOING FLAT IN %d" % ceili(left), 40, Look.AMBER, 1, 0.9)
 	else:
 		_str(Look.big, p, "GOING FLAT", 56, Look.RED if fmod(_ring, 0.36) < 0.24 else Look.PAPER, 1, 0.9)
-	_str(Look.semi, p + Vector2(0, 36.0 * s), "Hurt somebody. Nothing else keeps the battery going." if _flat_told < 3 else "Hurt somebody.", 25, Look.PAPER, 1, 0.9)
+	var what := "Hurt somebody. Nothing else keeps the battery going." if _flat_told < 3 else "Hurt somebody."
+	_str(Look.semi, p + Vector2(0, 36.0 * s), "No signal down here. Get out." if Game.run.nerve.no_signal(c.slot) else what, 25, Look.PAPER, 1, 0.9)
 
 
 ## Tab, and then the key for ready: who carries what.

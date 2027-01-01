@@ -17,6 +17,7 @@ func _ready() -> void:
 	d["wins"] = 0
 	d["best"] = 1
 	d["fast"] = 0
+	_lessons()
 	Game.run.start(int(App.opt("act", "0")))
 	await _secs(0.5)
 	_hands_off()
@@ -26,6 +27,23 @@ func _ready() -> void:
 	await _book()
 	print("HARD ", "%d PROBLEMS" % bad if bad else "all good")
 	get_tree().quit(1 if bad else 0)
+
+
+## Whatever can take a car apart has a name and a hint, and both fit on the screen.
+func _lessons() -> void:
+	print("-- what one can learn")
+	var all: Array[String] = []
+	for e in Content.enemy_list:
+		if e.act < Content.ACTS_BUILT:
+			all.append(e.id)
+	for cause: String in Content.CULPRITS:
+		all.append(cause)
+	var none := all.filter(func(c: String) -> bool: return Content.lesson(c) == "")
+	_ok(none.is_empty(), "%d ways to go, and a hint for every one of them %s" % [all.size(), none if none else ""])
+	var long := all.filter(func(c: String) -> bool: return Look.hand.get_string_size(Content.lesson(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > 1500.0)
+	_ok(long.is_empty(), "none of them is too long for one line %s" % [long if long else ""])
+	var s := Autopsy.shares({"gunhand": 50.0, "wall": 20.0, "sheriff": 15.0, "coyote": 10.0, "bait": 5.0}, 4)
+	_ok(s.size() == 4 and s[0][0] == "Gunhand" and absf(float(s[0][1]) - 0.5) < 0.001 and s[3][0] == "The rest" and absf(float(s[3][1]) - 0.15) < 0.001, "the shares add up: %s" % [s])
 
 
 ## Nobody drives: the car does what the test says.
@@ -75,7 +93,7 @@ func _bell() -> void:
 			if x != lost:
 				Game.horde.hit(x, 99999.0, 0, Vector3.UP, 1.0, 0)
 			elif x.pos.distance_to(me.global_position) < 90.0:
-				x.pos = me.global_position + Vector3(120, 0, 0)     # Wherever he is fetched to, he falls down another hole.
+				x.pos = Game.horde.spot_near(me.global_position, 105.0, 140.0)     # Wherever he is fetched to, he falls down another hole.
 				x.show = x.pos
 				x.state = Foe.S.MOVE
 				x.t = 9.0
@@ -130,6 +148,28 @@ func _flat() -> void:
 	Game.horde.hit(Game.horde.list[0], 5.0, 0, Vector3.UP, 1.0, 0)
 	run.nerve.watch(0.01)
 	_ok(not me.going_flat and run.nerve.left(0) > level.nerve - 0.1, "one hit, and it runs again")
+	# Down a pipe nobody can get at them. That is no place to shoot from.
+	var d := Game.arena.map.data
+	if d.tunnel.size() > 4:
+		me.safe = 0.0
+		me.place(Transform3D(Basis.IDENTITY, d.tunnel_pos(d.tunnel_s[d.tunnel_s.size() / 2])), Vector3.ZERO)
+		run.nerve.clear()
+		t = 0.0
+		while t < Nerve.DEEP + level.nerve + 1.0 and not me.going_flat:
+			_hold_them()
+			me.hp = me.max_hp()
+			if fmod(t, 0.5) < 1.0 / 120.0:
+				Game.horde.hit(Game.horde.list[0], 1.0, 0, Vector3.UP, 1.0, 0)
+			run.nerve.watch(1.0 / 120.0)
+			await get_tree().physics_frame
+			t += 1.0 / 120.0
+		_ok(me.in_pipe and run.nerve.no_signal(0) and me.going_flat and t > level.nerve, "in a pipe it goes flat after %.0f s, shooting or not" % t)
+		me.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(0.0, 30.0) + Vector3.UP), Vector3.ZERO)
+		await _secs(0.3)
+		run.nerve.watch(0.01)
+		Game.horde.hit(Game.horde.list[0], 1.0, 0, Vector3.UP, 1.0, 0)
+		run.nerve.watch(0.01)
+		_ok(not me.going_flat, "and outside again one hit is enough")
 	# With nearly all of them dead nobody is running away from anything.
 	while Game.horde.count() >= Nerve.ENOUGH:
 		Game.horde.hit(Game.horde.list[0], 99999.0, 0, Vector3.UP, 1.0, 0)

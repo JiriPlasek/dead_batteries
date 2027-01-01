@@ -50,6 +50,8 @@ func _ready() -> void:
 		Game.run._dirty = true
 		Game.run._go(Run.P.WAVE, 3, float(App.opt("first", "14")))
 	else:
+		if who == "c1":
+			Career.beaten("norm", 1300.0, "widowmaker", 1)
 		if App.has("late"):
 			while not _told(App.opt("late"), App.opt("at", "boss")):
 				await get_tree().create_timer(0.3).timeout
@@ -70,6 +72,9 @@ func _ready() -> void:
 		if Net.now() > next:
 			_say(next)
 			next += 2.0
+		# The wave does not end before they are dead, and the test has more to see than that.
+		if role == "host" and Game.run.after_the_bell() and Game.run.over_by() > 5.0:
+			Game.horde.wipe()
 		if not Net.online and not away:
 			break
 	if role == "host":
@@ -315,7 +320,8 @@ func _say(t: float) -> void:
 	if b and (b.awake or b.dead):
 		boss = "%.3f,%d,%.1f,%.1f,%s,%d" % [b.share(), b.parts.filter(func(p: Boss.Part) -> bool: return p.broken).size(), b.pos.x, b.pos.z, b.move.kind, int(b.dead)]
 	var s := run.spoils
-	print("%s TOUR %d|map=%s|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|sizes=%s|cars=%s" % [who, roundi(t), Game.arena.map.id if Game.arena.map else "-", run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
+	print("%s TOUR %d|level=%d|medals=%s|bell=%d|dents=%s|map=%s|phase=%d|wave=%d|stage=%d|spares=%d|foes=%d|rides=%s|chairs=%s|boss=%s|spoils=%d:%s:%s|money=%s|kit=%s|sizes=%s|cars=%s" % [who, roundi(t), Difficulty.now, ",".join(_keys(Net.players).map(func(k: int) -> String: return "%d=%d" % [k, Net.players[k].medal])), int(run.after_the_bell()),
+		",".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d=%d" % [k, Game.cars.all[k].dents])), Game.arena.map.id if Game.arena.map else "-", run.phase, run.wave, run.stage, run.spares, Game.horde.count(),
 		",".join(_keys(Game.cars.builds).map(func(k: int) -> String: return "%d=%s" % [k, Game.cars.builds[k].car])), ",".join(_keys(Net.players).map(func(k: int) -> String: return "%d=%s" % [k, Net.players[k].car])), boss,
 		s.state, ",".join(s.prizes.map(func(p: Spoils.Prize) -> String: return "%s>%d" % [p.id, p.winner])), _sorted(s.votes),
 		",".join(_keys(Game.cars.all).map(func(k: int) -> String: return "%d=%d" % [k, run.money_of(k)])),

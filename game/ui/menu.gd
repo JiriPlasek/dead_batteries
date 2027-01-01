@@ -926,6 +926,9 @@ func _over() -> void:
 	else:
 		_heading("DEAD BATTERIES", "%s. You lasted %s." % [Career.place(r.reached), took], 800.0)
 	_left.add_child(RunStrip.new())
+	if not r.won and Autopsy.worth_it():
+		_space(_left, 10)
+		_left.add_child(Autopsy.new())
 	# Everybody's numbers lie on the right, the people stand in the middle, and the buttons are under them.
 	_behind = OverPage.new()
 	add_child(_behind)

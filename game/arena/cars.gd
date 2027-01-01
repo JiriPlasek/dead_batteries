@@ -352,6 +352,8 @@ func _fetch_fallen() -> void:
 		if c.alive:
 			c.hp = maxf(1.0, c.hp - c.max_hp() * FALL_COST)
 			c.safe = 1.5
+			why = "edge"
+			made = Element.NONE
 			hurt_by.emit(s, 10.0, back)
 		if s == Net.my_slot:
 			Sfx.dale("left_table", 2, 12.0)

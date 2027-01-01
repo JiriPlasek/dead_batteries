@@ -238,7 +238,7 @@ func _ready() -> void:
 	await App.shot(OUT + "flow_back.jpg")
 	# Dying alone: one spare, then the end
 	_ok(Game.run.spares == 1, "there is one spare battery")
-	for i in Difficulty.at().spares:
+	for i in Difficulty.spares():
 		me.safe = 0.0
 		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
 		_ok(me.alive, "no single blow kills a car that was whole")

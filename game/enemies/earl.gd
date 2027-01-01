@@ -160,7 +160,7 @@ func figure() -> Node3D:
 
 
 func toughness() -> float:
-	return 36000.0
+	return 27000.0
 
 
 func plate_share(p: Part) -> float:
@@ -488,10 +488,11 @@ func think(now: float) -> void:
 	var off := absf(angle_difference(yaw, want))
 	var bag := {}
 	if down:
-		if d < 22.0 and _combo < 4:
+		# Nobody is out of his reach now: whoever keeps their distance gets what flies up when he hits the ground.
+		if _combo < 4 and (d < 22.0 or _walks > 0):
 			_offer(bag, "slam_l", 3.0, now)
 			_offer(bag, "slam_r", 3.0, now)
-		if bag.is_empty() or d > 12.0:
+		if bag.is_empty() or d > 12.0 and _walks < 2:
 			_offer(bag, "crawl", 3.0 if d > 14.0 else 1.0, now)
 		if bag.is_empty():
 			# Out of breath. This is the moment.
@@ -525,7 +526,8 @@ func think(now: float) -> void:
 			for i in way.size() - 1:
 				len_ += way[i].distance_to(way[i + 1])
 			_walks += 1
-			_combo = 0
+			if not down:
+				_combo = 0
 			_do("crawl" if down else "walk", len_ / pace, want, 0.05, way)
 			if not down:
 				_last = ""
@@ -559,15 +561,7 @@ func go(kind: String, mark: Car) -> void:
 		"kick":
 			_do("kick", body.secs("sweep_kick"), want, 0.45)
 		"punch":
-			var pts := PackedVector3Array()
-			for i in 5 + Net.players.size():
-				var c: Car = cars[i % cars.size()]
-				var p := c.global_position + c.linear_velocity * randf_range(0.5, 1.6) + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)) * minf(i / float(cars.size()), 1.5)
-				p.x = clampf(p.x, -205.0, 205.0)
-				p.z = clampf(p.z, -205.0, 205.0)
-				p.y = Game.ground(p) if absf(c.global_position.y - Game.ground(c.global_position)) < 9.0 else c.global_position.y
-				pts.append(p)
-			_do("punch", body.secs("ground_punch"), want, 0.5, pts)
+			_do("punch", body.secs("ground_punch"), want, 0.5, _rocks_at(cars, 5 + Net.players.size()))
 		"lasso":
 			_do("lasso", 1.4 + 6.0 + 0.6, want, 0.5, PackedVector3Array(), 6.0, 1.0 + 0.16 * (1.0 - share()))
 		"gun":
@@ -584,7 +578,21 @@ func go(kind: String, mark: Car) -> void:
 			Game.run.director.purse += 7.0 + 3.0 * Net.players.size()
 		"slam_l", "slam_r":
 			_combo += 1
-			_do(kind, body.secs("crawl_" + kind), want, 0.12)
+			var far := cars.filter(func(c: Car) -> bool: return Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length() > 17.0)
+			_do(kind, body.secs("crawl_" + kind), want, 0.12, _rocks_at(far, 2 + far.size()) if not far.is_empty() else PackedVector3Array())
+
+
+## Where pieces of the ground come down: on everybody in turn, where they will be, and then around them.
+func _rocks_at(cars: Array, n: int) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	for i in n:
+		var c: Car = cars[i % cars.size()]
+		var p := c.global_position + c.linear_velocity * randf_range(0.5, 1.6) + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)) * minf(i / float(cars.size()), 1.5)
+		p.x = clampf(p.x, -205.0, 205.0)
+		p.z = clampf(p.z, -205.0, 205.0)
+		p.y = Game.ground(p) if absf(c.global_position.y - Game.ground(c.global_position)) < 9.0 else c.global_position.y
+		pts.append(p)
+	return pts
 
 
 static func _draw(bag: Dictionary) -> String:
@@ -811,10 +819,7 @@ func _play(dt: float) -> void:
 				Sfx.at("giant_groan", body.spot("chest"), 1.0, 1.15)
 			if beat(hit):
 				_land(at, 6.5, 62.0, -1.0, 0.0)
-				for i in m.pts.size():
-					var secs := 0.95 + 0.09 * i
-					Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, m.pts[i], secs, 24.0 * Game.horde.dmg_scale, 3.4, Net.now() - (m.t0 + hit / m.tempo), randf_range(3.5, 5.5), "earl")
-					Game.vfx.warn(m.pts[i], 3.2, secs)
+				_throw_up(at, hit, 24.0)
 		"gun":
 			_gun(dt)
 		"lasso":
@@ -866,6 +871,7 @@ func _play(dt: float) -> void:
 				Sfx.at("whoosh_heavy", at + Vector3.UP * 5.0, 2.0, 0.8)
 			if beat(hit):
 				_land(at, 6.5, 55.0, m.t0 + hit / m.tempo, 34.0)
+				_throw_up(at, hit, 20.0)
 	# Done with it: stand about until the next message.
 	if not _resting and _t >= m.secs and m.kind != "idle":
 		_resting = true
@@ -878,6 +884,14 @@ func _play(dt: float) -> void:
 func _clip(c: String, blend: float) -> void:
 	if beat(0.0):
 		body.play(c, blend, move.tempo, 0.0)
+
+
+## What was in the ground where he has hit it comes down on them.
+func _throw_up(at: Vector3, hit: float, dmg: float) -> void:
+	for i in move.pts.size():
+		var secs := 0.95 + 0.09 * i
+		Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, move.pts[i], secs, dmg * Game.horde.dmg_scale, 3.4, Net.now() - (move.t0 + hit / move.tempo), randf_range(3.5, 5.5), "earl")
+		Game.vfx.warn(move.pts[i], 3.2, secs)
 
 
 ## A boot, a fist or a hand comes down.

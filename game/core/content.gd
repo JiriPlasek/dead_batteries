@@ -515,11 +515,58 @@ static func _build_enemies() -> void:
 const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "plasma": "plasma", "butt": "Big Earl's cigarette",
 	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat",
 	"landlord": "the Landlord", "repossessed": "a repossession", "stamp": "an eviction", "letter": "a letter from the Landlord", "wall": "a wall",
-	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "flat": "running away"}
+	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "flat": "running away", "edge": "the edge of the table"}
 
 
 static func culprit(cause: String) -> String:
 	return enemies[cause].name if enemies.has(cause) else str(CULPRITS.get(cause, "bad luck"))
+
+
+## What one could have done about it. Everything here has to be true: somebody is going to try it.
+const LESSONS: Dictionary[String, String] = {
+	"shambler": "Slow, until you stop. If one holds on to you, spin on the spot or hit the nitro.",
+	"sprinter": "Once he has jumped he can hardly turn. Go sideways, not away.",
+	"coyote": "The one you are not looking at jumps first. When one of them howls, shoot that one.",
+	"bloater": "Shoot him from far away. Best while his friends are standing next to him.",
+	"gunhand": "He stops before he shoots. Turn then, or put him under your wheels.",
+	"dynamite_dan": "The ring is where it lands. It is not a parking space.",
+	"buzzard": "It aims at where you are going. Stop going there, and get it out of the air early.",
+	"rustler": "He wants to ram you. Let him miss, then he is in front of your guns.",
+	"sheriff": "His shield only covers the front. Get behind him, or bring something that explodes.",
+	"bait": "It comes up where you are about to be. When the sand moves: brake, or turn hard.",
+	"skitterer": "They jump from further than you think. Keep them in front of you and do not slow down.",
+	"infected": "Shamblers on a salary. If one holds on to you, spin on the spot or hit the nitro.",
+	"grey": "Two times out of three it sees you coming and is gone. Shoot it instead.",
+	"spitter": "The puddle goes on eating when the spit is over. Round it, not through it.",
+	"abductor": "Out of the light, sideways, with nitro. Or shoot it until it lets go.",
+	"tall_one": "Far away he throws things. Close up he throws himself. Do not drive in straight lines at either.",
+	"strider": "The thin line says who is next. What follows is slower than you are, if you are moving.",
+	"bullet": "Somebody had time to aim. Do not give him that.",
+	"blast": "Whatever has a ring round it goes off. Be somewhere else.",
+	"rock": "Roofs are not out of reach. They have arms.",
+	"acid": "Round it, not through it.",
+	"fire": "It goes on burning where it lies. So do you.",
+	"plasma": "It flies slower than a bullet. You can drive out of its way.",
+	"earl": "Look at his hands and feet. What he has lifted comes down where you are.",
+	"wave": "Jump when the ring gets to you. One short press is enough.",
+	"kick": "He only kicks what is in front of him. Stay behind his heels.",
+	"rope": "Jump when it comes round. It comes round more than once.",
+	"hat": "It comes back. It always comes back.",
+	"butt": "The ring is where he flicks it. It goes on burning there.",
+	"landlord": "In the air he aims, on the ground he rolls. Be beside him, not in front of him.",
+	"repossessed": "The light needs a second before it takes hold. Be out of it by then.",
+	"stamp": "The print on the ground says where. You have about a second.",
+	"letter": "They lie there until somebody drives over them. Do not be somebody.",
+	"wall": "It was there before you were. Lift off, turn, then nitro.",
+	"estate": "When his boilers are gone he comes down. Do not wait under him.",
+	"tenants": "Every ring is a piece of furniture. Drive between them.",
+	"flat": "No hits, no battery. No battery, no health. Shoot something.",
+	"edge": "It is a table. It ends.",
+}
+
+
+static func lesson(cause: String) -> String:
+	return LESSONS.get(cause, "")
 
 
 # --- Acts -----------------------------------------------------------------------------------------------------------

@@ -83,7 +83,7 @@ func _ready() -> void:
 	_is("wave", run.wave, 0)
 	_is("money", run.money_of(0), 0)
 	_is("guns", Game.cars.builds[0].guns.filter(func(m: Variant) -> bool: return m != null).size(), 1)
-	_is("spare batteries", run.spares, Difficulty.at().spares)
+	_is("spare batteries", run.spares, Difficulty.spares())
 	print("ENDS %d bad" % bad)
 	get_tree().quit()
 

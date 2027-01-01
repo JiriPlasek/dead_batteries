@@ -36,7 +36,7 @@ for t in sorted(seen):
             continue
         o = at[name]
         sizes.update(o["sizes"].split(","))
-        for k in ("map", "phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit", "sizes"):
+        for k in ("level", "medals", "bell", "dents", "map", "phase", "wave", "stage", "spares", "rides", "chairs", "money", "kit", "sizes"):
             if o[k] != h[k]:
                 bad[k, name] += 1
                 if bad[k, name] <= 3:
