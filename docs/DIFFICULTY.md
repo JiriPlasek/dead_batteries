@@ -181,7 +181,7 @@ On top of that came a fifth more health and up to a tenth more of them, and blow
 
 Released with 0.82 for three and 0.76 for four, **between two measurements and not played again**. That is more than the curve asks for,
 on purpose: the computer bunches up when there are four of it, and people who drive well paid less than half of what it did in this act.
-For three and more, single blows are therefore up to a tenth weaker than in 0.4.3, and more of them find somebody. The Landlord of 0.4.3 is still too weak for
+With three people single blows are about as hard as in 0.4.3, with four and more up to a tenth weaker, and more of them find somebody. The Landlord of 0.4.3 is still too weak for
 two people. He gets a new fight in 0.4.5 ([LANDLORD.md](LANDLORD.md)) and is not worth more numbers until then.
 
 STABILISERS and NO REFUNDS have only been played for the first waves of both acts, with the corrected numbers, for one, two and four
