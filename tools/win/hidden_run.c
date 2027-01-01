@@ -11,7 +11,7 @@
    environment switches this off.
 
    Everybody waits in the same line, in every copy of the repository. So many single tests run at once: six without
-   pictures, three with. Long measurements (SLOW=1, the scripts in tools/balance) have four places of their own and only get
+   pictures, three with, and two that only see whether everything compiles. Long measurements (SLOW=1, the scripts in tools/balance) have four places of their own and only get
    the processor time nobody else wants. Several copies of the game that belong to one table, Blender, builds and imports do
    not wait. Nobody waits longer than four minutes, and the time a test may take begins when it starts. On a full computer
    it gets more of it, up to twice as much, as long as it has not used that much processor time.
@@ -116,7 +116,7 @@ static void own_data(void) {
 
 /* The places of a lane are mutexes: one that belongs to a program somebody has killed is free again by itself. */
 typedef struct { const wchar_t *name; int places; } Lane;
-static const Lane QUICK = {L"quick", 6}, SCREEN = {L"screen", 3}, LONG_ONE = {L"long", 4};
+static const Lane QUICK = {L"quick", 6}, SCREEN = {L"screen", 3}, LONG_ONE = {L"long", 4}, CHECK = {L"check", 2};
 
 static HANDLE take_a_place(const Lane *lane, int polite, DWORD *waited) {
     HANDLE all[MAXIMUM_WAIT_OBJECTS], mine = NULL;
@@ -203,7 +203,7 @@ int wmain(int argc, wchar_t **argv) {
     }
 
     find_main_folder();
-    const Lane *lane = !test || table ? NULL : _wgetenv(L"SLOW") ? &LONG_ONE : pictures ? &SCREEN : &QUICK;
+    const Lane *lane = !test || table ? NULL : _wgetenv(L"SLOW") ? &LONG_ONE : !wcsncmp(what, L"check.gd", 8) ? &CHECK : pictures ? &SCREEN : &QUICK;
     DWORD waited = 0;
     HANDLE place = NULL;
     if (lane && !told_to_stop()) {
