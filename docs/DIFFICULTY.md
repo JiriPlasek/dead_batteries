@@ -159,7 +159,10 @@ was too much for one and two people: it was five times everybody down for somebo
 (an eighth less health, blows 7 and 15 % weaker), which by the rule above brings him to 2.8 and 2.4, and the first wave of act two was
 turned up by a tenth. Those last corrections were worked out from this table and not played again as a whole.
 
-STABILISERS and NO REFUNDS have not been played as whole acts yet: their numbers are shares of these.
+STABILISERS and NO REFUNDS have only been played for the first waves of both acts, with the corrected numbers, for one, two and four
+people: a wave costs a little more than half as much on the one (0.1 to 0.5 instead of 0.2 to 1.1) and one and a half times to twice as
+much on the other (0.5 to 0.7 for the first one, 1.7 for the fifth). By the rule above nobody who can drive is finished on STABILISERS,
+and hardly anybody gets through on NO REFUNDS. Whole acts on them are still to be played.
 
 ```
 S=$(tools/dev/snap.sh a)                                        # a copy nobody edits while it runs

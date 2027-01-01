@@ -8,6 +8,7 @@
 # What is new in game/assets is committed from the main folder. Taking one down: tools/dev/worktree.sh -d <name>
 set -e
 cd "$(dirname "$0")/../.."
+cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"     # Called from a copy it still means the main folder.
 MAIN="$PWD"
 unlink_all() {
 	for l in game/assets game/.godot/imported .cache/bin .cache/venv .cache/templates .cache/godot_docs .cache/py; do
