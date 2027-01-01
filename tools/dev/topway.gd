@@ -10,10 +10,17 @@ var yaws: Array[float] = []
 var bends: Array[float] = []
 var nows := 0.0
 var way := TopWay.new()
+var wild_ones := false                 ## They drive like the ones in rent.gd: everywhere, up the edge, and into things.
+var back := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var hides: Array[Vector2] = []
+var seen_cars := 0
+var at_the_edge := 0
+var at_a_wall := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	wild_ones = App.has("careless")
 	seed(int(App.opt("seed", "5")))
 	Net.by_steps = true
 	Net.host(false)
@@ -31,6 +38,7 @@ func _ready() -> void:
 	for c in cars:
 		c.freeze = true
 		yaws.append(0.0)
+		hides.append(_flat(c))
 		bends.append(0.0)
 	var top := TopPilot.new(boss.pilot, data, way)
 	if App.has("map"):
@@ -38,6 +46,7 @@ func _ready() -> void:
 	var t := Time.get_ticks_msec()
 	top.finish()
 	print("   looking at the whole map takes %d ms, he can go on from %.0f %% of the squares with room, one way or another" % [Time.get_ticks_msec() - t, 100.0 * range(top._shut.size()).filter(func(i: int) -> bool: return top._shut[i] == 1 and top._goes.slice(i * TopPilot.WINDS, (i + 1) * TopPilot.WINDS).has(2)).size() / top._shut.count(1)])
+	print("   ", top.knows())
 	for lured: bool in ([true] if App.has("lured") else [false] if App.has("alone") else [false, true]):
 		_series(top, lured)
 	print("TOPWAY ", "%d PROBLEMS" % bad if bad else "all good")
@@ -56,6 +65,8 @@ func _series(top: TopPilot, lured: bool) -> void:
 	var us := 0
 	var worst := 0
 	var grown := 0
+	var slow := 0
+	var slow_ones: Dictionary[String, int] = {}
 	for k in n:
 		way.clear()
 		top.wind_up()
@@ -65,6 +76,7 @@ func _series(top: TopPilot, lured: bool) -> void:
 		nows = 100.0 + k * 100.0
 		for i in cars.size():
 			_somewhere(i)
+			hides[i] = _flat(cars[i])
 		var at := boss.pilot.lands.pick_random() as Vector2
 		way.add(top.stand(nows, at, cars[k % cars.size()]), nows)
 		var share: float = [0.5, 0.3, 0.1][k % 3]
@@ -73,6 +85,7 @@ func _series(top: TopPilot, lured: bool) -> void:
 			nows += 0.05
 			for i in cars.size():
 				_drives(i, 0.05, lured)
+				_count_places(cars[i])
 				if nows > float(peace[i]) and nows > 101.8 + k * 100.0 and way.place(nows).distance_to(_flat(cars[i])) < Mower.WIDE:
 					peace[i] = nows + 1.2
 					met += 1
@@ -81,10 +94,14 @@ func _series(top: TopPilot, lured: bool) -> void:
 				var mark := top.mark
 				var t := Time.get_ticks_usec()
 				var p := top.grow(nows, cars, share)
-				diary.append("%s%s%s" % [["A", "O", "H"][top.does], "w" if top.wild else "", str(top._way_on(p.at, p.yaw))])
+				diary.append("%s%s%s" % [["A", "O", "H"][top.does], "w" if top.wild else "", str(top._way_on(p.at, p.yaw)) + ("" if top._plan.is_empty() else "+")])
 				t = Time.get_ticks_usec() - t
 				us += t
 				worst = maxi(worst, t)
+				if t > 8000:
+					slow += 1
+					var what := "%s%s%s" % [TopPilot.Does.keys()[does], " hit" if p.hit != Vector2.ZERO else "", " end" if p.last else ""]
+					slow_ones[what] = maxi(slow_ones.get(what, 0), t / 1000)
 				grown += 1
 				if p.hit != Vector2.ZERO:
 					var c: Car = Game.cars.get_car(mark)
@@ -107,16 +124,19 @@ func _series(top: TopPilot, lured: bool) -> void:
 	for s in secs:
 		total += s
 	print("TOPWAY %s: %d spins, %.1f s on average (%.1f to %.1f, half of them over %.1f)" % ["lured" if lured else "left alone", n, total / n, secs[0], secs[n - 1], secs[n / 2]])
+	print("   cars near the edge %.0f %% of the time, near something tall %.0f %%" % [100.0 * at_the_edge / seen_cars, 100.0 * at_a_wall / seen_cars])
+	if App.has("log"):
+		print("   the longest to think about, in ms: ", slow_ones)
 	knocks.sort()
 	print("   thrown back so often: %s (%d of them on purpose), while: %s" % [knocks, on_purpose, why])
 	var own := 0
 	for k: int in knocks:
 		own += k * knocks[k]
 	own -= on_purpose
-	var good := through == 0 and out < -5.0 and (lured or own <= n * 0.15 and total / n > 14.5)
+	var good := through == 0 and out < -5.0 and (lured or own <= n * 0.05 and total / n > 14.5)
 	bad += 0 if good else 1
 	print("   %s: %d times he ran into something nobody had led him to" % ["ok" if good else "BAD", own])
-	print("   through something tall %d, furthest out %.0f m, over somebody %.1f times in a spin, %.2f ms for a piece, %.1f at most" % [through, out, met / float(n), us * 0.001 / grown, worst * 0.001])
+	print("   through something tall %d, furthest out %.0f m, over somebody %.1f times in a spin, %.2f ms for a piece, %.1f at most, %.2f %% over 8" % [through, out, met / float(n), us * 0.001 / grown, worst * 0.001, 100.0 * slow / grown])
 
 
 func _flat(c: Car) -> Vector2:
@@ -132,6 +152,18 @@ func _somewhere(i: int) -> void:
 			return
 
 
+## Where they are decides what he can do about them.
+func _count_places(c: Car) -> void:
+	var p := _flat(c)
+	seen_cars += 1
+	at_the_edge += 1 if MapData.up_the_edge(p.x, p.y) > -36.0 else 0
+	for a in 8:
+		var w := p + Vector2(12.0, 0.0).rotated(TAU * a / 8.0)
+		if boss.pilot.top_at(w.x, w.y) > data.height(w.x, w.y) + 9.0:
+			at_a_wall += 1
+			break
+
+
 func _put(i: int, p: Vector2, fast: float) -> void:
 	var c := cars[i]
 	c.global_position = Vector3(p.x, data.height(p.x, p.y) + 0.5, p.y)
@@ -144,6 +176,10 @@ func _put(i: int, p: Vector2, fast: float) -> void:
 func _drives(i: int, dt: float, lured: bool) -> void:
 	var p := _flat(cars[i])
 	if lured:
+		# Nobody thinks about that twenty times in a second.
+		if (roundi(nows * 20.0) + i) % 5:
+			_put(i, p.move_toward(hides[i], 26.0 * dt), 0.0)
+			return
 		var him := way.place(nows)
 		var best := p
 		var least := 1e9
@@ -164,7 +200,22 @@ func _drives(i: int, dt: float, lured: bool) -> void:
 				if v < least:
 					least = v
 					best = q
+		hides[i] = best
 		_put(i, p.move_toward(best, 26.0 * dt), 0.0)
+		return
+	if wild_ones:
+		var turn := sin(nows * 0.6 + i * 2.0) * 1.0
+		var w := TopWay.toward(yaws[i])
+		var nose := p + w * 3.0
+		if nows < float(back[i]):
+			yaws[i] += 1.2 * dt
+			_put(i, p - w * 8.0 * dt, 0.0)
+		elif boss.pilot.top_at(nose.x, nose.y) > data.height(nose.x, nose.y) + 2.5 or MapData.up_the_edge(nose.x, nose.y) > 8.0:
+			back[i] = nows + 1.0
+		else:
+			yaws[i] += turn * dt
+			bends[i] = turn
+			_put(i, p + w * 32.0 * dt, 32.0)
 		return
 	if randf() < dt * 0.8:
 		bends[i] = randf_range(-1.1, 1.1)

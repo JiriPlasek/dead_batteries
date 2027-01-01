@@ -1342,6 +1342,9 @@ func _steer(now: float) -> void:
 
 ## To the next place where he can lie, and then: down.
 func _come_down() -> void:
+	# Only the top knows where he can get away from again.
+	_ready_to_mow()
+	_top.finish()
 	var at := pilot.land_near(pos)
 	var far := at.distance_to(Vector2(pos.x, pos.z))
 	if far > 9.0 and move.kind != "glide":

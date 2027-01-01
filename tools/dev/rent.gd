@@ -479,6 +479,9 @@ func _secs(s: float) -> void:
 
 ## Down, without the way there: he lies at a place where he could have come down.
 func _down(at := Vector2.INF) -> void:
+	# Only then does he know from where he can get away again: see _come_down.
+	boss._ready_to_mow()
+	boss._top.finish()
 	if at == Vector2.INF:
 		at = boss.pilot.lands.pick_random()
 	var g := Game.arena.map.data.on_ground(at.x, at.y)
@@ -564,6 +567,7 @@ func _way() -> void:
 	var tight := INF
 	var ends := 0
 	var costs := 0.0
+	var places: Array[int] = [0, 0, 0]
 	var met: Array = [0]
 	var note := func(slot: int, _dmg: float, _from: Vector3) -> void:
 		if Game.cars.why == "mower":
@@ -602,7 +606,7 @@ func _way() -> void:
 					told.append(Vector3(q.x, now + s, q.y))
 			if App.has("log") and Engine.get_physics_frames() % 24 == 0 and not boss._mow.way.pieces.is_empty():
 				var l := boss._mow.way.last()
-				diary += "%s%s%s " % [["A", "O", "H"][boss._top.does], "w" if boss._top.wild else "", str(boss._top._way_on(l.at, l.yaw))]
+				diary += "%s%s%s " % [["A", "O", "H"][boss._top.does], "w" if boss._top.wild else "", str(boss._top._way_on(l.at, l.yaw)) + ("" if boss._top._plan.is_empty() else "+")]
 				if boss._top.bounced > seen:
 					seen = boss._top.bounced
 					print("      %.1f s: knocked at %s, %d of %d on purpose, %s" % [now - t0, l.at.round(), boss._top.lured, seen, diary.right(90)])
@@ -612,6 +616,16 @@ func _way() -> void:
 					worst = maxf(worst, Vector2(told[i].x, told[i].z).distance_to(boss._mow.way.place(told[i].y)))
 					told.remove_at(i)
 			ticks += 1
+			if ticks % 6 == 0:
+				for c in cars:
+					var q := Vector2(c.global_position.x, c.global_position.z)
+					places[0] += 1
+					places[1] += 1 if MapData.up_the_edge(q.x, q.y) > -36.0 else 0
+					for a in 8:
+						var w := q + Vector2(12.0, 0.0).rotated(TAU * a / 8.0)
+						if boss.pilot.top_at(w.x, w.y) > data.height(w.x, w.y) + 9.0:
+							places[2] += 1
+							break
 			out = maxf(out, MapData.up_the_edge(p.x, p.y))
 			if boss.pilot.top_at(p.x, p.y) > data.height(p.x, p.y) + 8.0:
 				through += 1
@@ -637,8 +651,10 @@ func _way() -> void:
 	Game.cars.hurt_by.disconnect(note)
 	health = 0.6
 	print("   spins of %s s, thrown back %s times, up to %.0f m/s, bends down to %.0f m, %d cars run over" % [str(spins.map(func(x: float) -> float: return snappedf(x, 0.1))), str(knocks), fastest, tight, met[0]])
+	print("   cars near the edge %.0f %% of the time, near something tall %.0f %%" % [100.0 * places[1] / places[0], 100.0 * places[2] / places[0]])
+	print("   ", boss._top.knows())
 	# How often that is over many of them says topway.gd.
-	_ok(own * 2 <= spins.size() and spins.min() > 10.5 and spins.reduce(func(a: float, b: float) -> float: return a + b) / spins.size() > 13.5, "he spins for about sixteen seconds, and runs into things by himself %d times" % own)
+	_ok(own * 3 <= spins.size() and spins.min() > 11.0 and spins.reduce(func(a: float, b: float) -> float: return a + b) / spins.size() > 14.0, "he spins for about sixteen seconds, and runs into things by himself %d times" % own)
 	_ok(worst < 1.0, "the carpet is never wrong by more than %.2f m" % worst)
 	_ok(out < -10.0, "he stays on the table: his middle never further out than %.0f m before the edge" % -out)
 	_ok(through == 0, "he goes through nothing tall (%d of %d ticks)" % [through, ticks])
