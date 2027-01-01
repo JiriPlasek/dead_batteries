@@ -907,9 +907,11 @@ func _verdict(a: Array) -> void:
 
 # --- Alone ------------------------------------------------------------------------------------------------------------------------------
 
-## The best I have ever done on my own, by column. Waves are kept under -1.
+## The best I have ever done on my own, by column, every setting for itself. Waves are kept under -1. (What is under "records" in an
+## old profile was done by the rules of 0.4.2. Nobody could be measured against that any more.)
 static func records() -> Dictionary:
-	var r: Variant = Profile.data.get("records", {})
+	var all: Dictionary = Profile.data.get_or_add("bests", {})
+	var r: Variant = all.get_or_add(Difficulty.at().id, {})
 	return r if r is Dictionary else {}
 
 
@@ -944,5 +946,5 @@ func _keep_records() -> void:
 		if int(now[c]) > int(_was.get(k, 0)):
 			news[c] = true
 		book[k] = maxi(int(book.get(k, 0)), int(now[c]))
-	Profile.data["records"] = book
+	(Profile.data["bests"] as Dictionary)[Difficulty.at().id] = book
 	Profile.save()

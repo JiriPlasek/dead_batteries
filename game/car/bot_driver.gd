@@ -61,6 +61,16 @@ func _think() -> void:
 			return
 	_hold = 0.0
 	foe = Game.horde.nearest(p, 90.0)
+	# The battery only keeps going as long as somebody gets hurt. Before it stops, nothing else matters.
+	if Game.run.nerve.left(car.slot) < 4.5:
+		if foe == null:
+			foe = Game.horde.nearest(p, 600.0)
+		if foe:
+			var at := foe.show - p
+			at.y = 0.0
+			goal = foe.show + at.normalized() * (14.0 if foe.def.mass < 1.0 else -6.0)
+			_off_t = 0.0
+			return
 	# What it is short of, the further away the worse it needs it.
 	var hurt := 1.0 - car.hp / car.max_hp()
 	var flat := 1.0 - car.battery / car.build.battery

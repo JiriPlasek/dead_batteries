@@ -64,9 +64,15 @@ const CRASH_REST := 1.0
 const BOOST_COST := 30.0            ## Per second.
 const SLAM_COST := 14.0
 const SLIDE_GAIN := 15.0            ## Per second while the car is properly sideways.
-const TRICKLE := 5.0                ## Slow recovery so that nobody is ever stranded.
+const TRICKLE := 2.0                ## So that nobody is ever stranded. What charges it is fighting...
+const TRICKLE_QUIET := 6.0          ## ...and there is nobody to fight between the waves.
 const TRICKLE_DELAY := 1.2
-const KILL_GAIN := 1.6
+const KILL_GAIN := 3.0
+const KILL_GAIN_BIG := 14.0         ## For one with a name.
+
+# Dents
+const MOST_DENTED := 0.5            ## Whatever happens, half a car is still a car.
+const ONE_BLOW := 0.7               ## No single blow takes more than this share of what a car can take. Two do.
 
 
 static func curvature(speed: float) -> float:

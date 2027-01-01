@@ -56,6 +56,8 @@ var data: MapData
 ## Set by the director: later waves and bigger groups are tougher.
 var hp_scale := 1.0
 var dmg_scale := 1.0
+var pace := 1.0                       ## How fast they are, next to what stands in the table of enemies.
+var lead := Vector2(0.45, 1.0)        ## Where they shoot: 0 is where a car is, 1 is where it is going to be.
 var calm := false                      ## Between waves nobody attacks.
 
 var _next := 1
@@ -1342,6 +1344,31 @@ func come_up(f: Foe, at: Vector3) -> void:
 	_go(f, S.RISE)
 
 
+## Host: the same for those that fly, drive or dig. They come on their own, only not from the far end of the table.
+func come_closer(f: Foe) -> void:
+	var c := Game.cars.nearest_alive(f.pos)
+	var p := spot_near(c.global_position, 60.0, 82.0) if c else Vector3.INF
+	if p == Vector3.INF:
+		return
+	f.pos = p + Vector3.UP * (maxf(f.pos.y - data.height(f.pos.x, f.pos.z), 0.0) if f.def.flies else 0.0)
+	f.show = f.pos
+	f.last_try = f.pos
+	f.goal = Vector3.ZERO
+	f.snaps.clear()
+	f.t = 0.0
+
+
+## Host: this one has got lost, and everybody is waiting. It is not anybody's kill.
+func send_home(f: Foe) -> void:
+	push_warning("%s got lost at %s" % [f.def.id, f.pos])
+	_kill(f, -1, Foe.DOT, Vector3.UP, 2.0)
+
+
+## Where somebody aims who shoots at a car that is so many seconds away for his bullet.
+func _ahead_of(c: Car, secs: float) -> Vector3:
+	return c.middle() + c.linear_velocity * secs * randf_range(lead.x, lead.y)
+
+
 ## A place on foot-friendly ground at some distance from a point, from which that point can be walked to.
 func spot_near(p: Vector3, r0: float, r1: float) -> Vector3:
 	for i in 24:
@@ -1360,7 +1387,7 @@ func _wish(f: Foe, dt: float, v: Vector2) -> void:
 		k = 0.5
 	if f.stuck > 0.0:
 		k = 0.22
-	v *= k
+	v *= k * pace
 	var cur := Vector2(f.vel.x, f.vel.z)
 	cur = cur.move_toward(v, (10.0 + f.def.speed * 3.0) * dt)
 	f.vel.x = cur.x
@@ -1552,7 +1579,7 @@ func _strike(f: Foe, now: float) -> void:
 		"shoot":
 			var d := hand.distance_to(aim)
 			# Whoever drives straight on gets it. Whoever does not, mostly does not.
-			aim += c.linear_velocity * minf(d / f.def.shot_speed, 0.9) * randf_range(0.45, 1.0)
+			aim = _ahead_of(c, minf(d / f.def.shot_speed, 0.9))
 			var kind := KIND_BULLET
 			if f.def.stuff == "slime":
 				kind = KIND_PLASMA
@@ -1832,7 +1859,7 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 			_wind(f, c, now)
 			return
 	var want := (spot - f.pos)
-	want = want.limit_length(1.0) * f.def.speed * clampf(want.length() / 9.0, 0.15, 1.0)
+	want = want.limit_length(1.0) * f.def.speed * pace * clampf(want.length() / 9.0, 0.15, 1.0)
 	if f.slow > 0.0:
 		want *= 0.5
 	f.vel = f.vel.lerp(want, 1.0 - exp(-2.6 * dt))
@@ -1842,7 +1869,7 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	f.pos.z = clampf(f.pos.z, -212, 212)
 	f.yaw = rotate_toward(f.yaw, atan2(-to.x, -to.z), 5.0 * dt)
 	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.middle()):
-		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, c.middle() + c.linear_velocity * d / f.def.shot_speed * randf_range(0.4, 1.0), 0.05, now)
+		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, _ahead_of(c, d / f.def.shot_speed), 0.05, now)
 		f.strikes += 1
 		f.ready_at = now + (0.12 if f.strikes % 5 != 0 else f.def.cooldown * randf_range(0.9, 1.4))
 
@@ -1873,7 +1900,7 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 	f.yaw = rotate_toward(f.yaw, want, clampf(spd / 9.0, 0.4, 2.1) * dt)
 	fwd = Vector2(-sin(f.yaw), -cos(f.yaw))
 	var turn := absf(angle_difference(f.yaw, want))
-	var top := f.def.speed * (0.5 if turn > 1.0 else 1.0) * (0.5 if f.slow > 0.0 else 1.0)
+	var top := f.def.speed * pace * (0.5 if turn > 1.0 else 1.0) * (0.5 if f.slow > 0.0 else 1.0)
 	spd = move_toward(spd, top, 16.0 * dt)
 	var v := fwd * spd
 	var nx := f.pos.x + v.x * dt
@@ -1896,7 +1923,7 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 	f.climb = f.climb - 22.0 * dt if f.pos.y > g2 + 0.15 else 0.0
 	f.pos.y = maxf(g2, f.pos.y + f.climb * dt)
 	if ready and d < 42.0 and d > 5.0 and clear_line(f.pos + Vector3.UP * 1.9, c.middle()):
-		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, c.middle() + c.linear_velocity * d / 80.0 * randf_range(0.4, 1.0), 0.05, now)
+		_shoot(f, KIND_BULLET, f.pos + Vector3.UP * 1.9, _ahead_of(c, d / 80.0), 0.05, now)
 		f.wander += 1.0
 		f.ready_at = now + (0.13 if int(f.wander) % 7 != 0 else f.def.cooldown)
 	if now > f.look_at - 0.5 and car_gap(c, f.pos + Vector3.UP * 0.8) < 1.6 and spd > 11.0 and f.climb == 0.0 and now > f.stuck_t:

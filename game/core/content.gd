@@ -450,41 +450,41 @@ static func _enemy(id: String, name: String, act: int, brain: String, models: Ar
 static func _build_enemies() -> void:
 	# Act 1: Nowhere, Arizona
 	_enemy("shambler", "Shambler", 0, "walk", ["shambler_a", "shambler_b", "shambler_c"],
-		{"hp": 30.0, "speed": 5.4, "dmg": 11.0, "cost": 1.0, "cash": 4, "weight": 100.0, "lunge": 15.0, "grabs": true, "hold": 5.0})
+		{"hp": 30.0, "speed": 6.4, "dmg": 11.0, "cost": 1.0, "cash": 4, "weight": 100.0, "lunge": 15.0, "grabs": true, "hold": 5.0})
 	_enemy("sprinter", "Sprinter", 0, "run", ["sprinter"],
-		{"hp": 24.0, "speed": 15.0, "dmg": 12.0, "cost": 1.6, "cash": 6, "from_wave": 1, "weight": 45.0, "windup": 0.25, "cooldown": 1.0, "lunge": 23.0, "grabs": true, "hold": 6.0})
+		{"hp": 24.0, "speed": 18.0, "dmg": 12.0, "cost": 1.6, "cash": 6, "from_wave": 1, "weight": 45.0, "windup": 0.25, "cooldown": 1.0, "lunge": 23.0, "grabs": true, "hold": 6.0})
 	_enemy("coyote", "Coyote", 0, "leap", ["coyote"],
-		{"hp": 40.0, "speed": 17.5, "dmg": 11.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 2.0, "cash": 8, "from_wave": 1, "weight": 20.0, "limit": 14, "mass": 0.1, "windup": 0.3, "cooldown": 2.6,
+		{"hp": 40.0, "speed": 21.0, "dmg": 11.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 2.0, "cash": 8, "from_wave": 1, "weight": 20.0, "limit": 14, "mass": 0.1, "windup": 0.3, "cooldown": 2.6,
 			"grabs": true, "hold": 6.0, "pack": true, "group": Vector2i(3, 5), "jaws": Vector3(0.0, 1.26, -0.62), "voice": "coyote"})
 	_enemy("bloater", "Bloater", 0, "boom", ["bloater"],
-		{"hp": 85.0, "speed": 4.4, "dmg": 36.0, "radius": 0.9, "height": 2.0, "reach": 6.0, "cost": 3.0, "cash": 12, "from_wave": 1, "weight": 16.0, "mass": 0.25, "limit": 10, "windup": 0.6, "lunge": 11.0})
+		{"hp": 85.0, "speed": 5.4, "dmg": 36.0, "radius": 0.9, "height": 2.0, "reach": 6.0, "cost": 3.0, "cash": 12, "from_wave": 1, "weight": 16.0, "mass": 0.25, "limit": 10, "windup": 0.6, "lunge": 11.0})
 	_enemy("gunhand", "Gunhand", 0, "shoot", ["gunhand"],
-		{"hp": 42.0, "speed": 5.0, "dmg": 4.4, "reach": 46.0, "cost": 2.2, "cash": 9, "weight": 20.0, "limit": 14, "windup": 0.6, "cooldown": 3.0, "shot_speed": 80.0})
+		{"hp": 42.0, "speed": 6.0, "dmg": 4.4, "reach": 46.0, "cost": 2.2, "cash": 9, "weight": 20.0, "limit": 14, "windup": 0.6, "cooldown": 3.0, "shot_speed": 80.0})
 	_enemy("dynamite_dan", "Dynamite Dan", 0, "lob", ["dynamite_dan"],
-		{"hp": 48.0, "speed": 5.5, "dmg": 32.0, "reach": 38.0, "cost": 3.0, "cash": 13, "from_wave": 1, "weight": 14.0, "limit": 10, "windup": 0.7, "cooldown": 3.8})
+		{"hp": 48.0, "speed": 6.5, "dmg": 32.0, "reach": 38.0, "cost": 3.0, "cash": 13, "from_wave": 1, "weight": 14.0, "limit": 10, "windup": 0.7, "cooldown": 3.8})
 	_enemy("buzzard", "Buzzard", 0, "drone", ["buzzard"],
-		{"hp": 38.0, "speed": 17.0, "dmg": 1.9, "radius": 0.9, "height": 0.8, "reach": 32.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 11.0, "limit": 7, "flies": true, "stuff": "metal", "cooldown": 3.1, "windup": 0.35, "shot_speed": 70.0, "resists": Element.ELECTRIC})
+		{"hp": 38.0, "speed": 20.0, "dmg": 1.9, "radius": 0.9, "height": 0.8, "reach": 32.0, "cost": 2.6, "cash": 11, "from_wave": 1, "weight": 11.0, "limit": 7, "flies": true, "stuff": "metal", "cooldown": 3.1, "windup": 0.35, "shot_speed": 70.0, "resists": Element.ELECTRIC})
 	_enemy("rustler", "Rustler", 0, "drive", ["rustler"],
-		{"hp": 170.0, "speed": 28.0, "dmg": 22.0, "shot_dmg": 2.4, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
+		{"hp": 170.0, "speed": 34.0, "dmg": 22.0, "shot_dmg": 2.4, "radius": 1.8, "height": 1.7, "reach": 40.0, "cost": 8.0, "cash": 34, "from_wave": 1, "weight": 9.0, "limit": 5, "mass": 0.9, "stuff": "metal", "cooldown": 1.6, "windup": 0.2})
 	_enemy("sheriff", "The Sheriff", 0, "shield", ["sheriff"],
-		{"hp": 620.0, "speed": 5.6, "dmg": 24.0, "radius": 1.1, "height": 2.6, "reach": 26.0, "cost": 22.0, "cash": 110, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 1.6, "elite": true, "windup": 0.8, "cooldown": 2.6, "scale": 1.12})
+		{"hp": 620.0, "speed": 6.6, "dmg": 24.0, "radius": 1.1, "height": 2.6, "reach": 26.0, "cost": 22.0, "cash": 110, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 1.6, "elite": true, "windup": 0.8, "cooldown": 2.6, "scale": 1.12})
 	_enemy("bait", "Bait", 0, "burrow", ["bait"],
-		{"hp": 640.0, "speed": 17.0, "dmg": 34.0, "radius": 1.2, "height": 9.2, "reach": 10.0, "cost": 20.0, "cash": 95, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 1.15, "cooldown": 2.4})
+		{"hp": 640.0, "speed": 20.0, "dmg": 34.0, "radius": 1.2, "height": 9.2, "reach": 10.0, "cost": 20.0, "cash": 95, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 1.15, "cooldown": 2.4})
 	# Act 2: Area 51 1/2
 	_enemy("skitterer", "Skitterer", 1, "leap", ["skitterer"],
-		{"hp": 30.0, "speed": 13.0, "dmg": 10.0, "radius": 0.8, "height": 0.9, "reach": 11.0, "cost": 1.1, "cash": 5, "weight": 85.0, "stuff": "slime", "windup": 0.35, "cooldown": 1.7, "grabs": true, "hold": 5.0})
+		{"hp": 30.0, "speed": 16.0, "dmg": 10.0, "radius": 0.8, "height": 0.9, "reach": 11.0, "cost": 1.1, "cash": 5, "weight": 85.0, "stuff": "slime", "windup": 0.35, "cooldown": 1.7, "grabs": true, "hold": 5.0})
 	_enemy("infected", "Infected", 1, "walk", ["infected_soldier", "infected_soldier_b", "infected_scientist"],
-		{"hp": 46.0, "speed": 6.4, "dmg": 12.0, "cost": 1.3, "cash": 5, "weight": 70.0, "lunge": 16.5, "grabs": true, "hold": 6.0})
+		{"hp": 46.0, "speed": 7.6, "dmg": 12.0, "cost": 1.3, "cash": 5, "weight": 70.0, "lunge": 16.5, "grabs": true, "hold": 6.0})
 	_enemy("grey", "Grey", 1, "shoot", ["grey"],
-		{"hp": 40.0, "speed": 6.0, "dmg": 6.0, "height": 1.6, "reach": 48.0, "cost": 2.2, "cash": 10, "weight": 26.0, "limit": 16, "stuff": "slime", "windup": 0.55, "cooldown": 2.4, "shot_speed": 58.0, "blinks": true})
+		{"hp": 40.0, "speed": 7.0, "dmg": 6.0, "height": 1.6, "reach": 48.0, "cost": 2.2, "cash": 10, "weight": 26.0, "limit": 16, "stuff": "slime", "windup": 0.55, "cooldown": 2.4, "shot_speed": 58.0, "blinks": true})
 	_enemy("spitter", "Spitter", 1, "spit", ["spitter"],
-		{"hp": 90.0, "speed": 4.6, "dmg": 15.0, "radius": 1.1, "height": 1.5, "reach": 42.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 12.0, "limit": 7, "stuff": "slime", "windup": 0.8, "cooldown": 3.6})
+		{"hp": 90.0, "speed": 5.6, "dmg": 15.0, "radius": 1.1, "height": 1.5, "reach": 42.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 12.0, "limit": 7, "stuff": "slime", "windup": 0.8, "cooldown": 3.6})
 	_enemy("abductor", "Abductor", 1, "abduct", ["abductor"],
-		{"hp": 240.0, "speed": 15.0, "dmg": 14.0, "radius": 2.6, "height": 1.6, "reach": 9.0, "cost": 9.0, "cash": 42, "from_wave": 1, "weight": 7.0, "limit": 3, "flies": true, "stuff": "metal", "mass": 1.0, "cooldown": 6.0})
+		{"hp": 240.0, "speed": 18.0, "dmg": 14.0, "radius": 2.6, "height": 1.6, "reach": 9.0, "cost": 9.0, "cash": 42, "from_wave": 1, "weight": 7.0, "limit": 3, "flies": true, "stuff": "metal", "mass": 1.0, "cooldown": 6.0})
 	_enemy("tall_one", "Tall One", 1, "brute", ["tall_one"],
-		{"hp": 420.0, "speed": 9.0, "dmg": 32.0, "radius": 1.1, "height": 3.6, "reach": 4.6, "lunge": 19.0, "cost": 11.0, "cash": 55, "from_wave": 1, "weight": 5.0, "limit": 3, "mass": 1.3, "stuff": "slime", "windup": 0.7, "cooldown": 2.4, "throws": true})
+		{"hp": 420.0, "speed": 11.0, "dmg": 32.0, "radius": 1.1, "height": 3.6, "reach": 4.6, "lunge": 19.0, "cost": 11.0, "cash": 55, "from_wave": 1, "weight": 5.0, "limit": 3, "mass": 1.3, "stuff": "slime", "windup": 0.7, "cooldown": 2.4, "throws": true})
 	_enemy("strider", "Strider", 1, "stride", ["strider"],
-		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
+		{"hp": 1150.0, "speed": 7.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
 	# Act 3: The Floor
 	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
 		{"hp": 42.0, "speed": 18.5, "dmg": 15.0, "radius": 0.9, "height": 0.7, "reach": 8.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
@@ -515,7 +515,7 @@ static func _build_enemies() -> void:
 const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "plasma": "plasma", "butt": "Big Earl's cigarette",
 	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat",
 	"landlord": "the Landlord", "repossessed": "a repossession", "stamp": "an eviction", "letter": "a letter from the Landlord", "wall": "a wall",
-	"estate": "a falling block of flats", "tenants": "the neighbours' furniture"}
+	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "flat": "running away"}
 
 
 static func culprit(cause: String) -> String:
@@ -532,7 +532,8 @@ const ACTS: Array[Dictionary] = [
 ## Acts that have a map, a crowd and a boss of their own. After the last one it starts again, only worse.
 const BOSSES_FIGHT := true              ## Switched off they stay statues, and the act ends after its last wave.
 const ACTS_BUILT := 2
-const WAVE_SECS: Array[float] = [75.0, 90.0, 105.0, 120.0]
+## Without what it takes to clear up afterwards: nobody leaves before the last one is dead.
+const WAVE_SECS: Array[float] = [65.0, 80.0, 92.0, 105.0]
 const SHOP_SECS: Array[float] = [45.0, 45.0, 45.0, 50.0]
 
 

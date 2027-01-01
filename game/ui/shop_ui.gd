@@ -273,13 +273,15 @@ func _refresh() -> void:
 	_reroll.disabled = cash < p
 	var r := shop.repair_price()
 	var car := Game.cars.get_car(shop.slot)
-	_repair.text = "NOTHING TO REPAIR" if r <= 0 or car == null else "REPAIR  +%d   $%d" % [ceili(car.max_hp() - car.hp), r]
+	_repair.text = "NOTHING TO REPAIR" if r <= 0 or car == null else "REPAIR  +%d%s   $%d" % [ceili(car.full_hp() - car.hp), "" if car.dented() <= 0.0 else (", 1 DENT" if car.dents == 1 else ", %d DENTS" % car.dents), r]
 	_repair.disabled = r <= 0 or cash < r or car == null
 	for i in 4:
 		_mounts[i].show_gun(shop.build(), i)
 	if car:
 		_health.hp = car.hp
 		_health.most = car.max_hp()
+		_health.full = car.full_hp()
+		_health.dents = car.dents if car.dented() > 0.0 else 0
 	_owned.build = shop.build()
 	_owned.queue_redraw()
 	_tip.hide_it()
@@ -613,7 +615,9 @@ class Header extends Control:
 ## How much of the car is left. Big, because it is what decides whether the money goes into a repair.
 class HealthBar extends Control:
 	var hp := 1.0
-	var most := 1.0
+	var most := 1.0                    ## What it can have as it is now...
+	var full := 1.0                    ## ...and without the dents.
+	var dents := 0
 	var _shown := 0.0
 	var _ghost := 0.0
 
@@ -621,7 +625,7 @@ class HealthBar extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(dt: float) -> void:
-		var want := clampf(hp / maxf(most, 1.0), 0.0, 1.0)
+		var want := clampf(hp / maxf(full, 1.0), 0.0, 1.0)
 		_shown = lerpf(_shown, want, 1.0 - exp(-9.0 * dt))
 		_ghost = want if want > _ghost else lerpf(_ghost, want, 1.0 - exp(-3.0 * dt))
 		queue_redraw()
@@ -635,9 +639,12 @@ class HealthBar extends Control:
 		draw_rect(Rect2(0, 0, size.x * _ghost, size.y), Color(1, 1, 1, 0.22))
 		draw_rect(Rect2(0, 0, size.x * _shown, size.y), col.darkened(0.12))
 		draw_rect(Rect2(0, 0, size.x * _shown, 5.0), col.lightened(0.3))
+		if dents > 0:
+			var good := size.x * most / maxf(full, 1.0)
+			Look.hatch(self, 1.0, Rect2(good, 0, size.x - good, size.y), Color(Look.RED, 0.75))
 		for i in range(1, 10):
 			draw_rect(Rect2(size.x * i / 10.0 - 1.0, 0, 2.0, size.y), Color(0, 0, 0, 0.28))
-		_say("HEALTH", 16.0, 27, 0)
+		_say("HEALTH" if dents == 0 else ("HEALTH, 1 DENT" if dents == 1 else "HEALTH, %d DENTS" % dents), 16.0, 27, 0)
 		_say("%d / %d" % [ceili(hp), roundi(most)], size.x - 16.0, 33, 2)
 
 	func _say(words: String, x: float, fs: int, align: int) -> void:

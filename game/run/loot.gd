@@ -16,6 +16,7 @@ const GLOW_WIDE: Array[float] = [1.3, 2.1, 3.0, 3.3, 3.6]
 const COLUMN: Array[float] = [0.0, 0.0, 10.0, 16.0, 28.0]
 const DRAWN: Array[float] = [0.5, 0.95, 0.85, 1.1, 1.0]       ## Money lies about in heaps. It must not hide who is standing behind it.
 const COIN_GLOW := 0.6                 ## How bright the light behind a coin is, next to that of the things one looks for.
+const MEDKIT_AGAIN := 90.0             ## Seconds until there is another one where one lay.
 const PER_COIN := 12                   ## Dollars. Dearer coins are a little bigger; there are not more of them.
 
 class Drop:
@@ -364,7 +365,15 @@ func _claim(id: int, slot: int) -> void:
 	if d.kind == Kind.COIN and Game.run:
 		Game.run.income(d.value, slot)
 	if d.fixed >= 0 and d.fixed < _spot_t.size():
-		_spot_t[d.fixed] = 22.0 if d.kind == Kind.AA else (45.0 if d.kind != Kind.CRATE else 1e9)      # One crate per act.
+		match d.kind:
+			Kind.AA:
+				_spot_t[d.fixed] = 22.0
+			Kind.HEAL:
+				_spot_t[d.fixed] = MEDKIT_AGAIN / Difficulty.at().medkits
+			Kind.CRATE:
+				_spot_t[d.fixed] = 1e9             # One per act.
+			_:
+				_spot_t[d.fixed] = 45.0
 
 
 @rpc("authority", "call_local", "reliable", 5)
@@ -425,7 +434,8 @@ func _physics_process(dt: float) -> void:
 	_said_full -= dt
 	var data := Game.arena.map.data
 	# Not while the table changes: whoever swaps the maps a moment later than the host would throw them away again.
-	if multiplayer.is_server() and Game.run and Game.run.playing() and Game.run.phase != Run.P.CHANGE:
+	# And not after the bell either: nobody should keep the last of them alive until everything has grown back.
+	if multiplayer.is_server() and Game.run and Game.run.playing() and Game.run.phase != Run.P.CHANGE and not Game.run.after_the_bell():
 		for i in spots.size():
 			if _spot_t[i] >= 0.0:
 				_spot_t[i] -= dt

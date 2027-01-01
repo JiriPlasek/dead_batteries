@@ -515,3 +515,5 @@ func _notification(what: int) -> void:
 	# Somebody rang the doorbell. A solo game waits.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not App.is_test_run() and menu and not menu.visible and run.playing() and not Net.online:
 		pause()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and run:
+		run.walk_out()

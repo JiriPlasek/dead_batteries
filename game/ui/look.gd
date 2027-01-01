@@ -210,6 +210,38 @@ static func bar(on: CanvasItem, s: float, r: Rect2, k: float, col: Color, ghost 
 		on.draw_rect(Rect2(r.position + Vector2(r.size.x * i / cuts - 1.0 * s, 0), Vector2(2.0 * s, r.size.y)), Color(0.03, 0.028, 0.025, 0.7))
 
 
+## What somebody wears next to their name who has got all the way: a battery, in gold for the normal setting, in black and red for
+## the one after it. `p` is its middle, `h` how tall it is.
+static func draw_medal(on: CanvasItem, which: int, p: Vector2, h: float, a := 1.0) -> void:
+	if which <= 0:
+		return
+	var worse := which >= Difficulty.WORSE
+	var w := h * 0.54
+	var body := Rect2(p.x - w * 0.5, p.y - h * 0.38, w, h * 0.88)
+	var nub := Rect2(p.x - w * 0.22, p.y - h * 0.5, w * 0.44, h * 0.14)
+	var dark := Color(0.05, 0.035, 0.02, a)
+	var gold := Color("f0b838") if not worse else Color("26221f")
+	on.draw_rect(nub.grow(h * 0.06), dark)
+	on.draw_rect(body.grow(h * 0.06), dark)
+	on.draw_rect(nub, Color(gold.lightened(0.15), a))
+	on.draw_rect(body, Color(gold, a))
+	on.draw_rect(Rect2(body.position + Vector2(w * 0.14, 0), Vector2(w * 0.20, body.size.y)), Color(1, 1, 1, (0.55 if not worse else 0.22) * a))
+	on.draw_rect(Rect2(body.position + Vector2(0, body.size.y * 0.34), Vector2(w, body.size.y * 0.32)), Color(Color("8a4a10") if not worse else Look.RED, a))
+
+
+## Stripes across a piece of a bar: this much of it is not to be had.
+static func hatch(on: CanvasItem, s: float, r: Rect2, col: Color) -> void:
+	on.draw_rect(r, Color(0.10, 0.035, 0.02, 0.94 * col.a))
+	var x := r.position.x - r.size.y
+	while x < r.end.x:
+		# From the bottom left to the top right, as much of each as lies inside.
+		var a := maxf(r.position.x - x, 0.0)
+		var b := minf(r.end.x - x, r.size.y)
+		if b > a:
+			on.draw_line(Vector2(x + a, r.end.y - a), Vector2(x + b, r.end.y - b), col, 2.5 * s)
+		x += 9.0 * s
+
+
 ## Dark all round, for when it hurts.
 static func vignette() -> Texture2D:
 	if _vig == null:

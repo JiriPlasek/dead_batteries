@@ -3,9 +3,8 @@ extends Node3D
 ## All cars on the map: who simulates which, sending my own, showing the others.
 
 const SEND_EVERY := 4                ## Physics ticks between states: 30 a second.
-const RECORD := 41                   ## Bytes in one car's state.
+const RECORD := 42                   ## Bytes in one car's state.
 
-const REVIVE_SECS := 3.0
 const REVIVE_REACH := 10.0           ## How wide the circle around a dead car is.
 const REVIVE_SLACK := 1.2            ## A car counts as soon as its nose is in it.
 const UP_PUSH := 11.0                 ## How far a car that comes back throws whatever stands round it.
@@ -121,7 +120,9 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		c.shove(push)
 	if c.safe > 0.0:
 		return
-	dmg = Perks.soften(c, dmg, element)
+	if cause != Nerve.CAUSE:                  # Nothing on the car helps against running away.
+		dmg = Perks.soften(c, dmg, element)
+	dmg = minf(dmg, c.full_hp() * CarTuning.ONE_BLOW)
 	if dmg <= 0.0:
 		return
 	if c.shield > 0.0:
@@ -167,6 +168,7 @@ func _down(slot: int, cause: String) -> void:
 		return
 	c.alive = false
 	c.hp = 0.0
+	c.dents += 1
 	c.down_t = 0.001
 	c.revive = 0.0
 	Game.vfx.explosion(c.global_position + Vector3.UP * 0.6, 3.4, true)
@@ -248,9 +250,9 @@ func _watch_downed(dt: float) -> void:
 					Game.vfx.beam(o.global_position + Vector3.UP, c.global_position + Vector3.UP, 0.12, Color(0.6, 0.9, 1.0), 0.1, 0.6)
 		c.helped = help
 		if help > 0:
-			c.revive = minf(1.0, c.revive + dt / REVIVE_SECS * (1.0 + 0.35 * (help - 1)))
+			c.revive = minf(1.0, c.revive + dt / Difficulty.at().revive_secs * (1.0 + 0.35 * (help - 1)))
 			if c.revive >= 1.0 and c.mine:
-				revive(c.slot, 0.5)
+				revive(c.slot, Difficulty.at().revive_hp)
 		else:
 			c.revive = maxf(0.0, c.revive - dt * 0.4)
 
@@ -534,6 +536,7 @@ static func _write(o: StreamPeerBuffer, slot: int, c: Car) -> void:
 	o.put_u8(c.flags())
 	o.put_8(roundi(clampf(c.steer_now, -1.0, 1.0) * 100.0))
 	o.put_half(c.hp)
+	o.put_u8(mini(c.dents, 255))
 	o.put_u8(roundi(clampf(c.battery, 0.0, 255.0)))
 	# Where the main gun points and whether it is firing: the others work the rest out themselves.
 	var a := (c.control.aim - p)
@@ -552,6 +555,7 @@ static func _read(i: StreamPeerBuffer) -> Dictionary:
 	d["f"] = i.get_u8()
 	d["s"] = i.get_8() / 100.0
 	d["hp"] = i.get_half()
+	d["d"] = i.get_u8()
 	d["b"] = i.get_u8()
 	d["yaw"] = i.get_half()
 	d["pitch"] = i.get_half()

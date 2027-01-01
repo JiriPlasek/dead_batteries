@@ -41,6 +41,8 @@ var hp := 120.0
 var shield := 0.0
 var battery := 100.0
 var battery_free := 0.0            ## Seconds of free nitro (pickups, items).
+var going_flat := false            ## It has run away for too long (Nerve).
+var dents := 0                     ## Times it has gone down since somebody last beat them out. It can take less for each.
 
 var grounded := false
 var fresh := false                     ## Just put down somewhere and not on its wheels yet: the keys don't tip it over.
@@ -183,12 +185,13 @@ func refresh(full := false) -> void:
 
 ## What it has left and what it has used up, for the car that is put down in its place...
 func left_over() -> Dictionary:
-	return {"hp": hp, "battery": battery, "airbags": airbags, "lives": lives_used, "at": Net.now(),
+	return {"hp": hp, "battery": battery, "airbags": airbags, "lives": lives_used, "dents": dents, "at": Net.now(),
 		"stock": arsenal.special_stock if arsenal else 1, "cool": arsenal.special_cool if arsenal else 0.0}
 
 
 ## ...which goes on where the other one stopped. Its special has been charging in the meantime.
 func take_over(d: Dictionary) -> void:
+	dents = int(d["dents"])
 	hp = clampf(float(d["hp"]), 1.0, max_hp())
 	battery = minf(float(d["battery"]), build.battery)
 	airbags = int(d["airbags"])
@@ -204,7 +207,17 @@ func middle() -> Vector3:
 
 
 func max_hp() -> float:
+	return full_hp() * (1.0 - dented())
+
+
+## What it could take without a dent in it.
+func full_hp() -> float:
 	return build.max_hp if build else 100.0
+
+
+## The share of its health that is gone until somebody repairs it.
+func dented() -> float:
+	return minf(Difficulty.at().dent * dents, T.MOST_DENTED)
 
 
 func air_jumps() -> int:
@@ -731,8 +744,10 @@ func _battery(dt: float, c: CarInput) -> void:
 			battery = maxf(0.0, battery - T.BOOST_COST * build.boost_cost * dt)
 	else:
 		_boost_rest += dt
-		if _boost_rest > T.TRICKLE_DELAY:
-			charge(T.TRICKLE * dt)
+		if _boost_rest > T.TRICKLE_DELAY and not going_flat:
+			charge((T.TRICKLE if Game.run.fighting() else T.TRICKLE_QUIET) * dt)
+	if going_flat:
+		return                            # Showing off does not help either. Hitting somebody does.
 	if sliding and absf(sideways) > 5.0 and grounded:
 		charge(T.SLIDE_GAIN * clampf(absf(sideways) / 14.0, 0.3, 1.2) * dt)
 	charge(build.fx("batt_regen") * dt)
@@ -843,6 +858,7 @@ func _play_back(_dt: float) -> void:
 	clamped = 0.3 if f & 64 != 0 else maxf(0.0, clamped - _dt)
 	webbed = 0.3 if f & 128 != 0 else maxf(0.0, webbed - _dt)
 	steer_now = float(b["s"])
+	dents = int(b["d"])
 	if alive:
 		hp = maxf(float(b["hp"]), 1.0)
 	battery = float(b["b"])

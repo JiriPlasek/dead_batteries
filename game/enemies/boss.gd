@@ -72,6 +72,7 @@ class Loose:
 const FIRST_ID := 65001
 const STATE_EVERY := 14                ## Physics ticks between two reports on its health.
 const SOLID := 8                       ## Only cars bump into this.
+const BREATH := 0.72                   ## Of the rest he used to have. Hard is the norm.
 const DECK := 16                       ## What cars can drive on although it goes somewhere by itself. Shots don't see it.
 
 var title := "Somebody"
@@ -179,7 +180,7 @@ func fight() -> void:
 	awake = true
 	# The second time round the table everybody has twice the guns.
 	# A team does far more damage per car than one car alone, who has to dodge everything himself.
-	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage) * HouseRules.of("foe_hp")
+	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage) * Difficulty.at().boss_hp * HouseRules.of("foe_hp")
 	hp = max_hp
 	for p in parts:
 		p.max_hp = max_hp * plate_share(p)
@@ -194,6 +195,11 @@ func fight() -> void:
 ## Health against one player.
 func toughness() -> float:
 	return 12000.0
+
+
+## How long it gets its breath back between two things it does, next to what stands in its own tables.
+static func breath() -> float:
+	return BREATH * Difficulty.at().boss_rest
 
 
 ## How many times stronger it is for so many people. Eight get in each other's way: they are not twice as good as four.

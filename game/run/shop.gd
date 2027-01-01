@@ -20,6 +20,8 @@ const GUN_SHARE := 0.30                ## How often an offer is a gun. There can
 const AGAIN := 0.35                    ## How often it is one you already have, when there is one that rare. Five of a kind should be a plan, not a miracle.
 const LUCK := 0.35                     ## Luck helps, but not much: 100% of it is worth less than coming back one visit later.
 const NEW_TRICK := 3                    ## By how much more often the thing that lets a car slam turns up as long as it cannot.
+const CLIMB := 0.17
+const REPAIR := 90.0                   ## For a whole car, on the first visit.
 const CRATE_BASE := 80.0
 const CRATE_CLIMB := 0.6               ## By how much each crate makes the next one dearer.
 
@@ -48,7 +50,7 @@ func money() -> int:
 
 ## Everything gets dearer as the night goes on. Dale calls it atmosphere.
 func inflation() -> float:
-	return 1.0 + 0.14 * visit
+	return 1.0 + CLIMB * visit
 
 
 func _round(v: float) -> int:
@@ -84,8 +86,9 @@ func repair_price() -> int:
 	var c := Game.cars.get_car(slot)
 	if c == null:
 		return 0
-	var gone := 1.0 - clampf(c.hp / maxf(c.max_hp(), 1.0), 0.0, 1.0)
-	return _round(70.0 * gone * inflation() * build().price) if gone > 0.01 else 0
+	# Of a car without dents: they are beaten out as well.
+	var gone := 1.0 - clampf(c.hp / maxf(c.full_hp(), 1.0), 0.0, 1.0)
+	return _round(REPAIR * Difficulty.at().repair * gone * inflation() * build().price) if gone > 0.01 else 0
 
 
 # --- What is on offer -------------------------------------------------------------------------------------------------
@@ -325,6 +328,7 @@ func repair() -> bool:
 	if c == null or p <= 0 or money() < p:
 		return false
 	Game.run.spend(slot, p)
+	c.dents = 0
 	c.hp = c.max_hp()
 	changed.emit()
 	return true
@@ -376,7 +380,7 @@ func shop_like_a_bot() -> void:
 		elif o:
 			Game.run.spend(slot, -o.price)
 	var c := Game.cars.get_car(slot)
-	if c and c.hp < c.max_hp() * 0.5:
+	if c and c.hp < c.full_hp() * 0.6:
 		repair()
 	for round_ in 3:
 		var best: Offer = null

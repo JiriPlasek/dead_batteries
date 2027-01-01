@@ -77,7 +77,7 @@ func _travel(f: Foe, dt: float, now: float) -> void:
 		var d := to.length()
 		# Down there nothing is in its way. It goes for where the car will be, and it is in a hurry while it is far behind.
 		to += v * clampf(d / 26.0, 0.3, 1.6)
-		want = to.limit_length(1.0) * f.def.speed * (1.0 + 0.95 * smoothstep(30.0, 75.0, d))
+		want = to.limit_length(1.0) * f.def.speed * horde.pace * (1.0 + 0.95 * smoothstep(30.0, 75.0, d))
 		if d < 9.0 and now < f.ready_at:
 			want = Vector3(-to.z, 0.0, to.x).normalized() * f.side * f.def.speed * 0.7      # Round and round, until it feels like it.
 		if now >= f.ready_at and c.safe <= 0.0:

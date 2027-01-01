@@ -26,6 +26,9 @@ var act := 0
 var stage := 0                         ## Acts started this evening, counted from 0. Goes on when the acts start again.
 var wave := 0                          ## Counted over the whole evening.
 var won := false
+var reached := 0                       ## How far this evening has got, in steps (Career).
+var best_before := -1                  ## How far I had ever got on this setting when it began.
+var boss_left := -1.0                  ## What the boss still had when everybody was down. -1: he was not there.
 var starts := 0.0
 var ends := 0.0
 var earned: Dictionary[int, int] = {}  ## The host counts what comes in...
@@ -42,11 +45,20 @@ var director := Director.new()
 var dustin: DustinScore
 var rush := Rush.new()                 ## When they all come at once.
 var board := ScoreBoard.new()          ## Who is how good.
+var nerve: Nerve                       ## Who is running away.
+var _sting := 1.0                      ## How hard they hit when this wave began...
+var _pace := 1.0                       ## ...and how fast they were. After the bell it gets worse.
 var bots: Array[BotDriver] = []
 var _purse_t := 0.0
 var ready_slots: Dictionary[int, bool] = {}
 var _dirty := false
 var _dead_t := 0.0
+var _rung := false                     ## The bell of this wave has gone.
+var _sat_down := 0                     ## The act I came in.
+var _booked := false                   ## This run is in the book...
+var _told := false                     ## ...and how it ended is, too.
+var _cause := ""                       ## What took my car apart the last time.
+var _falls := 0                        ## Times it was.
 var _streak := 0
 var _streak_t := 0.0
 var _seed := 0
@@ -66,6 +78,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	nerve = Nerve.new()
 	Game.horde.died.connect(_on_died)
 	Game.cars.went_down.connect(_on_down)
 	Game.cars.came_back.connect(_on_back)
@@ -82,6 +95,7 @@ func _ready() -> void:
 
 ## Back to nobody at the table.
 func stop() -> void:
+	walk_out()
 	phase = P.IDLE
 	_stop_dustin()
 	Game.fight.wipe()
@@ -103,6 +117,13 @@ func stop() -> void:
 	phase_changed.emit(phase)
 
 
+## Somebody has had enough, in the middle of it. That is how this run has ended, then.
+func walk_out() -> void:
+	if phase != P.IDLE and phase != P.OVER:
+		_book()
+		_tell("left")
+
+
 func playing() -> bool:
 	return phase not in [P.IDLE, P.OVER]
 
@@ -115,6 +136,11 @@ static func by_hand() -> bool:
 ## Somebody can get hurt.
 func fighting() -> bool:
 	return phase == P.WAVE or phase == P.BOSS
+
+
+## The time of this wave is up, and some of them are still standing. Nobody new comes, and the shop waits for the last one.
+func after_the_bell() -> bool:
+	return phase == P.WAVE and left() <= 0.0
 
 
 ## What somebody drives, also while they have it in their hand. Null: they are not playing.
@@ -193,12 +219,20 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	bots.clear()
 	spoils.clear()
 	board.clear()
+	nerve.clear()
 	_dead_t = 0.0
+	reached = 0
+	boss_left = -1.0
+	best_before = int(Career.of(Difficulty.at().id)["best"])
+	_sat_down = 0
+	_booked = false
+	_told = false
+	_cause = ""
+	_falls = 0
 	Game.fight.wipe()
 	director = Director.new()
 	director.rng.seed = seed_
-	if HouseRules.in_words() != "":
-		print("House rules: ", HouseRules.in_words())
+	print("Setting: ", Difficulty.at().name, ". House rules: " + HouseRules.in_words() if HouseRules.in_words() != "" else "")
 	Game.cars.clear()
 	Game.placing.clear()
 	Game.change.stop()
@@ -361,7 +395,7 @@ func catch_up(peer: int, slot: int) -> void:
 		crates[slot] = coat["crates"]
 		boxes[slot] = coat["boxes"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, Game.horde.dmg_scale, boxes, crates], earned, spent, packs, _kept)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, _sting, boxes, crates], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -404,12 +438,14 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	earned = earned_
 	spent = spent_
 	stage = int(where[1])
+	_sat_down = stage
 	spares = int(where[5])
 	won = bool(where[6])
 	began = float(where[7])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]), where[8] as Array)
 	Game.horde.hp_scale = float(where[9])           # This wave was made for those who were there when it began.
-	Game.horde.dmg_scale = float(where[10])
+	_sting = float(where[10])
+	Game.horde.dmg_scale = _sting
 	for s: int in where[11]:
 		boxes[s] = int(where[11][s])
 	for s: int in where[12]:
@@ -459,6 +495,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 	var host := multiplayer.is_server()
 	if phase in [P.WAVE, P.BOSS]:
 		Director.tune(wave, Net.players.size())
+		_sting = Game.horde.dmg_scale
+		_pace = Game.horde.pace
 	else:
 		Game.horde.calm = true
 	match phase:
@@ -466,6 +504,7 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 			if not Game.placing.mine():
 				Sfx.ui("countdown_go", -4.0)
 		P.WAVE:
+			reached = stage * Career.STEPS + in_act()
 			Sfx.ui("wave_start")
 			Sfx.music("act%d" % (act + 1))
 			Sfx.dale("wave_start" if in_act() < WAVES - 1 else "wave_last", 1, 5.0)
@@ -477,6 +516,7 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 				if c:
 					_new_wave(c)
 		P.SHOP:
+			_book()
 			Sfx.ui("wave_clear")
 			Sfx.dale("wave_clear", 1, 5.0)
 			Sfx.music("shop", 2.5)
@@ -487,6 +527,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 				Game.arena.map.tidy()
 			_open_shops()
 		P.RISE:
+			reached = stage * Career.STEPS + WAVES
+			_book()
 			Sfx.music("", 1.2)
 			_everybody_up(host)
 			if Game.boss:
@@ -515,6 +557,11 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 			_dead_t = 0.0
 		P.OVER:
 			lasted = Net.now() - began
+			boss_left = Game.boss.share() if not won and reached % Career.STEPS == WAVES and Game.boss else -1.0
+			_book()
+			if won and counts() and Difficulty.at().counts:
+				Career.beaten(Difficulty.at().id, lasted)
+			_tell("won" if won else "lost")
 			Sfx.music("victory" if won else "defeat")
 			if not won:
 				Sfx.dale("defeat", 3, 5.0)
@@ -534,6 +581,49 @@ func _new_wave(c: Car) -> void:
 	c.airbags = 0
 
 
+## What is done here goes into the book: not under house rules, and not for somebody who only came for the end of it.
+func counts() -> bool:
+	return HouseRules.in_words() == "" and _sat_down == 0
+
+
+## What it says when somebody has got all the way. That depends on which way it was.
+func won_title() -> Array[String]:
+	match Difficulty.now:
+		Difficulty.NORM:
+			return ["NOT DEAD", "One in twenty. Dale has lost money on this."]
+		Difficulty.WORSE:
+			return ["NO REFUNDS NEEDED", "Dale has checked the batteries. Twice."]
+	return ["STILL RUNNING", "Nobody had money on that."]
+
+
+## In the book: that there was a run, and how far it has got. Not before its second wave, or its end: until then somebody may just
+## have changed their mind about the car.
+func _book() -> void:
+	if HouseRules.in_words() != "" or (not _booked and reached == 0 and phase not in [P.SHOP, P.OVER]):
+		return
+	if not _booked:
+		_booked = true
+		Career.begun(Difficulty.at().id)
+	Career.reached(Difficulty.at().id, reached)
+	Profile.save()
+
+
+## One line about it for whoever wants to know how hard it is.
+func _tell(how: String) -> void:
+	if _told or reached == 0 and how == "left":
+		return
+	_told = true
+	var me: Score = scores.get(Net.my_slot)
+	var b := build_of(Net.my_slot)
+	Profile.stat("kills", me.kills if me else 0)
+	Profile.stat("earned", int(earned.get(Net.my_slot, 0)))
+	Profile.stat("seconds", roundi(Net.now() - began))
+	Profile.save()
+	Career.write_down({"when": Time.get_datetime_string_from_system(), "version": App.version, "level": Difficulty.at().id, "rules": HouseRules.in_words(),
+		"people": Net.humans(), "bots": Net.players.size() - Net.humans(), "car": b.car if b else "", "came": _sat_down, "how": how, "reached": reached, "boss": snappedf(boss_left, 0.01),
+		"secs": roundi(Net.now() - began), "kills": me.kills if me else 0, "falls": _falls, "by": _cause, "money": int(earned.get(Net.my_slot, 0))})
+
+
 ## Host: whoever is lying about gets put back on their wheels.
 func _everybody_up(host: bool) -> void:
 	if not host:
@@ -542,7 +632,7 @@ func _everybody_up(host: bool) -> void:
 	Game.horde.wipe()
 	for s: int in Game.cars.all:
 		if not Game.cars.all[s].alive:
-			Game.cars.revive(s, 0.6)
+			Game.cars.revive(s, Difficulty.at().revive_hp)
 
 
 ## Every car this machine looks after gets its own counter.
@@ -597,6 +687,8 @@ func _physics_process(dt: float) -> void:
 		_streak_t -= dt
 		if _streak_t <= 0.0:
 			_streak = 0
+	nerve.watch(dt)
+	_ring_the_bell()
 	if not multiplayer.is_server():
 		return
 	_purse_t -= dt
@@ -619,12 +711,17 @@ func _physics_process(dt: float) -> void:
 			order.sort()
 			_hands.rpc(order, Net.now(), Net.now() + Placing.SECS)
 		return
-	if phase == P.WAVE:
-		director.run(dt, clampf((Net.now() - starts) / maxf(ends - starts, 1.0), 0.0, 1.0))
-	elif phase == P.BOSS:
-		director.run(dt, 0.5)
-	if left() <= 0.0:
-		_next()
+	if after_the_bell():
+		# The clock has never killed anybody.
+		if director.finish(dt, over_by()):
+			_next()
+	else:
+		if phase == P.WAVE:
+			director.run(dt, clampf((Net.now() - starts) / maxf(ends - starts, 1.0), 0.0, 1.0))
+		elif phase == P.BOSS:
+			director.run(dt, 0.5)
+		if left() <= 0.0:
+			_next()
 	# Everybody down at once: that was it. Unless the boss has gone first, then nobody can take that away any more. And as
 	# long as somebody has their car in their hand there is still hope.
 	if fighting() and not (Game.boss and Game.boss.dead) and not Game.cars.all.is_empty() and Game.cars.alive_cars().is_empty() and Game.placing.waiting() == 0:
@@ -641,9 +738,25 @@ func _physics_process(dt: float) -> void:
 		_dead_t = 0.0
 
 
-## Whoever plays alone has nobody to pick them up, so there are two.
+## Every machine for itself, off the same clock: the bell, and then how much worse they have got since.
+func _ring_the_bell() -> void:
+	if not after_the_bell():
+		_rung = false
+		return
+	if not _rung:
+		_rung = true
+		if Game.horde.count() > 0:
+			Sfx.ui("after_the_bell" if Sfx.has("after_the_bell") else "posse_horn", -2.0)
+			Sfx.dale("after_the_bell", 1, 30.0)
+			if Game.hud:
+				Game.hud.title("TIME'S UP", "Nobody goes home. The shop opens when the last one is dead.", Look.RED)
+	Game.horde.dmg_scale = _sting * Director.rage(over_by())
+	Game.horde.pace = _pace * Director.haste(over_by())
+
+
+## Whoever plays alone has nobody to pick them up.
 func _set_of_spares() -> int:
-	return 2 if Net.players.size() == 1 else 1
+	return Difficulty.at().spares.x if Net.players.size() == 1 else Difficulty.at().spares.y
 
 
 @rpc("authority", "call_local", "reliable")
@@ -869,7 +982,8 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 	elif f.def.brain == "rat" and slot >= 0:
 		Sfx.dale("rat_dead", 1, 60.0)
 	if multiplayer.is_server() and slot != -1 and fighting():
-		var worth := f.def.cash * (3.0 if f.elite and not f.def.elite else 1.0) * share_of(Net.players.size()) * (0.5 if phase == P.BOSS else 1.0)
+		var level := Difficulty.at()
+		var worth := f.def.cash * (3.0 if f.elite and not f.def.elite else 1.0) * share_of(Net.players.size()) * (0.5 if phase == P.BOSS else 1.0) * level.cash
 		var by: Build = Game.cars.builds.get(slot)
 		if by:
 			if by.fx("rent") > 0.0:
@@ -885,10 +999,8 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
 		if randf() < (0.35 if f.elite else 0.016):
 			Game.loot.drop(Loot.Kind.AA, f.pos + Vector3.UP)
-		# The worse off somebody is, the likelier what they shoot has a wrench on it.
-		var who := Game.cars.get_car(slot)
-		var need := 1.0 - clampf(who.hp / who.max_hp(), 0.0, 1.0) if who and who.alive else 0.0
-		if randf() < (0.3 if f.elite else 0.005 + 0.045 * need):
+		# Nobody gets one for being in trouble.
+		if randf() < (0.25 if f.elite else 0.007) * level.medkits:
 			Game.loot.drop(Loot.Kind.HEAL, f.pos + Vector3.UP)
 
 
@@ -898,7 +1010,10 @@ func _rent(slot: int) -> float:
 	return 1.0 + floorf(_rents[slot] / 25.0)
 
 
-func _on_down(_slot: int, _cause: String) -> void:
+func _on_down(slot: int, cause: String) -> void:
+	if slot == Net.my_slot:
+		_cause = cause
+		_falls += 1
 	if Net.players.size() > 1:
 		var up := Game.cars.alive_cars().size()
 		Sfx.dale("last_standing" if up == 1 else "car_down", 2, 8.0)

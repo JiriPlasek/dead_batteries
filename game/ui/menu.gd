@@ -29,6 +29,7 @@ var _ready_on := false
 var _askers: Dictionary[int, bool] = {}   ## Guests who would like to go back to the lobby.
 var _asked: Label
 var _rules_line: Label                 ## What the host has changed about health and damage. Everybody can read it.
+var _level: LevelBox                   ## How hard, in the lobby.
 var _tip := ShopUi.Tip.new()           ## What the special of a car does.
 var _tip_t := 0.0                      ## Seconds until it goes away by itself.
 var _ask: Button
@@ -634,8 +635,24 @@ func _lobby() -> void:
 			_ready_on = not _ready_on
 			Net.update_me(_ready_on), "", 40)
 	_choice("LEAVE", back, "", 26)
+	_level = LevelBox.new(host)
+	_right.add_child(_level)
+	_space(_right, 10)
 	_car_panel(false)
 	_on_lobby()
+
+
+## Somebody who has got all the way, and how.
+class Medal extends Control:
+	var which := 0
+
+	func _init(w: int) -> void:
+		which = w
+		custom_minimum_size = Vector2(18, 32)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		Look.draw_medal(self, which, size * 0.5, 27.0)
 
 
 ## Nothing to read as long as everything is as it comes out of the box.
@@ -730,6 +747,8 @@ func _on_lobby() -> void:
 	Game.main.scenery()
 	_fill_person()
 	_fill_rules()
+	if is_instance_valid(_level):
+		_level.fill()
 	_empty(_seats)
 	var waiting := 0
 	for i in Net.MAX_PLAYERS:
@@ -744,6 +763,9 @@ func _on_lobby() -> void:
 			var n := Look.label(p.name, 27, Look.PAPER if not p.bot else Look.DIM, Look.bold)
 			n.custom_minimum_size.x = 230
 			n.clip_text = true
+			if p.medal > 0:
+				n.custom_minimum_size.x = 204
+				row.add_child(Medal.new(p.medal))
 			row.add_child(n)
 			var c := Look.label(Content.cars[p.car].name if Content.cars.has(p.car) else p.car, 24, Look.DIM)
 			c.custom_minimum_size.x = 160
@@ -873,6 +895,8 @@ func _pause() -> void:
 		_choice_sure("LEAVE THE TABLE", "SEND EVERYBODY HOME?" if many else "END THIS RUN?", func() -> void: Game.main.go_home(""))
 	else:
 		_choice("LEAVE THE TABLE", func() -> void: Game.main.go_home(""), "", 28)
+	var l := Difficulty.at()
+	_left.add_child(Look.label("%s.  %s" % [l.name, "1 spare left" if Game.run.spares == 1 else ("%d spares left" % Game.run.spares if Game.run.spares > 0 else "No spares")], 24, LevelBox.COLOURS[Difficulty.now], Look.bold))
 	_add_rules_line()
 	_right.add_child(Look.label("KEYS", 26, Look.AMBER, Look.bold))
 	_right.add_child(Coach.List.new())
@@ -894,10 +918,14 @@ static func _in_words(secs: int) -> String:
 func _over() -> void:
 	var r := Game.run
 	var took := _in_words(int(r.lasted))
+	var big := str(Content.ACTS[r.act]["boss_name"])
 	if r.won:
-		_heading("STILL RUNNING", "%s is face down in the car park. That took %s." % [Content.ACTS[r.act]["boss_name"], took] if Content.BOSSES_FIGHT else "%s is still standing there, watching. That took %s." % [Content.ACTS[r.act]["boss_name"], took], 800.0)
+		_heading(r.won_title()[0], "%s is face down in the car park. That took %s." % [big, took], 800.0)
+	elif r.boss_left >= 0.0:
+		_heading("DEAD BATTERIES", "%s had %d%% left. You lasted %s." % [big, ceili(r.boss_left * 100.0), took], 800.0)
 	else:
-		_heading("DEAD BATTERIES", "%s, wave %d. You lasted %s." % [Content.ACTS[r.act]["name"], r.wave + 1, took], 800.0)
+		_heading("DEAD BATTERIES", "%s. You lasted %s." % [Career.place(r.reached), took], 800.0)
+	_left.add_child(RunStrip.new())
 	# Everybody's numbers lie on the right, the people stand in the middle, and the buttons are under them.
 	_behind = OverPage.new()
 	add_child(_behind)

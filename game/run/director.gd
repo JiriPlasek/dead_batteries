@@ -10,6 +10,8 @@ const RUNNERS: Array[String] = ["walk", "run", "leap", "roach"]
 const WATCHERS: Array[String] = ["walk", "run", "boom", "leap", "roach"]
 ## Who can be fetched if he has been left behind somewhere.
 const FETCHED: Array[String] = ["walk", "run", "boom", "shoot", "lob", "leap", "spit", "roach", "spider", "squad", "teeth"]
+## ...and who besides, when everybody else is dead and the shop is waiting.
+const FETCHED_LAST: Array[String] = ["bite", "brute", "shield", "stride"]
 
 ## How many of the difficult ones may be about, first wave to last. What stays at a distance also stays alive, so without
 ## this a crowd that is not shot quickly turns into nothing but gunmen.
@@ -30,10 +32,25 @@ const IN_THE_WAY := 0.75
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7
 
+## When the time of a wave is up, what is left does not go home. So near to somebody it has to be, or it comes up there.
+const CLOSE := 46.0
+const CALM_DOWN := 8.0                 ## Seconds after the bell before they start to get worse.
+const WORSE := 0.022                   ## By how much harder they hit for every second after that...
+const WORST := 2.2                     ## ...and not harder than that.
+const QUICKER := 0.008
+const QUICKEST := 1.3
+const GIVE_UP := 75.0                  ## Whoever has neither been found nor found anybody by then has got lost.
+
 ## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
 ## before it ended, with worse company.
 const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 66.0, 77.0, 88.0, 100.0]
 const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 6.2, 7.2, 8.2, 9.2]
+
+## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
+## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
+const GRIT: Array[float] = [1.75, 2.1, 2.55, 3.1, 4.0, 5.0, 6.1, 7.4, 9.0, 10.8, 12.8, 15.0]
+const STING: Array[float] = [1.25, 1.45, 1.65, 1.85, 2.05, 2.25, 2.45, 2.65, 2.85, 3.05, 3.25, 3.45]
+const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
 ## their share.
@@ -89,8 +106,11 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 ## car, and whatever somebody shoots falls over on their screen first.
 static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
-	h.hp_scale = grit(wave_) * (1.0 + 0.10 * (players_ - 1)) * HouseRules.of("foe_hp")
-	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() and wave_ < 2 * Run.WAVES else 1.0) * HouseRules.of("foe_dmg")
+	var level := Difficulty.at()
+	h.hp_scale = grit(wave_) * (1.0 + 0.10 * (players_ - 1)) * level.foe_hp * HouseRules.of("foe_hp")
+	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() and wave_ < 2 * Run.WAVES else 1.0) * level.foe_dmg * HouseRules.of("foe_dmg")
+	h.pace = level.pace
+	h.lead = level.lead
 	h.calm = false
 
 
@@ -98,17 +118,25 @@ static func few(wave_: int, players_: int) -> float:
 	return FEW[players_ - 1] if wave_ >= 2 * Run.WAVES and players_ <= FEW.size() else 1.0
 
 
-## How much more they can take, wave by wave. Slow at first: the first act is for getting somewhere. Then faster than anybody
-## can buy guns, so that nobody arrives at the point where they stop thinking.
 static func grit(wave_: int) -> float:
-	var late := maxi(wave_ - 3, 0)
-	return 0.88 + 0.10 * wave_ + 0.04 * wave_ * wave_ + 0.015 * late * late
+	return _of(GRIT, wave_)
 
 
-## How much harder everything hits than in the first wave. Steep in the first act; later the company itself is worse.
 static func sting(wave_: int) -> float:
-	var w := mini(wave_, 3)
-	return 0.88 + 0.09 * w + 0.008 * w * w + 0.12 * maxi(wave_ - 3, 0)
+	return _of(STING, wave_)
+
+
+static func _of(curve: Array[float], wave_: int) -> float:
+	return curve[mini(wave_, curve.size() - 1)] * pow(STILL_MORE, maxi(wave_ - curve.size() + 1, 0))
+
+
+## Every machine, for as long as there is somebody left after the bell: how much worse they have got since.
+static func rage(secs: float) -> float:
+	return minf(1.0 + WORSE * Difficulty.at().anger * maxf(secs - CALM_DOWN, 0.0), WORST)
+
+
+static func haste(secs: float) -> float:
+	return minf(1.0 + QUICKER * Difficulty.at().anger * maxf(secs - CALM_DOWN, 0.0), QUICKEST)
 
 
 ## Chance fills a wave, but it does not introduce anybody. Whoever is new in this wave comes early in it, one kind after
@@ -142,13 +170,13 @@ func begin_boss(act_: int, wave_: int, players_: int) -> void:
 func ceiling() -> int:
 	if boss:
 		return mini(7 + 3 * players, 28)
-	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1] * few(wave, players)), 200)
+	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1] * few(wave, players) * Difficulty.at().crowd), 200)
 
 
 func flow_rate() -> float:
 	if boss:
 		return 0.8 + 0.4 * players
-	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1] * few(wave, players)
+	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1] * few(wave, players) * Difficulty.at().crowd
 
 
 func run(dt: float, share: float) -> void:
@@ -187,6 +215,47 @@ func run(dt: float, share: float) -> void:
 			var p := _place(big[0])
 			if p != Vector3.INF:
 				Game.horde.spawn((big[rng.randi() % big.size()] as Content.EnemyDef).id, p, true)
+
+
+## The bell has gone. Nobody new comes, and what is left does not go home: it comes at them, and the longer that takes the worse
+## it gets. Nobody has to go looking for it either. True as soon as the last one is dead.
+func finish(dt: float, secs: float) -> bool:
+	if _front != Vector3.INF:
+		_front = Vector3.INF
+		_to_come = 0
+		_runners.clear()
+		Game.run.rush.over(0)
+	_fetch_t -= dt
+	if _fetch_t > 0.0:
+		return false
+	_fetch_t = 0.4
+	var left := 0
+	var lost: Array[Foe] = []
+	var now := Net.now()
+	for f in Game.horde.list:
+		if not f.alive:
+			continue
+		left += 1
+		f.mad = true
+		if now - f.last_hit < 2.5 or f.t < 2.0 or f.state != Foe.S.MOVE or Game.cars.nearest_alive(f.pos, CLOSE):
+			continue
+		if secs > GIVE_UP:
+			Game.horde.send_home(f)
+		elif f.def.brain in FETCHED or f.def.brain in FETCHED_LAST:
+			lost.append(f)
+		elif secs > 12.0 and not Game.cars.nearest_alive(f.pos, 90.0):
+			Game.horde.come_closer(f)
+	if left == 0:
+		return true
+	if not lost.is_empty():
+		lost.resize(mini(lost.size(), 8))
+		var c := Game.cars.nearest_alive(lost[0].pos)
+		var p := Game.horde.spot_near(c.global_position + Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z) * 1.1, 20.0, CLOSE - 6.0) if c else Vector3.INF
+		if p != Vector3.INF:
+			for f in lost:
+				Game.horde.come_up(f, _beside(p, 2.0 + lost.size() * 0.8))
+				f.mad = true
+	return false
 
 
 ## They all come at once, from one side. First one hears them, a moment later they are there.

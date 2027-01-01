@@ -30,12 +30,13 @@ class Player:
 	var car := "repo"
 	var human := "ron"
 	var worn: Dictionary = {}
+	var medal := 0                     ## The hardest setting they have ever got through (Career.medal).
 	var ping_ms := 0
 	var heard := 0.0                   ## Host: when they last said something.
 	var ticket := ""                   ## Host: who this is, whatever they call themselves today.
 
 	func pack() -> Dictionary:
-		return {"s": slot, "p": peer, "n": name, "b": bot, "r": ready, "c": car, "h": human, "w": worn, "g": ping_ms}
+		return {"s": slot, "p": peer, "n": name, "b": bot, "r": ready, "c": car, "h": human, "w": worn, "m": medal, "g": ping_ms}
 
 	static func unpack(d: Dictionary) -> Player:
 		var p := Player.new()
@@ -47,6 +48,7 @@ class Player:
 		p.car = str(d.get("c", "repo"))
 		p.human = str(d.get("h", "ron"))
 		p.worn = d.get("w", {}) if d.get("w", {}) is Dictionary else {}
+		p.medal = clampi(int(d.get("m", 0)), 0, Difficulty.all.size() - 1)
 		p.ping_ms = int(d.get("g", 0))
 		return p
 
@@ -153,7 +155,7 @@ func hold(on: bool) -> void:
 
 
 func my_look() -> Dictionary:
-	return {"n": str(Profile.data["name"]), "c": str(Profile.data["car"]), "h": str(Profile.data["human"]), "w": Profile.data["worn"], "t": str(Profile.data["ticket"])}
+	return {"n": str(Profile.data["name"]), "c": str(Profile.data["car"]), "h": str(Profile.data["human"]), "w": Profile.data["worn"], "m": Career.medal(), "t": str(Profile.data["ticket"])}
 
 
 # --- Starting and stopping ------------------------------------------------------------------------------------------
@@ -161,6 +163,7 @@ func my_look() -> Dictionary:
 func host(open_to_others: bool, on_port := PORT) -> Error:
 	leave()
 	HouseRules.lay_out()
+	Difficulty.lay_out()
 	port = on_port
 	if open_to_others:
 		var err := OK
@@ -299,6 +302,7 @@ func _make_player(slot: int, peer: int, look: Dictionary) -> Player:
 	p.car = str(look.get("c", "repo"))
 	p.human = str(look.get("h", "ron"))
 	p.worn = look.get("w", {}) if look.get("w", {}) is Dictionary else {}
+	p.medal = clampi(int(look.get("m", 0)), 0, Difficulty.all.size() - 1)
 	p.ticket = str(look.get("t", "")).left(32)
 	p.heard = _wall()
 	return p
@@ -394,7 +398,7 @@ func _push_lobby() -> void:
 	for p: Player in players.values():
 		all.append(p.pack())
 	if online:
-		_lobby.rpc(all, HouseRules.now)
+		_lobby.rpc(all, HouseRules.now, Difficulty.now)
 	lobby_changed.emit()
 
 
@@ -404,8 +408,9 @@ func tell_lobby() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _lobby(all: Array[Dictionary], rules: Dictionary) -> void:
+func _lobby(all: Array[Dictionary], rules: Dictionary, level: int) -> void:
 	HouseRules.take(rules)
+	Difficulty.take(level)
 	var missing: Array[int] = []
 	var next: Dictionary[int, Player] = {}
 	for d in all:

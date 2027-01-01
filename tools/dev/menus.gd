@@ -1,6 +1,7 @@
 extends Node
 ## Photographs every menu screen, with the room behind it.
 ##   --by-hand --views=main,person,car,join,lobby,settings,pause,over,won,credits --tab=video [--scroll=600] [--human=pat] [--car=repo] [--bots=4]
+##   [--level=easy|norm|worse] [--reached=3 --before=1 --left=34]
 const OUT := "C:/github/personal/dead_batteries/shots/dev/"
 
 
@@ -91,6 +92,16 @@ func _ready() -> void:
 				while Game.placing.waiting() > 0 or Game.room.shown:
 					await get_tree().process_frame
 				Game.run.won = v == "won"
+				# --reached=6 --before=8 --left=34: how far it went, how far it had ever gone, and what the boss had left.
+				Game.run.reached = Career.goal() - 1 if v == "won" else int(App.opt("reached", "3"))
+				Game.run.best_before = int(App.opt("before", "1"))
+				Game.run.boss_left = float(App.opt("left", "-100")) * 0.01
+				Game.run.act = Game.run.reached / Career.STEPS
+				var book := Career.of(Difficulty.at().id)
+				book["runs"] = 14
+				book["wins"] = 1 if v == "won" else 0
+				book["best"] = maxi(Game.run.reached, Game.run.best_before)
+				book["fast"] = 1870
 				Game.run.phase = Run.P.OVER
 				Game.run.lasted = 431.0
 				await m.rise()

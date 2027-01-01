@@ -79,7 +79,7 @@ static func killed(c: Car, f: Foe, flags: int) -> void:
 		for o in Game.horde.near(p, 6.0):
 			Arsenal.strike(c.slot, o, 8.0, on | (Element.FIRE_HIT if on & Foe.IGNITE else 0), Vector3.UP, 0.0)
 		_depth -= 1
-	c.charge(2.5 if f.elite else 0.7)
+	c.charge(CarTuning.KILL_GAIN_BIG if f.elite else CarTuning.KILL_GAIN)
 
 
 ## Being hit. Returns what is left of the damage.

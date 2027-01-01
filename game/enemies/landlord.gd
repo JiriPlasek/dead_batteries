@@ -926,8 +926,8 @@ func _do(kind: String, secs: float, pause := 0.5, pts := PackedVector3Array(), n
 		m.at = flight.place(m.t0)
 		m.yaw0 = flight.facing(m.t0)
 		m.yaw1 = m.yaw0
-	_free = m.t0 + secs / m.tempo + pause * lerpf(0.6, 1.0, share())
-	_ready_at[kind] = _free + float(PAUSE.get(kind, 0.0)) / m.tempo
+	_free = m.t0 + secs / m.tempo + pause * lerpf(0.6, 1.0, share()) * breath()
+	_ready_at[kind] = _free + float(PAUSE.get(kind, 0.0)) * breath() / m.tempo
 	_last = kind
 	_count = 0
 	_next = m.t0

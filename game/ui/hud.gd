@@ -25,6 +25,8 @@ class Note:
 	var col := Color.WHITE
 	var t := 0.0
 
+const LAST_ONES := 12                  ## So few are pointed out one by one.
+
 var pops: Array[Pop] = []
 var hurts: Array[Hurt] = []
 var notes: Array[Note] = []
@@ -55,6 +57,10 @@ var _boss_hit := 0.0
 var _held_t := 9.0                     ## Seconds since somebody got hold of my car.
 var _shaken := 0                       ## How many I have thrown off by now.
 var _fear := 0.0
+var _left_n := 0                       ## How many were left of this wave when I last looked...
+var _left_pop := 0.0                   ## ...and that there is one less.
+var _flat_told := 0                    ## Times it has been explained what goes flat and why.
+var _was_flat := false
 var _heart: AudioStreamPlayer
 var _warned := false
 var s := 1.0
@@ -225,7 +231,7 @@ func _on_phase(p: int) -> void:
 			title("%s IS DOWN" % str(Content.ACTS[r.act]["boss_name"]).to_upper() if Content.BOSSES_FIGHT else "THAT WAS ALL OF THEM", "Somebody should go through the pockets.", Look.GREEN)
 		Run.P.OVER:
 			if r.won:
-				title("STILL RUNNING", "Nobody had money on that.", Look.GREEN)
+				title(r.won_title()[0], r.won_title()[1], LevelBox.COLOURS[Difficulty.now] if Difficulty.at().counts else Look.GREEN)
 			else:
 				title("DEAD BATTERIES", "All of them.", Look.RED)
 
@@ -243,6 +249,10 @@ func _process(dt: float) -> void:
 	_money_bump = maxf(0.0, _money_bump - dt * 5.0)
 	_ring += dt
 	_held_t += dt
+	_left_pop = maxf(0.0, _left_pop - dt * 5.0)
+	if Game.horde.count() < _left_n:
+		_left_pop = 1.0
+	_left_n = Game.horde.count()
 	_beat(dt)
 	for i in range(pops.size() - 1, -1, -1):
 		pops[i].t += dt
@@ -268,6 +278,9 @@ func _process(dt: float) -> void:
 		_hp = lerpf(_hp, c.hp, 1.0 - exp(-18.0 * dt))
 		_hp_ghost = maxf(_hp, _hp_ghost - dt * 40.0) if c.alive else _hp
 		_spread = lerpf(_spread, 1.0 if c.control.fire else 0.0, 1.0 - exp(-14.0 * dt))
+		if _was_flat and not c.going_flat:
+			_flat_told += 1
+		_was_flat = c.going_flat
 	var purse := float(Game.run.money_of(Net.my_slot))
 	_money = lerpf(_money, purse, 1.0 - exp(-9.0 * dt)) if absf(_money - purse) > 0.6 else purse
 	var left := ceili(Game.run.left())
@@ -351,6 +364,8 @@ func _draw() -> void:
 		_draw_world(c)
 		if run.phase != Run.P.OVER:
 			_draw_reticle(c, W, H)
+			if c.alive:
+				_draw_flat(c, W, H)
 			_draw_car(c, m, W, H)
 			_draw_guns(c, m, W, H)
 	_draw_team(m)
@@ -420,7 +435,7 @@ func _draw_placing(W: float, _H: float) -> void:
 	var left := p.until - Net.now()
 	if p.fell and Game.run.phase == Run.P.WAVE:
 		var clock := int(Game.run.left())
-		_str(Look.bold, Vector2(W * 0.5, 54.0 * s), "WAVE %d   %d:%02d" % [Game.run.wave + 1, clock / 60, clock % 60], 26, Look.PAPER, 1)
+		_str(Look.bold, Vector2(W * 0.5, 54.0 * s), "WAVE %d   %s" % [Game.run.wave + 1, "%d LEFT" % Game.horde.count() if Game.run.after_the_bell() else "%d:%02d" % [clock / 60, clock % 60]], 26, Look.PAPER, 1)
 	_str(Look.big, Vector2(W * 0.5, 122.0 * s), "PUT IT BACK" if p.fell else "PUT YOUR CAR DOWN", 64, Look.PAPER, 1, 0.8)
 	_str(Look.semi, Vector2(W * 0.5, 164.0 * s), "%s   let go" % Inputs.label(&"fire"), 28, Look.AMBER, 1)
 	if left < 6.0:
@@ -557,6 +572,8 @@ func _draw_world(me: Car) -> void:
 	if me and me.alive and me.hp < me.max_hp() * 0.6:
 		_draw_medkits(me)
 	_draw_rush()
+	if me:
+		_draw_last_ones(me)
 	for slot: int in Game.cars.all:
 		var o := Game.cars.all[slot]
 		if o == me:
@@ -576,6 +593,7 @@ func _draw_world(me: Car) -> void:
 			_str(Look.bold, q - n * 34.0 * s + Vector2(0, 7.0 * s), Units.far(o.global_position.distance_to(me.global_position)), 18, Look.PAPER, 1)
 			continue
 		_str(Look.bold, q, pl.name, 21, col, 1)
+		Look.draw_medal(self, pl.medal, q - Vector2(Look.bold.get_string_size(pl.name, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(21 * s)).x * 0.5 + 12.0 * s, 7.0 * s), 21.0 * s)
 		if not o.alive:
 			_str(Look.big, q - Vector2(0, 26.0 * s), "DEAD BATTERY", 26, Look.RED if fmod(_ring, 0.6) < 0.4 else Look.PAPER, 1)
 			if me.alive and not Cars.in_circle(me, o):
@@ -676,11 +694,11 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		if _killer != "":
 			_str(Look.bold, o + Vector2(0, -172.0 * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
 		if Net.players.size() == 1:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.at().spares.x > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), "Help is here. They have to stay inside your circle." if c.helped > 0 else "Somebody has to drive into your circle and stay there for %d seconds." % roundi(Cars.REVIVE_SECS), 30, Look.GREEN if c.helped > 0 else Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), "Help is here. They have to stay inside your circle." if c.helped > 0 else "Somebody has to drive into your circle and stay there for %d seconds." % roundi(Difficulty.at().revive_secs), 30, Look.GREEN if c.helped > 0 else Look.PAPER, 1)
 			draw_arc(o, 34.0 * s, -PI * 0.5, -PI * 0.5 + TAU * c.revive, 40, Look.GREEN, 9.0 * s)
 		return
 	# Bringing somebody back: how far it is, where the driver is looking anyway.
@@ -716,11 +734,16 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 	var x := m
 	var y := H - m
 	var w := 360.0 * s
-	var hp := _hp / maxf(c.max_hp(), 1.0)
-	var hc := Look.RED if hp < 0.35 else Look.PAPER
-	_bar(Rect2(x, y - 84.0 * s, w, 24.0 * s), hp, hc, _hp_ghost / maxf(c.max_hp(), 1.0), int(c.max_hp() / 25.0))
+	var full := maxf(c.full_hp(), 1.0)
+	var hc := Look.RED if _hp < c.max_hp() * 0.35 else Look.PAPER
+	var bar := Rect2(x, y - 84.0 * s, w, 24.0 * s)
+	_bar(bar, _hp / full, hc, _hp_ghost / full, int(full / 25.0))
 	_str(Look.big, Vector2(x, y - 96.0 * s), str(ceili(maxf(_hp, 0.0))), 52, hc)
 	_str(Look.semi, Vector2(x + Look.big.get_string_size(str(ceili(_hp)), 0, -1, roundi(52 * s)).x + 10.0 * s, y - 98.0 * s), "/ %d" % roundi(c.max_hp()), 26, Look.DIM)
+	if c.dented() > 0.0:
+		var good := w * c.max_hp() / full
+		Look.hatch(self, s, Rect2(bar.position + Vector2(good, 0), Vector2(w - good, bar.size.y)), Color(Look.RED, 0.8))
+		_str(Look.bold, Vector2(x + w, y - 98.0 * s), "%d %s" % [c.dents, "DENT" if c.dents == 1 else "DENTS"], 22, Look.RED, 2)
 	# The battery is a battery.
 	var r := Rect2(x, y - 44.0 * s, w - 14.0 * s, 36.0 * s)
 	draw_rect(r.grow(4.0 * s), Color(0.03, 0.028, 0.025, 0.85))
@@ -729,7 +752,7 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 	var bc := Look.GREEN
 	if c.battery_free > 0.0:
 		bc = Color(0.6, 0.9, 1.0)
-	elif k < 0.2:
+	elif k < 0.2 or c.going_flat:
 		bc = Look.RED if fmod(_ring, 0.4) < 0.25 else Color(0.5, 0.12, 0.05)
 	var n := 12
 	for i in n:
@@ -738,8 +761,11 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 		draw_rect(seg, Color(1, 1, 1, 0.06))
 		if a > 0.0:
 			draw_rect(Rect2(seg.position, Vector2(seg.size.x * a, seg.size.y)), Color(bc, 0.95 if not c.boosting else randf_range(0.7, 1.0)))
-	if c.sliding and absf(c.sideways) > 5.0:
+	if c.sliding and absf(c.sideways) > 5.0 and not c.going_flat:
 		_str(Look.bold, Vector2(r.end.x + 24.0 * s, r.position.y + 28.0 * s), "CHARGING", 22, Look.GREEN)
+	# What there is for when it goes wrong.
+	var n_ := Game.run.spares
+	_str(Look.semi, Vector2(x + w + 24.0 * s, y - 66.0 * s), "no spares" if n_ <= 0 else ("1 spare" if n_ == 1 else "%d spares" % n_), 21, Look.DIM if n_ > 0 else Look.RED)
 
 
 func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
@@ -797,7 +823,7 @@ func _draw_team(m: float) -> void:
 		draw_rect(Rect2(m, y, 7.0 * s, 41.0 * s), Net.colour(slot))
 		_str(Look.bold, Vector2(m + 18.0 * s, y + 18.0 * s), pl.name + ("  (you)" if slot == Net.my_slot else ""), 23, Look.PAPER if c.alive else Look.RED)
 		if c.alive:
-			_bar(Rect2(m + 20.0 * s, y + 31.0 * s, 170.0 * s, 8.0 * s), c.hp / maxf(c.max_hp(), 1.0), Look.RED if c.hp < c.max_hp() * 0.35 else Look.PAPER)
+			_bar(Rect2(m + 20.0 * s, y + 31.0 * s, 170.0 * s, 8.0 * s), c.hp / maxf(c.full_hp(), 1.0), Look.RED if c.hp < c.max_hp() * 0.35 else Look.PAPER)
 		else:
 			_bar(Rect2(m + 20.0 * s, y + 31.0 * s, 170.0 * s, 8.0 * s), c.revive, Look.GREEN)
 		y += 57.0 * s
@@ -814,6 +840,9 @@ func _draw_wave(run: Run, W: float) -> void:
 				_str(Look.big, Vector2(x, 104.0 * s), "%d" % ceili(left), 50, Look.PAPER, 1)
 		Run.P.WAVE:
 			_str(Look.bold, Vector2(x, 52.0 * s), "WAVE %d" % (run.wave + 1), 28, Look.PAPER, 1)
+			if run.after_the_bell():
+				_draw_left(run, x)
+				return
 			_str(Look.big, Vector2(x, 104.0 * s), "%d:%02d" % [int(left) / 60, int(left) % 60], 50, Look.RED if left < 10.0 else Look.PAPER, 1)
 			var k := 1.0 - left / maxf(run.ends - run.starts, 1.0)
 			_bar(Rect2(x - 150.0 * s, 118.0 * s, 300.0 * s, 6.0 * s), k, Look.AMBER)
@@ -830,6 +859,49 @@ func _draw_wave(run: Run, W: float) -> void:
 				_str(Look.semi, Vector2(x, y), "Ready %d of %d" % [run.ready_slots.size(), Net.humans()] if said else "%s   get on with it" % Inputs.label(&"ready"), 24, Look.PAPER, 1)
 		Run.P.BOSS:
 			_draw_boss(W)
+
+
+## The time is up, and so many of them are still standing. The longer that takes, the worse they get.
+func _draw_left(run: Run, x: float) -> void:
+	_str(Look.big, Vector2(x, 104.0 * s), "%d LEFT" % Game.horde.count(), roundi(50.0 * (1.0 + 0.22 * _left_pop)), Look.RED.lerp(Look.PAPER, _left_pop), 1)
+	var worse := Director.rage(run.over_by()) - 1.0
+	if worse > 0.04:
+		_str(Look.bold, Vector2(x, 138.0 * s), "They hit %d%% harder. Get it over with" % roundi(worse * 100.0), 23, Look.PAPER, 1)
+
+
+## ...and when it is only a few, where they are. Nobody has to go looking.
+func _draw_last_ones(me: Car) -> void:
+	if not Game.run.after_the_bell() or Game.horde.count() > LAST_ONES:
+		return
+	for f in Game.horde.list:
+		if not f.alive:
+			continue
+		var at := f.show + Vector3.UP * (f.top() + 0.9)
+		var q := _on_screen(at)
+		var n := _to_edge(at, q)
+		var b := 15.0 * s
+		if n == Vector2.ZERO:
+			n = Vector2.DOWN
+			b = 10.0 * s
+		else:
+			q = _edge_at
+			_str(Look.bold, q - n * 32.0 * s + Vector2(0, 7.0 * s), Units.far(f.show.distance_to(me.global_position)), 18, Look.PAPER, 1)
+		var t := n.orthogonal()
+		draw_colored_polygon(PackedVector2Array([q + n * (b + 4.0 * s), q - n * b * 0.7 + t * (b + 2.0 * s), q - n * b * 0.7 - t * (b + 2.0 * s)]), Color(0, 0, 0, 0.6))
+		draw_colored_polygon(PackedVector2Array([q + n * b, q - n * b * 0.55 + t * b * 0.8, q - n * b * 0.55 - t * b * 0.8]), Look.RED)
+
+
+## Nobody has been hurt by this car for a while. What that costs, a moment before it begins to.
+func _draw_flat(c: Car, W: float, H: float) -> void:
+	var left := Game.run.nerve.left(c.slot)
+	if left > Nerve.WARN:
+		return
+	var p := Vector2(W * 0.5, H * 0.5 + 168.0 * s)
+	if left > 0.0:
+		_str(Look.big, p, "GOING FLAT IN %d" % ceili(left), 40, Look.AMBER, 1, 0.9)
+	else:
+		_str(Look.big, p, "GOING FLAT", 56, Look.RED if fmod(_ring, 0.36) < 0.24 else Look.PAPER, 1, 0.9)
+	_str(Look.semi, p + Vector2(0, 36.0 * s), "Hurt somebody. It is the only thing that keeps the battery going" if _flat_told < 3 else "Hurt somebody", 25, Look.PAPER, 1, 0.9)
 
 
 ## Tab, and then the key for ready: who carries what.

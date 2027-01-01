@@ -446,8 +446,8 @@ func _do(kind: String, secs: float, yaw1: float, pause := 0.5, pts := PackedVect
 	m.yaw1 = yaw + clampf(angle_difference(yaw, yaw1), -PI, PI)
 	m.pts = pts
 	m.num = num
-	_free = m.t0 + secs / m.tempo + pause * lerpf(0.55, 1.0, share())
-	_ready_at[kind] = _free + float(REST.get(kind, 0.0)) / m.tempo
+	_free = m.t0 + secs / m.tempo + pause * lerpf(0.55, 1.0, share()) * breath()
+	_ready_at[kind] = _free + float(REST.get(kind, 0.0)) * breath() / m.tempo
 	_last = kind
 	tell("move", m.pack())
 
