@@ -1,6 +1,6 @@
 # Handoff
 
-> **Used up.** 0.4.4 is out (evening of 1 January 2027), all branches of 0.5 are merged into `dustin`, and the rest goes on in threads. What the owner wants (section 1) and what is good to know (section 5) still holds.
+> **Used up.** 0.4.4 is out (evening of 1 January 2027), all branches of 0.5 are merged into `dustin`, and the rest goes on in threads: **[THREADS.md](THREADS.md) says where they stopped.** What the owner wants (section 1) and what is good to know (section 5) still holds.
 
 State on Friday 1 January 2027, about 17:30. The owner asked to stop everything here so that the next agent can go on from this point. Nothing of ours is running: no helper, no test, no copy of the game. All unfinished code is committed on its own branch.
 
