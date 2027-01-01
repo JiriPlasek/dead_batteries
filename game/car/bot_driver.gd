@@ -24,6 +24,7 @@ var _out_t := 0.0
 var _itch := 0.0                      ## For how long somebody has been hanging on to the car.
 var _off_t := 0.0                     ## It has had enough of this place and is on its way somewhere quieter...
 var _climbs := false                  ## ...which means out of a hole.
+var _hides := false                   ## It is on its way behind a wall, and stays there.
 
 const LOW := -6.5                     ## Deeper than this one is in a hole, and gets cornered.
 
@@ -52,6 +53,15 @@ func _physics_process(dt: float) -> void:
 
 func _think() -> void:
 	var p := car.global_position
+	_hides = false
+	if Game.boss and Game.boss.awake and not Game.boss.dead:
+		# Somebody is looking for it, and here is a wall.
+		var wall := Game.boss.shelter(car)
+		if wall != Vector3.INF:
+			_hides = true
+			_hold = 0.0
+			goal = wall
+			return
 	# Friends first, however far away: people put their cars down all over the table.
 	for o: Car in Game.cars.all.values():
 		if not o.alive and o.down_t > 0.5 and _my_turn(o):
@@ -203,7 +213,7 @@ func _circle(boss: Boss) -> void:
 	out.y = 0.0
 	if randf() < 0.05:
 		_side = -_side
-	var far := clampf(car.build.guns[0].def().range_m * 0.55, 13.0, 27.0)
+	var far := maxf(clampf(car.build.guns[0].def().range_m * 0.55, 13.0, 27.0), boss.berth())
 	var at := boss.pos + out.normalized().rotated(Vector3.UP, 0.75 * _side) * far
 	goal = Vector3(at.x, Game.ground(at), at.z)
 
@@ -228,6 +238,11 @@ func _drive(dt: float) -> void:
 	var c := car.control
 	var p := car.global_position
 	var to := Vector2(goal.x - p.x, goal.z - p.z)
+	if _hides:
+		var wall := Game.boss.shelter(car) if Game.boss else Vector3.INF
+		if wall != Vector3.INF:
+			goal = wall
+			to = Vector2(goal.x - p.x, goal.z - p.z)
 	var d := to.length()
 	c.jump = false
 	c.boost = false
@@ -255,6 +270,12 @@ func _drive(dt: float) -> void:
 			_itch = 0.3
 		return
 	var dir := to / maxf(d, 0.1)
+	if _hides and d < 2.5:
+		var rolls := car.linear_velocity.dot(-car.global_basis.z)
+		c.steer = 0.0
+		c.throttle = -signf(rolls) if absf(rolls) > 1.5 else 0.0
+		_stuck = 0.0
+		return
 	if _hold > 0.0 and d < Cars.REVIVE_REACH * 0.9 and absf(goal.y - p.y) < 5.0:
 		# Small circles around the friend: close enough for the cables, and nobody gets a good swing.
 		var round_it := (dir.orthogonal() * _side + dir * clampf((d - 5.0) * 0.5, -1.0, 1.5)).normalized()
@@ -264,6 +285,7 @@ func _drive(dt: float) -> void:
 		_stuck = 0.0
 		return
 	var data := Game.horde.data
+	var flees := false                     # Something is coming that is as wide as a house.
 	var duck := Vector2.ZERO               # Away from something that is about to hurt, whatever else it had in mind.
 	if _awake:
 		# Red rings are for everybody, and so are rays.
@@ -273,8 +295,9 @@ func _drive(dt: float) -> void:
 		if away == Vector2.ZERO and car.speed < 12.0:
 			away = _out_of_the_mess(p)
 		duck = away
-		if away == Vector2.ZERO and Game.boss and Game.boss.awake:
+		if away == Vector2.ZERO and Game.boss and Game.boss.awake and not _hides:
 			away = Game.boss.keep_off(car)
+			flees = away != Vector2.ZERO and Game.boss.berth() > 0.0
 		if away != Vector2.ZERO:
 			dir = away
 			d = 30.0
@@ -311,7 +334,17 @@ func _drive(dt: float) -> void:
 	c.throttle = 1.0 if absf(err) < 1.9 else 0.55
 	c.slide = absf(err) > 1.0 and car.speed > 13.0
 	c.boost = absf(err) < 0.22 and d > (70.0 if _hold > 0.0 else 28.0) and car.battery > 45.0 and car.grounded
-	if duck != Vector2.ZERO:
+	if _hides and duck == Vector2.ZERO:
+		# In a hurry, but it has to get round the corner and to stop behind it.
+		c.boost = absf(err) < 0.25 and d > 20.0 and car.battery > 6.0
+		var most := sqrt(70.0 * maxf(d - 1.5, 0.3)) if absf(err) < 0.6 else 13.0
+		if car.speed > most:
+			c.throttle = -1.0
+			c.boost = false
+	if flees:
+		c.boost = absf(err) < 0.6 and car.battery > 4.0 and car.grounded
+		c.slide = absf(err) > 0.8 and car.speed > 12.0
+	elif duck != Vector2.ZERO:
 		var on := duck.dot(Vector2(fwd.x, fwd.z).normalized())
 		if on < -0.4 and car.speed > 6.0:
 			c.throttle = -1.0                  # It comes down in front of it.

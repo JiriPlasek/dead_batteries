@@ -82,7 +82,7 @@ const KILL_GAIN_BIG := 14.0         ## For one with a name.
 
 # Dents
 const MOST_DENTED := 0.5            ## Whatever happens, half a car is still a car.
-const ONE_BLOW := 0.7               ## No single blow takes more than this share of what a car can take. Two do.
+const ONE_BLOW := 0.7               ## No single blow takes more than this share of what a car can take. Two do. Not for the Landlord's inspection: one can hide from that.
 
 
 static func curvature(speed: float) -> float:
