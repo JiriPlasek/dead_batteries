@@ -229,7 +229,7 @@ func _gas(name_ := "gas", p := Vector3.INF) -> void:
 	for u: float in [-0.75, -0.45, -0.2, -0.06, 0.05, 0.16, 0.35]:
 		at = p + Vector3.UP * (9.0 if u < -0.3 else 4.0)
 		await _until(m.t0 + GasBill.FIRST + u)
-		await _take(name_ + "_dives", ["car"] if u < 0.0 and u > -0.3 else ["car", "far"])
+		await _take(name_ + "_dives", ["car", "far"])
 	at = p + Vector3.UP * 5.0
 	await _until(m.t0 + GasBill.FIRST + GasBill.EVERY * 2.0 - 0.3)
 	await _take(name_ + "_dives", ["far"])
@@ -238,8 +238,20 @@ func _gas(name_ := "gas", p := Vector3.INF) -> void:
 
 ## Under something solid they go off up there.
 func _roof() -> void:
-	await _hide_near(48.0)
-	await _gas("roof", me.global_position)
+	_hang(boss._home)
+	await _secs(1.0)
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = 1
+	for i in 4000:
+		var p := Vector3(randf_range(-150, 150), 0.0, randf_range(-150, 150))
+		if not data.inside(p.x, p.z, 30.0) or not Game.arena.map.flow.can_stand(p.x, p.z) or Vector2(p.x - boss.pos.x, p.z - boss.pos.z).length() > 90.0:
+			continue
+		q.from = data.on_ground(p.x, p.z) + Vector3.UP * 2.0
+		q.to = q.from + Vector3.UP * 14.0
+		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			await _gas("roof", data.on_ground(p.x, p.z))
+			return
+	print("  roof: there is none")
 
 
 ## Somewhere with something to hide behind: puts him there, and says [where one is seen, where one is not].

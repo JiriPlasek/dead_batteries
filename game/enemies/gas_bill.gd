@@ -17,7 +17,8 @@ const WIDE := 6.0                      ## The ring on the ground, as it is drawn
 const TELLING := 5.25                  ## The same for the bodywork of a car: who does not touch the ring is not hit.
 const HURTS := 15.0                    ## A good third of a car, in the middle of it.
 const MOST := 14
-const TAIL := 15
+const TAIL := 22                       ## Points its trail has...
+const TAIL_EVERY := 0.022              ## ...and the time between two of them.
 const AMBER := Color(1.0, 0.45, 0.08)
 
 class Bottle:
@@ -39,6 +40,8 @@ class Bottle:
 	var sv := Vector3.ZERO             ## ...how fast...
 	var st := 0.0                      ## ...and when.
 	var tail := PackedVector3Array()
+	var tailed := 0.0                  ## Since the last point of it.
+	var glow: OmniLight3D              ## On the ground one sees it come, too.
 	var hiss: AudioStreamPlayer3D
 
 var bottles: Array[Bottle] = []
@@ -223,7 +226,7 @@ func run(now: float, dt: float, boss: Landlord) -> void:
 		b.p = _place(b, now, dt)
 		if dt > 0.0005:
 			b.v = b.v.lerp(((b.p - was) / dt).limit_length(120.0), 0.5)
-		_show(b, now, puffs)
+		_show(b, now, dt, puffs)
 		if b.to == Vector3.INF and now > b.t0 + RISES and not ringed.has(b.slot):
 			ringed[b.slot] = true
 			_ring(b.slot, now)
@@ -237,6 +240,12 @@ func _leaves(b: Bottle, boss: Landlord) -> void:
 	b.v = b.up * 25.0
 	b.node = bottle()
 	add_child(b.node)
+	b.glow = OmniLight3D.new()
+	b.glow.position = Vector3(0.0, -2.2, 0.0)
+	b.glow.light_color = Color(1.0, 0.55, 0.22)
+	b.glow.omni_range = 15.0
+	b.glow.visible = false
+	b.node.add_child(b.glow)
 	b.hiss = Sfx.loop3d("gas_fly_loop", b.node, 0.0)
 	Sfx.at("gas_launch", b.from, 2.0)
 	Game.vfx.flash(b.from, b.up, 2.6, AMBER)
@@ -244,21 +253,30 @@ func _leaves(b: Bottle, boss: Landlord) -> void:
 		Game.vfx.smoke(b.from, 2.2, 0.55, Color(0.2, 0.18, 0.16), b.up * randf_range(3.0, 9.0))
 
 
-func _show(b: Bottle, now: float, puffs: bool) -> void:
+func _show(b: Bottle, now: float, dt: float, puffs: bool) -> void:
 	var nose := b.v.normalized() if b.v.length() > 1.0 else Vector3.UP
 	var side := nose.cross(Vector3.UP if absf(nose.y) < 0.95 else Vector3.RIGHT).normalized()
 	var spin := now * (9.0 if b.to != Vector3.INF else 2.5) + b.i
 	b.node.global_transform = Transform3D(Basis(nose, spin) * Basis(side, nose, side.cross(nose)), b.p)
-	var end := b.p - nose * 1.5
-	var hot := 1.0 if b.to == Vector3.INF else 1.7
-	Game.trails.dot(end, 1.5 * hot, AMBER * 1.3)
-	Game.trails.tongue(end, -nose, 2.6 * hot * randf_range(0.8, 1.2), AMBER, 0.03)
-	b.tail.append(end)
-	if b.tail.size() > TAIL:
-		b.tail.remove_at(0)
-	Game.trails.path(b.tail, end, 0.75 * hot, Color(1.0, 0.34, 0.06, 0.0), 0.9)
+	var end := b.p - nose * 1.38
+	# Out of the chimney with everything it has, then it saves gas, and the rest of it goes into the last twenty metres.
+	var hot := 1.7 if b.to != Vector3.INF else lerpf(1.5, 1.0, smoothstep(0.3, RISES, now - b.t0))
+	Game.trails.dot(end, 1.6 * hot, AMBER * 1.3)
+	Game.trails.tongue(end, -nose, 3.0 * hot * randf_range(0.8, 1.2), AMBER, 0.03)
+	b.tailed += dt
+	if b.tailed >= TAIL_EVERY:
+		b.tailed = fmod(b.tailed, TAIL_EVERY)
+		b.tail.append(end)
+		if b.tail.size() > TAIL:
+			b.tail.remove_at(0)
+	# White in the middle, and orange round it.
+	Game.trails.path(b.tail, end, 0.85 * hot, Color(1.0, 0.30, 0.05, 0.0), 0.9)
+	Game.trails.path(b.tail, end, 0.28 * hot, Color(1.0, 0.72, 0.40, 0.0), 0.9)
 	if puffs:
-		Game.vfx.smoke(end, 1.0 * hot, 0.34, Color(0.30, 0.28, 0.26), -nose * 3.0)
+		Game.vfx.smoke(end - nose * 1.2, 1.3 * hot, 0.42, Color(0.26, 0.24, 0.23), -nose * 3.0)
+	if b.glow:
+		b.glow.visible = b.to != Vector3.INF
+		b.glow.light_energy = randf_range(5.0, 7.0)
 	var eye := get_viewport().get_camera_3d()
 	var far := eye.global_position.distance_to(b.p) if eye else 50.0
 	Sfx.level(b.hiss, 0.55 if b.to == Vector3.INF else 1.0, clampf(0.85 + (0.0 if b.to == Vector3.INF else 0.7) * (1.0 - far / 120.0), 0.8, 1.6))
@@ -287,7 +305,7 @@ func _ring(slot: int, now: float) -> void:
 func _bang(b: Bottle, boss: Landlord) -> void:
 	var at := b.to
 	Game.vfx.explosion(at, WIDE, true, Sfx.has("gas_hit"))
-	Game.vfx.chunks("metal", at, Vector3.UP * 9.0, 9)
+	Game.vfx.chunks("metal", at, Vector3.UP * 9.0, 14)
 	Sfx.at("gas_hit", at, 2.0)
 	boss.squash(at, TELLING, HURTS, 17.0, 11.0, "gas")
 	boss.scald(at, WIDE)

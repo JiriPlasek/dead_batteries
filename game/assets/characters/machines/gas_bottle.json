@@ -1,0 +1,67 @@
+{
+ "id": "gas_bottle",
+ "size": [
+  1.482,
+  2.6547,
+  1.5694
+ ],
+ "aabb": {
+  "min": [
+   -0.6752,
+   -1.3517,
+   -0.8428
+  ],
+  "max": [
+   0.8068,
+   1.303,
+   0.7266
+  ]
+ },
+ "triangles": 8798,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "bottle",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 8798
+  }
+ ],
+ "materials": [
+  "bone",
+  "brass",
+  "copper",
+  "light_front",
+  "metal",
+  "paper",
+  "plastic_green",
+  "red",
+  "rubber",
+  "rust",
+  "trim",
+  "white"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ],
+  "plastic_green": [
+   "39461f",
+   0.0,
+   0.5,
+   0.0
+  ]
+ },
+ "motion": {
+  "bottle": "flies along +y (up) and turns about it; burns at y = -1.35"
+ },
+ "noise_detail": 1.0
+}
