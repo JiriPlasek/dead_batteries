@@ -45,3 +45,6 @@ assets/props/trashbag/*                              no map uses it
 assets/props/utility_box_01/*                        no map uses it
 assets/props/utility_box_02/*                        no map uses it
 assets/textures/dry_mud_field_001/*                  no map uses it
+assets/down/*                                        0.5
+assets/textures/down_*                               0.5
+assets/structures/signs/down_*                       0.5
