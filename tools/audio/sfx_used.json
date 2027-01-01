@@ -2540,5 +2540,10 @@
 "mower_wall": [],
 "mower_down": [],
 "mower_blade": [],
-"mower_blade_loop": []
+"mower_blade_loop": [],
+"heal_chime": [],
+"petrol_sip": [],
+"roof_over": [],
+"acid_line": [],
+"saucer_lock": []
 }

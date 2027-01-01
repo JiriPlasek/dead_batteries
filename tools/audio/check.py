@@ -66,9 +66,14 @@ mower_out mower_up mower_loop mower_cut:3 mower_wall:3 mower_down mower_blade:2 
 duster_engine_loop duster_bell:3 duster_creak:2 duster_cough:3 duster_oil_loop duster_hiss duster_spray_loop duster_prop:2 duster_band duster_line duster_dive duster_plough duster_wing:2 duster_reel
 intern_beep_punch intern_beep_lift intern_beep_both intern_beep_coffee intern_beep_help intern_beep_no intern_beep_yes intern_count intern_boot intern_step:4 intern_servo:3 intern_hatch:2 intern_bump:2 intern_power_down intern_hum_loop intern_servo_loop intern_swing:2 intern_punch:2 intern_tug:3 intern_lift intern_drop:3 intern_coffee intern_spin intern_page:3 intern_boom intern_eject intern_chute intern_land intern_run:4 intern_caught intern_gone
  rats_sniff:3 rats_gather rats_growl:4 rats_bite:4 rats_order:2 rats_aye:3 rats_carried:2 rats_gallop_loop rats_wall:2 rats_hit:4 rats_objection:2 rats_spin_loop rats_gnaw_loop rats_snap rats_pounce:2 rats_land:2 rats_hurt:4 rats_die:2 rats_over
+heal_chime:3 petrol_sip:3 roof_over:3 acid_line:3 saucer_lock:2
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
+# Cue lengths are on the game clock. Check the decoded files, including
+# any padding or trimming introduced by the encoder and the final fades.
+TIMED = dict(heal_chime=1.2, petrol_sip=.5, roof_over=.5, acid_line=.7, saucer_lock=.6)
+WARNINGS = {"acid_line", "saucer_lock"}
 # these are meant to begin quietly
 SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze_giant", "giant_fall", "table_collapse", "crate_open_drum", "coffin_open", "vacuum_rev", "table_creak", "crowd_cheer",
         "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive", "wire_creak", "estate_fall", "estate_rattle",
@@ -152,6 +157,11 @@ def sfx():
             if sr != 44100 or info.channels != 1:
                 fault(base, "format %d Hz %d ch" % (sr, info.channels))
             pk = float(np.max(np.abs(x)))
+            if k in TIMED:
+                if len(x) != round(sr * TIMED[k]) or v["pitch_var"] != 0:
+                    fault(base, "expected %.3f s at fixed pitch" % TIMED[k])
+                if k in WARNINGS and np.argmax(abs(x)) >= sr * .01:
+                    fault(base, "warning peak outside the first 10 ms")
             if pk > 10 ** (-0.3 / 20) and not v["loop"]:
                 fault(base, "peak %.2f dBFS" % dsp.peak_db(x))
             if abs(float(np.mean(x))) > 0.004:

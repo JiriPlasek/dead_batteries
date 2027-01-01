@@ -17,4 +17,10 @@ Each of these has a place in the game already, or gets one in the release named.
 
 ## Delivered
 
-Nothing yet.
+### 0.4.5
+
+Delivered the five rows above as 14 mono WAVs in game/assets/audio/sfx, registered in game/audio/sfx.json. Rebuild with `python -I tools/audio/build_sfx.py heal_chime petrol_sip roof_over acid_line saucer_lock`. The two Sound takes in tools/audio/van.wav and tools/audio/hose.wav supply individual drooping tines, suction and spray. The scrape gives way to all four tyres within 9 ms of each other. The saucer closes a small switch and focuses its ballast noise.
+
+Checked the edits, counts, radii, fixed pitch and sample lengths. Peak times were 4.67–5.65 ms for acid_line and 1.43–2.77 ms for saucer_lock. Fourfold oversampling gave a maximum of 0.808. The 200 ms mix levels in table order are −26, −22, −20, −16 and −18 LUFS. The chime sits just above coin_pickup (−27), the roof matches flip and the spit is 2.5 dB above alien_shot. Full tools/audio/check.py passed with zero faults.
+
+No in-game, network or long repetition test. At review time the five names were absent from the game code on dustin. Use one acid_line per line before damage. Pitch and texture sweep past in mono, so literal left-to-right travel needs the emitter to move. Confirm the petrol trigger too, as the siphon in habits.gd currently restores health.
