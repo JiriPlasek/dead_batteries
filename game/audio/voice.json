@@ -611,5 +611,47 @@
 "board_finale_alone": [
  {"file": "board_finale_alone_1.ogg", "text": "Nobody to give it to. I'll keep it warm, then.", "secs": 4.154},
  {"file": "board_finale_alone_2.ogg", "text": "Best driver. Still me.", "secs": 2.777}
+],
+"after_the_bell": [
+ {"file": "after_the_bell_1.ogg", "text": "That's time. They're not leaving, though.", "secs": 3.373},
+ {"file": "after_the_bell_2.ogg", "text": "Shop's shut till the last one's dead. I'm not opening the door to that.", "secs": 5.592},
+ {"file": "after_the_bell_3.ogg", "text": "Time's up. Nobody's told them.", "secs": 3.168}
+],
+"going_flat": [
+ {"file": "going_flat_1.ogg", "text": "It only charges when you hit something. It says so on the box.", "secs": 5.34},
+ {"file": "going_flat_2.ogg", "text": "You're running away. It can tell when you're running away.", "secs": 4.43},
+ {"file": "going_flat_3.ogg", "text": "That battery's going. Hit something. Anything.", "secs": 4.604}
+],
+"dented": [
+ {"file": "dented_1.ogg", "text": "That's left a dent. It won't take as much now.", "secs": 4.415},
+ {"file": "dented_2.ogg", "text": "I can beat that out for you. For money.", "secs": 3.607}
+],
+"level_easy": [
+ {"file": "level_easy_1.ogg", "text": "Stabilisers. Nobody's judging. I'm judging.", "secs": 4.645},
+ {"file": "level_easy_2.ogg", "text": "That's the one with the little wheels on.", "secs": 3.079}
+],
+"level_norm": [
+ {"file": "level_norm_1.ogg", "text": "That's how I play it. I've never won.", "secs": 3.639},
+ {"file": "level_norm_2.ogg", "text": "That's the proper one. You'll lose. Everybody loses.", "secs": 5.014}
+],
+"level_worse": [
+ {"file": "level_worse_1.ogg", "text": "No refunds. It says so on the wall.", "secs": 3.904},
+ {"file": "level_worse_2.ogg", "text": "I only put that one in as a joke.", "secs": 2.895}
+],
+"won_norm": [
+ {"file": "won_norm_1.ogg", "text": "You've won. Nobody wins. I haven't got anything prepared.", "secs": 5.523},
+ {"file": "won_norm_2.ogg", "text": "Twenty years I've run this table. I'm going to have to go and find the trophy.", "secs": 6.133}
+],
+"won_worse": [
+ {"file": "won_worse_1.ogg", "text": "That setting was a joke. I made that up. You've just beaten a joke.", "secs": 5.997},
+ {"file": "won_worse_2.ogg", "text": "No refunds, I said. I think I might owe you one.", "secs": 4.542}
+],
+"lost_close": [
+ {"file": "lost_close_1.ogg", "text": "That close. I'm not even laughing.", "secs": 3.445},
+ {"file": "lost_close_2.ogg", "text": "He had that much left. I'm showing you with my fingers. You can't see my fingers.", "secs": 6.837}
+],
+"further": [
+ {"file": "further_1.ogg", "text": "That's further than you've ever got. Still dead, though.", "secs": 4.456},
+ {"file": "further_2.ogg", "text": "New record, that. Write it down. In pencil.", "secs": 4.789}
 ]
 }

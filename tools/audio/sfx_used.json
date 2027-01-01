@@ -2267,5 +2267,37 @@
 "lightswitch19",
 "street_buzz2"
 ],
-"happy_tune": []
+"happy_tune": [],
+"after_the_bell": [
+"bell_waiter",
+"metal_hit90",
+"mill_bell",
+"pub_boo"
+],
+"flat_warn": [
+"bugzap",
+"toyquad_beeps"
+],
+"flat_loop": [
+"hv_weld",
+"motor_long"
+],
+"flat_over": [
+"motor_long",
+"switch42"
+],
+"dent": [
+"car_metal1",
+"metal_creak13",
+"metal_hit90"
+],
+"dent_out": [
+"car_metal1",
+"metal_hit90"
+],
+"level_turn": [
+"button64",
+"metal_hit90",
+"switch42"
+]
 }

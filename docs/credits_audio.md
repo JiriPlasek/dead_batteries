@@ -67,17 +67,18 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Trailer Instruments Designed (GDC 2020) | 344 Audio | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | xray_zoom |
 | Ultimate Chess SFX (GDC 2023) | 344 Audio | https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | cant_afford, clamp_on, eye_close, eye_open, lock, power_cut, shutter_close, shutter_open, stamp_back |
 | Zombie Specimens Vol. 2 (GDC 2023) | 344 Audio | https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | zombie_idle |
-| Buttons and Switches (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | battery_empty_click, car_switch_click, lighter_light, lighter_strike, mains_back, mains_sag, neon_off, neon_on, switch_on |
+| Buttons and Switches (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | battery_empty_click, car_switch_click, flat_over, level_turn, lighter_light, lighter_strike, mains_back, mains_sag, neon_off, neon_on, switch_on |
 | ICE BLOCK (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | shatter_ice |
 | Scratch - Multi-Surface Fingernail Scratches (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | grab_car |
 | The Closet (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | block_arms, block_hit, body_fall_concrete, cloth_rustle, punch_light, stumble |
 | The Kitchen (GDC 2016) | 3maze | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | estate_fall, estate_rattle |
 | DRONEA (GDC 2019) | 3maze | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | worm_dive, worm_rumble_loop |
+| Electric Motors (GDC 2019) | 3maze | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | flat_loop, flat_over |
 | FINAL IMPACT (GDC 2019) | 3maze | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bottle_hit, bottle_smash |
 | Bathroom (GDC 2018) | Airborne Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | sneeze_giant, torch_loop |
 | Battlefield Howitzers (GDC 2019) | Airborne Sound | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | supersonic |
 | Elements Metal (GDC 2019) | Airborne Sound | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | rat_bite, tear_metal, worm_bite |
-| Half & Half Sound FX Pack 1 (GDC 2018) | Airborne Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | crowd_boo, crowd_gasp, crowd_ooh |
+| Half & Half Sound FX Pack 1 (GDC 2018) | Airborne Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | after_the_bell, crowd_boo, crowd_gasp, crowd_ooh |
 | Household (GDC 2018) | Airborne Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | chair_scrape |
 | Human (GDC 2018) | Airborne Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bone_xray, heartbeat_loop |
 | Organic Whooshes (GDC 2019) | Airborne Sound | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | double_jump, paper_shot, whoosh_light |
@@ -141,7 +142,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | The Gym - Sounds Of Bodybuilding (GDC 2018) | Christophe Davaille | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | coffin_open |
 | Paper Foley (GDC 2026) | Cinematic Sound Design | https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | board_down, board_mvp, board_sheet, board_strip, board_title, board_up, paper_burst, paper_shot, paper_storm, sneeze_gale |
 | Battle Crowd (GDC 2015) | Coll Anderson | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | crowd_cheer, horde_scream, rush_drums_loop |
-| Car Destruction (GDC 2015) | Coll Anderson | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | beer_hit, crash_heavy, crash_light, grab_car, scrape_loop, tear_metal, worm_bite |
+| Car Destruction (GDC 2015) | Coll Anderson | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | beer_hit, crash_heavy, crash_light, dent, dent_out, grab_car, scrape_loop, tear_metal, worm_bite |
 | Dog (GDC 2015) | Coll Anderson | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | coyote_bite, coyote_growl, lunge_snarl |
 | Gore (GDC 2015) | Coll Anderson | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bone_break, bone_break_arm, bone_break_jaw, bone_break_nose, punch_nose |
 | Metal Movement (GDC 2020) | Coll Anderson | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | shot_saw |
@@ -206,7 +207,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Pub Foley (GDC 2020) | Glitchedtones | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bottle_break, bottle_hit, bottle_set, bottle_tip |
 | Designed Fire (GDC 2018) | Gregor Quendel | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | boiler_blow, estate_fall, lighter_flame_loop, lighter_light, nitro_loop, torch_loop |
 | Mugs (GDC 2017) | Griffin Sound Design | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | block_arms, board_down, board_mvp, board_strip, board_title, body_fall_concrete, bottle_break, bottle_tip, car_place_on_table, car_set_down, crowd_chant_loop, fist_on_table, headbutt, kick_shin, ko_bell, punch_heavy, table_bump, tooth_on_table |
-| High Voltage Electricity - The Essential Collection (GDC 2018) | Hear and Now Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | boiler_blow, dustin_battery_hit, dustin_battery_loop, heart_car_loop, jumpstart_done, rail_charge, zap |
+| High Voltage Electricity - The Essential Collection (GDC 2018) | Hear and Now Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | boiler_blow, dustin_battery_hit, dustin_battery_loop, flat_loop, heart_car_loop, jumpstart_done, rail_charge, zap |
 | Office Equipment and Supplies (GDC 2018) | Hear and Now Sound | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | paper_burst, paper_storm |
 | Tape Tape Tape!! The Essential Sound Library for Tape Sounds (GDC 2020) | Hear and Now Sound | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | board_strip, paper_burst, stamp_back, web_hit, web_tear |
 | Money (GDC 2017) | Hzandbits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | buy, cash_big, coin_pickup, mains_back |
@@ -310,7 +311,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Broken (GDC 2019) | Rock The Speakerbox | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bone_break_leg, estate_fall, giant_fall, table_collapse |
 | Melee (GDC 2019) | Rock The Speakerbox | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bet_placed, block_arms, body_fall_concrete, coyote_bite, grab_car, headbutt, ink_splat, kick_leg, kick_shin, parry_clang, punch_heavy, punch_jaw, punch_light, punch_nose, punch_ribs, stamp_hit, worm_bite, worm_lunge, worm_squelch |
 | Creaking Door (GDC 2024) | Rogue Waves | https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | table_bump |
-| Druid Magic (GDC 2023) | Rogue Waves | https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | car_death, power_cut |
+| Druid Magic (GDC 2023) | Rogue Waves | https://archive.org/details/sonniss-gdc-2023-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | car_death, flat_warn, power_cut |
 | Kawaii UI (GDC 2024) | Rogue Waves | https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | teeth_bite, ui_open, web_hit |
 | Yacht & Marina (GDC 2024) | Rogue Waves | https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | wire_snap |
 | Squeaks and Creaks Two (GDC 2017) | Russell Gorsky | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | rat_trap_snap, teeth_yelp |
@@ -326,7 +327,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Monsters (GDC 2020) | SmartSoundFX | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | zombie_idle |
 | Nature South Africa (GDC 2020) | SmartSoundFX | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | amb_desert |
 | Spanish Crowds (GDC 2026) | Sonik Sound Library | https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | crowd_cheer |
-| Toy Quadcopter (GDC 2026) | Sonik Sound Library | https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | drone_loop |
+| Toy Quadcopter (GDC 2026) | Sonik Sound Library | https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | drone_loop, flat_warn |
 | Animal Farm (GDC 2016) | Sound Ex Machina | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | horn_g |
 | Laughs (GDC 2015) | Sound Ex Machina | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | giant_laugh |
 | PAPER & CARDBOARD (GDC 2018) | Sound Ex Machina | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | car_pickup_from_box |
@@ -340,11 +341,11 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Screams & Shouts 2 - Humans (GDC 2016) | SoundBits | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | giant_groan, pain_m, toy_soldier_shout |
 | Screams & Shouts 2 - Monsters (GDC 2016) | SoundBits | https://archive.org/details/sonniss-gdc-2016-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | zombie_death |
 | Antiques (GDC 2019) | SoundBits | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | buy, dustin_knives_out, dustin_ram, estate_fall, estate_rattle |
-| Just Impacts - Extension II (GDC 2017) | SoundBits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | crash_heavy, crash_light, rail_shot |
+| Just Impacts - Extension II (GDC 2017) | SoundBits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | after_the_bell, crash_heavy, crash_light, dent, dent_out, level_turn, rail_shot |
 | Open & Close (GDC 2017) | SoundBits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | beer_open, board_cap |
 | Rc Cars - Reely Core Buggy (GDC 2020) | SoundBits | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | car_motor_start, car_pickup_from_box, motor_load_loop, motor_loop, servo_twitch, switch_on |
 | Rummage (GDC 2018) | SoundBits | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | estate_fall, estate_rattle, fist_on_table, fist_on_table_far, plastic_break |
-| Unsettling Creaks and Squeaks (GDC 2017) | SoundBits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | amb_alien_night, lamp_swing, lino_heave |
+| Unsettling Creaks and Squeaks (GDC 2017) | SoundBits | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | amb_alien_night, dent, lamp_swing, lino_heave |
 | Vox Bestiae - Source Elements (GDC 2026) | SoundBits | https://archive.org/details/sonniss-gdc-2026-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bloater_gurgle, insect_screech, worm_die, worm_hiss |
 | Closets Small Doors (GDC 2020) | SoundFxwizard | https://archive.org/details/sonniss-gdc-2020-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | car_set_down, dustin_lid_close, dustin_ram, fist_on_table_far |
 | Beehive (GDC 2017) | SoundHolder | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | wasps_loop |
@@ -366,7 +367,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Gore Toolkit HD (GDC 2015) | Soundopolis | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | bone_break_nose, bone_break_skull, bullet_impact_flesh, punch_nose |
 | Halloween 101 (GDC 2017) | Soundopolis | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | estate_fall, window_break |
 | Heavy Metal! (GDC 2017) | Soundopolis | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | clamp_on, lamp_swing, scrape_loop, tear_metal |
-| Percussion 01 (GDC 2015) | Soundopolis | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | defeat_sting, happy_bell, rush_drums_loop, rush_over |
+| Percussion 01 (GDC 2015) | Soundopolis | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | after_the_bell, defeat_sting, happy_bell, rush_drums_loop, rush_over |
 | Sci-Fi Electric (GDC 2015) | Soundopolis | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | neon_buzz_loop, neon_off, neon_on |
 | Water 01 (GDC 2015) | Soundopolis | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | plughole_loop |
 | Audience Reactions (GDC 2018) | Soundrangers | https://archive.org/details/sonniss-gdc-2018-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | crowd_cheer, reveal_legendary |
@@ -390,6 +391,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Marbles (GDC 2019) | The Sound Pack Tree | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | tooth_on_table |
 | This Library Sucks (GDC 2019) | The Sound Pack Tree | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | dustin_suck_loop, plughole_loop |
 | Trains (GDC 2019) | The Sound Pack Tree | https://archive.org/details/sonniss-gdc-2019-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | freeze_blast, stamp_out |
+| Antique Mills (GDC 2017) | The Soundcatcher | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | after_the_bell |
 | Paperlife (GDC 2017) | The Soundcatcher | https://archive.org/details/sonniss-gdc-2017-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | paper_burst, paper_storm |
 | Seismic Activities (GDC 2024) | The Soundcatcher | https://archive.org/details/sonniss-gdc-2024-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | estate_fall, estate_rattle |
 | SeaMonsters 2 (GDC 2015) | TheLibrarybyEmptySea | https://archive.org/details/sonniss-gdc-2015-game-audio-bundle-normalized | Sonniss GameAudioGDC licence | alien_death |
@@ -447,6 +449,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 - **3maze -  The Closet (GDC 2016)**: person_removing_jacket_001.wav; shake_clothing_001.wav
 - **3maze -  The Kitchen (GDC 2016)**: moving_china_plates_002.wav
 - **3maze - DRONEA (GDC 2019)**: rumble_f_001.wav
+- **3maze - Electric Motors (GDC 2019)**: motor_long_006.wav
 - **3maze - FINAL IMPACT (GDC 2019)**: glass_bottle_smash_005.wav
 - **Airborne Sound - Bathroom (GDC 2018)**: Aerosol Can,Shaving Cream,Squirt,Watery,Long,x3 - bubbly and thin.wav
 - **Airborne Sound - Battlefield Howitzers (GDC 2019)**: Howitzer,M101,C3,105 mm,Distant,Right Side,Shot,Explode,Crack,Sweetener.wav
@@ -706,7 +709,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 - **SmartSoundFX - Monsters (GDC 2020)**: ZOMBIE Idle 04.wav
 - **SmartSoundFX - Nature South Africa (GDC 2020)**: AMBIENCE Desert Soft Day.wav
 - **Sonik Sound Library - Spanish Crowds (GDC 2026)**: CRWDCheer_Small Club, 50 People, Crowd, Spanish, Cheering and Applause-Surround_KSL_KS015.wav
-- **Sonik Sound Library - Toy Quadcopter (GDC 2026)**: AERORadio_Quadcopter, Toy, Flying Sustained Close to Mic_KSL_KS013.wav
+- **Sonik Sound Library - Toy Quadcopter (GDC 2026)**: AERORadio_Quadcopter, Toy, Flying Sustained Close to Mic_KSL_KS013.wav; AERORadio_Quadcopter, Toy, Turn On, Turn Off, Syncing, Calibrate, Beeps_KSL_KS013.wav
 - **Sound Ex Machina -  Animal Farm (GDC 2016)**: Gooses honking and moving around the yard.wav
 - **Sound Ex Machina - Laughs (GDC 2015)**: Middle-aged half hearted male laughter 06.M.wav
 - **Sound Ex Machina - PAPER & CARDBOARD (GDC 2018)**: Opening a large cardboard package 04.wav
@@ -770,6 +773,7 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 - **The Sound Pack Tree - Marbles (GDC 2019)**: 247405 - Small Marble Throw-In 05.wav
 - **The Sound Pack Tree - This Library Sucks (GDC 2019)**: 222400 - Dynamic Vacuum Suction 01 - Loop.wav; 253203 - Drain Suction 03.wav
 - **The Sound Pack Tree - Trains (GDC 2019)**: 166000 - Steam Blasts.wav
+- **The Soundcatcher - Antique Mills (GDC 2017)**: ANTIQUE_MILL_BELL_RING_01.wav
 - **The Soundcatcher - Paperlife (GDC 2017)**: Paper_Newspaper_Light_Movement_01.wav
 - **The Soundcatcher - Seismic Activities (GDC 2024)**: Kitchen_Cupboard_Impact_Rattle_Vibrate_Rumble_Mkh8040Seismic_Activities_2.Wav
 - **TheLibrarybyEmptySea - SeaMonsters 2 (GDC 2015)**: TheLibrarybyMTC_TinyMonster_Pain_199_96k.wav
