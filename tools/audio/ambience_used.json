@@ -27,5 +27,20 @@
   "fridge_rhythm",
   "pub_walla14",
   "rain_shed"
+ ],
+ "amb_shelter": [
+  "fall_metal",
+  "fridge_rhythm",
+  "t_pipe_hit"
+ ],
+ "amb_sublevel": [
+  "fridge_rhythm",
+  "wineglass_hit"
+ ],
+ "amb_skirting": [
+  "fall_wood",
+  "floor_creak4",
+  "fridge_rhythm",
+  "pub_walla14"
  ]
 }

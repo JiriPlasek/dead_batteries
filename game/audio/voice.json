@@ -699,5 +699,99 @@
  {"file": "rush_sky_1.ogg", "text": "Look up. No, don't look up. Drive.", "secs": 4.312},
  {"file": "rush_sky_2.ogg", "text": "That's everything with wings. In one go.", "secs": 3.948},
  {"file": "rush_sky_3.ogg", "text": "They've found out about stairs.", "secs": 2.328}
+],
+"down_open": [
+ {"file": "down_open_1.ogg", "text": "There's a door. There was never a door there.", "secs": 3.93},
+ {"file": "down_open_2.ogg", "text": "I sealed that. I sealed it twice.", "secs": 3.353},
+ {"file": "down_open_3.ogg", "text": "That's open, then. I wouldn't. You will.", "secs": 4.489}
+],
+"down_in": [
+ {"file": "down_in_1.ogg", "text": "Nobody can hear you down there. I can. Unfortunately.", "secs": 5.562},
+ {"file": "down_in_2.ogg", "text": "Mind your head. And the rest of you.", "secs": 3.352},
+ {"file": "down_in_3.ogg", "text": "If you find a torch down there, it's mine. Dropped it in ninety-one.", "secs": 5.362}
+],
+"down_in_others": [
+ {"file": "down_in_others_1.ogg", "text": "One of you has gone down there. The rest of you still work here.", "secs": 5.014},
+ {"file": "down_in_others_2.ogg", "text": "Somebody's gone through the door. Say something nice about them.", "secs": 5.049},
+ {"file": "down_in_others_3.ogg", "text": "They went in on their own. I want that written down.", "secs": 4.391}
+],
+"down_won": [
+ {"file": "down_won_1.ogg", "text": "Well. Nobody's ever come back out of there.", "secs": 3.935},
+ {"file": "down_won_2.ogg", "text": "Take one thing. One. I've counted them.", "secs": 4.318},
+ {"file": "down_won_3.ogg", "text": "Three minutes, and you smell like a cellar.", "secs": 3.156}
+],
+"down_won_others": [
+ {"file": "down_won_others_1.ogg", "text": "They've done it. Down there. Look surprised.", "secs": 4.448},
+ {"file": "down_won_others_2.ogg", "text": "Somebody down there has more nerve than all of you.", "secs": 3.65}
+],
+"down_lost": [
+ {"file": "down_lost_1.ogg", "text": "It's thrown them out. It does that.", "secs": 3.47},
+ {"file": "down_lost_2.ogg", "text": "That's what came back up. Somebody collect it.", "secs": 4.273},
+ {"file": "down_lost_3.ogg", "text": "I said I wouldn't. Didn't I say I wouldn't?", "secs": 4.07}
+],
+"down_air": [
+ {"file": "down_air_1.ogg", "text": "Air's running low. Breathe less.", "secs": 3.707},
+ {"file": "down_air_2.ogg", "text": "You've got a minute of air. Talk about it later.", "secs": 4.21}
+],
+"down_blast_door": [
+ {"file": "down_blast_door_1.ogg", "text": "That door's closing. That's all I'm saying.", "secs": 3.839},
+ {"file": "down_blast_door_2.ogg", "text": "Weighs four tons and doesn't like anyone.", "secs": 3.369}
+],
+"down_turret_alley": [
+ {"file": "down_turret_alley_1.ogg", "text": "Red lines. They're not decoration.", "secs": 3.65},
+ {"file": "down_turret_alley_2.ogg", "text": "Walls count as road. Nobody ever remembers that.", "secs": 5.001}
+],
+"down_beans": [
+ {"file": "down_beans_1.ogg", "text": "Thirty years of beans. Somebody was very worried.", "secs": 4.744},
+ {"file": "down_beans_2.ogg", "text": "Don't open any. Drive through them.", "secs": 3.509}
+],
+"down_the_gap": [
+ {"file": "down_the_gap_1.ogg", "text": "There was a bridge. I had the money for half.", "secs": 4.001},
+ {"file": "down_the_gap_2.ogg", "text": "Nitro, then jump. Not the other way round.", "secs": 4.153}
+],
+"down_mind_the_wire": [
+ {"file": "down_mind_the_wire_1.ogg", "text": "See the wire. Be somewhere else.", "secs": 3.074},
+ {"file": "down_mind_the_wire_2.ogg", "text": "Some you jump. Some you don't. That's the whole exam.", "secs": 5.007}
+],
+"down_mines": [
+ {"file": "down_mines_1.ogg", "text": "If it ticks, don't stop to listen.", "secs": 2.896},
+ {"file": "down_mines_2.ogg", "text": "They go off behind you. So let somebody be behind you.", "secs": 4.494}
+],
+"down_lights_out": [
+ {"file": "down_lights_out_1.ogg", "text": "That'll be the fuse.", "secs": 2.153},
+ {"file": "down_lights_out_2.ogg", "text": "The lights have gone. They haven't.", "secs": 3.409}
+],
+"down_the_press": [
+ {"file": "down_the_press_1.ogg", "text": "It's got a rhythm. Learn it quickly.", "secs": 3.364},
+ {"file": "down_the_press_2.ogg", "text": "That used to do car doors. Flat ones.", "secs": 3.91}
+],
+"down_long_drop": [
+ {"file": "down_long_drop_1.ogg", "text": "There's a road round the outside. Or there's the middle.", "secs": 4.797},
+ {"file": "down_long_drop_2.ogg", "text": "Something's coming up. Be gone by then.", "secs": 3.773}
+],
+"down_take_a_number": [
+ {"file": "down_take_a_number_1.ogg", "text": "Ninety-one. You've got ninety-one. Sit down.", "secs": 4.581},
+ {"file": "down_take_a_number_2.ogg", "text": "They call your number, they open the door. Don't ask me.", "secs": 4.81}
+],
+"down_chamber": [
+ {"file": "down_chamber_1.ogg", "text": "That's far enough. Somebody lives here.", "secs": 3.45},
+ {"file": "down_chamber_2.ogg", "text": "Don't knock. It knows.", "secs": 2.77}
+],
+"down1_half": [
+ {"file": "down1_half_1.ogg", "text": "Now there's two of it. Well done.", "secs": 3.299},
+ {"file": "down1_half_2.ogg", "text": "Best before nineteen eighty-seven. Told you.", "secs": 4.248}
+],
+"down2_half": [
+ {"file": "down2_half_1.ogg", "text": "He's found the coffee button.", "secs": 2.347},
+ {"file": "down2_half_2.ogg", "text": "He's not supposed to touch that one.", "secs": 2.536}
+],
+"down3_half": [
+ {"file": "down3_half_1.ogg", "text": "They're starting to agree with each other. That's bad.", "secs": 4.085},
+ {"file": "down3_half_2.ogg", "text": "Fewer of them. Less arguing.", "secs": 3.314}
+],
+"boss_fed_up": [
+ {"file": "boss_fed_up_1.ogg", "text": "He's had enough. So have I, if anybody's asking.", "secs": 4.443},
+ {"file": "boss_fed_up_2.ogg", "text": "Four minutes. He's got somewhere to be.", "secs": 3.486},
+ {"file": "boss_fed_up_3.ogg", "text": "That's him out of patience. Finish it.", "secs": 3.756}
 ]
 }

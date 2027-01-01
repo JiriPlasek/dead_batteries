@@ -152,7 +152,43 @@ def amb_room():
     return lay(n, layers)
 
 
+def underground(freq, cutoff, flutter):
+    n = 48 * SR
+    t = np.arange(n) / SR
+    hum = np.tanh(2 * np.sin(2 * np.pi * freq * t))
+    air = around(bed("fridge_rhythm", 10, 48), (hp, 70), (lp, cutoff))
+    air *= swell(n, freq, -flutter, 0, 9)[:, None]
+    return [(air, None, -31), (pan(hum * swell(n, 49, -5, 0), .3), None, -42)]
+
+
+def amb_shelter():
+    pipe = wet(rate(dsp.load("t_pipe_hit"), .67), "big", -2)
+    crash = wet(lp(rate(dsp.load("fall_metal"), .74), 950), "big", 1)
+    return lay(48 * SR, underground(120, 1550, 7) + [
+        (pan(pipe, -.5), 7, -37), (pan(pipe, -.5), 7.68, -42),
+        (pan(crash, .6), 31.7, -34)])
+
+
+def amb_sublevel():
+    air = np.stack([loop(bp(noise(50, i), 170, 3900), 2, False) for i in (82, 83)], axis=1)
+    glass = wet(lp(rate(dsp.load("wineglass_hit"), .52), 1250), "room", -4)
+    return lay(48 * SR, underground(100, 240, 1) + [
+        (air, None, -32), (pan(glass, .36), 13, -38),
+        (pan(rate(glass, .82), -.4), 35, -41)])
+
+
+def amb_skirting():
+    room = around(bed("pub_walla14", 22, 48), (lp, 320))
+    wood = wet(lp(dsp.load("floor_creak4", 2.85, 4.5), 1450), "room", -6)
+    foot = dsp.trim(dsp.load("fall_wood"), -20, -35)
+    steps = [(pan(rate(foot, 2.6 + i % 3 * .24), p * (i - 3)), start + .124*i, -40 - i % 3)
+             for start, p in ((9, .18), (34, -.15)) for i in range(7)]
+    return lay(48 * SR, underground(50, 350, 4) + steps + [
+        (room, None, -36), (pan(wood, -.5), 17, -34), (pan(rate(wood, .68), .3), 41, -37)])
+
+
 MIX = {"amb_desert": -34, "amb_alien_night": -33, "amb_floor": -33, "amb_room": -32}
+MIX.update(amb_shelter=-33, amb_sublevel=-34, amb_skirting=-33)
 
 
 def main():

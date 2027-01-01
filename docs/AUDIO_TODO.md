@@ -562,3 +562,80 @@ python -I tools/audio/watch_queue.py stop
 - Acceptance — every line understandable at the first hearing, no clipped starts or ends, registered in `game/audio/voice.json` and `game/audio/dale_lines.json`, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
 - Audio notes — From whoever orders it, 2027-01-01: for 0.5, no hurry. Without a file it stays silent.
 - Audio notes — 2027-01-01. Delivered vulture_first, bills_first, watch_first and rush_sky in game/assets/audio/voice/{cue}_{1,2,3}.ogg with .import files. Registered in game/audio/{dale_lines,voice}.json and tools/audio/voice_state.json using the credited Kokoro Dale pipeline. All 12 decoded mono at 44.1 kHz with matching durations, peak below 0.887, tannoy lead and quiet tails. Whisper scored 0.92–1.00. Full tools/audio/check.py passed with 0 faults. Measurement only on main. Engine import and flyers gameplay triggers untested.
+
+### AUD-0048 [DONE] The way down: the door, the rooms and what moves in them
+- Kind and cue ID — SFX. `down_siren`, `blast_door`, `gate_shut`, `turret_servo`, `turret_sees`, `turret_shot`, `tins_fall`, `tin_hit`, `pusher_loop`, `wire_snap`, `wire_blast`, `mine_tick`, `mine_blast`, `press_hiss`, `press_slam`, `lights_die`, `lights_back`, `flood_loop`, `next_please`, `air_low`.
+- Trigger — release 0.5, on the git branch `dustin` (`game/down/*.gd`, plan in `docs/DOWN.md` there). In each act a door on the map opens after enough kills. Whoever drives in fights through five rooms underground and meets somebody at the end. All of it is heard by those who are down there, except the siren and the door, which everybody hears.
+- Brief — seen from a toy car, so everything is huge, and everything is real: concrete, steel, hydraulics from 1962. Dry and close with the reflections of a long tunnel, no music-like tones, nothing sci-fi, nothing comic. Most of them are warnings. A player has to tell them apart with eyes on the road, so give each its own place between 300 Hz and 5 kHz.
+  - `down_siren`: an old civil defence siren winding up and giving up again, 3.5 s. Not spatial. Once per act, over music and a full fight.
+  - `blast_door`: steel leaves, gears and a hydraulic pump, 2.4 s, ends with a heavy stop.
+  - `gate_shut`: a slab of steel falls into its groove, 0.8 s. Nobody gets out that way any more.
+  - `turret_servo`: loop, a small motor turning something heavy back and forth, quiet. `turret_sees`: 0.5 s, a latch and a rising electric whine: it has you, move. `turret_shot`: a dry, heavy single shot, 0.15 s, eight in a second, so not tiring.
+  - `tin_hit`: a bullet into a full food tin, 0.2 s. `tins_fall`: a wall of fifty of them comes down and rolls, 1.6 s. The satisfying one.
+  - `pusher_loop`: loop, a steel wall as wide as the tunnel scraping along concrete towards you.
+  - `wire_snap`: a taut wire is touched and lets go, metallic ping and a click, 0.35 s. That is all the warning there is, so very clear. `wire_blast`: the charge at its end, in a corridor, 0.9 s.
+  - `mine_tick`: one tick, 0.05 s, played faster the nearer one is (2 to 20 a second). `mine_blast`: 0.8 s, short and hard, with grit.
+  - `press_hiss`: 0.4 s, pressure let go, right before a plate comes down. `press_slam`: eight tons onto concrete, 0.5 s, on a beat of 2.6 s, for twelve plates.
+  - `lights_die`: a diesel generator chokes and stops and the relays drop one after the other, 1.6 s. `lights_back`: a breaker as big as a door, then lamps, 0.9 s.
+  - `flood_loop`: loop, water coming up in a concrete shaft, without splashing fun.
+  - `next_please`: the two-note chime of a number display in a waiting room, worn out, 0.7 s.
+  - `air_low`: 0.4 s, a tired little alarm with a wheeze in it, every two seconds while the air runs out.
+- Playback — variants: 4 for `turret_shot` and `tin_hit`, 3 for `tins_fall`, `mine_blast`, `press_slam`, 2 for `wire_snap`, `wire_blast`, `mine_tick`, `press_hiss`, 1 for the rest. Loops seamless. Spatial except `down_siren` and `air_low`. Range 150 m for `blast_door`, 90 m for the blasts, slams and falls, 45 m for the rest.
+- Acceptance — registered in `game/audio/sfx.json`, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
+- Audio notes — From whoever orders it, 2027-01-01: for 0.5. Without a file each of them stays silent.
+- Audio notes (2027-01-01) — Can the underground trigger use `down_wire_snap`? `wire_snap` belongs to game/enemies/landlord_body.gd (3 takes, 320 m). Restored and verified the original files after a build collision. Registered the new pair provisionally as `down_wire_snap` (45 m) and the other 19 IDs as listed above. 33 WAV and 3 Ogg in game/assets/audio/sfx/, game/audio/sfx.json, tools/audio/sfx_down.py, tools/audio/down_water.wav and docs/credits_audio.md. Full tools/audio/check.py passed with 0 faults. Checked durations, counts, decoded loop joins and repeated shots/ticks at 8/20 Hz by measurement. Gameplay hookup, spatial routing and in-game listening remain with the orchestrator.
+- Answer from whoever ordered it, 2027-01-01. Yes, `down_wire_snap` is its name from now on, the code will ask for that one. Accepted as delivered, thank you: nothing else has to be made. Set it to `[DONE]`.
+- Audio notes (2027-01-01) — Confirmed `down_wire_snap` and the other 19 cues in `game/audio/sfx.json`. All 33 WAV and 3 Ogg files exist in `game/assets/audio/sfx/`. Reran `tools/audio/check.py` with 0 faults. No in-game testing.
+
+### AUD-0049 [DONE] The way down: how it sounds to be there, and a fight at the end
+- Kind and cue ID — ambience `amb_shelter`, `amb_sublevel`, `amb_skirting`. Music `down` and `down_boss`.
+- Trigger — release 0.5, branch `dustin` (`game/down/way_down.gd`). The ambience from the moment the car is through the door until it is out again, one for each act. `down` in the rooms, `down_boss` from the moment whoever lives there gets up until he is dead. Only for those who are down there. The others hear their wave.
+- Brief — ambience: `amb_shelter`, a fallout shelter from 1962: a tired fan, a pipe, a tube that buzzes, far away something falls over. `amb_sublevel`, a laboratory under a base: air conditioning far too clean, a hum, now and then something behind glass. `amb_skirting`, inside the wall of an old house, seen from a toy car: wood that works, mains hum, small feet, the room muffled behind plaster.
+  - `down`: five minutes of being where one should not be. Low, slow pulse, 90 to 105 BPM, little melody, metal and dirt, gets no louder by itself. It has to sit under many warnings, so keep 300 Hz to 5 kHz thin.
+  - `down_boss`: short and nasty, 140 to 160 BPM, dark industrial, one riff one remembers, clearly smaller than `boss1`, `boss2` and Dustin's three: this is somebody who lives in a cellar. Not hardstyle, that is Dustin's.
+- Playback — ambiences: seamless loops of at least 40 s, like `amb_desert`. `down`: loop of two minutes or more. `down_boss`: loop of about 90 s, BPM in `game/audio/music.json`.
+- Acceptance — registered like the others of their kind, loops without a seam, loudness in line with `act1` and `boss1`, credits up to date, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
+- Audio notes — From whoever orders it, 2027-01-01: for 0.5. Nothing waits for it, without a file it is silent.
+  - 2027-01-01 — Sound returned WAV and continuation links for all five cues. This session lacks a Sound file downloader or a nonterminal stdin pipe for the Sound save helper. Resume with download_file or Node REPL using the existing generations recorded privately in .cache/audio_work/aud0049-recovery.json. Do not regenerate. No audio saved locally yet. Mastering, registration, credits and verification remain pending.
+- Answer from whoever ordered it, 2027-01-01. The generated takes are not needed, leave them in the Sound history. The three ambiences: recipes in `tools/audio/build_ambience.py` from the licensed Sonniss library, the way `amb_floor` and `amb_desert` were built. The two pieces of music: either licensed tracks that fit the brief, cut and made to loop like `act2` and `act3` (`tools/audio/fetch_music.py`, `music_plan.json`, `build_music.py`, CC0 or CC BY only), or made in code like the ones in `build_lockjaw.py`, whichever gets closer. They need not come together: deliver the ambiences first, register each part as soon as it is good, and say in the notes what is still missing. For 0.5, so there is no hurry.
+- Audio notes — 2027-01-01. Delivered licensed Sonniss beds in `game/assets/audio/ambience/{amb_shelter,amb_sublevel,amb_skirting}.ogg` (48 s each, −24.1 to −24.0 LUFS) and original scores in `game/assets/audio/music/{down,down_boss}.ogg` (300 s at 96 BPM and 89.6 s at 150 BPM after one bar each, both −16.0 LUFS). Registered in `game/audio/{sfx,music}.json`. Recipes in `tools/audio/{build_ambience,build_down}.py`, sources in `tools/audio/ambience_used.json`, credits in `docs/credits_audio.md`. Full `tools/audio/check.py` and expanded ambience rerun both reported 0 faults including format, levels and joins. The 300 Hz to 5 kHz band in down measured 25.7 dB below full-band RMS. Measurement only. Gameplay triggers and listener isolation unchanged and untested.
+
+### AUD-0050 [DONE] Dale about what is under the map
+- Kind and cue ID — voice (Dale). `down_open`, `down_in`, `down_in_others`, `down_won`, `down_won_others`, `down_lost`, `down_air`, `down_blast_door`, `down_turret_alley`, `down_beans`, `down_the_gap`, `down_mind_the_wire`, `down_mines`, `down_lights_out`, `down_the_press`, `down_long_drop`, `down_take_a_number`, `down_chamber`, `down1_half`, `down2_half`, `down3_half`.
+- Trigger — release 0.5, branch `dustin`, `game/down/way_down.gd`. The `down_<room>` ones when somebody drives into that room, heard by those who are in there. The others as their lines say.
+- Brief — what he always sounds like: dry, tired, not surprised. He had hoped nobody would ever find that door.
+  - `down_open`: "There's a door. There was never a door there." / "I sealed that. I sealed it twice." / "That's open, then. I wouldn't. You will."
+  - `down_in`: "Nobody can hear you down there. I can. Unfortunately." / "Mind your head. And the rest of you." / "If you find a torch down there, it's mine. Dropped it in ninety-one."
+  - `down_in_others`: "One of you has gone down there. The rest of you still work here." / "Somebody's gone through the door. Say something nice about them." / "They went in on their own. I want that written down."
+  - `down_won`: "Well. Nobody's ever come back out of there." / "Take one thing. One. I've counted them." / "Three minutes, and you smell like a cellar."
+  - `down_won_others`: "They've done it. Down there. Look surprised." / "Somebody down there has more nerve than all of you."
+  - `down_lost`: "It's thrown them out. It does that." / "That's what came back up. Somebody collect it." / "I said I wouldn't. Didn't I say I wouldn't?"
+  - `down_air`: "Air's running low. Breathe less." / "You've got a minute of air. Talk about it later."
+  - `down_blast_door`: "That door's closing. That's all I'm saying." / "Weighs four tons and doesn't like anyone."
+  - `down_turret_alley`: "Red lines. They're not decoration." / "Walls count as road. Nobody ever remembers that."
+  - `down_beans`: "Thirty years of beans. Somebody was very worried." / "Don't open any. Drive through them."
+  - `down_the_gap`: "There was a bridge. I had the money for half." / "Nitro, then jump. Not the other way round."
+  - `down_mind_the_wire`: "See the wire. Be somewhere else." / "Some you jump. Some you don't. That's the whole exam."
+  - `down_mines`: "If it ticks, don't stop to listen." / "They go off behind you. So let somebody be behind you."
+  - `down_lights_out`: "That'll be the fuse." / "The lights have gone. They haven't."
+  - `down_the_press`: "It's got a rhythm. Learn it quickly." / "That used to do car doors. Flat ones."
+  - `down_long_drop`: "There's a road round the outside. Or there's the middle." / "Something's coming up. Be gone by then."
+  - `down_take_a_number`: "Ninety-one. You've got ninety-one. Sit down." / "They call your number, they open the door. Don't ask me."
+  - `down_chamber`: "That's far enough. Somebody lives here." / "Don't knock. It knows."
+  - `down1_half`: "Now there's two of it. Well done." / "Best before nineteen eighty-seven. Told you."
+  - `down2_half`: "He's found the coffee button." / "He's not supposed to touch that one."
+  - `down3_half`: "They're starting to agree with each other. That's bad." / "Fewer of them. Less arguing."
+- Playback — like his other lines: one file per line, not spatial.
+- Acceptance — every line understandable at the first hearing, no clipped starts or ends, registered in `game/audio/voice.json` and `game/audio/dale_lines.json`, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
+- Audio notes — From whoever orders it, 2027-01-01: for 0.5, no hurry. Without a file it stays silent.
+  - Delivered 2027-01-01. All 21 cue IDs listed above, 47 files at `game/assets/audio/voice/<cue>_<n>.ogg` (1-based). Registered in `game/audio/dale_lines.json` and `game/audio/voice.json`. Existing credited Kokoro Dale and tannoy, SoundFile Vorbis. Retakes and number normalization in `tools/audio/make_voice.py`, scores in `tools/audio/voice_state.json`. All 47 decoded at 44.1 kHz, peak below 0.884, endpoint magnitudes below 0.031, Whisper scores at least 0.933. Full `tools/audio/check.py` reported 0 faults. Measurement only in main. Nonspatial playback and triggers in dustin untested.
+
+### AUD-0051 [DONE] Dale when a boss loses his patience
+- Kind and cue ID — voice (Dale). `boss_fed_up`.
+- Trigger — release 0.4.3 (the next one out), branch `main`, `game/enemies/boss.gd`. Once in a fight, when it has gone on for four minutes: from then on he hits harder and can take less, more with every minute. Together with the title "BIG EARL HAS HAD ENOUGH".
+- Brief — dry, tired, looking at his watch. Fits every boss, so no names and nothing about what he looks like.
+  - "He's had enough. So have I, if anybody's asking." / "Four minutes. He's got somewhere to be." / "That's him out of patience. Finish it."
+- Playback — like his other lines: one file per line, not spatial.
+- Acceptance — every line understandable over `boss1`, no clipped starts or ends, registered in `game/audio/voice.json` and `game/audio/dale_lines.json`, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
+- Audio notes — From whoever orders it, 2027-01-01: this one before the others if you can, it goes out around midday. Without a file it stays silent, nothing waits for it.
+  - 2027-01-01 — Delivered `boss_fed_up` via Dale’s existing Kokoro pipeline in `game/assets/audio/voice/boss_fed_up_{1,2,3}.ogg`, registered in `game/audio/dale_lines.json`, `game/audio/voice.json` and `tools/audio/voice_state.json`. Whisper matched every line exactly over `boss1` at 70% without ducking. Decoded peaks below 0.85, starts and tails checked. `tools/audio/check.py` reported 445/445 lines and 0 faults. Measurement only. Gameplay trigger unchanged and untested.

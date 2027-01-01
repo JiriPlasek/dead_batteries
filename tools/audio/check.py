@@ -60,6 +60,7 @@ teeth_rundown:2 teeth_key:4 fly_dart:4 fly_land:3 fly_bite:3
 rifles_up:3 plastic_hit:5 plastic_clatter:5 plastic_melt:2
 worm_rumble_loop worm_burst:2 worm_lunge:3 worm_bite:2 worm_hiss:2 worm_die:2 worm_squelch:4 worm_dive:2 grab_car:4 tear_metal:5 heart_car_loop bet_placed:2 bet_lost
 fist_on_table:4 fist_on_table_far:3 tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
+down_siren blast_door gate_shut turret_servo turret_sees turret_shot:4 tins_fall:3 tin_hit:4 pusher_loop down_wire_snap:2 wire_blast:2 mine_tick:2 mine_blast:3 press_hiss:2 press_slam:3 lights_die lights_back flood_loop next_please air_low
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
@@ -188,7 +189,8 @@ def ambience():
     d = os.path.join(A, "ambience")
     js = json.load(open(os.path.join(J, "sfx.json"), encoding="utf-8"))
     total = 0
-    for k in ("amb_desert", "amb_alien_night", "amb_floor", "amb_room"):
+    for k in ("amb_desert", "amb_alien_night", "amb_floor", "amb_room",
+              "amb_shelter", "amb_sublevel", "amb_skirting"):
         p = os.path.join(d, k + ".ogg")
         if not os.path.exists(p):
             fault(k, "missing")

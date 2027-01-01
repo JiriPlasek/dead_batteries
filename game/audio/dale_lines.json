@@ -699,5 +699,99 @@
  "Look up. No, don't look up. Drive.",
  "That's everything with wings. In one go.",
  "They've found out about stairs."
+],
+"down_open": [
+ "There's a door. There was never a door there.",
+ "I sealed that. I sealed it twice.",
+ "That's open, then. I wouldn't. You will."
+],
+"down_in": [
+ "Nobody can hear you down there. I can. Unfortunately.",
+ "Mind your head. And the rest of you.",
+ "If you find a torch down there, it's mine. Dropped it in ninety-one."
+],
+"down_in_others": [
+ "One of you has gone down there. The rest of you still work here.",
+ "Somebody's gone through the door. Say something nice about them.",
+ "They went in on their own. I want that written down."
+],
+"down_won": [
+ "Well. Nobody's ever come back out of there.",
+ "Take one thing. One. I've counted them.",
+ "Three minutes, and you smell like a cellar."
+],
+"down_won_others": [
+ "They've done it. Down there. Look surprised.",
+ "Somebody down there has more nerve than all of you."
+],
+"down_lost": [
+ "It's thrown them out. It does that.",
+ "That's what came back up. Somebody collect it.",
+ "I said I wouldn't. Didn't I say I wouldn't?"
+],
+"down_air": [
+ "Air's running low. Breathe less.",
+ "You've got a minute of air. Talk about it later."
+],
+"down_blast_door": [
+ "That door's closing. That's all I'm saying.",
+ "Weighs four tons and doesn't like anyone."
+],
+"down_turret_alley": [
+ "Red lines. They're not decoration.",
+ "Walls count as road. Nobody ever remembers that."
+],
+"down_beans": [
+ "Thirty years of beans. Somebody was very worried.",
+ "Don't open any. Drive through them."
+],
+"down_the_gap": [
+ "There was a bridge. I had the money for half.",
+ "Nitro, then jump. Not the other way round."
+],
+"down_mind_the_wire": [
+ "See the wire. Be somewhere else.",
+ "Some you jump. Some you don't. That's the whole exam."
+],
+"down_mines": [
+ "If it ticks, don't stop to listen.",
+ "They go off behind you. So let somebody be behind you."
+],
+"down_lights_out": [
+ "That'll be the fuse.",
+ "The lights have gone. They haven't."
+],
+"down_the_press": [
+ "It's got a rhythm. Learn it quickly.",
+ "That used to do car doors. Flat ones."
+],
+"down_long_drop": [
+ "There's a road round the outside. Or there's the middle.",
+ "Something's coming up. Be gone by then."
+],
+"down_take_a_number": [
+ "Ninety-one. You've got ninety-one. Sit down.",
+ "They call your number, they open the door. Don't ask me."
+],
+"down_chamber": [
+ "That's far enough. Somebody lives here.",
+ "Don't knock. It knows."
+],
+"down1_half": [
+ "Now there's two of it. Well done.",
+ "Best before nineteen eighty-seven. Told you."
+],
+"down2_half": [
+ "He's found the coffee button.",
+ "He's not supposed to touch that one."
+],
+"down3_half": [
+ "They're starting to agree with each other. That's bad.",
+ "Fewer of them. Less arguing."
+],
+"boss_fed_up": [
+ "He's had enough. So have I, if anybody's asking.",
+ "Four minutes. He's got somewhere to be.",
+ "That's him out of patience. Finish it."
 ]
 }

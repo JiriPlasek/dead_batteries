@@ -5,6 +5,7 @@ assets/characters/crowd/*.glb                        never: the game uses the ba
 assets/audio/music/act3*                             0.5
 assets/audio/music/boss3*                            0.5
 assets/audio/music/dustin_*                          0.5
+assets/audio/music/down*                             0.5
 assets/characters/machines/dustin*                   0.5
 assets/characters/machines/teeth*                    0.5
 assets/skies/rogland_clear_night*                    never: area_night.hdr is made from it
