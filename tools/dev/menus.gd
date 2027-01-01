@@ -76,6 +76,16 @@ func _ready() -> void:
 				var far := Far.new()
 				m.multiplayer.multiplayer_peer = far
 				m.menu.open(Menu.V.OVER)
+			"lobby_guest":
+				# The lobby the same way: he may look, and turn nothing.
+				Net.host(false)
+				for i in bots:
+					Net.add_bot()
+				m.multiplayer.multiplayer_peer = Far.new()
+				m.menu.open(Menu.V.LOBBY)
+				await get_tree().create_timer(0.3).timeout
+				var knobs := m.menu.find_children("Less*", "Button", true, false) + m.menu.find_children("More*", "Button", true, false)
+				print("a guest finds %d arrows for the rules%s" % [knobs.size(), "" if knobs.is_empty() else " BAD: " + str(knobs)])
 			"over", "won":
 				if Net.players.is_empty():
 					Net.host(false)

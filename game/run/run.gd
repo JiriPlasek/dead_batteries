@@ -973,7 +973,7 @@ func _purses(e: Dictionary[int, int]) -> void:
 ## What a kill is worth compared with what stands in the table of enemies, for one to eight people. More people means more
 ## enemies and everybody is paid for all of them, so each one is worth less. What they meet can take more as well, so a table
 ## earns a little more each than somebody alone: two a tenth, four a third.
-const PAY: Array[float] = [0.80, 0.53, 0.42, 0.33, 0.29, 0.265, 0.245, 0.23]
+const PAY: Array[float] = [0.80, 0.56, 0.43, 0.33, 0.29, 0.265, 0.245, 0.23]
 
 
 static func share_of(people: int) -> float:

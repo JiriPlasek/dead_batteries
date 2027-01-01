@@ -98,6 +98,10 @@ func _ready() -> void:
 			_report(was)
 			was = run.phase
 			phase_t = Net.now()
+			if App.has("endless"):
+				# Whoever really gets this far has been down once at the most. The dents of more than that are nobody's.
+				for c: Car in Game.cars.all.values():
+					c.dents = mini(c.dents, 1)
 			if was == Run.P.SHOP:
 				await _shop()
 				run.say_ready()

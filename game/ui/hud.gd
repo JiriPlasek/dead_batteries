@@ -695,7 +695,7 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		_str(Look.big, o + Vector2(0, -90.0 * s), "DEAD BATTERY", 84, Look.RED, 1)
 		if _killer != "":
 			_str(Look.bold, o + Vector2(0, (-172.0 if _lesson == "" else -214.0) * s), "Killed by %s" % _killer, 30, Look.AMBER, 1)
-			_str(Look.hand, o + Vector2(0, -180.0 * s), _lesson, 24, Look.PAPER, 1)
+			_str(Look.bold, o + Vector2(0, -181.0 * s), _lesson, 28, Look.PAPER, 1)
 		if Net.players.size() == 1:
 			_str(Look.semi, o + Vector2(0, -46.0 * s), ["That was the spare." if Difficulty.spares() > 0 else "There are no spares.", "Fitting the last spare.", "Fitting a spare. There is one more."][clampi(Game.run.spares, 0, 2)], 30, Look.PAPER, 1)
 		elif Game.cars.alive_cars().is_empty():

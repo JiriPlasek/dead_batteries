@@ -58,7 +58,7 @@ const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## How hard they hit so many people, and how much more they can take for everybody who sits down. One or two have nobody, or
 ## only one, who picks them up. From three on somebody always does, so there it has to hurt more.
-const BITE: Array[float] = [0.74, 0.84, 1.0, 1.08, 1.12, 1.16, 1.20, 1.24]
+const BITE: Array[float] = [0.74, 0.80, 0.94, 1.08, 1.12, 1.16, 1.20, 1.24]
 const TOUGHER := 0.13
 ## The third act has no mercy with anybody: one or two people are hit as hard as a full table, and they get so much more of a
 ## crowd than their share is according to these numbers.
