@@ -31,6 +31,12 @@ static func medal() -> int:
 	return 0
 
 
+## What is engraved on the trophy for a setting: {"name", "car", "people", "secs", "date"}, or nothing if there is none.
+static func plate(id: String) -> Dictionary:
+	var d := of(id)
+	return d.get("first", {"name": str(Profile.data["name"]), "car": "", "people": 1, "secs": d["fast"], "date": ""}) if int(d["wins"]) > 0 else {}
+
+
 ## Steps that there are to be made before somebody has won.
 static func goal() -> int:
 	return Content.ACTS_BUILT * STEPS
@@ -72,9 +78,12 @@ static func reached(id: String, step: int) -> bool:
 	return more
 
 
-static func beaten(id: String, secs: float) -> void:
+## ...and all the way. The first time goes on the plate, whatever they call themselves and drive later.
+static func beaten(id: String, secs: float, car := "", people := 1) -> void:
 	var d := of(id)
 	d["wins"] += 1
+	if not d.has("first"):
+		d["first"] = {"name": str(Profile.data["name"]), "car": car, "people": people, "secs": roundi(secs), "date": Time.get_date_string_from_system()}
 	d["fast"] = roundi(secs) if int(d["fast"]) <= 0 else mini(roundi(secs), d["fast"])
 	Profile.stat("wins", 1)
 
