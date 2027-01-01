@@ -49,7 +49,9 @@ def render(k, d, i):
     if k == "wind_up":
         # A leading dry catch and a reverse gust. Strain follows the intake
         # and stays high until the last few milliseconds.
-        cut("paper_burst", 0, .81, .81*r, .233, take=i+1, band=(510, 7500))
+        cut("paper_burst", 0, .45, .81*r, .233, take=i+1, band=(510, 5900))
+        cut("scales", 0, .61, .49, .65, [.57, .923][i], attack=.039, release=.29)
+        cut("sail", 0, .37, .62, .69, [2.18, 1.73][i], attack=.044, release=.32)
         cut("sail", 0, .78, .67, d, 1.38+.37*i, end_speed=1.46,
             envelope=lambda t: .15+t**1.4)
         cut("scales", 0, .62, .39, d, .86, end_speed=1.14, envelope=lambda t: .3+t)
@@ -59,15 +61,19 @@ def render(k, d, i):
         air.cut("felt", 0, 1, .61, d, .837)
         f.put(air.x[::-1], 0, .91, attack=.14, release=.004)
     elif k == "beat":
+        # Start inside the gust. The moving air and the sail fill together.
         cut("felt", 0, 1.24, .61*r, .79, .871, band=(45, 2050))
         cut("paper_burst", 0, .41, .67, .334, take=i+1, band=(260, 4100))
-        cut("felt", .19, .56, .42, .91, 5.112, release=.22)
-        cloth(.027, .8, .34*r, .76)
-        cut("sail", .015, .62, .54, .93, 2.71+i*.48, release=.34)
-        gust(.139, 1.03, 1.05, .34*r, 1+i)
+        cut("felt", .04, .27, .42, .91, 5.112, release=.22)
+        cut("sail", 0, 1.31, .49, .65, [1.713, 2.18][i], band=(48, 1800), release=.39)
+        cut("whoosh_heavy", 0, 1.29, .41*r, .81, [.107, .042][i], take=1+i,
+            band=(42, 2200), release=.36)
+        cut("sail", .057, .84, .68, 1.11, 3.64+i*.11, attack=.12, release=.46)
         dust(.29, .22, .89)
     elif k == "shake":
         cut("scales", 0, .85, .55*r, d, 1.17, end_speed=1.18)
+        if i == 1:
+            cut("scales", .012, .87, .87, .46, .71, attack=.034, release=.122)
         cut("cloth_rustle", 0, .67, .94, .46, start=.056, take=6)
         for j, t in enumerate(1.046*(1-np.linspace(1, .05, 14)**1.56)):
             cut("scales", t, u(.46, .91), .52+j*.043, .115, u(.37, 2.01))
@@ -100,7 +106,11 @@ def render(k, d, i):
     else:
         raise KeyError(k)
     f.reflection((.048, .11), (.081, .06))
-    return f.finish(k in {"shake", "wind_up", "beat"})
+    if k == "wind_up":
+        return f.finish(True, drive=1.23, strike=1.18)
+    if k == "beat" or (k == "shake" and i == 1):
+        return f.finish(True, strike=1.23)
+    return f.finish(k == "shake")
 
 
 def register(k, d, count, mix):

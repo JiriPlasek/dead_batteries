@@ -122,6 +122,8 @@ def render(k, d, i):
             cut("bullet_impact_dirt", t+.07, .39, speed, .135, take=1+j%3)
     elif k == "wind":
         rim(0, 1, 1.04*r, .24, 0)
+        if i == 1:
+            cut("strain", .023, .56, .62, .56, 1.34, end_speed=.72, attack=.055, release=.153)
         grind(0, .61, d, .51*r, .88, 3.65, envelope=lambda t: .41+t**2)
         peel(0, d, .46, .71)
         for t in np.linspace(.08, 1.19, 17):
@@ -157,7 +159,9 @@ def render(k, d, i):
         rim(.345, 1, .69, .43)
         wet(.395, .72)
     elif k == "hiss":
-        rim(0, .78, 1.27, .116, 1)
+        rim(0, .58, 1.27, .116, 1)
+        cut("pinhole", 0, .835, .73, .74, 1.69+i*.47, end_speed=.52,
+            band=(810, 7600), attack=.023, release=.43)
         cut("pinhole", 0, .73, .5, d, 1.36, end_speed=.74, band=(1570, 1640),
             envelope=lambda t: (.17+t)*(.72+.28*np.cos(t*(9+1.4*i))))
         cut("pinhole", 0, 1, .48*r, d, .96, end_speed=.92,
@@ -230,11 +234,15 @@ def render(k, d, i):
     f.reflection((.033, .19), (.067, -.115), (.102, .067))
     if k == "creak":
         f.x[f.t > .729] = 0
+    if k == "hiss" or (k == "wind" and i == 1):
+        return f.finish(True, drive=1.39, strike=1.24 if k == "hiss" else 1.1)
     return f.finish(k in WARN)
 
 
 def register(k, d, count, mix):
+    # The old limiter left the second wind 0.406 dB lower. Keep its 200 ms mix.
     @sfx("tins_"+k, mix, range_m=130 if k in FAR else 90, voices=4 if k in FOUR else 2,
+         rel=[0, -.406] if k == "wind" else None,
          loop=k.endswith("_loop"), pitch_var=0, start=-150, end=-150, out=9)
     def takes():
         return [render(k, d, i) for i in range(count)]

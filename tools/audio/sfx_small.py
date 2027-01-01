@@ -50,6 +50,10 @@ def render(k, d, i):
             cut("blood_drip_wood", .025+j*.047, .34, 1.73-j*.12, .107,
                 take=1+(i+j)%5)
         cut("hose", .352, .51, u(.94, 1.25), .348, 6.32+i*.37, attack=.126, band=(1800, 10900))
+        if i < 2:
+            # Carry the wet front behind the spit right across the road.
+            cut("hose", .012, .99, 1.32, .431, 5.54+i*.32, end_speed=.67,
+                band=(160, 4900), attack=.039, release=.132)
         cut("beer_fizz_loop", .482, .32, 1.24, .218, i+.4, attack=.045)
     elif k == "saucer_lock":
         # Spring contact, then a cheap light focussing. A short squeak of
@@ -96,7 +100,7 @@ def render(k, d, i):
         return f.loop()
     else:
         raise KeyError(k)
-    return f.finish(k in ("acid_line", "saucer_lock"))
+    return f.finish(k in ("acid_line", "saucer_lock"), strike=1.28 if k == "acid_line" and i < 2 else 1.65)
 
 
 def register(k, d, count, mix, radius, voices):

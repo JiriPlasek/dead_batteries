@@ -78,12 +78,13 @@ class Foley:
             score += abs(np.log((energy[at+w]-energy[at]+1e-8) / (energy[at]-energy[at-w]+1e-8)))
         return np.roll(y, -at[np.argmin(score)])
 
-    def finish(self, warning=False, drive=1.6):
+    def finish(self, warning=False, drive=1.6, strike=1.65):
         x = self.x
         if warning:
-            # Keep the first strike above the moving body, even on a rising warning.
+            # Leave room for sustained air or metal under the strike. Check both
+            # the peak time and the following 40 ms windows after levelling.
             edge = np.max(abs(x[:round(.008 * SR)]))
-            gain = max(1., 1.65 * np.max(abs(x)) / edge)
+            gain = max(1., strike * np.max(abs(x)) / edge)
             x *= np.interp(self.t, [0, .008, .013], [gain, gain, 1.])
         y = np.tanh(x * drive / np.max(abs(x)))
         return dsp.fade(y, .25, 6)

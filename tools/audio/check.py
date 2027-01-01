@@ -150,6 +150,61 @@ def pitched_seams(x, name, rates):
             print("  %-36s %.2f RMS sample differences" % (label, abs(y[-1]-y[0]) / np.std(np.diff(y))))
 
 
+# A sample peak in the first 10 ms can be just a click. Check that the body
+# arrives with it. Short blows can decay and a string of catches can have gaps.
+BLOWS = {"tins_topple", "tins_join", "tins_open", "tins_squeeze", "tins_hit", "tins_off",
+         "tins_burst", "tins_spit", "tins_splat", "tins_tear", "tins_finale",
+         "moth_hit", "moth_lands", "table_jolt", "press_slam", "wire_blast"}
+
+
+def rms40(x):
+    """dB relative to the strongest complete 40 ms window, stepping one sample."""
+    n = round(.04 * dsp.SR)
+    energy = np.cumsum(np.r_[0., x.astype(np.float64) ** 2])
+    power = (energy[n:] - energy[:-n]) / n
+    db = 10 * np.log10(power + 1e-14)
+    return db - db.max()
+
+
+def body_report(k, base, x):
+    def at(ms):
+        # The window centred at 20 ms starts at sample zero.
+        return round((ms - 20) * dsp.SR / 1000)
+
+    a = rms40(x)
+    if "-v" in sys.argv:
+        # Match the review's 10 ms grid for display. Test between steps too.
+        grid = a[::round(.010 * dsp.SR)]
+        grid = grid - grid.max()
+        times = (20, 40, 60, 80, 100, 120, 170, 220, 320)
+        row = " ".join(str(round(grid[(t-20)//10])) for t in times if at(t) < len(a))
+        print(f"  {base:26s} RMS40 dB @ 20/40/60/80/100/120/170/220/320 ms: {row}")
+    if k not in WARNINGS and k not in BLOWS:
+        return
+    # The saucer relay is deliberately separate from the light locking on.
+    follow = a[at(140):at(220)+1].max() if k == "saucer_lock" else a[at(60)]
+    if a[0] - follow > 6:
+        fault(base, "first 40 ms stand %.1f dB above the body" % (a[0] - follow))
+    if k == "moth_beat":
+        # A sharp paper crack must not disguise a late rush of air.
+        for band, level in (("full", a), ("below 280 Hz", rms40(dsp.lp(x, 280, 4)))):
+            peak = 20 + np.argmax(level) * 1000 / dsp.SR
+            early = level[at(40)]
+            floor = level[at(40):at(250)+1].min()
+            if early < -3 or floor < -6 or peak >= 120:
+                fault(base, f"{band} RMS40 at 40 ms {early:.1f} dB, low to 250 ms {floor:.1f} dB, peak {peak:.1f} ms")
+    if k in {"moth_wind_up", "tins_hiss"}:
+        gap = a[0] - a[at(40):at(140)+1].min()
+        if gap > 3:
+            fault(base, "opening tick %.1f dB above the following 100 ms" % gap)
+    if k in {"acid_line", "tins_wind", "tins_hiss", "moth_shake"}:
+        # Preserve the measured dips of the accepted sweep, winding and tremolo.
+        limit = {"acid_line_3.wav": 6.5, "tins_wind_1.wav": 8, "moth_shake_1.wav": 9}.get(base, 6)
+        floor = a[:at(300)+1].min()
+        if floor < -limit:
+            fault(base, f"RMS40 drops to {floor:.1f} dB by 300 ms (limit -{limit} dB)")
+
+
 def sfx():
     js = json.load(open(os.path.join(J, "sfx.json"), encoding="utf-8"))
     names = set()
@@ -188,6 +243,8 @@ def sfx():
             if k in TIMED:
                 if len(x) != round(sr * TIMED[k]) or v["pitch_var"] != 0:
                     fault(base, "expected %.3f s at fixed pitch" % TIMED[k])
+                elif sr == dsp.SR and x.ndim == 1:
+                    body_report(k, base, x)
                 if k in WARNINGS and np.argmax(abs(x)) >= sr * .01:
                     fault(base, "warning peak outside the first 10 ms")
             if pk > 10 ** (-0.3 / 20) and not v["loop"]:
