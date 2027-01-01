@@ -43,11 +43,13 @@ differs is in that one file.
 | In a word | Easy | **Hard. This is the normal one** | Worse |
 | Meant to be won | mostly | **one run in twenty** | hardly ever |
 | Winning | counts as practice | **a trophy in brass, a golden battery beside the name** | a trophy in blackened steel, a black and red battery |
-| Spare batteries for an act: one or two people / more | 2 / 1 | **1 / none** | none / none |
+| Spare batteries for an act: alone / with somebody | 2 / 1 | **1 / none** | none / none |
 | Health and damage of enemies | 52 %, 55 % | **100 %** | 125 %, 125 % |
 | How many, how quick | 85 %, 88 % | **100 %** | 112 %, 108 % |
 | Bosses: health, pause between two things they do | 70 %, 140 % | **100 %** | 115 %, 80 % |
 | Money, medkits, price of a repair | 125 %, 200 %, 60 % | **100 %** | 90 %, 60 %, 125 % |
+| Medkits during a boss fight | come back | **what is on the table is all there is** | the same |
+| How much of a turn they count on when they aim | nothing | **85 %** | all of it |
 | Jump-starting: seconds, health afterwards | 3 s, 50 % | **4 s, 35 %** | 5 s, 25 % |
 | What going down takes off the most a car can have | nothing | **10 %** | 15 % |
 | Seconds without hurting anybody before the battery goes | 16 | **9** | 7 |
@@ -67,16 +69,23 @@ not go into the book.
    **Under the ground there is no signal.** Nobody can get at a car deep in the storm drain or the quarantine tunnel, so after five
    seconds down there shooting out of it does not count either. Driving through is as good as ever.
 3. **They catch up.** Everybody is quicker: a Shambler walks at 6.4 m/s instead of 5.4, Sprinters run at 18, Coyotes at 21, Rustlers
-   drive at 34, and a car without nitro does 32. Gunmen aim at where you are going to be.
+   drive at 34, and a car without nitro does 32. Gunmen aim at where you are going to be, and **driving in circles is no cover any
+   more**: whoever aims counts on the turn a car is in (`Car.soon`). Before, a circle was enough to be missed by everybody on the
+   table by eight metres. Now it is less than two, and what helps is doing something else than a moment ago.
 4. **Going down leaves a dent.** The car comes back with less health than it had, and the most it can have is less as well, until
    somebody pays to have it beaten out in the shop. It is drawn on the bar.
-5. **Help is scarcer.** One or two people have one spare battery for an act, three and more have each other and nothing else.
-   Jump-starting takes longer and gives back less. Medkits are rarer, and no longer likelier the worse off you are.
+5. **Help is scarcer.** Somebody alone has one spare battery for an act; from two people on they have each other and nothing else.
+   Jump-starting takes longer and gives back less. Medkits are rarer, and no longer likelier the worse off you are. **While a boss
+   is awake none of them comes back**: there are five on every map, the screen counts them down for everybody, and after that only
+   pieces shot off the boss have some.
 6. **You grow slower.** They take about twice as much as before, so there is less money in a wave, and what it buys gets dearer
    quicker.
 7. **Bosses do not stop.** They rest about a third less between two things they do, and a fight is meant to last three to four
    minutes. Measured on 0.4.2 it was one to two, and hardly anybody went down. Big Earl on his hands and knees could be shot to
    pieces from thirty metres away. Now every time he hits the ground, what flies up comes down on whoever keeps their distance.
+   The Landlord's guns go on shooting while he does other things, a red line on the ground says where, and the bolts go off where
+   they land; before, they hit nobody, and two thirds of what he cost came from people driving into him. Among several people there
+   is always one to pick up the others, so his and Earl's blows are harder the more of them there are (`Boss.TOGETHER`).
 8. **No single blow kills a car that is whole.** The worst there is takes 70 % of what it can have. So whoever goes down has made
    more than one mistake, and the screen names the last one.
 
@@ -84,8 +93,8 @@ not go into the book.
 
 - The book counts runs and wins per setting, and how far the best one got. The lobby shows it next to the setting, and the page at the
   end shows how far this one got, and where the best one is.
-- Whoever gets through on DEAD BATTERIES gets a trophy on the shelf in the back room, with their name, their car and the date, and
-  wears a mark beside their name at every table from then on.
+- Whoever gets through on DEAD BATTERIES gets a trophy on the rim of Dale's table, with their name, their car and the date. It is in
+  the picture every time the game starts. And they wear a mark beside their name at every table from then on.
 - Every evening leaves one line in `history.jsonl` next to the log: version, setting, how many people, how far, how long, what
   killed them. It stays on the computer. It is there so that the next numbers come from real evenings and not from ours.
 

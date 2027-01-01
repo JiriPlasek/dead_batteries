@@ -30,6 +30,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Updates as a small file next to the game, instead of the whole download | done, from 0.4.1 on |
 | Damage with a name: fire, frost, acid, electricity. Every card says what it does and does what it says, and three enemies shrug off one of the four ([below](#042-fire-frost-acid-electricity), [ELEMENTS.md](ELEMENTS.md)) | done, 0.4.2 |
 | A scoreboard that says who was best: places, crown, delivery note, MVP, titles, Dale's cup | done, 0.4.2 |
+| Hard is the normal setting, made so that one run in twenty is won; one softer setting, one worse; a book of runs and wins, a trophy, a reason and a hint for every death ([DIFFICULTY.md](DIFFICULTY.md)) | done, 0.4.3 |
 | Eight new things for the shop ([PRE_APPROVED_IDEAS.md](PRE_APPROVED_IDEAS.md)) | 0.5 |
 | Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events | 0.5 |
 | In every act: an optional way down with its own boss, another one high up in the air, enemies that fly from the first act on, a till that runs away with the money ([PLAN_0.5.md](PLAN_0.5.md)) | 0.5 |
@@ -68,7 +69,7 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026, ch
 
 ## Known problems
 
-- Enemies cannot reach a car deep inside the storm drain or the quarantine tunnel. They are safe places, and they should not be.
+- Enemies still cannot reach a car deep inside the storm drain or the quarantine tunnel. They are no safe places any more, because there is no signal down there and the car goes flat, but somebody who comes in after you would be better.
 - The shock ring of a slam stays level on slopes and cuts into them.
 - Whoever loses the second act and starts again within a second or two sees the picture stand still for up to two seconds, because Arizona has to be built again. After a few seconds on the results page it is ready.
 - Whoever has their car in their hand in the middle of a run hears the fight from the middle of the map, and the boss on the table under it stands still.
@@ -79,6 +80,7 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026, ch
 
 ## Not checked
 
+- **How hard it is for people.** One run in twenty is what the normal setting is made for. It was set with computer drivers that play like a decent person; nobody has counted real evenings yet. From 0.4.3 on every finished run leaves a line in `history.jsonl` on the computer it was played on.
 - **Every kind of router.** Playing by code works between real homes. There are routers it cannot get through, strict company and mobile networks above all; the Steam version will send those through Steam's relay.
 - **The fist fight with real hands.** Length, fairness and what breaks were measured over hundreds of fights between bots. Whether it feels good is for people to say.
 - **Sound.** Music, effects and Dale were chosen by description and checked by measurement. Nobody has listened to them yet.
@@ -111,7 +113,9 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026, ch
 | `tools/dev/jumps.gd` | every named jump with the real car at every speed; which speeds land it |
 | `tools/dev/doorway.sh` | the way in over the internet, through the real public servers |
 | `tools/dev/net_tour.sh` | several copies of the game play the whole evening: wave, shop, boss, prizes, next round, lobby, another evening with other cars; one joins during the boss fight; compares what everybody saw; with house rules, and one guest falls off the table |
-| `tools/dev/act.gd` | bots play whole acts, for the balance: how long, who dies of what, where cars get stuck |
+| `tools/dev/act.gd` | bots play whole acts, for the balance: how long, who dies of what, where cars get stuck. With `--endless` there is always another spare battery, so that every wave is played in every run and what counts is how often everybody was down at once |
+| `tools/dev/hard.gd` | the rules that came with the settings: the bell, running away, no signal, circles, dents, spares, the book, medals; and that there is a hint for every way to die |
+| `tools/dev/trophies.gd` | what stands on the rim of Dale's table, with and without wins |
 | `tools/dev/ways.gd` | bots drive to places all over the map; lists those that never arrive |
 | `tools/dev/revive.gd` | the circle round a dead car, and pickups next to a full one |
 | `tools/dev/net_grab.sh` | whether a wave is as hard for a guest as for the host: who gets grabbed, what it costs, whose hits are counted |

@@ -55,7 +55,7 @@ A run ends when every car's batteries are dead at the same time.
 ### Going down
 At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for four seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. Every time leaves a **dent**: the most your car can have is a tenth less, down to half, until the shop has beaten it out.
 
-When every car is dead, one or two people have one **spare battery** for each act, which brings them back once. Three or more have each other and nothing else. While you lie there, and on the page at the end, the game says what it was, and one thing you could have done about it.
+When every car is dead, somebody alone has one **spare battery** for each act, which brings them back once. Two or more have each other and nothing else. While you lie there, and on the page at the end, the game says what it was, and one thing you could have done about it.
 
 ### How hard it is
 Hard, and that is the normal setting. Whoever hosts picks one of three in the lobby: **Stabilisers**, for seeing the sights, which counts as practice; **Dead Batteries**, the normal one; **No Refunds**, for people who have won. What differs between them, what it was learnt from and how it was measured is in [DIFFICULTY.md](DIFFICULTY.md). The rules are the same on all three:

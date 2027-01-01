@@ -1561,7 +1561,7 @@ func _run_bursts(now: float, dt: float) -> void:
 		if now < b.t0:
 			var up := Vector3.UP * 0.3
 			Game.vfx.beam(body.muzzle(b.gun), b.a.lerp(b.b, 0.5) + up, 0.07, Color(1.0, 0.16, 0.08), 0.03)
-			Game.vfx.beam(b.a + up, b.b + up, 0.16, Color(1.0, 0.16, 0.08), 0.03)
+			Game.vfx.beam(b.a + up, b.b + up, 0.22, Color(1.0, 0.16, 0.08), 0.03)
 			continue
 		while b.fired < BOLTS and now >= b.t0 + b.fired * BOLT_EVERY:
 			_fire(b.gun, b.a.lerp(b.b, b.fired / float(BOLTS - 1)), now - b.t0 - b.fired * BOLT_EVERY)
