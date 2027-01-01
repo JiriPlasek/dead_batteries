@@ -554,6 +554,7 @@ def pictures(flags):
         wear([hi], f)
         sc.render.filepath = "%s/trophy_%s.png" % (out, f)
         bpy.ops.render.render(write_still=True)
+        subprocess.run([rk.ROOT + "/.cache/venv/Scripts/python.exe", rk.HERE + "/paint_trophy.py", sc.render.filepath], check=True)
         print("PICTURE", f, flush=True)
 
 
