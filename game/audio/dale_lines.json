@@ -836,5 +836,68 @@
 "high1_gone": [
  "I'm winding him in. He gets dizzy.",
  "That's him back on the ceiling."
-]
+],
+"ll_gas": [
+ "Your gas bill.",
+ "This is your final reminder about the gas.",
+ "You are paying for everybody's heating."
+],
+"ll_inspect": [
+ "Inspection.",
+ "I have a key.",
+ "I will just have a look round.",
+ "You were given notice."
+],
+"ll_seen": [
+ "That was not in the inventory.",
+ "Damage to the property.",
+ "Noted."
+],
+"ll_hidden": [
+ "I know you are in.",
+ "I can see your shoes.",
+ "I will come back with a locksmith."
+],
+"ll_mower": [
+ "Grounds maintenance. It is in your service charge.",
+ "Keep off the grass.",
+ "The garden is communal. You are not."
+],
+"ll_dizzy": [
+ "One moment. The building is settling.",
+ "Nobody move. Least of all the building.",
+ "This is subsidence."
+],
+"boss2_inspect": [
+ "Get behind something. Anything. Get behind a shed.",
+ "He can't see round corners. I lived off that for years.",
+ "Hide. That's what I do on the first of the month."
+],
+"boss2_mower": [
+ "He's never done that before.",
+ "That's the grounds maintenance. Forty quid a month, that.",
+ "Get him to hit something. He hates paying for walls."
+],
+ "intern_no": [
+  "Wrong button. He's been doing that all week.",
+  "That was a no. Read the small print."
+ ],
+ "intern_yes": [
+  "That one's real. Move.",
+  "He means it this time.",
+  "Nine seconds. Use them."
+ ],
+ "intern_dead": [
+  "That's coming out of his wages.",
+  "It still had the film on.",
+  "First week. Last week."
+ ],
+ "intern_caught": [
+  "He had a lanyard. He had plans.",
+  "That's his probation over, then."
+ ],
+ "intern_gone": [
+  "Let him go. He'll tell them it was like that.",
+  "He'll be management in a year."
+ ]
 }

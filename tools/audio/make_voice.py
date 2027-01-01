@@ -47,10 +47,12 @@ kill_streak elite_spawn bloater_first defeat menu_welcome""".split()
 # he is standing in the room himself in these, not at the microphone
 IN_PERSON = {"fight_dale_wins", "fight_dale_loses", "table_power", "table_power_back", "board_finale", "board_finale_alone"}
 DALE_SPEED = {"board_finale_3": 0.89, "till_dead_2": 0.89, "down_lost_2": 0.86}
+DALE_SPEED.update({f"intern_yes_{i}": 1.15 for i in range(1, 4)})
 # the microphone rings for a moment before he speaks
 SQUEAL = {"menu_welcome_2", "act1_start_1", "boss2_intro_1", "victory_2"}
 # the current goes instead of the switch
 DYING = {"ll_dead"}
+LL_SHORT_TAIL = {"ll_inspect_3", "ll_seen_3"}  # Keep both hill echoes, shorten their decay.
 
 # line as written -> line as spoken. [word](/sounds/) sets the sounds, [word](+1) or (-1) moves the stress,
 # {0.9} is a pause in seconds instead of the usual one between two sentences
@@ -567,8 +569,21 @@ def make(id, event, say, speed=None, voice=None):
         y = finish(dsp.lp(dsp.hp(x, 320), 7800), -15.0)
         return np.pad(y, (0, max(1323, SR - len(y))))
     dry = speech(say, voice, speed, landlord(event))
+    if event == "intern_yes":
+        # Keep the words and shorten the empty PA lead and room decay.
+        if len(dry) > 1.81 * SR:
+            dry = dsp.rate(dry, len(dry) / (1.81 * SR))
+        y = tannoy(dry, seed)[int(.1 * SR):int(2.28 * SR)].copy()
+        y[:220] *= np.linspace(0, 1, 220)
+        y[-2205:] *= np.linspace(1, 0, 2205)
+        return finish(y)
     if landlord(event):
-        return finish(ship(dry, seed, event in DYING), LL["lufs"])
+        y = ship(dry, seed, event in DYING)
+        if id in LL_SHORT_TAIL:
+            y = y[:-int(0.41 * SR)]
+            fade = int(0.05 * SR)
+            y[-fade:] *= np.linspace(1, 0, fade)
+        return finish(y, LL["lufs"])
     return finish(in_person(dry, seed) if event in IN_PERSON else tannoy(dry, seed, id in SQUEAL))
 
 
@@ -632,7 +647,10 @@ def key(id, event, text):
             recipe.append(DV_SPEED[id])
         return hashlib.sha1(json.dumps(recipe).encode()).hexdigest()[:16]
     if landlord(event):
-        return hashlib.sha1(json.dumps([LL, SAY.get(text, text), event in DYING]).encode()).hexdigest()[:16]
+        recipe = [LL, SAY.get(text, text), event in DYING]
+        if id in LL_SHORT_TAIL:
+            recipe.append("short_tail_2")
+        return hashlib.sha1(json.dumps(recipe).encode()).hexdigest()[:16]
     return hashlib.sha1(json.dumps([RECIPE, VOICE, DALE_SPEED.get(id, SPEED), TAPE, LUFS, SAY.get(text, text), event in IN_PERSON, id in SQUEAL]).encode()).hexdigest()[:16]
 
 

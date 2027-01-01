@@ -61,8 +61,11 @@ rifles_up:3 plastic_hit:5 plastic_clatter:5 plastic_melt:2
 worm_rumble_loop worm_burst:2 worm_lunge:3 worm_bite:2 worm_hiss:2 worm_die:2 worm_squelch:4 worm_dive:2 grab_car:4 tear_metal:5 heart_car_loop bet_placed:2 bet_lost
 fist_on_table:4 fist_on_table_far:3 tooth:4 tooth_tick:6 tooth_on_table:4 bullet_casing_drop:6 glass_tinkle:6 bone_xray:3 slowmo_in slowmo_out blood_drip_wood:5 cloth_rustle:5 stumble:4 controller_drop:4 car_pickup_from_box:4 room_rain_loop
 down_siren blast_door gate_shut turret_servo turret_sees turret_shot:4 tins_fall:3 tin_hit:4 pusher_loop down_wire_snap:2 wire_blast:2 mine_tick:2 mine_blast:3 press_hiss:2 press_slam:3 lights_die lights_back flood_loop next_please air_low round_door_roll ram_burst:2 switch_hit side_door_up:2
+gas_launch:3 gas_fly_loop gas_lock:2 gas_hit:3 inspect_open inspect_charge inspect_shot inspect_hit_wall:2 inspect_seen_loop
+mower_out mower_up mower_loop mower_cut:3 mower_wall:3 mower_down mower_blade:2 mower_blade_loop
 duster_engine_loop duster_bell:3 duster_creak:2 duster_cough:3 duster_oil_loop duster_hiss duster_spray_loop duster_prop:2 duster_band duster_line duster_dive duster_plough duster_wing:2 duster_reel
-rats_sniff:3 rats_gather rats_growl:4 rats_bite:4 rats_order:2 rats_aye:3 rats_carried:2 rats_gallop_loop rats_wall:2 rats_hit:4 rats_objection:2 rats_spin_loop rats_gnaw_loop rats_snap rats_pounce:2 rats_land:2 rats_hurt:4 rats_die:2 rats_over
+intern_beep_punch intern_beep_lift intern_beep_both intern_beep_coffee intern_beep_help intern_beep_no intern_beep_yes intern_count intern_boot intern_step:4 intern_servo:3 intern_hatch:2 intern_bump:2 intern_power_down intern_hum_loop intern_servo_loop intern_swing:2 intern_punch:2 intern_tug:3 intern_lift intern_drop:3 intern_coffee intern_spin intern_page:3 intern_boom intern_eject intern_chute intern_land intern_run:4 intern_caught intern_gone
+ rats_sniff:3 rats_gather rats_growl:4 rats_bite:4 rats_order:2 rats_aye:3 rats_carried:2 rats_gallop_loop rats_wall:2 rats_hit:4 rats_objection:2 rats_spin_loop rats_gnaw_loop rats_snap rats_pounce:2 rats_land:2 rats_hurt:4 rats_die:2 rats_over
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)

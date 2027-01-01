@@ -836,5 +836,68 @@
 "high1_gone": [
  {"file": "high1_gone_1.ogg", "text": "I'm winding him in. He gets dizzy.", "secs": 3.374},
  {"file": "high1_gone_2.ogg", "text": "That's him back on the ceiling.", "secs": 2.405}
+],
+"ll_gas": [
+ {"file": "ll_gas_1.ogg", "text": "Your gas bill.", "secs": 2.439, "who": "landlord"},
+ {"file": "ll_gas_2.ogg", "text": "This is your final reminder about the gas.", "secs": 3.894, "who": "landlord"},
+ {"file": "ll_gas_3.ogg", "text": "You are paying for everybody's heating.", "secs": 3.299, "who": "landlord"}
+],
+"ll_inspect": [
+ {"file": "ll_inspect_1.ogg", "text": "Inspection.", "secs": 2.4, "who": "landlord"},
+ {"file": "ll_inspect_2.ogg", "text": "I have a key.", "secs": 2.468, "who": "landlord"},
+ {"file": "ll_inspect_3.ogg", "text": "I will just have a look round.", "secs": 2.69, "who": "landlord"},
+ {"file": "ll_inspect_4.ogg", "text": "You were given notice.", "secs": 2.58, "who": "landlord"}
+],
+"ll_seen": [
+ {"file": "ll_seen_1.ogg", "text": "That was not in the inventory.", "secs": 3.162, "who": "landlord"},
+ {"file": "ll_seen_2.ogg", "text": "Damage to the property.", "secs": 3.083, "who": "landlord"},
+ {"file": "ll_seen_3.ogg", "text": "Noted.", "secs": 1.787, "who": "landlord"}
+],
+"ll_hidden": [
+ {"file": "ll_hidden_1.ogg", "text": "I know you are in.", "secs": 2.601, "who": "landlord"},
+ {"file": "ll_hidden_2.ogg", "text": "I can see your shoes.", "secs": 2.638, "who": "landlord"},
+ {"file": "ll_hidden_3.ogg", "text": "I will come back with a locksmith.", "secs": 3.276, "who": "landlord"}
+],
+"ll_mower": [
+ {"file": "ll_mower_1.ogg", "text": "Grounds maintenance. It is in your service charge.", "secs": 5.074, "who": "landlord"},
+ {"file": "ll_mower_2.ogg", "text": "Keep off the grass.", "secs": 2.66, "who": "landlord"},
+ {"file": "ll_mower_3.ogg", "text": "The garden is communal. You are not.", "secs": 4.301, "who": "landlord"}
+],
+"ll_dizzy": [
+ {"file": "ll_dizzy_1.ogg", "text": "One moment. The building is settling.", "secs": 4.498, "who": "landlord"},
+ {"file": "ll_dizzy_2.ogg", "text": "Nobody move. Least of all the building.", "secs": 4.458, "who": "landlord"},
+ {"file": "ll_dizzy_3.ogg", "text": "This is subsidence.", "secs": 2.936, "who": "landlord"}
+],
+"boss2_inspect": [
+ {"file": "boss2_inspect_1.ogg", "text": "Get behind something. Anything. Get behind a shed.", "secs": 4.858},
+ {"file": "boss2_inspect_2.ogg", "text": "He can't see round corners. I lived off that for years.", "secs": 4.787},
+ {"file": "boss2_inspect_3.ogg", "text": "Hide. That's what I do on the first of the month.", "secs": 4.04}
+],
+"boss2_mower": [
+ {"file": "boss2_mower_1.ogg", "text": "He's never done that before.", "secs": 2.331},
+ {"file": "boss2_mower_2.ogg", "text": "That's the grounds maintenance. Forty quid a month, that.", "secs": 4.764},
+ {"file": "boss2_mower_3.ogg", "text": "Get him to hit something. He hates paying for walls.", "secs": 4.312}
+],
+"intern_no": [
+ {"file": "intern_no_1.ogg", "text": "Wrong button. He's been doing that all week.", "secs": 3.974},
+ {"file": "intern_no_2.ogg", "text": "That was a no. Read the small print.", "secs": 3.7}
+],
+"intern_yes": [
+ {"file": "intern_yes_1.ogg", "text": "That one's real. Move.", "secs": 2.18},
+ {"file": "intern_yes_2.ogg", "text": "He means it this time.", "secs": 1.841},
+ {"file": "intern_yes_3.ogg", "text": "Nine seconds. Use them.", "secs": 2.18}
+],
+"intern_dead": [
+ {"file": "intern_dead_1.ogg", "text": "That's coming out of his wages.", "secs": 2.273},
+ {"file": "intern_dead_2.ogg", "text": "It still had the film on.", "secs": 2.417},
+ {"file": "intern_dead_3.ogg", "text": "First week. Last week.", "secs": 3.078}
+],
+"intern_caught": [
+ {"file": "intern_caught_1.ogg", "text": "He had a lanyard. He had plans.", "secs": 3.308},
+ {"file": "intern_caught_2.ogg", "text": "That's his probation over, then.", "secs": 2.719}
+],
+"intern_gone": [
+ {"file": "intern_gone_1.ogg", "text": "Let him go. He'll tell them it was like that.", "secs": 4.016},
+ {"file": "intern_gone_2.ogg", "text": "He'll be management in a year.", "secs": 2.809}
 ]
 }

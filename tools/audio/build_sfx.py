@@ -27,6 +27,8 @@ PARTS.append("sfx_flyers")
 PARTS.append("sfx_down")
 PARTS.append("sfx_rats")
 PARTS.append("sfx_duster")
+PARTS.append("sfx_inspection")
+PARTS.append("sfx_intern")
 
 
 def recipes():
@@ -44,10 +46,20 @@ def one(id):
         done = []
         for i, x in enumerate(vs):
             y = x if id == "happy_tune" else sfxlib.finish(x, m)
+            if id in ("inspect_charge", "mower_down"):
+                import numpy as np
+                y = np.pad(y, (0, len(x)-len(y)))
+                if id == "inspect_charge":
+                    y[-dsp.SR//10:] = 0
             if id in ("happy_bell", "neon_on", "neon_off"):
                 # Restore the scheduled release after trimming inaudible tails.
                 import numpy as np
                 y = np.pad(y, (0, len(x)-len(y)))
+            if id in ("inspect_shot", "mower_cut"):
+                import numpy as np
+                # Preserve the initial crack above the sustained impact.
+                y[:220] *= np.linspace(1.8, 1, 220)
+                y *= .89 / np.max(np.abs(y))
             if m["rel"]:
                 y = y * dsp.g(m["rel"][i])
             vorbis = m["loop"] and id != "happy_tune"
