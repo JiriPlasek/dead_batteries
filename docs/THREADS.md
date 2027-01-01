@@ -8,7 +8,7 @@ State on 1 January 2027, 19:50. Eight threads were planned, five ran for 40 minu
 | their logs, pictures and small scripts | `.cache/threads/<name>/` in the main folder, not in git |
 | the task texts they were given | `.cache/threads/briefs/`, one file each. To be used again with what stands here added, and without what is done |
 
-A new thread begins with `sh tools/dev/adopt.sh keep/<name>`. Each of these branches already has everything in it that it was built on (`landlord` or `dustin`). What came to `main` after that (numbers of act two, 0.4.4, the plan for 0.6) is missing in all of them: **merge `main` into `landlord` and `dustin` first**, then it comes along with the merge.
+**Everything below is merged since 22:20.** `landlord` has `keep/landlord`, `main` and the fix for the lost chairs in it; `dustin` has the other four and `main`. Both compile, with all their tests. New threads begin with `sh tools/dev/adopt.sh landlord` or `… dustin`; the `keep/…` branches are only there so that nothing gets lost.
 
 | Part | Branch | State |
 |---|---|---|
@@ -50,7 +50,7 @@ Open:
 
 **The Residents' Association.** Every part of `residents.gd` good.
 
-**The Intern.** His test had not compiled since the merge: `Boss.sting()` belongs to each boss now and the test called it on the class. Mended, **not run since**. `check.sh` does not look at test scripts, which is why nobody noticed; `.cache/threads/bosses-below/.cache/work/tests.gd` loads all of them once and is worth making part of it.
+**The Intern.** His test had not compiled since the merge: `Boss.sting()` belongs to each boss now and the test called it on the class. Mended, **not run since**. `check.sh` did not look at test scripts, which is why nobody noticed; now it does (it found three more, `act.gd` among them).
 
 What all three pay goes through `Habits.bailiff()` now; not tried in a fight.
 
@@ -100,8 +100,8 @@ Open:
 ## Good to know for the next ones
 
 - **Five threads run at once.** The rest wait in the order of the plan, so what the next release needs goes first: this time both Codex threads waited from beginning to end.
-- **Stopping a thread does not stop what it has started.** Two queues went on feeding new copies of the game afterwards. Queues should end by themselves when a file is there (`.cache/stop`), and after a stop somebody has to look.
+- **Stopping a thread does not stop what it has started.** Two queues went on feeding new copies of the game afterwards. `sh tools/dev/stop.sh` in the main folder now ends every test in every copy and starts no new one until `stop.sh go`.
 - Four of the five lost time with a recursive search through the assets. Say it in the task: `git grep`, never `grep -r` over `game`.
-- The first check in a fresh copy takes about four minutes instead of a quarter of one, because it reads in the classes again.
+- The first check in a fresh copy took about four minutes instead of half a one, because it read in the classes again. `adopt.sh` brings them along now.
 - Each copy takes about 4.6 GB.
 - Small tasks are better than long lists: after 40 minutes nobody was past the second or third of up to ten points.
