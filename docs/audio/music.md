@@ -1,0 +1,43 @@
+# Original music
+
+Most of what one hears today is borrowed: good tracks under free licences that other people wrote for something else. What is ours already, and liked: Dustin's three-part score *Lockjaw* ([DUSTIN_MUSIC.md](../DUSTIN_MUSIC.md)), and `down` and `down_boss` for the way under the map. The rest should follow, one piece at a time, in the order of this page. Nothing borrowed is removed before something better of our own has been heard in its place.
+
+**What this game sounds like.** Grown-up, dirty, heavy, with a straight face. A model railway man's back room at night, and a war on his table. Not orchestral trailer music, not chiptune, not cheerful. The owner likes hard, dark, physical electronic music and wants bosses to be **heavy and frightening, with a lot of bass**. The first versions of Dustin's music were sent back three times: too festive, too simple, too mechanical. What was accepted in the end had real performances in it: guitar with dirt on it, drums with fills that are never the same twice, tension in low strings, a breath before the drop. Work like that again. How it was done stands at the end of DUSTIN_MUSIC.md.
+
+**Rules.** Original, and nobody's sound copied: no melody, sample, voice or title of an existing piece. No words. Made so that engine, guns and warnings stay readable over it: leave room between 1 and 4 kHz, no siren, beep, horn or explosion in the music that could be taken for the game. Loops without an audible seam, each with an intro that plays once. Loudness like the other tracks of its kind (`tools/audio/check.py music`). Files in `game/assets/audio/music`, data in `game/audio/music.json` with `bpm`, `loop_start`, `loop_end`, `first_beat`, `beats_per_bar` and `sections` like Dustin's, credits as own work. Takes one would need to build it again stay in `.cache/audio_work/<name>/` and are named in the report.
+
+For every finished piece also an mp3 as one would play it to somebody, `shots/audio/<name>.mp3`: intro, one loop, and for two parts the change between them. The owner listens to these.
+
+## 1. The Landlord (`landlord_1`, `landlord_2`), for 0.4.5: first
+
+The boss of act two, over a run-down Area 51 at night. A flying saucer 46 m across with old blocks of flats on its back. He owns everything here and speaks like a letter from a property company: polite, flat, final. The fight takes 2.5 to 3.5 minutes and is described in [LANDLORD.md](../LANDLORD.md).
+
+**`landlord_1`, in the air.** He hangs there like a thundercloud. Few things happen at a time and each of them is enormous: gas bottles that come down on somebody, and a light that looks for one player until he shoots. So: slow, crushing, patient. Doom and industrial, somewhere between 70 and 90 BPM, or twice that felt at half speed. A bass one feels in the table. Boilers, pipes, stairwells and transformers as percussion, out-of-tune brass or low strings that lean on one like a deadline. Long enough stretches with very little in them: when his eye opens, everything else should be able to hold its breath. What frightens is that he is in no hurry.
+
+**`landlord_2`, grounds maintenance.** He falls out of the sky, stands up on his belly, folds out six blades and becomes a spinning top as big as a stadium that runs round the arena at forty metres a second. The same theme, broken loose: fast, mechanical, brutal, 165 to 185 BPM, and if `landlord_1` runs at half of that, the change can happen on any bar. Blades that chop through the mix at the pulse of the music, riffs in circles that never quite land, a bass that swings round. When he gets dizzy and falls over the fight has 6.5 s of air; a short section every 16 to 20 s that lets go for two bars suits that even when it does not hit it exactly.
+
+Its intro accompanies the fall and the spinning up: about 6 to 8 s from the moment he drops until the blades run, the first beat of the loop is where he sets off.
+
+The game changes from one to the other on the next bar. Both must also work alone.
+
+## 2. Big Earl (`boss1_c`), for 0.5
+
+The boss of act one: a cowboy figure as high as a tower block, made of moulded plastic with paint coming off, in a model desert at noon. Slow steps, a revolver, a rope, a boot. 110 to 130 BPM. A western that has gone bad: baritone guitar through a broken amplifier, a stomp one can see coming, chains and anvils, a low male hum without words at most, and then the full weight of a metal band. Menacing, not merry: no whistling tune, no banjo joke.
+
+As soon as it is registered as `boss1_c` the game plays it in turn with the two that are there.
+
+## 3. Up in the air (`high_boss`), for 0.5
+
+One piece for all three bosses that fly: a paper aeroplane of 1974 on a fishing line over the desert, a silver weather balloon over the base, a moth of 47 m in a dark shop. One lands on them and fights on their back, high above everything, and everybody can fall. Dizzy, wide, dangerous, with wind in it. 120 to 145 BPM, driving, in a metre that leans (6/8 or 7/8 is welcome as long as one can drive to it). Less weight than the others, more height.
+
+## 4. The acts (`act1_c`, `act2_c`, `act3_c`), for 0.5 and after
+
+Ten minutes each, behind everything else. Two to three minutes before they repeat, built in layers that come and go, so that nobody gets tired of them by the third run in an evening.
+
+- `act1_c`, desert at noon: dust, twang, a dirty groove, 125 to 140 BPM. Rises from amusing to worrying.
+- `act2_c`, a closed base at night: cold, analogue, paranoid, 120 to 130 BPM. Tape loops, a pulse that is always a bit too close.
+- `act3_c`, the lino of a shop at night from two centimetres above it: claustrophobic, industrial, 170 BPM or half of it. Related to *Lockjaw*, because that is where it leads.
+
+## Delivered
+
+Nothing yet.
