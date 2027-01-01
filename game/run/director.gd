@@ -49,7 +49,7 @@ const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.4, 6.5, 6.7, 7.2, 7.4, 7.9, 8.
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
 const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 4.2, 4.9, 5.6, 6.8, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 1.95, 1.9, 1.87, 1.85, 2.4, 2.6, 2.8, 3.0]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.15, 1.9, 1.87, 1.85, 2.4, 2.6, 2.8, 3.0]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than

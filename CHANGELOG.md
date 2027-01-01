@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.3: The Other Nineteen (2027-01-01)
+
+The game is hard now, and hard is the normal setting. It is made so that one run in twenty gets all the way. The other nineteen are for learning how.
+
+**Three settings, picked by the host in the lobby**
+- **Dead Batteries** is the normal one. Hard.
+- **Stabilisers** is for people who want to see the sights. Winning on it counts as practice.
+- **No Refunds** is for people who have won: no spare batteries at all, everything hits harder, bosses hardly stop for breath.
+
+**You can no longer sit it out**
+- **The clock does not save you.** When the time of a wave is up nobody new comes, but the shop stays shut until the last one is dead. What is left comes at you, and if you take too long over it they hit harder and harder.
+- **Running away costs the battery.** Kills charge it, nearly twice as much as before; by itself it hardly charges any more. Whoever hurts nobody for nine seconds hears about it, then loses the battery, then the car, until they hit something.
+- **There is no signal underground.** The storm drain and the quarantine tunnel were safe places. After five seconds down there you go flat as well. Driving through is as good as ever.
+- **They keep up.** Everybody is 15 to 20 % quicker, and Rustlers are faster than a car without nitro.
+- **Driving in circles is over.** Whoever shoots aims at where you are going to be, and that now includes the turn you are in. A steady circle used to be missed by everybody on the table by eight metres; now it is less than two. Do something they do not expect.
+
+**They last, and you grow slowly**
+- **Enemies can take nearly twice as much** as in 0.4.2 and hit up to half as hard again, most of all if there are only one or two of you. Act two starts where act one ended.
+- **Everything costs more and there is less to spend.** Shop prices climb quicker from visit to visit, a repair costs $90 instead of $70, and from three people on every kill pays less.
+- **Crates on the map are half as common.** They used to be six to eight things an act for everybody, for nothing, on top of the nine or ten you bought. Now finding one is good news again.
+- **One spare battery an act if you play alone. None as soon as there are two of you**: you have each other.
+- **Going down leaves a dent**: the most your car can have is a tenth less each time, until the shop has beaten it out. Jump-starting takes four seconds instead of three, **one more with every further dent**, and gives back a third of the health instead of half.
+- **Medkits are rarer**, and no longer likelier the worse off you are. Where one lay, the next takes a minute and a half instead of 45 seconds. **While a boss is awake none comes back at all**: there are five on the table, the screen counts them down, and that is it.
+- **Bosses last.** Big Earl and the Landlord were over in one to two minutes. Now it is three to four, and they rest a third less between two attacks. They hit harder the more of you there are, because somebody is always there to pick up the others.
+- **Four minutes, and a boss has had enough.** He hits harder from then on and takes more, and it gets worse with every minute. So a fight comes to an end, one way or the other.
+- **Big Earl on his knees** could be shot to pieces from thirty metres away. Now every time he hits the ground, what flies up comes down on whoever keeps their distance.
+- **The Landlord hits harder and wastes less time.** His guns go on shooting while he does other things. A red line on the ground says where, and the bolts go off where they land. His tenants throw the furniture at you, not at where you were. And he brings more company.
+
+**Hard, but it tells you why**
+- While you are down, and on the page at the end, the game says what it was and **one thing you could have done about it**. There is a hint for every way to die.
+- The page at the end also says **where your health went**: how much of it to whom, and how much to the walls.
+- **No single blow kills a car that is whole.** The worst there is takes 70 % of it.
+- Big Earl's bullets have a ring on the ground a little longer before they arrive, and the Strider's ray burns a little less: both killed faster than anybody could understand why.
+
+**Winning is worth something**
+- **A trophy.** Whoever gets through on Dead Batteries for the first time gets a leaking battery cast in brass, with their name, their car and the date on the plate. It stands on Dale's table from then on, where you see it every time you start the game. No Refunds has one in blackened steel. Whoever wins holds it in the picture at the end.
+- **A mark beside your name**, at every table you play at, for everybody to see.
+- **The lobby keeps count**: how often you have tried a setting, how often you have got through, and how far you got. At the end a strip shows how far this run came and where your best one ended.
+
+**House rules** still sit on top of the three settings for trying things out. A run with house rules does not count.
+
+Also: every finished run leaves one line in `history.jsonl` in the game's folder for saves: setting, how many people, how far, how long, what killed them. It stays on your computer and nobody else sees it. If you send it to me, I can set the numbers by real evenings.
+
 ## 0.4.2: Who Carried Whom (2027-01-01)
 
 The game now says who was the best, by name, all evening. And damage has a name, too: fire, frost, acid and electricity.

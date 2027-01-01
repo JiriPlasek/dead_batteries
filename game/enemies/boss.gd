@@ -209,13 +209,13 @@ static func breath() -> float:
 ## How many times stronger it is for so many people. Eight are not twice as good as four, and how much they get in each other's
 ## way depends on who they are fighting. Measured: with these a fight takes about as long for all of them.
 func by_heads() -> Array[float]:
-	return [1.6, 2.2, 3.2, 4.4, 5.3, 6.2, 6.9, 7.5]
+	return [1.4, 2.0, 3.2, 4.4, 5.3, 6.2, 6.9, 7.5]
 
 
 ## What his own blows are multiplied with. Among several people there is always one to pick up the others, and everything he does
 ## is meant for one of them: so that one has to feel it.
 func together() -> Array[float]:
-	return [1.4, 2.3, 2.5, 2.65, 2.8, 2.9, 2.85, 2.85]
+	return [1.3, 1.95, 2.5, 2.65, 2.8, 2.9, 2.85, 2.85]
 
 
 static func sting() -> float:
