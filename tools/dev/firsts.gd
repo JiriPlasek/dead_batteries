@@ -9,8 +9,7 @@ const WHAT: Array[String] = ["canvas", "mesh", "surface", "draw", "special"]
 const MON: Array[int] = [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
 	Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]
 const EARL: Array[String] = ["stomp", "kick", "punch", "lasso", "gun", "flick", "hat", "laugh"]
-const LANDLORD: Array[String] = ["guns", "carousel", "beam", "stamp", "mail", "doors", "shake"]
-const LANDLORD_DOWN: Array[String] = ["rest", "thump", "roll", "post"]
+const LANDLORD: Array[String] = ["gas", "inspect", "carousel", "beam", "stamp", "mail", "doors", "shake"]
 
 var me: Car
 var _fire := false
@@ -478,14 +477,16 @@ func _boss(act: int, here: Vector3) -> void:
 			await _secs(0.5), 1.0)
 	if act == 1:
 		await _step("boss: comes down", func() -> void:
+			b.set(&"_free", 0.0)
 			(b as Landlord)._come_down()
-			await _secs(1.0)
-			var until := Time.get_ticks_msec() + 25000
-			while b.move.kind != "rest" and Time.get_ticks_msec() < until:
-				_alive()
-				await _secs(0.3), 0.5)
-		for k in LANDLORD_DOWN:
-			await _step("boss, down: %s" % k, _move.bind(b, k), 0.3)
+			await _until_he([b.move.kind, "glide", "fall"], b, 30.0), 0.0)
+		await _step("boss: stands up and mows", func() -> void:
+			await _secs(6.0), 0.0)
+		await _step("boss: loses his blades", func() -> void:
+			b.hp = b.max_hp * 0.12
+			await _secs(6.0), 0.0)
+		await _step("boss: runs down and lies there", func() -> void:
+			await _until_he(["mow", "dizzy", "keel"], b, 30.0), 0.5)
 	else:
 		await _step("boss: on his knees", func() -> void:
 			b.hp = b.max_hp * 0.2
@@ -555,10 +556,20 @@ func _alive() -> void:
 		Game.cars.revive(me.slot, 1.0)
 
 
+## As long as he is busy with one of these.
+func _until_he(busy: Array[String], b: Boss, secs: float) -> void:
+	var until := Time.get_ticks_msec() + int(secs * 1000.0)
+	while b.move.kind in busy and Time.get_ticks_msec() < until:
+		_alive()
+		await _secs(0.2)
+
+
 func _move(b: Boss, k: String) -> void:
 	_alive()
 	b.set(&"_free", INF)
 	b.go(k, me)
+	if k == "inspect" and b.move.kind != k:            # Nowhere to hide around here: that is not what this is about.
+		b._do(k, Inspection.DARK + Inspection.CHARGE + Inspection.AFTER, 0.3, PackedVector3Array([Vector3(me.slot, Inspection.CHARGE, 0.0), me.global_position]), Inspection.DARK, 1.0)
 	b.set(&"_free", INF)
 	var t1 := b.move.t0 + b.move.secs / b.move.tempo + 0.2
 	while Net.now() < t1:

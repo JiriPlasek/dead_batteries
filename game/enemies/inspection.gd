@@ -34,7 +34,7 @@ var _lamps: Array[SpotLight3D] = []
 var _ask := PhysicsRayQueryParameters3D.new()
 var _pulse: AudioStreamPlayer
 var _note: Note
-var _tick := 0.0
+var _shade := Shade.new()
 
 
 func _init() -> void:
@@ -49,9 +49,11 @@ func _ready() -> void:
 		var l := lamp()
 		add_child(l)
 		_lamps.append(l)
+	add_child(_shade)
 
 
 func _exit_tree() -> void:
+	_hush(0.0)
 	if _note and is_instance_valid(_note):
 		_note.queue_free()
 	if _pulse and is_instance_valid(_pulse):
@@ -62,9 +64,9 @@ static func lamp() -> SpotLight3D:
 	var l := SpotLight3D.new()
 	l.light_color = RED
 	l.light_energy = 0.0
-	l.light_specular = 0.6
-	l.light_volumetric_fog_energy = 1.5
-	l.spot_attenuation = 0.35
+	l.light_specular = 0.35
+	l.light_volumetric_fog_energy = 0.55
+	l.spot_attenuation = 0.2
 	l.spot_angle_attenuation = 0.35
 	l.shadow_enabled = true
 	l.shadow_caster_mask = SOLID
@@ -161,6 +163,8 @@ func stop() -> void:
 	marks.clear()
 	for l in _lamps:
 		l.visible = false
+	_shade.forget()
+	_hush(0.0)
 	_level(0.0)
 	if _note:
 		_note.visible = false
@@ -195,7 +199,26 @@ func run(m: Boss.Move, u: float, eye: Vector3, dt: float) -> void:
 			# For a moment all of it is there to see, the way it was when he did it.
 			var left := 1.0 - (u - shot) / 0.34
 			_shine(w.lamp, eye, w.aim, maxf(left, 0.0) * 2.6, 1.0)
+	_show_shade(m, u, shot, eye, k)
+	_hush(smoothstep(0.0, 0.8, u) * (1.0 - smoothstep(shot + 0.35, shot + 1.5, u)))
 	_say(m, u, shot, mine)
+
+
+## Whoever is meant sees which of the shadows are good enough, a moment before the light is on already: he is nearly where he is going to
+## look from by then, and they have to set off.
+func _show_shade(m: Boss.Move, u: float, shot: float, eye: Vector3, soon: float) -> void:
+	var c := Game.my_car()
+	if on(Net.my_slot) == null or c == null or not c.alive:
+		_shade.visible = false
+		return
+	var k := smoothstep(m.num - 0.6, m.num - 0.25, u) * lerpf(0.45, 1.0, smoothstep(m.num - 0.1, m.num + 0.15, u)) * (1.0 - smoothstep(shot, shot + 0.3, u))
+	_shade.look(eye, c.global_position, c.def.size.y * 0.5 + 0.15, k, soon)
+
+
+## Everything else gets darker, so that red is the only light and black the only dark.
+func _hush(k: float) -> void:
+	if Game.arena and is_instance_valid(Game.arena):
+		Game.arena.sky.hush(k)
 
 
 ## Does he see them?
@@ -218,12 +241,12 @@ func _shine(l: SpotLight3D, eye: Vector3, at: Vector3, how: float, k: float) -> 
 	l.global_transform = Transform3D(Basis.looking_at(d / maxf(far, 0.1), Vector3.UP if absf(d.y) < far * 0.98 else Vector3.RIGHT), eye)
 	l.spot_range = far + WIDE * 2.2
 	l.spot_angle = clampf(rad_to_deg(atan(WIDE / maxf(far, 1.0))), 14.0, 48.0)
-	l.light_energy = how * (26.0 + 30.0 * k * k)
+	l.light_energy = how * (8.0 + 9.0 * k * k)
 
 
 ## From his eye to the car, or to whatever is in the way. It gets thicker.
 func _line(w: Mark, eye: Vector3, k: float, dt: float) -> void:
-	Game.vfx.beam(eye, w.end, 0.06 + 0.34 * k * k, Color(1.0, 0.10, 0.05), 0.03, 0.10 * k)
+	Game.vfx.beam(eye, w.end, 0.05 + 0.15 * k * k, Color(1.0, 0.07, 0.03), 0.03, 0.06 * k)
 	Game.trails.dot(eye, 2.0 + 6.0 * k, RED)
 	if not w.seen:
 		Game.trails.dot(w.end, 0.5 + 1.6 * k, Color(1.0, 0.25, 0.08))

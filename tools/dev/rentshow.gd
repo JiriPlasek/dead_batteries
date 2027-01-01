@@ -1,6 +1,7 @@
 extends Node
 ## Wakes the Landlord and photographs what he does, at exactly the moments asked for, from behind a car and from further away.
 ##   GODOT_ARGS="--fixed-fps 60" tools/dev/run.sh -t 300 tools/dev/rentshow.gd [--what=racks,gas,...] [--hud] [--seed=3]
+##   No pictures, only numbers: truth (does every shadow that counts show?)
 ##   What is new: racks, gas, roof, seen, hidden, others, wall, mow, runs, lured, dizzy, loose
 ##   The rest:    hang, rise, cruise, carousel, beam, stamp, mail, doors, shake, lurch, fall, die   (--shots=8 --dist=52 --height=10 --side=0.7 --fov=62)
 ##   --people=3   so many at the table   --share=1.0  how much of him is left   --tag=x  goes in front of the names of the pictures
@@ -66,7 +67,7 @@ func _ready() -> void:
 		if k in ["hang", "rise"]:
 			continue
 		_fresh()
-		if k in NEW:
+		if k in NEW or k == "truth":
 			await call("_" + k)
 		else:
 			await _old(k)
@@ -248,7 +249,7 @@ func _roof() -> void:
 			continue
 		q.from = data.on_ground(p.x, p.z) + Vector3.UP * 2.0
 		q.to = q.from + Vector3.UP * 14.0
-		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		if not me.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			await _gas("roof", data.on_ground(p.x, p.z))
 			return
 	print("  roof: there is none")
@@ -275,6 +276,14 @@ func _hide_near(far: float) -> Array[Vector3]:
 		if spot == Vector3.INF or spot.distance_to(p) < 7.0 or spot.distance_to(p) > 17.0:
 			continue
 		_hang(him, atan2(-(p.x - him.x), -(p.z - him.z)))
+		# He settles at another height than the one he was hung up at, and his eye with him.
+		await _secs(3.0)
+		var real := boss._xf * (LandlordBody.EYE_LOW + Vector3.DOWN * 0.6)
+		_park(p)
+		await get_tree().physics_frame
+		spot = boss._eyes.shelter(real, me)
+		if spot == Vector3.INF or spot.distance_to(p) < 7.0 or spot.distance_to(p) > 17.0 or boss._eyes.blocked(real, p + Vector3.UP * 0.8):
+			continue
 		me.place(Transform3D(Basis(Vector3.UP, atan2(-(spot.x - p.x), -(spot.z - p.z))), p + Vector3.UP * 0.5), Vector3.ZERO)
 		await _secs(0.8)
 		return [p, spot] as Array[Vector3]
@@ -282,8 +291,70 @@ func _hide_near(far: float) -> Array[Vector3]:
 	return [me.global_position, me.global_position] as Array[Vector3]
 
 
+## No pictures: is the shadow one sees the shadow that counts? From many places in the air, for many on the ground: does a wall keep his
+## eye off (what the game asks) and does something that throws a shadow stand in the light (what one sees)? Works with --headless.
+func _truth() -> void:
+	# He stops up to 2 m short of the place he looks from; how much higher or lower is he there than was reckoned with?
+	var off := 0
+	for n in 4000:
+		var w := Vector2(randf_range(-120, 120), randf_range(-120, 120))
+		var w2 := w + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 2.0)
+		if absf(boss.pilot.hover(w.x, w.y) - boss.pilot.hover(w2.x, w2.y)) > 1.0:
+			off += 1
+	print("  truth: %.1f %% of the places he looks from are more than 1 m higher or lower than what the hiding place was chosen for" % (off / 40.0))
+	var casts: Array[Array] = []           # [triangles, where, its box, what it is]
+	for g: MeshInstance3D in Game.arena.map.find_children("*", "MeshInstance3D", true, false):
+		if g.mesh == null or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or not g.layers & Inspection.SOLID:
+			continue
+		var box := g.global_transform * g.get_aabb()
+		if box.size.length() < 220.0:
+			casts.append([g.mesh.generate_triangle_mesh(), g.global_transform.affine_inverse(), box, str(g.get_parent().name)])
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = Inspection.SOLID
+	var space := me.get_world_3d().direct_space_state
+	var all := 0
+	var both := 0
+	var only_counts: Dictionary[String, int] = {}
+	var only_drawn: Dictionary[String, int] = {}
+	var ground := 0
+	for n in 60:
+		var p := Vector2(randf_range(-150, 150), randf_range(-150, 150))
+		var h := p + Vector2.from_angle(randf() * TAU) * randf_range(38.0, 75.0)
+		if not data.inside(p.x, p.y, 30.0) or not data.inside(h.x, h.y, 50.0):
+			continue
+		var from := Vector3(h.x, boss.pilot.hover(h.x, h.y) + LandlordBody.EYE_LOW.y - 0.6, h.y)
+		for k in 150:
+			var at2 := p + Vector2.from_angle(randf() * TAU) * 22.0 * sqrt(randf())
+			if not Game.arena.map.flow.can_stand(at2.x, at2.y) or data.is_blocked(at2.x, at2.y):
+				continue
+			var to := Vector3(at2.x, data.height(at2.x, at2.y) + 0.65, at2.y)
+			q.from = from
+			q.to = to
+			var hit := space.intersect_ray(q)
+			var by := ""
+			for c in casts:
+				if (c[2] as AABB).intersects_segment(from, to) and not (c[0] as TriangleMesh).intersect_segment((c[1] as Transform3D) * from, (c[1] as Transform3D) * to).is_empty():
+					by = c[3]
+					break
+			all += 1
+			if hit and by:
+				both += 1
+			elif hit:
+				var what := hit["collider"] as Node
+				var id := str(what.get_meta("structure", what.name))
+				if "Ground" in id or "Terrain" in id or "ground" in id:
+					ground += 1
+				else:
+					only_counts[id] = int(only_counts.get(id, 0)) + 1
+			elif by:
+				only_drawn[by] = int(only_drawn.get(by, 0)) + 1
+		await get_tree().process_frame
+	print("TRUTH %d places: %d hidden and dark, %d behind a hill, hidden but lit %s, dark but not hidden %s" % [all, both, ground, only_counts, only_drawn])
+
+
 func _look_at_them(c: Car) -> Boss.Move:
 	var eye_ := boss.pos + LandlordBody.EYE_LOW
+	boss._post = Vector2(boss.pos.x, boss.pos.z)               # That is where he stays while he looks.
 	boss._do("inspect", Inspection.DARK + Inspection.CHARGE + Inspection.AFTER, 0.3, boss._eyes.plan(eye_, [c], 1), Inspection.DARK, 1.0)
 	return boss.move
 
@@ -303,6 +374,7 @@ func _inspected(name_: String, hides: bool) -> void:
 	var m := _look_at_them(me)
 	var shot := Inspection.shot_at(m)
 	var mid := (p[0] + p[1]) * 0.5
+	print("  %s: %.1f m from the light into the dark" % [name_, p[0].distance_to(p[1])])
 	eye = _seen_from(mid, 24.0, 20.0, 13.0)
 	fov = 66.0
 	if hides:
