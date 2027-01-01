@@ -52,9 +52,13 @@ void fragment() {
 	// Mown in lanes, like a lawn somebody is proud of.
 	float lane = smoothstep(0.42, 0.58, abs(fract(d / lanes) - 0.5) * 2.0);
 	float n = texture(noise, UV * 0.07).r;
-	float runs = smoothstep(0.55, 1.0, fract(told.z / 16.0 - clock * 1.6));
+	float fine = texture(noise, UV * 0.31).r;
+	// Arrows that run away from him, as fast as he comes: a stripe across it that is bent forwards in the middle.
+	float runs = smoothstep(0.62, 0.98, fract((told.z + d * 0.45) / 15.0 - clock * 1.6));
 	float near = 1.0 - told.y;
-	float a = mix(0.22, 0.44, near) * mix(0.72, 1.0, lane) * mix(0.75, 1.15, n) + runs * 0.16;
-	ALBEDO = red * mix(0.75 + 0.5 * runs, 1.7, rim);
-	ALPHA = clamp(max(a, rim * 0.95), 0.0, 1.0) * fade;
+	// Worn like cloth that has been walked on, so that the ground still shows through; the edge is what counts, and it is solid.
+	float a = (mix(0.10, 0.30, near * near) * mix(0.62, 1.0, lane) + runs * mix(0.10, 0.20, near)) * mix(0.45, 1.25, n * 0.6 + fine * 0.5);
+	float glow_in = smoothstep(wide * 0.62, wide, d) * 0.16;
+	ALBEDO = red * mix(0.62 + 0.55 * runs, 1.8, rim);
+	ALPHA = clamp(max(a + glow_in, rim * 0.95), 0.0, 1.0) * fade;
 }
