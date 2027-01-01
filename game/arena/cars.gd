@@ -489,8 +489,11 @@ func tell_build(slot: int) -> void:
 
 @rpc("any_peer", "call_local", "reliable", 4)
 func _build(slot: int, d: Dictionary) -> void:
+	if not (_from_owner(slot) or multiplayer.get_remote_sender_id() in [0, 1]):
+		return
 	var c := get_car(slot)
-	if c == null or not (_from_owner(slot) or multiplayer.get_remote_sender_id() in [0, 1]):
+	if c == null:
+		Game.run.keep_build(slot, d)
 		return
 	var b := Build.unpack(d)
 	b.car = c.build.car
