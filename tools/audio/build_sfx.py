@@ -29,6 +29,9 @@ PARTS.append("sfx_rats")
 PARTS.append("sfx_duster")
 PARTS.append("sfx_inspection")
 PARTS.append("sfx_intern")
+PARTS.append("sfx_small")
+PARTS.append("sfx_tins")
+PARTS.append("sfx_moth")
 
 
 def recipes():
@@ -109,18 +112,21 @@ def main():
                 used[id] = src
                 print("%-22s %s" % (id, "  ".join("%.2fs %.0f/%.0f" % (d[3], d[1], d[2]) for d in done)))
     for id in sfxlib.ORDER:
-        if id not in info:
+        # A thread can inherit measurements from another revision. A targeted
+        # build must leave every unrelated mix setting in the manifest alone.
+        if id not in info or (args and id not in ids):
             continue
         m = reg[id]
         mean = sum(d[1] for d in info[id]) / len(info[id])
         out[id] = {"files": ["res://assets/audio/sfx/" + d[0] for d in info[id]], "db": round(m["mix"] - mean, 1), "pitch_var": m["pitch_var"],
                    "max_voices": m["voices"], "range_m": m["range_m"], "bus": m["bus"], "loop": m["loop"]}
     beds = {k: v for k, v in out.items() if k.startswith("amb_")}  # written by build_ambience.py
-    out = {k: out[k] for k in sfxlib.ORDER if k in out}
+    order = list(out) if args else sfxlib.ORDER
+    out = {k: out[k] for k in order if k in out and k not in beds}
     out.update(beds)
     json.dump(info, open(os.path.join(dsp.WORK, "sfx_info.json"), "w"))
     with open(USED, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({k: used[k] for k in sfxlib.ORDER if k in used}, f, indent=0)
+        json.dump(used if args else {k: used[k] for k in sfxlib.ORDER if k in used}, f, indent=0)
     os.makedirs(os.path.dirname(JSON), exist_ok=True)
     with open(JSON + ".tmp", "w", encoding="utf-8", newline="\n") as f:
         f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(v)) for k, v in out.items()) + "\n}\n")

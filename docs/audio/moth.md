@@ -30,4 +30,8 @@ Like his other lines: one file each, not in 3D. He knows this moth and has given
 
 ## Delivered
 
-Nothing yet.
+All eight rows delivered as 11 WAVs and two looping Oggs in game/assets/audio/sfx. All ten Dale lines above have separate Oggs in game/assets/audio/voice. Rebuild with `python -I tools/audio/build_sfx.py "moth_*"` and `python -I tools/audio/make_voice.py high3_wakes high3_half high3_dead high3_gone`. The cloth, sail and scales cuts are in tools/audio/sfx_moth.py. Dale keeps his existing Kokoro voice, speed and tannoy.
+
+Verified imports, variants, playback limits, ranges and decoded lengths. Each wind-up is 46,305 samples. Wind-up, shake and beat peak within 5.15 ms. The flight loop has six strokes in 5.4 s at −32 LUFS, like the duster engine. Dust lasts 4 s at −29.2 LUFS. Reviewed both joins at 0.5×, 1× and 1.5×. Maximum step 0.54 RMS sample differences, at most 0.53 dB over adjacent 50 ms windows. Fourfold oversampled peaks below 0.89. Checked the words and edges of each decoded line. Whisper matched 10/10 at 1.00 after normalising “ninety-four” and “94” together. Dale measured −16.54 to −16.23 LUFS active, close to high1. Full tools/audio/check.py and final SFX and voice checks passed with zero faults.
+
+No gameplay or multiplayer listening test. On dustin, start moth_dust_loop on the shaking side at the end of SHAKES, stop after CLOUD (3.4 s) or on removal, and use moth_lands at normal pitch in _hits_the_floor instead of crash_heavy. The wind-up and shake are played on receipt, about 0.25 s ahead of the scheduled animation on the host. Align to _beat and _cloud if the gaps are unwanted. The high3 events use the existing high boss voice calls. Check wake conditions if the lamp switch alone should trigger Dale.
