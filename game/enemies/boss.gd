@@ -204,7 +204,7 @@ static func breath() -> float:
 
 ## How many times stronger it is for so many people. Two drive into each other more than they help, four know what they are
 ## doing, and eight are not twice as good as four. Measured: with these a fight takes about as long for all of them.
-const CROWD: Array[float] = [1.2, 2.0, 3.8, 5.9, 7.0, 8.0, 9.0, 10.0]
+const CROWD: Array[float] = [1.5, 2.5, 4.1, 5.9, 7.0, 8.0, 9.0, 10.0]
 
 static func _crowd(n: int) -> float:
 	return CROWD[clampi(n, 1, CROWD.size()) - 1]

@@ -402,7 +402,7 @@ func catch_up(peer: int, slot: int) -> void:
 		crates[slot] = coat["crates"]
 		boxes[slot] = coat["boxes"]
 	_dirty = true
-	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, _sting, boxes, crates], earned, spent, packs, _kept)
+	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, _sting, boxes, crates, Game.horde.big_scale], earned, spent, packs, _kept)
 	if Game.boss:
 		# On the same channel as what follows, so that it cannot overtake.
 		Game.boss.catch_up(peer)
@@ -451,6 +451,7 @@ func _late(act_: int, order: Array[int], where: Array, earned_: Dictionary[int, 
 	began = float(where[7])
 	_set_phase(int(where[0]), int(where[2]), float(where[3]), float(where[4]), where[8] as Array)
 	Game.horde.hp_scale = float(where[9])           # This wave was made for those who were there when it began.
+	Game.horde.big_scale = float(where[13])
 	_sting = float(where[10])
 	Game.horde.dmg_scale = _sting
 	for s: int in where[11]:

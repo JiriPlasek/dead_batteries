@@ -220,7 +220,7 @@ func _make_parts() -> void:
 
 
 func toughness() -> float:
-	return 36000.0
+	return 32000.0
 
 
 func plate_share(p: Part) -> float:

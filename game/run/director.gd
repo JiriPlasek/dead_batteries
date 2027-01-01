@@ -34,8 +34,8 @@ const LEFT_BEHIND := 7
 
 ## When the time of a wave is up, what is left does not go home. So near to somebody it has to be, or it comes up there.
 const CLOSE := 46.0
-const CALM_DOWN := 8.0                 ## Seconds after the bell before they start to get worse.
-const WORSE := 0.022                   ## By how much harder they hit for every second after that...
+const CALM_DOWN := 20.0                ## Seconds after the bell before they start to get worse: clearing up takes everybody that long.
+const WORSE := 0.025                   ## By how much harder they hit for every second after that...
 const WORST := 2.2                     ## ...and not harder than that.
 const QUICKER := 0.008
 const QUICKEST := 1.3
@@ -60,6 +60,8 @@ const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## only one, who picks them up. From three on somebody always does, so there it has to hurt more.
 const BITE: Array[float] = [0.74, 0.80, 0.94, 1.08, 1.12, 1.16, 1.20, 1.24]
 const TOUGHER := 0.13
+## The big ones are made for a table. One or two people get so much of them.
+const BIG: Array[float] = [0.7, 0.85]
 ## The third act has no mercy with anybody: one or two people are hit as hard as a full table, and they get so much more of a
 ## crowd than their share is according to these numbers.
 const FEW: Array[float] = [1.3, 1.12]
@@ -111,6 +113,7 @@ static func tune(wave_: int, players_: int) -> void:
 	var level := Difficulty.at()
 	var bite := BITE[clampi(players_, 1, BITE.size()) - 1]
 	h.hp_scale = grit(wave_) * (1.0 + TOUGHER * (players_ - 1)) * level.foe_hp * HouseRules.of("foe_hp")
+	h.big_scale = BIG[players_ - 1] if players_ <= BIG.size() else 1.0
 	h.dmg_scale = sting(wave_) * (bite if wave_ < 2 * Run.WAVES else maxf(bite, 1.0)) * level.foe_dmg * HouseRules.of("foe_dmg")
 	h.pace = level.pace
 	h.lead = level.lead

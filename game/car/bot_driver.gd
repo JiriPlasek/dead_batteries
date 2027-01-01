@@ -61,6 +61,10 @@ func _think() -> void:
 			return
 	_hold = 0.0
 	foe = Game.horde.nearest(p, 90.0)
+	if foe == null or foe.show.distance_to(p) > 11.0:
+		var big := _big_one(p)
+		if big:
+			foe = big
 	# The battery only keeps going as long as somebody gets hurt. Before it stops, nothing else matters.
 	if Game.run.nerve.left(car.slot) < 4.5:
 		if foe == null:
@@ -140,6 +144,17 @@ func _think() -> void:
 		var q := Game.horde.spot_near(around, 25.0, 60.0)
 		if q != Vector3.INF:
 			goal = q
+
+
+## One of the big ones within reach. Whoever keeps them for last is alone with them, and the clock has run out.
+func _big_one(p: Vector3) -> Foe:
+	var reach := car.build.guns[0].def().range_m * 0.85
+	var best: Foe = null
+	for f in Game.horde.list:
+		if f.elite and f.alive and not f.under and f.state != Foe.S.RISE and f.show.distance_to(p) < reach:
+			reach = f.show.distance_to(p)
+			best = f
+	return best
 
 
 func _low(p: Vector3) -> bool:
@@ -255,6 +270,8 @@ func _drive(dt: float) -> void:
 		var away := Game.vfx.danger(p, car.linear_velocity)
 		if away == Vector2.ZERO:
 			away = _off_the_ray(p)
+		if away == Vector2.ZERO and car.speed < 12.0:
+			away = _out_of_the_mess(p)
 		duck = away
 		if away == Vector2.ZERO and Game.boss and Game.boss.awake:
 			away = Game.boss.keep_off(car)
@@ -351,6 +368,16 @@ func _drive(dt: float) -> void:
 	elif not car.grounded and car.air_time > 0.12 and car.air_time < 0.2 and foe and foe.show.distance_to(p) < 9.0:
 		c.jump_pressed = true
 		c.pitch = -1.0
+
+
+## It stands in something that eats the car.
+func _out_of_the_mess(p: Vector3) -> Vector2:
+	for z in Game.shots.zones:
+		if z.slot < 0 and absf(z.pos.y - p.y) < 3.0:
+			var out := Vector2(p.x - z.pos.x, p.z - z.pos.z)
+			if out.length() < z.radius + 1.2:
+				return out.normalized() if out.length() > 0.5 else Vector2(-car.global_basis.z.x, -car.global_basis.z.z).normalized()
+	return Vector2.ZERO
 
 
 ## Somebody's heat ray is after it. That is slower than a car, as long as the car is driving away from it.

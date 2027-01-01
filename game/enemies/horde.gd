@@ -55,6 +55,7 @@ var folk: FloorFolk                    ## Those of act three. They think for the
 var data: MapData
 ## Set by the director: later waves and bigger groups are tougher.
 var hp_scale := 1.0
+var big_scale := 1.0                  ## The big ones on top of that: one or two people have nobody to share them with.
 var dmg_scale := 1.0
 var pace := 1.0                       ## How fast they are, next to what stands in the table of enemies.
 var lead := Vector2(0.45, 1.0)        ## Where they shoot: 0 is where a car is, 1 is where it is going to be.
@@ -157,7 +158,7 @@ func spawn(id: String, at: Vector3, elite := false) -> Foe:
 	var d := Content.enemies[id]
 	var f := _make(_next, d, elite)
 	_next = _next % 65000 + 1
-	f.max_hp = d.hp * hp_scale * (3.2 if elite and not d.elite else 1.0) * (f.kind.more() if f.kind else 1.0)
+	f.max_hp = health_of(d, elite) * (f.kind.more() if f.kind else 1.0)
 	f.hp = f.max_hp
 	f.pos = at
 	f.show = at
@@ -175,6 +176,11 @@ func spawn(id: String, at: Vector3, elite := false) -> Foe:
 		f.yaw = randf() * TAU
 	f.show_yaw = f.yaw
 	return f
+
+
+## `elite`: a big one of a kind that is not big by nature.
+func health_of(d: Content.EnemyDef, elite: bool) -> float:
+	return d.hp * hp_scale * (3.2 if elite and not d.elite else 1.0) * (big_scale if elite or d.elite else 1.0)
 
 
 func _make(id: int, d: Content.EnemyDef, elite: bool) -> Foe:
@@ -902,7 +908,7 @@ func _picture(d: PackedByteArray) -> void:
 			if (type & 127) >= Content.enemy_list.size():
 				continue
 			f = _make(id, Content.enemy_list[type & 127], type & 128 != 0)
-			f.max_hp = f.def.hp * hp_scale * (3.2 if type & 128 else 1.0)
+			f.max_hp = health_of(f.def, type & 128 != 0)
 			f.pos = p
 			f.show = p
 			f.show_yaw = yaw
