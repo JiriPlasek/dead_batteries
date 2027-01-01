@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.4.4: As Advertised (2027-01-01)
+
+Cars do what their cards say, act two stops being a holiday, and there is no corner left to hide in.
+
+**Act two comes after you**
+- Its enemies were made to hit people who stand still. Against somebody who keeps driving, three of the seven kinds did next to nothing. Measured on a car that never stops, **they now cost it about twice as much**. On top of that everything in act two has about a fifth more health, hits harder and comes in slightly larger numbers.
+- **Spitters** throw a line of acid across your way instead of three blobs at where you were. Jump it, brake, or turn off.
+- **Saucers** keep up with you while the light is on. Nitro or a flip still gets you out.
+- **Greys** that you drive away from are suddenly in front of you.
+- **Skitterers** are quicker, jump further, and jump to where you are going to be.
+- **The Strider's ray** starts slowly and ends up faster than a car without nitro. It reaches further and comes more often.
+- Half of all packs come up in front of you and not somewhere behind.
+- The Landlord gets a whole new fight in 0.4.5.
+
+**Cars do what their cards say**
+- **Mr Drippy** did heal, but so little and so rarely that nobody could see it. Now everybody within 18 metres gets 1 % every three seconds during a fight, and the van itself a third of that. **A ring of light on the ground shows how far it reaches**, and whoever is being healed glows.
+- **The Repo**: bosses really pay 20 % more, as the card always said. They did not.
+- **Low Life**: whole turns in the air really charge the battery, and not only flips.
+- **Last Ride**: the free special is now saved up until you use it, and the screen counts down to it. It comes every 40th kill instead of every 25th.
+- **Garden Sprinkler** only ever worked on the computer of whoever made the kill, so friends online got nothing. It works for everybody now: every third kill heals you and friends nearby by 1.
+
+**Two new things in the shop**
+- **Pot of Tea** (common): in a fight, heal 8 % a minute.
+- **Other People's Petrol** (uncommon): hitting somebody gives back 1 % of your health, at most once every four seconds.
+
+**Fixed, because you said so**
+- **Going flat costs the battery and nothing else.** Running away no longer eats your health.
+- **Enemies follow you to the edge of the table**, up the ramp and into the corners. They used to line up along the foot of it and watch.
+- **A car on its roof gets up when told to.** Steering rolls it over to that side in half a second, and with the drift key held in a third of one. A jump works as well. In the air the roll stops where you let go of it.
+- **Drifting slowly with the drift key held** turns the car nearly on the spot.
+- The first tyre mark and the first stain of a run no longer make the game stand still for a moment.
+- An error in the log after leaving a table from the pause menu.
+
 ## 0.4.3: The Other Nineteen (2027-01-01)
 
 The game is hard now, and hard is the normal setting. It is made so that one run in twenty gets all the way. The other nineteen are for learning how.

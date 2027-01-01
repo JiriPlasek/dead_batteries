@@ -43,13 +43,13 @@ const GIVE_UP := 75.0                  ## Whoever has neither been found nor fou
 
 ## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
 ## before it ended, with worse company.
-const CROWD: Array[float] = [30.0, 38.0, 45.0, 57.0, 62.0, 64.0, 67.0, 74.0, 76.0, 82.0, 90.0, 100.0]
-const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.4, 6.5, 6.7, 7.2, 7.4, 7.9, 8.5, 9.2]
+const CROWD: Array[float] = [30.0, 38.0, 45.0, 57.0, 66.0, 69.0, 74.0, 82.0, 84.0, 88.0, 94.0, 102.0]
+const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.9, 7.0, 7.3, 7.9, 8.1, 8.4, 8.8, 9.4]
 
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
 const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 5.0, 5.9, 6.8, 8.2, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.35, 2.15, 2.15, 2.15, 2.4, 2.6, 2.8, 3.0]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.6, 2.4, 2.4, 2.4, 2.5, 2.7, 2.9, 3.1]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
