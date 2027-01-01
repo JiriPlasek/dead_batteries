@@ -2,6 +2,7 @@
 what it makes goes to .cache/room/art."""
 import math
 import os
+import sys
 
 import numpy as np
 from scipy import ndimage as nd
@@ -61,7 +62,18 @@ def plate(w=86, h=31):
     a.save("trophy_plate", None)
 
 
+def clean(path):
+    """Nothing but the trophy. Taking the noise out leaves a breath of something in the empty part of a picture, and on a plain
+    page one sees where it ends."""
+    a = np.asarray(Image.open(path)).copy()
+    a[~nd.binary_dilation(a[..., 3] > 128, iterations=3)] = 0
+    Image.fromarray(a).save(path, optimize=True)
+
+
 if __name__ == "__main__":
-    letters()
-    plate()
-    print("trophy painted", flush=True)
+    for f in sys.argv[1:]:
+        clean(f)
+    if not sys.argv[1:]:
+        letters()
+        plate()
+        print("trophy painted", flush=True)

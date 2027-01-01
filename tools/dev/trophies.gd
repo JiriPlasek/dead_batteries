@@ -28,7 +28,7 @@ func _ready() -> void:
 		_win()
 	var t0 := Time.get_ticks_usec()
 	m.room.build()
-	print("room built in %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	print("room built in %.0f ms, %d of them in it, their files %s" % [(Time.get_ticks_usec() - t0) / 1000.0, m.room.trophies.all.size(), "read" if ResourceLoader.has_cached(Trophies.MODEL) or ResourceLoader.has_cached(Trophies.BALL) else "not touched"])
 	if App.has("later"):
 		m.room.enter()
 		await _later()
