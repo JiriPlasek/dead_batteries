@@ -455,5 +455,16 @@
 "rats_motion_1": {"key": "c62e05a5ef6d5d3a", "text": "Motion carried. Move.", "secs": 2.925, "alike": 1.0, "heard": "Motion carried. Move.", "speed": 0.96},
 "rats_motion_2": {"key": "8a1850414c6edd39", "text": "That's a yes, then. From everybody.", "secs": 3.648, "alike": 1.0, "heard": "That's a yes, then. From everybody.", "speed": 0.96},
 "rats_objection_1": {"key": "b059300c09fb371b", "text": "Somebody objects. Get out from under it.", "secs": 3.926, "alike": 1.0, "heard": "Somebody objects. Get out from under it.", "speed": 0.96},
-"rats_objection_2": {"key": "4d16e005cebe6b19", "text": "Going round in circles. Thirty years of that.", "secs": 4.508, "alike": 1.0, "heard": "Going round in circles. 30 years of that.", "speed": 0.96}
+"rats_objection_2": {"key": "4d16e005cebe6b19", "text": "Going round in circles. Thirty years of that.", "secs": 4.508, "alike": 1.0, "heard": "Going round in circles. 30 years of that.", "speed": 0.96},
+"high1_wakes_1": {"key": "9a128b447c37decd", "text": "That's a nineteen seventy-four. Mind the paper.", "secs": 4.276, "alike": 1.0, "heard": "That's a 1974 mind the paper", "speed": 0.96},
+"high1_wakes_2": {"key": "14593baf2fb5fdfc", "text": "He's been going round up there since the divorce.", "secs": 3.444, "alike": 1.0, "heard": "He's been going round up there since the divorce", "speed": 0.96},
+"high1_wakes_3": {"key": "52b4375fdf34e796", "text": "When that bell goes, get to the high side.", "secs": 3.269, "alike": 1.0, "heard": "When that bell goes get to the high side", "speed": 0.96},
+"high1_wakes_4": {"key": "b1eec9a3c4393fe7", "text": "It's only rubber bands holding that wing on.", "secs": 3.342, "alike": 1.0, "heard": "It's only rubber bands holding that wing on", "speed": 0.96},
+"high1_half_1": {"key": "1ae61ee4aab40c1c", "text": "That was one of the rubber bands. There's only the two.", "secs": 4.512, "alike": 1.0, "heard": "That was one of the rubber bands there's only the two", "speed": 0.96},
+"high1_half_2": {"key": "705050fe6f4d3ff0", "text": "I knew I should have used glue.", "secs": 2.432, "alike": 1.0, "heard": "I knew I should have used glue.", "speed": 0.96},
+"high1_dead_1": {"key": "6138bdaba97a8201", "text": "Fifty years on one tank.", "secs": 2.665, "alike": 1.0, "heard": "50 years on one tank.", "speed": 0.96},
+"high1_dead_2": {"key": "7cc820cdb9ea1d8a", "text": "That took me a whole winter.", "secs": 2.199, "alike": 1.0, "heard": "That took me a whole winter", "speed": 0.96},
+"high1_dead_3": {"key": "de1c07eb517a61de", "text": "Well. He always wanted to land.", "secs": 3.33, "alike": 1.0, "heard": "Well, he always wanted to land.", "speed": 0.96},
+"high1_gone_1": {"key": "c614d850154bc399", "text": "I'm winding him in. He gets dizzy.", "secs": 3.374, "alike": 1.0, "heard": "I'm winding him in. He gets dizzy.", "speed": 0.96},
+"high1_gone_2": {"key": "f74a694262470d7a", "text": "That's him back on the ceiling.", "secs": 2.405, "alike": 1.0, "heard": "That's him back on the ceiling.", "speed": 0.96}
 }

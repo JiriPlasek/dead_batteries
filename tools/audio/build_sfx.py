@@ -26,6 +26,7 @@ PARTS.append("sfx_pads")
 PARTS.append("sfx_flyers")
 PARTS.append("sfx_down")
 PARTS.append("sfx_rats")
+PARTS.append("sfx_duster")
 
 
 def recipes():

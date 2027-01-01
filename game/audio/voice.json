@@ -817,5 +817,24 @@
 "rats_objection": [
  {"file": "rats_objection_1.ogg", "text": "Somebody objects. Get out from under it.", "secs": 3.926},
  {"file": "rats_objection_2.ogg", "text": "Going round in circles. Thirty years of that.", "secs": 4.508}
+],
+"high1_wakes": [
+ {"file": "high1_wakes_1.ogg", "text": "That's a nineteen seventy-four. Mind the paper.", "secs": 4.276},
+ {"file": "high1_wakes_2.ogg", "text": "He's been going round up there since the divorce.", "secs": 3.444},
+ {"file": "high1_wakes_3.ogg", "text": "When that bell goes, get to the high side.", "secs": 3.269},
+ {"file": "high1_wakes_4.ogg", "text": "It's only rubber bands holding that wing on.", "secs": 3.342}
+],
+"high1_half": [
+ {"file": "high1_half_1.ogg", "text": "That was one of the rubber bands. There's only the two.", "secs": 4.512},
+ {"file": "high1_half_2.ogg", "text": "I knew I should have used glue.", "secs": 2.432}
+],
+"high1_dead": [
+ {"file": "high1_dead_1.ogg", "text": "Fifty years on one tank.", "secs": 2.665},
+ {"file": "high1_dead_2.ogg", "text": "That took me a whole winter.", "secs": 2.199},
+ {"file": "high1_dead_3.ogg", "text": "Well. He always wanted to land.", "secs": 3.33}
+],
+"high1_gone": [
+ {"file": "high1_gone_1.ogg", "text": "I'm winding him in. He gets dizzy.", "secs": 3.374},
+ {"file": "high1_gone_2.ogg", "text": "That's him back on the ceiling.", "secs": 2.405}
 ]
 }

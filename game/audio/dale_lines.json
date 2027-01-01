@@ -817,5 +817,24 @@
 "rats_objection": [
  "Somebody objects. Get out from under it.",
  "Going round in circles. Thirty years of that."
+],
+"high1_wakes": [
+ "That's a nineteen seventy-four. Mind the paper.",
+ "He's been going round up there since the divorce.",
+ "When that bell goes, get to the high side.",
+ "It's only rubber bands holding that wing on."
+],
+"high1_half": [
+ "That was one of the rubber bands. There's only the two.",
+ "I knew I should have used glue."
+],
+"high1_dead": [
+ "Fifty years on one tank.",
+ "That took me a whole winter.",
+ "Well. He always wanted to land."
+],
+"high1_gone": [
+ "I'm winding him in. He gets dizzy.",
+ "That's him back on the ceiling."
 ]
 }
