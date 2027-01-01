@@ -244,6 +244,12 @@ func _reset(at := Vector3.INF) -> void:
 func _act(act: int, first: bool) -> void:
 	print("--- act %d" % (act + 1))
 	var run := Game.run
+	if first and act > 0:
+		# As in a whole evening: built, and shown to the graphics card, while the act before it still stands. Or everything there is
+		# in it turns up here as new.
+		Game.arena.prepare(act, 25.0)
+		while not Game.arena.prepared(act) and Time.get_ticks_msec() < 180000:
+			await get_tree().process_frame
 	if first:
 		await _step("sit down, hands out", func() -> void:
 			run.start(act)
