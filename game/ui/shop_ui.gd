@@ -387,8 +387,10 @@ func _do_reroll() -> void:
 
 
 func _do_repair() -> void:
+	var car := Game.cars.get_car(shop.slot) if shop else null
+	var beaten := car != null and car.dented() > 0.0
 	if shop and shop.repair():
-		Sfx.ui("jumpstart_done")
+		Sfx.ui("dent_out" if beaten and Sfx.has("dent_out") else "jumpstart_done")
 		_bench.thump(0.7)
 		_refresh()
 

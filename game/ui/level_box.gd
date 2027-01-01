@@ -45,6 +45,9 @@ func _turn(d: int) -> void:
 	Difficulty.turn(d)
 	Net.tell_lobby()
 	fill()
+	Sfx.ui("level_turn")
+	Sfx.hush()
+	Sfx.dale("level_" + Difficulty.at().id, 2, 3.0)
 	# An arrow that leads nowhere any more would take the focus with it.
 	var other := _more if _less.disabled else (_less if _more.disabled else null)
 	if other and not get_viewport().gui_get_focus_owner():

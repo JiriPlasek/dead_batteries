@@ -563,8 +563,12 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 				Career.beaten(Difficulty.at().id, lasted)
 			_tell("won" if won else "lost")
 			Sfx.music("victory" if won else "defeat")
-			if not won:
-				Sfx.dale("defeat", 3, 5.0)
+			if won:
+				Sfx.dale(_line(["won_" + Difficulty.at().id, "victory"]), 3, 5.0)
+			elif boss_left >= 0.0 and boss_left < 0.15:
+				Sfx.dale(_line(["lost_close", "defeat"]), 3, 5.0)
+			else:
+				Sfx.dale(_line(["further", "defeat"] if best_before >= 0 and reached > best_before else ["defeat"]), 3, 5.0)
 			Game.horde.calm = true
 			# What the table will have to show next, whatever they decide now. Nobody is driving, so it may take its time out of
 			# every picture: whoever wants to go again at once should not have to wait for it.
@@ -579,6 +583,14 @@ func _new_wave(c: Car) -> void:
 	if c.build.fx("wave_heal") > 0.0:
 		Game.cars.heal(c.slot, c.max_hp() * c.build.fx("wave_heal"))
 	c.airbags = 0
+
+
+## The first of these that Dale has something to say about.
+static func _line(events: Array) -> String:
+	for e: String in events:
+		if Sfx._voice_defs.has(e):
+			return e
+	return events[-1]
 
 
 ## What is done here goes into the book: not under house rules, and not for somebody who only came for the end of it.

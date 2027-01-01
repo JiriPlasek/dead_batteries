@@ -1,0 +1,235 @@
+extends Node
+## The rules that came with the three settings, one after the other: a wave ends when they are dead, whoever runs away goes flat,
+## going down leaves a dent, no single blow kills a healthy car, and the book is kept.
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/hard.gd [--level=norm] [--act=0]
+var bad := 0
+var me: Car
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	seed(3)
+	Net.by_steps = true
+	Net.host(false)
+	_ok(Difficulty.now == Difficulty.index_of(App.opt("level", "norm")), "the table plays %s" % Difficulty.at().name)
+	var d := Career.of(Difficulty.at().id)
+	d["runs"] = 3
+	d["wins"] = 0
+	d["best"] = 1
+	d["fast"] = 0
+	Game.run.start(int(App.opt("act", "0")))
+	await _secs(0.5)
+	_hands_off()
+	await _bell()
+	await _flat()
+	await _blows()
+	await _book()
+	print("HARD ", "%d PROBLEMS" % bad if bad else "all good")
+	get_tree().quit(1 if bad else 0)
+
+
+## Nobody drives: the car does what the test says.
+func _hands_off() -> void:
+	me = Game.my_car()
+	Game.driver.car = null
+	me.control.clear()
+
+
+func _bell() -> void:
+	print("-- the bell")
+	var run := Game.run
+	run._go(Run.P.WAVE, 0, 1.5)
+	await _secs(1.0)
+	me.safe = 99.0
+	# Twelve of them at the other end of the table, three of which cannot walk.
+	for i in 12:
+		var p := Game.horde.spot_near(me.global_position, 150.0, 190.0)
+		Game.horde.spawn(["shambler", "gunhand", "sprinter", "buzzard"][i % 4], p)
+	await _secs(0.8)
+	_ok(run.after_the_bell() and run.phase == Run.P.WAVE, "the time is up and the wave is not over (%d left)" % Game.horde.count())
+	var n := Game.horde.count()
+	await _secs(3.0)
+	_ok(Game.horde.count() <= n, "nobody new comes (%d)" % Game.horde.count())
+	_ok(Game.horde.list.all(func(f: Foe) -> bool: return f.mad), "all of them are angry")
+	await _secs(14.0)
+	var far := 0.0
+	for f in Game.horde.list:
+		far = maxf(far, f.pos.distance_to(me.global_position))
+	_ok(far < 95.0, "nobody has to go looking: the furthest is %.0f m off" % far)
+	var s0 := Game.horde.dmg_scale
+	_ok(s0 > run._sting * 1.05, "and they hit harder by the second (x%.2f)" % (s0 / run._sting))
+	# One that cannot get anywhere at all.
+	for f: Foe in Game.horde.list.duplicate():
+		Game.horde.hit(f, 99999.0, 0, Vector3.UP, 1.0, 0)
+	await _secs(0.3)
+	await _until(func() -> bool: return Game.horde.count() == 0, 2.0, "all dead")
+	await _until(func() -> bool: return run.phase == Run.P.SHOP, 2.0, "and now the shop opens")
+	_ok(is_equal_approx(Game.horde.dmg_scale, Game.horde.dmg_scale) and not run.after_the_bell(), "the bell has stopped")
+	# Somebody who has got lost does not keep everybody waiting.
+	run._go(Run.P.WAVE, 1, 1.0)
+	await _secs(0.2)
+	var lost := Game.horde.spawn("shambler", Game.horde.spot_near(me.global_position, 100.0, 120.0))
+	var t0 := Net.now() + 0.8
+	await _until(func() -> bool:
+		for x: Foe in Game.horde.list.duplicate():
+			if x != lost:
+				Game.horde.hit(x, 99999.0, 0, Vector3.UP, 1.0, 0)
+			elif x.pos.distance_to(me.global_position) < 90.0:
+				x.pos = me.global_position + Vector3(120, 0, 0)     # Wherever he is fetched to, he falls down another hole.
+				x.show = x.pos
+				x.state = Foe.S.MOVE
+				x.t = 9.0
+		return run.phase == Run.P.SHOP, Director.GIVE_UP + 12.0, "one who never arrives goes home")
+	_ok(Net.now() - t0 > Director.GIVE_UP - 2.0, "after %.0f s, not earlier" % (Net.now() - t0))
+
+
+func _flat() -> void:
+	print("-- running away")
+	var run := Game.run
+	var level := Difficulty.at()
+	run._go(Run.P.WAVE, 1, 500.0)
+	run.set_physics_process(false)                     # Only those who are asked come.
+	Game.horde.wipe()
+	await _secs(0.4)
+	_far_away(10)
+	await _secs(0.3)
+	me.safe = 0.0
+	me.hp = me.max_hp()
+	me.battery = me.build.battery
+	run.nerve.clear()
+	var t := 0.0
+	while t < level.nerve - 1.0:
+		_hold_them()
+		run.nerve.watch(1.0 / 120.0)
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+	_ok(not me.going_flat and me.hp >= me.max_hp() - 0.5, "%.0f s of nothing: no harm done yet" % t)
+	_ok(run.nerve.left(0) < Nerve.WARN, "but it says so (%.1f s)" % run.nerve.left(0))
+	while t < level.nerve + 1.5:
+		_hold_them()
+		run.nerve.watch(1.0 / 120.0)
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+	_ok(me.going_flat and me.battery < me.build.battery - 20.0, "then the battery goes (%.0f of %.0f)" % [me.battery, me.build.battery])
+	var down := -1.0
+	while t < level.nerve + 60.0 and down < 0.0:
+		_hold_them()
+		run.nerve.watch(1.0 / 120.0)
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+		if not me.alive:
+			down = t
+	_ok(down > 0.0, "and then the car (%.0f s after the last blow)" % down)
+	_ok(Content.culprit(Nerve.CAUSE) == "running away", "Killed by %s" % Content.culprit(Nerve.CAUSE))
+	Game.cars.revive(0, 1.0)
+	await _secs(0.3)
+	me.safe = 0.0
+	run.nerve.quiet[0] = level.nerve + 1.0
+	run.nerve.watch(0.01)
+	_ok(me.going_flat, "flat again")
+	Game.horde.hit(Game.horde.list[0], 5.0, 0, Vector3.UP, 1.0, 0)
+	run.nerve.watch(0.01)
+	_ok(not me.going_flat and run.nerve.left(0) > level.nerve - 0.1, "one hit, and it runs again")
+	# With nearly all of them dead nobody is running away from anything.
+	while Game.horde.count() >= Nerve.ENOUGH:
+		Game.horde.hit(Game.horde.list[0], 99999.0, 0, Vector3.UP, 1.0, 0)
+		await _secs(0.15)
+	run.nerve.quiet[0] = 50.0
+	run.nerve.watch(0.01)
+	_ok(not me.going_flat, "with %d left it does not count" % Game.horde.count())
+	run.set_physics_process(true)
+
+
+func _blows() -> void:
+	print("-- blows and dents")
+	var level := Difficulty.at()
+	Game.horde.wipe()
+	Game.run.set_physics_process(false)
+	me.dents = 0
+	me.hp = me.max_hp()
+	me.safe = 0.0
+	me.airbags = 0
+	Game.cars.hurt(0, 9999.0, me.global_position + Vector3.UP, "earl")
+	_ok(me.alive and me.hp > me.full_hp() * 0.25, "the worst blow there is does not kill a healthy car (%.0f of %.0f left)" % [me.hp, me.max_hp()])
+	Game.cars.hurt(0, 9999.0, me.global_position + Vector3.UP, "earl")
+	_ok(not me.alive, "two of them do")
+	_ok(me.dents == 1, "that is a dent")
+	await _secs(0.2)
+	Game.cars.revive(0, level.revive_hp)
+	await _secs(0.1)
+	_ok(is_equal_approx(me.max_hp(), me.full_hp() * (1.0 - level.dent)), "it can take %.0f of %.0f now" % [me.max_hp(), me.full_hp()])
+	_ok(absf(me.hp - me.max_hp() * level.revive_hp) < 0.6, "and gets up with %.0f" % me.hp)
+	me.dents = 50
+	_ok(me.max_hp() >= me.full_hp() * (1.0 - CarTuning.MOST_DENTED) - 0.1, "never less than half (%.0f)" % me.max_hp())
+	me.hp = me.max_hp()
+	Game.run.set_physics_process(true)
+	Game.run._go(Run.P.SHOP, 1, 500.0)
+	await _secs(0.3)
+	var shop: Shop = Game.run.shops[0]
+	Game.run.earned[0] = 5000
+	var price := shop.repair_price()
+	_ok(level.dent == 0.0 or price > 0, "a car full of dents can be repaired even with a full bar ($%d)" % price)
+	if price > 0:
+		_ok(shop.repair() and me.dents == 0 and is_equal_approx(me.hp, me.full_hp()), "and then it is as good as new")
+
+
+func _book() -> void:
+	print("-- the book")
+	var run := Game.run
+	var id := Difficulty.at().id
+	_ok(int(Career.of(id)["runs"]) == 4, "this run has been counted (%d)" % int(Career.of(id)["runs"]))
+	run._go(Run.P.WAVE, 3, 30.0)
+	await _secs(0.3)
+	_ok(run.reached == 3, "wave four is step 3 (%d)" % run.reached)
+	run._go(Run.P.OVER, 3, 0.0)
+	await _secs(0.3)
+	_ok(int(Career.of(id)["best"]) == 3 and int(Career.of(id)["runs"]) == 4 and int(Career.of(id)["wins"]) == 0, "lost: furthest is %s" % Career.place(Career.of(id)["best"]))
+	_ok(Career.medal() == 0, "no medal for that")
+	run.start(0)
+	await _secs(0.4)
+	_ok(run.best_before == 3, "the next one knows how far the last one got")
+	run._go(Run.P.WAVE, 0, 30.0)
+	await _secs(0.2)
+	_ok(int(Career.of(id)["runs"]) == 4, "a run that has only just begun does not count yet")
+	run.stage = Content.ACTS_BUILT - 1
+	run.act = Content.ACTS_BUILT - 1
+	run._go(Run.P.RISE, run.stage * Run.WAVES + 3, 5.0)
+	await _secs(0.2)
+	run.act_done()
+	await _secs(0.4)
+	_ok(run.won and run.phase == Run.P.OVER, "won")
+	_ok(int(Career.of(id)["wins"]) == (1 if run.counts() else 0) * (1 if Difficulty.at().counts else 0), "which goes into the book on a setting that counts (%d)" % int(Career.of(id)["wins"]))
+	_ok(Career.medal() == (Difficulty.now if Difficulty.at().counts else 0), "medal %d" % Career.medal())
+	print("      ", Career.in_words(Difficulty.at()))
+
+
+## So many of them, as far off as the table allows.
+func _far_away(n: int) -> void:
+	for i in n:
+		Game.horde.spawn("shambler", Game.horde.spot_near(me.global_position, 120.0, 190.0))
+
+
+## ...and they stay there.
+func _hold_them() -> void:
+	for f in Game.horde.list:
+		f.stuck = 1.0
+		if f.pos.distance_to(me.global_position) < 60.0:
+			f.pos = Game.horde.spot_near(me.global_position, 120.0, 190.0)
+
+
+func _ok(good: bool, what: String) -> void:
+	print("  %s %s" % ["ok " if good else "BAD", what])
+	if not good:
+		bad += 1
+
+
+func _secs(t: float) -> void:
+	await get_tree().create_timer(t, true, true).timeout
+
+
+func _until(done: Callable, secs: float, what: String) -> void:
+	var t := 0.0
+	while t < secs and not done.call():
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+	_ok(done.call(), what + " (%.1f s)" % t)

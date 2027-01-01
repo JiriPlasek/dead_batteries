@@ -15,6 +15,8 @@ const BIG_GAIN := 500.0                ## Battery that somebody gets who takes a
 
 var quiet: Dictionary[int, float] = {} ## Per car: seconds since it last hurt somebody.
 var _next: Dictionary[int, float] = {}
+var _whine: AudioStreamPlayer          ## My own car while it runs out.
+var _said := 99                        ## The last second that was counted down.
 
 
 func _init() -> void:
@@ -24,6 +26,7 @@ func _init() -> void:
 func clear() -> void:
 	quiet.clear()
 	_next.clear()
+	_hush()
 
 
 func _on_struck(f: Foe, dmg: float, flags: int, slot: int) -> void:
@@ -67,3 +70,27 @@ func watch(dt: float) -> void:
 		_next[c.slot] = Net.now() + EVERY
 		Game.vfx.sparks(c.global_position + Vector3.UP * 0.6, Vector3.UP, 7, Color(1.0, 0.45, 0.15))
 		Game.cars.hurt(c.slot, c.full_hp() * HURT * EVERY, c.global_position, CAUSE)
+	_listen()
+
+
+## Three beeps, and then one hears it going.
+func _listen() -> void:
+	var me := Game.my_car()
+	var t := ceili(left(Net.my_slot)) if me and me.alive else 99
+	if t < _said and t > 0 and t <= WARN:
+		Sfx.ui("flat_warn")
+	_said = t
+	if me and me.going_flat:
+		if _whine == null:
+			_whine = Sfx.loop2d("flat_loop", Game.run)
+			Sfx.dale("going_flat", 1, 60.0)
+	elif _whine:
+		_hush()
+		if me and me.alive:
+			Sfx.ui("flat_over")
+
+
+func _hush() -> void:
+	if _whine:
+		_whine.queue_free()
+		_whine = null

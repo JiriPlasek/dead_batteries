@@ -200,6 +200,11 @@ func _up(slot: int, share: float) -> void:
 	c.stunned = 0.0
 	Game.vfx.sparks(c.global_position + Vector3.UP, Vector3.UP, 24, Color(0.7, 1.0, 0.3))
 	Sfx.at("jumpstart_done", c.global_position)
+	if slot == Net.my_slot and c.dented() > 0.0:
+		Sfx.ui("dent")
+		Sfx.dale("dented", 1, 150.0)
+		if Game.hud:
+			Game.hud.note("Dented. %d health less until the shop repairs it" % roundi(c.full_hp() - c.max_hp()), Look.RED)
 	make_room(c)
 	came_back.emit(slot)
 
