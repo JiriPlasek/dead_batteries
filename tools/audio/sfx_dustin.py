@@ -4,8 +4,10 @@ from sfxlib import SR, sfx, stack, hit, seg, fade, bp, bell, texture, even, loop
 
 
 def cue(name, level, duration, focus, layers, count=2, distance=170):
-    @sfx("dustin_" + name, mix=level, range_m=distance, low=125, start=-75,
-         end=-80, voices=3, pitch_var=.035, limit_db=9)
+    key_id = name if name == "car_battery_zap" else "dustin_" + name
+    @sfx(key_id, mix=level, range_m=distance, low=125, start=-75,
+         end=-80, voices=3, pitch_var=0 if name == "count" else .035,
+         out=6 if name == "chew" else None, limit_db=9)
     def render():
         variants = []
         n = round(duration * SR)
@@ -23,6 +25,11 @@ def cue(name, level, duration, focus, layers, count=2, distance=170):
                     x = hit(key, r=speed)
                 if delay == 0 and name in ("knives_out", "slash"):
                     x = trim(bp(x, 145, 7600), -14, -60)
+                if delay == 0 and name in ("count", "car_battery_zap"):
+                    peak = np.argmax(abs(x))
+                    x = x[max(0, peak-round(.002*SR)):]
+                if name == "car_battery_zap":
+                    x = x[:round(SR * (.18 if key == "hv_arcs" else .12))]
                 x = x[:n-round(delay*SR)]
                 parts.append((fade(x, .6, 18), delay, gain))
             body = bp(pad(stack(*parts), n)[:n], 145, 7600, 4)
@@ -54,6 +61,29 @@ cue("lid_close", -15, .4, 520, [
     ("f_plasticbox", 0, .68, -16), ("old_lock", .11, .85, -18)])
 cue("battery_hit", -21, .25, 2600, [
     ("hv_shock", 0, .76, -19), ("mud_splat3", .008, 1.36, -17)], 4)
+
+
+cue("count", -10, .08, 3100, [
+    ("gear_click3", 0, 1.12, -13), ("latch_thunk", 0, 1.25, -19)])
+cue("thud", -16, .7, 330, [
+    ("f_box_hit2", 0, .45, -19), ("mud_splat3", .01, .57, -16),
+    ("paper_crumple", .045, .63, -24), ("f_little_plastic", .14, .92, -22),
+    ("l_cutlery", .24, 1.23, -29), ("h_pebbles", .39, 1.3, -30)], 3)
+cue("chew", -13, .7, 1400, [
+    ("retro_vac3", 0, .91, -20), ("bz_glass4", .27, 1.24, -16),
+    ("l_cutlery", .04, .63, -19)] + [
+    ("f_plasticbox" if j % 2 else "latch_thunk", j*.077, .68+.08*(j % 3), -18)
+    for j in range(9)])
+cue("unplug", -11, .8, 960, [
+    ("old_lock", 0, .71, -15), ("latch_thunk", .077, .61, -14),
+    ("hv_shock", .084, .68, -15), ("f_plasticbox", .31, .56, -15),
+    ("f_box_hit2", .54, .82, -19)], 1, 220)
+cue("car_battery_zap", -10, 1.4, 2400, [
+    ("hv_shock", 0, .74, -10), ("hv_arcs", .018, .62, -17),
+    ("hv_arcs", .15, .81, -16), ("hv_arcs", .28, .53, -15),
+    ("hv_arcs", .48, .89, -17), ("hv_arcs", .59, .66, -19),
+    ("hv_arcs", .79, 1.05, -20), ("hv_shock", 1, 1.38, -24),
+    ("hv_shock", 1.17, 1.6, -28), ("hv_shock", 1.28, 1.82, -31)], distance=220)
 
 
 def bed(key, speed, seed):

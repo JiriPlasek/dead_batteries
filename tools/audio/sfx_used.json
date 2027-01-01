@@ -2252,6 +2252,36 @@
 "hv_shock",
 "mud_splat3"
 ],
+"dustin_count": [
+"gear_click3",
+"latch_thunk"
+],
+"dustin_thud": [
+"f_box_hit2",
+"f_little_plastic",
+"h_pebbles",
+"l_cutlery",
+"mud_splat3",
+"paper_crumple"
+],
+"dustin_chew": [
+"bz_glass4",
+"f_plasticbox",
+"l_cutlery",
+"latch_thunk",
+"retro_vac3"
+],
+"dustin_unplug": [
+"f_box_hit2",
+"f_plasticbox",
+"hv_shock",
+"latch_thunk",
+"old_lock"
+],
+"car_battery_zap": [
+"hv_arcs",
+"hv_shock"
+],
 "dustin_suck_loop": [
 "f_little_plastic",
 "h_pebbles",

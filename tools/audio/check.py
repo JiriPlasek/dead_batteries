@@ -27,6 +27,7 @@ giant_groan giant_fall ufo_hum_loop ufo_beam_charge ufo_beam_fire vacuum_loop va
 trap_drag_loop rat_step:5
 dustin_knives_out:2 dustin_slash:4 dustin_charge:2 dustin_ram:2 dustin_wave:4 dustin_suck_loop dustin_spit:3
 dustin_lid_open:2 dustin_lid_close:2 dustin_battery_loop dustin_battery_hit:4
+dustin_count:2 dustin_thud:3 dustin_chew:2 dustin_unplug car_battery_zap:2
 board_sheet:3 board_strip:3 board_mvp:2 board_title:4 board_up:3 board_down:3
 coin_pickup:8 board_cap:3 board_cap_land:3 cash_big battery_pickup crate_land crate_open_drum crate_tick reveal_common reveal_uncommon reveal_rare reveal_epic reveal_legendary buy sell cant_afford reroll lock upgrade_bolt ui_hover
 ui_click ui_back ui_open ui_close wave_start wave_clear countdown_tick countdown_go boss_intro_sting boss_dead vote_cast vote_clash level_up combo_up headline_sting defeat_sting victory_sting ping
