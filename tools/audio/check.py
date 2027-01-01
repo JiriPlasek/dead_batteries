@@ -47,7 +47,7 @@ roach_growl:3 roach_bite:3 roach_yelp:3 spider_growl:3 spider_bite:3 spider_yelp
 roach_scatter:2 spider_thread:3 spider_drop:3 web_hit:3 web_tear:3
 rat_growl:3 rat_bite:3 rat_yelp:3 rat_trap_snap:3 plastic_shot:3 plastic_rocket:3 plastic_break:3
 teeth_windup:3 teeth_bite:3 teeth_yelp:3 fly_yelp:3
-trap_sweep:2 rat_sniff:3 boards_burst:2
+trap_sweep:2 rat_sniff:3 boards_burst:2 lino_heave:2 lino_burst:2
 teeth_rundown:2 teeth_key:4 fly_dart:4 fly_land:3 fly_bite:3
 rifles_up:3 plastic_hit:5 plastic_clatter:5 plastic_melt:2
 worm_rumble_loop worm_burst:2 worm_lunge:3 worm_bite:2 worm_hiss:2 worm_die:2 worm_squelch:4 worm_dive:2 grab_car:4 tear_metal:5 heart_car_loop bet_placed:2 bet_lost

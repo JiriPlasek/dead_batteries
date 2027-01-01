@@ -665,6 +665,32 @@ def boards_burst():
                     (seg("f_woodpieces7", .12, .62, 1.24, out=140), 1.4-.5/1.24+.028*i, -30))
 
 
+@sfx("lino_heave", mix=-18, voices=2, range_m=100, pitch_var=0, start=-100, end=-100)
+def lino_heave():
+    for i, speed in enumerate((.58, .66)):
+        layers = [(lp(hit("metal_creak13", r=speed), 1800), 0, -21),
+                  (seg("fire_crackle", 2+i*3, 3.6+i*3, .92), 0, -24),
+                  (hit("g_stones_conc", r=.83), .47, -29)]
+        for j, t in enumerate((.002, .39, .63, .82, .96, 1.06, 1.13, 1.17)):
+            rate = speed + .14*((j*3+i)%5)
+            layers.append((hit("polysnap", r=rate, start=-14)[:5000], t, -24+j))
+        x = stack(*layers)[:round(1.2*SR)]
+        x *= np.interp(np.arange(len(x))/SR, [0, .85, 1.05, 1.2], [.13, .32, .91, 1])
+        yield fade(x, 3, 4)
+
+
+@sfx("lino_burst", mix=-12, voices=2, range_m=120, start=-100, end=-100)
+def lino_burst():
+    for i, speed in enumerate((.56, .64)):
+        layers = [(hit("fall_concrete", r=speed, start=-14), .005, -16),
+                  (hit("gravel_hit6", r=speed+.1), .075, -19),
+                  (hit("g_stones_conc", r=.79+i*.12), .24, -23),
+                  (hit("g_stones_conc", r=1.16-i*.1), .78, -30)]
+        for j, t in enumerate((0, .009, .027, .064, .14)):
+            layers.append((hit("polysnap", r=speed*(2.1, 1, 1.5, .76, 1.8)[j], start=-12), t, -15-j))
+        yield fade(stack(*layers)[:round(1.4*SR)], 0, 130)
+
+
 @sfx("trap_drag_loop", mix=-23, loop=True, range_m=90, voices=2, pitch_var=0)
 def trap_drag_loop():
     layers = [(lp(seg("desk_scrape", .42, 4.65, .76), 3700), 0, -19),

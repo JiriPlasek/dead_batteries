@@ -731,6 +731,18 @@
 "fall_wood",
 "wood_break_small"
 ],
+"lino_heave": [
+"fire_crackle",
+"g_stones_conc",
+"metal_creak13",
+"polysnap"
+],
+"lino_burst": [
+"fall_concrete",
+"g_stones_conc",
+"gravel_hit6",
+"polysnap"
+],
 "trap_drag_loop": [
 "desk_scrape",
 "rd_100sfx:spring_05",
