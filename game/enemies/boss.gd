@@ -278,6 +278,11 @@ func keep_off(_c: Car) -> Vector2:
 	return Vector2.ZERO
 
 
+## For people who drive themselves: where they had better be for the next few seconds, or INF when it does not matter.
+func shelter(_c: Car) -> Vector3:
+	return Vector3.INF
+
+
 ## For people who drive themselves: is something about to come along that has to be jumped over?
 func should_jump(c: Car) -> bool:
 	var now := Net.now()

@@ -47,7 +47,11 @@ const SPRINKLES := 6.5
 
 const HURRY := 0.8                     ## He has less time than the Sheriff had.
 ## Seconds before he may do the same thing again.
-const PAUSE: Dictionary[String, float] = {"guns": 5.0, "carousel": 20.0, "beam": 13.0, "stamp": 9.0, "mail": 15.0, "doors": 24.0, "shake": 9.0, "roll": 5.0, "thump": 9.0, "post": 15.0}
+const PAUSE: Dictionary[String, float] = {"gas": 5.0, "carousel": 34.0, "beam": 26.0, "stamp": 11.0, "mail": 32.0, "doors": 30.0, "shake": 9.0, "roll": 5.0, "thump": 9.0, "post": 15.0}
+const LOOKS_BELOW := 0.92              ## The first time he inspects anybody: when he has lost so much...
+const LOOKS_AFTER := 25.0              ## ...or after so long.
+const LOOKS_EVERY := Vector2(24.0, 32.0)
+const LOOKS_TWICE := 0.70              ## Below this one look is not enough for him.
 
 ## How his underside and his roofs run from the middle outwards: [distance, height].
 const UNDER: Array[Vector2] = [Vector2(0, -10.27), Vector2(2, -9.8), Vector2(4, -8.1), Vector2(5, -6.15), Vector2(8, -5.4), Vector2(12, -4.8), Vector2(14, -4.45), Vector2(16, -2.8), Vector2(19, -2.1), Vector2(22, -1.7), Vector2(23, -0.46)]
@@ -124,6 +128,13 @@ var _prints: Array[Decal] = []
 var _nth := 0                          ## Stamps so far in this move.
 var _papers: Dictionary[String, Texture2D] = {}
 var _mail := Mail.new()
+var _gas := GasBill.new()
+var _eyes := Inspection.new()
+var _look_at := 0.0                    ## Host: when he wants to have a look round the next time...
+var _looked: Array[int] = []           ## ...whom he has looked at last...
+var _twice := false                    ## ...whether once is going to be enough...
+var _post := Vector2.ZERO              ## ...and where he is while he does.
+var _warned := false                   ## Dale has said what one does about that.
 var _sprinkled: Array[int] = [0, 0, 0, 0, 0, 0]
 var _let_go: Dictionary[int, float] = {}       ## Until when the light does not take somebody again.
 var _caught: Array[Car] = []
@@ -172,7 +183,8 @@ func _ready() -> void:
 	body.burning = 0.0
 	body.place(_xf, 0.0)
 	_make_parts()
-	add_child(_mail)
+	for n: Node3D in [_mail, _gas, _eyes]:
+		add_child(n)
 	_follow()
 	if multiplayer.is_server():
 		pilot = LandlordPilot.new(data)
@@ -514,6 +526,7 @@ func _physics_process(dt: float) -> void:
 		_make_room(dt * 2.0)
 	if pilot == null or not multiplayer.is_server():
 		return
+	_gas.decide(Net.now(), self)
 	if not pilot.done:
 		var run := Game.run
 		if run.phase in [Run.P.WAVE, Run.P.SHOP, Run.P.RISE]:
@@ -763,6 +776,22 @@ func _def(kind: String) -> Content.EnemyDef:
 
 # --- For people who drive themselves ------------------------------------------------------------------------------------------
 
+func shelter(c: Car) -> Vector3:
+	if move.kind != "inspect" or dead:
+		return Vector3.INF
+	var w := _eyes.on(c.slot)
+	var u := _since(_pt)
+	if w == null or u < 0.7 or u > Inspection.shot_at(move):
+		return Vector3.INF
+	# Dark enough here already, and where it will have stopped: that will do.
+	if u > move.num - 0.2 and not w.seen:
+		var v := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z)
+		var at := c.middle() + v * v.length() / 110.0
+		if _eyes.blocked(_xf * LandlordBody.EYE_LOW, at) and _eyes.blocked(_xf * LandlordBody.EYE_LOW, at + v.normalized() * 1.5):
+			return c.global_position
+	return w.spot
+
+
 func keep_off(c: Car) -> Vector2:
 	var at := c.global_position
 	var d := Vector2(at.x - pos.x, at.z - pos.z)
@@ -917,6 +946,7 @@ func fight() -> void:
 	flight.stand(_home + Vector3.UP * OVER, _home_yaw, now)
 	_up_since = now
 	_foot.foe.alive = false
+	_look_at = now + LOOKS_AFTER
 	move = Move.new()
 	move.kind = "cruise"
 	move.t0 = now
@@ -996,20 +1026,22 @@ func think(now: float) -> void:
 			_roof[s] = 0.0
 			_do("shake", 5.2, 0.6)
 			return
+	if (now >= _look_at or _looked.is_empty() and share() < LOOKS_BELOW) and _last != "gas" and inspect(cars):
+		return
 	var d := Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length()
 	var under := 0
 	for o in cars:
 		if Vector2(o.global_position.x - pos.x, o.global_position.z - pos.z).length() < 26.0:
 			under += 1
 	var bag := {}
-	_offer(bag, "guns", 3.4, now)
-	_offer(bag, "carousel", 1.8 + under * 0.7, now)
-	_offer(bag, "mail", 2.0, now)
+	_offer(bag, "gas", 6.0, now)
 	if d < 45.0:
-		_offer(bag, "beam", 2.6, now)
 		_offer(bag, "stamp", 3.2, now)
+		_offer(bag, "beam", 0.7, now)
+	_offer(bag, "carousel", 0.5 + under * 0.5, now)
+	_offer(bag, "mail", 0.6, now)
 	if share() < 0.92 and Game.horde.count() < 26:
-		_offer(bag, "doors", 1.8, now)
+		_offer(bag, "doors", 0.6, now)
 	var kind := Earl._draw(bag)
 	if kind == "" or d > 75.0 and randf() < 0.6:
 		# Nothing to say: he comes closer.
@@ -1026,8 +1058,13 @@ func think(now: float) -> void:
 func go(kind: String, mark: Car) -> void:
 	_mark = mark.slot
 	match kind:
-		"guns":
-			_do("guns", 5.4, 0.7)
+		"gas":
+			var cars := Game.cars.alive_cars()
+			cars.shuffle()
+			var bill := GasBill.address(cars)
+			_do("gas", GasBill.secs_of(bill) + 0.2, 0.9, bill, 0.0, 1.0)
+		"inspect":
+			inspect([mark])
 		"carousel":
 			_do("carousel", 1.4 + SPRINKLES + 0.6, 0.8)
 		"beam":
@@ -1056,6 +1093,58 @@ func go(kind: String, mark: Car) -> void:
 				return
 			var far := Vector2(from.x, from.z).distance_to(to)
 			_do("roll", HEAVE + _roll_secs(far) + TOPPLE, 0.0, PackedVector3Array([Game.arena.map.data.on_ground(to.x, to.y)]), 1.0 if randf() < 0.5 else -1.0, 1.0)
+
+
+## Host: a look round the property. Only at somebody who can hide from it, and from far enough away that a wall helps. `again`: straight
+## after the one before, from round the corner.
+func inspect(cars: Array, again := false) -> bool:
+	var order := cars.duplicate()
+	order.shuffle()
+	order.sort_custom(func(a: Car, b: Car) -> bool: return a.slot not in _looked and b.slot in _looked)
+	var tries := 0
+	for c: Car in order:
+		var at := Vector2(c.global_position.x, c.global_position.z)
+		var out := Vector2(pos.x, pos.z) - at
+		var d := out.length()
+		if d > 100.0:
+			continue
+		out = out / d if d > 1.0 else Vector2.RIGHT.rotated(randf() * TAU)
+		var turns: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
+		if again:
+			turns = [0.75, -0.75, 1.1, -1.1]
+			if randf() < 0.5:
+				turns.reverse()
+		for a in turns:
+			tries += 1
+			if tries > 7:
+				break
+			var there := at + out.rotated(a) * maxf(d, Inspection.CLOSE + 2.0)
+			var way := there - Vector2(pos.x, pos.z)
+			there = Vector2(pos.x, pos.z) + way.limit_length(28.0 if again else 20.0)
+			there = there.clamp(Vector2.ONE * -LandlordPilot.EDGE, Vector2.ONE * LandlordPilot.EDGE)
+			if there.distance_to(at) < 22.0:
+				continue
+			var eye := Vector3(there.x, pilot.hover(there.x, there.y) + LandlordBody.EYE_LOW.y, there.y)
+			# No point in looking at somebody from where he cannot see them.
+			if _eyes.blocked(eye, c.middle()) and a != turns[turns.size() - 1]:
+				continue
+			var rest := order.filter(func(o: Car) -> bool: return o != c)
+			var who := _eyes.plan(eye, [c] + rest, Inspection.how_many(cars.size()))
+			if who.is_empty() or int(who[0].x) != c.slot:
+				continue
+			_post = there
+			_looked.clear()
+			for i in who.size() / 2:
+				_looked.append(int(who[i * 2].x))
+			_mark = c.slot
+			_twice = not again and share() < LOOKS_TWICE
+			var first := Inspection.AGAIN - LEAD if again else Inspection.DARK + clampf((way.length() - 4.0) / 10.0, 0.0, Inspection.MOVES_OFF)
+			_do("inspect", first + who[0].y + Inspection.AFTER, 0.3, who, first, 1.0)
+			_look_at = _free + randf_range(LOOKS_EVERY.x, LOOKS_EVERY.y) * breath()
+			return true
+	if not again:
+		_look_at = Net.now() + 3.0
+	return false
 
 
 ## Where people will be, more or less.
@@ -1090,10 +1179,10 @@ func during(now: float) -> void:
 		_free = now
 		return
 	match move.kind:
-		"guns":
-			if now >= _next and u > 0.25 and u < move.secs - 0.9:
-				_next = now + 0.85 / (0.6 + 0.4 * Net.players.size()) / move.tempo
-				_shoot_somebody(now)
+		"inspect":
+			if _twice and u > Inspection.shot_at(move) + 0.05:
+				_twice = false
+				inspect(Game.cars.alive_cars(), true)
 		"stamp":
 			if _count < _presses_in(move) and u >= _press_at(move, _count) - PRESS_WARNS:
 				var hits := move.t0 + _press_at(move, _count)
@@ -1141,7 +1230,7 @@ func _throw_out(i: int, t0: float) -> void:
 
 ## Host: whatever he is doing, whoever sits behind his guns goes on shooting, and the fewer guns there are left the less often.
 func _pester(now: float) -> void:
-	if move.kind in ["guns", "lurch", "glide", "shake"]:
+	if move.kind in ["inspect", "lurch", "glide", "shake"]:
 		_pest = maxf(_pest, now + 1.2)
 		return
 	var left := _turrets.filter(func(p: Part) -> bool: return not p.broken).size()
@@ -1237,6 +1326,9 @@ func _steer(now: float) -> void:
 			"carousel", "lurch", "shake":
 				pilot.pace = 3.0
 				pilot.goal = at
+			"inspect":
+				pilot.goal = _post
+				pilot.pace = 11.0
 			"doors":
 				pilot.goal = Vector2(l.at.x, l.at.z)
 				pilot.pace = 2.0
@@ -1361,6 +1453,8 @@ func heard(what: String, args: Array) -> void:
 			_bursts.append(b)
 			if _bursts.size() == 1:
 				Sfx.at("servo_twitch", body.muzzle(b.gun), 0.0, 1.4)
+		"gas":
+			_gas.lock(float(args[0]), int(args[1]), args[2])
 		"out":
 			_out_of_the_window(float(args[0]), int(args[1]), args[2], float(args[3]))
 		"press":
@@ -1390,6 +1484,12 @@ func begin(m: Move) -> void:
 		down = true
 	if m.kind in ["carousel", "lurch", "glide", "shake", "fall", "drop"]:
 		_bursts = _bursts.filter(func(b: Burst) -> bool: return b.fired > 0)
+	if m.kind == "gas":
+		_gas.send(m.t0, m.pts)
+	if m.kind == "inspect":
+		_eyes.begin(m)
+	else:
+		_eyes.stop()
 	if m.kind in ["mail", "post"]:
 		for i in m.pts.size():
 			var out := _xf * (BACK_DOOR if m.kind == "mail" else CHIMNEY)
@@ -1447,14 +1547,17 @@ func _play(now: float, dt: float) -> void:
 		want = [0.45, 0.45, 0.55, 0.7, 1.0][engines_left()]
 	_light = move_toward(_light, want, dt * 0.5)
 	_run_bursts(now, dt)
+	_gas.run(now, dt, self)
 	_run_press(now)
 	_run_beam(now)
 	_run_doors()
 	_look(now, dt)
 	match m.kind:
-		"guns":
+		"gas":
 			if beat(0.0):
-				Sfx.dale("ll_guns", 1, 18.0)
+				Sfx.dale("ll_gas", 1, 16.0)
+		"inspect":
+			_inspecting(dt)
 		"carousel":
 			_carousel(now, dt)
 		"beam":
@@ -1529,12 +1632,20 @@ func _look(now: float, dt: float) -> void:
 			open = 1.0 if u < DROP else 0.2
 	elif move.kind == "beam":
 		open = 1.0 if u < move.secs - 0.5 else 0.0
+	elif move.kind == "inspect":
+		open = 1.0 if u > 0.35 and u < move.secs - 0.5 else 0.0
 	elif move.kind in ["lurch", "glide"]:
 		open = 1.0 if u < move.secs - 0.4 else 0.0
 	elif u > 0.0 and now - _up_since < 1.5:
 		open = 1.0
 	body.open_eye(move_toward(body.gape, open, dt * 1.8))
 	var c := Game.cars.nearest_alive(pos)
+	if not dead:
+		# While he looks at somebody nobody is home.
+		body.lamps = 0.0 if move.kind == "inspect" and u < move.secs - 1.0 else 1.0
+	if move.kind == "inspect" and not _eyes.marks.is_empty() and _eyes.marks[0].aim != Vector3.INF:
+		body.look_at_place(_eyes.marks[0].aim, dt)
+		return
 	body.look_at_place(c.global_position if c and not dead and move.kind != "beam" else Vector3.INF, dt)
 	if dead or down or c == null:
 		return
@@ -1630,6 +1741,25 @@ func _run_beam(_now: float) -> void:
 			Game.vfx.ember(p + Vector3.UP * randf_range(0.0, 6.0), LandlordBody.EYE_LIGHT, Vector3.UP * 8.0)
 
 
+## Everything stops, the windows go dark, and then there is only the eye.
+func _inspecting(dt: float) -> void:
+	var m := move
+	var eye := _xf * (LandlordBody.EYE_LOW + Vector3.DOWN * 0.6)
+	var shot := Inspection.shot_at(m)
+	if beat(0.0) and _t < 0.5:
+		Sfx.at("inspect_open", pos, 6.0)
+		if _warned:
+			Sfx.dale("ll_inspect", 2, 5.0)
+		else:
+			_warned = true
+			Sfx.dale("boss2_inspect", 3, 300.0)
+	if beat(shot - Inspection.CHARGE) and _t < shot - 2.0:
+		Sfx.at("inspect_charge", eye, 6.0)
+	_eyes.run(m, _t, eye, dt)
+	if beat(shot) and _t < shot + 0.4:
+		_eyes.fire(eye)
+
+
 func _run_press(now: float) -> void:
 	var opened := 0.0
 	if not _presses.is_empty() and (_press == null or now >= _presses[0].hits - PRESS_OUT):
@@ -1715,6 +1845,15 @@ func _crush(at: Vector3, r: float) -> void:
 	for f in Game.horde.near(at, r):
 		if f.boss == null:
 			Game.horde._take(f, 9999.0, Foe.BLAST, Vector3.UP, 12.0, -1)
+
+
+## Host: his own people get what is meant for others, too. The big ones are only half dead afterwards.
+func scald(at: Vector3, r: float) -> void:
+	if not multiplayer.is_server():
+		return
+	for f in Game.horde.near(at, r):
+		if f.boss == null:
+			Game.horde._take(f, f.max_hp * 0.5 if f.elite else 9999.0, Foe.BLAST, Vector3.UP, 12.0, -1)
 
 
 # --- On the ground ------------------------------------------------------------------------------------------------------------
@@ -1968,6 +2107,8 @@ func died() -> void:
 	_bursts.clear()
 	_caught.clear()
 	_mail.clear()
+	_gas.clear()
+	_eyes.stop()
 	for c: Car in Game.cars.all.values():
 		c.light_at = Vector3.INF
 	if not late:

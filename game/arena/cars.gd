@@ -122,7 +122,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		return
 	if cause != Nerve.CAUSE:                  # Nothing on the car helps against running away.
 		dmg = Perks.soften(c, dmg, element)
-	dmg = minf(dmg, c.full_hp() * CarTuning.ONE_BLOW)
+	dmg = minf(dmg, c.full_hp() * (CarTuning.ONE_BLOW if cause != "inspection" else 1.0))
 	if dmg <= 0.0:
 		return
 	if c.shield > 0.0:

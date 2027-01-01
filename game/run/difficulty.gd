@@ -16,6 +16,8 @@ class Level:
 	var foe_dmg := 1.0
 	var boss_hp := 1.0
 	var boss_rest := 1.0               ## How long a boss waits between two things he does.
+	var look_secs := 3.4               ## How long the Landlord has to look at somebody before it happens...
+	var look_takes := 0.9              ## ...and how much of a whole car it takes then.
 	var crowd := 1.0                   ## How many at once, and how quickly the next ones come.
 	var pace := 1.0                    ## How fast they are on their feet and wheels.
 	var lead := Vector2(0.8, 1.1)      ## Where they shoot: 0 is where the car is, 1 where it will be.
@@ -53,6 +55,8 @@ static func _static_init() -> void:
 	easy.foe_dmg = 0.55
 	easy.boss_hp = 0.7
 	easy.boss_rest = 1.4
+	easy.look_secs = 4.6
+	easy.look_takes = 0.6
 	easy.crowd = 0.85
 	easy.pace = 0.88
 	easy.lead = Vector2(0.45, 1.0)
@@ -82,6 +86,7 @@ static func _static_init() -> void:
 	worse.foe_dmg = 1.25
 	worse.boss_hp = 1.15
 	worse.boss_rest = 0.8
+	worse.look_takes = 1.0
 	worse.crowd = 1.12
 	worse.pace = 1.08
 	worse.lead = Vector2(0.9, 1.05)
