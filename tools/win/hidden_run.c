@@ -6,12 +6,17 @@
    the graphics card is started, and what is running is ended (code 75). Runs with --headless are not affected. PLAYING=1
    in the environment switches this off.
 
+   Everybody stops at once: as long as there is a file .cache/stop in the main folder, nothing is started in any copy of
+   the repository and what is running is ended (code 76). tools/dev/stop.sh makes it and takes it away. ANYWAY=1 in the
+   environment switches this off.
+
    The save folder of whoever plays on this computer is not ours: a program that would write there (APPDATA is still the real
    one) gets .cache/devdata instead. Blender is left alone, it has no business there.
    build: gcc -O2 -municode -o .cache/bin/hidden_run.exe tools/win/hidden_run.c -luser32
    usage: hidden_run.exe [-t seconds] program args... */
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 #include <wchar.h>
 
 static void quote(wchar_t *out, size_t cap, const wchar_t *a) {
@@ -44,6 +49,35 @@ static int somebody_plays(void) {
     EnumDesktopWindows(d, look, (LPARAM)&found);
     CloseDesktop(d);
     return found;
+}
+
+/* .cache/stop of the main folder. Copies of the repository have its path in .cache/main_folder.txt (adopt.sh). */
+static wchar_t stop_file[MAX_PATH * 2];
+
+static void find_stop_file(void) {
+    static wchar_t here[MAX_PATH], note[MAX_PATH * 2];
+    char said[MAX_PATH] = "";
+    if (_wgetenv(L"ANYWAY") || !GetModuleFileNameW(NULL, here, MAX_PATH)) return;
+    for (int up = 0; up < 2; up++) {
+        wchar_t *cut = wcsrchr(here, L'\\');
+        if (!cut) return;
+        *cut = 0;
+    }
+    swprintf_s(note, MAX_PATH * 2, L"%ls\\main_folder.txt", here);
+    swprintf_s(stop_file, MAX_PATH * 2, L"%ls\\stop", here);
+    FILE *f = _wfopen(note, L"rb");
+    if (!f) return;
+    if (fgets(said, sizeof said, f)) {
+        wchar_t main_folder[MAX_PATH] = L"";
+        said[strcspn(said, "\r\n")] = 0;
+        if (*said && MultiByteToWideChar(CP_UTF8, 0, said, -1, main_folder, MAX_PATH))
+            swprintf_s(stop_file, MAX_PATH * 2, L"%ls/.cache/stop", main_folder);
+    }
+    fclose(f);
+}
+
+static int told_to_stop(void) {
+    return *stop_file && GetFileAttributesW(stop_file) != INVALID_FILE_ATTRIBUTES;
 }
 
 /* Logs, settings and progress of our runs go next to this program's folder, unless the script has said where. */
@@ -82,6 +116,12 @@ int wmain(int argc, wchar_t **argv) {
         return 75;
     }
 
+    find_stop_file();
+    if (told_to_stop()) {
+        fwprintf(stderr, L"hidden_run: NOT STARTED, everybody has been told to stop. Stop here as well, and say where you are.\n");
+        return 76;
+    }
+
     /* Programs started from here inherit this. Windows shows its crash boxes on the real desktop, whatever desktop the
        program itself is on. */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
@@ -110,18 +150,24 @@ int wmain(int argc, wchar_t **argv) {
     ResumeThread(pi.hThread);
     DWORD code = 0, got = WAIT_TIMEOUT;
     ULONGLONG t0 = GetTickCount64();
-    int plays = 0;
-    while (!plays && (timeout == INFINITE || GetTickCount64() - t0 < timeout)) {
+    int plays = 0, stop = 0;
+    while (!plays && !stop && (timeout == INFINITE || GetTickCount64() - t0 < timeout)) {
         DWORD left = timeout == INFINITE ? 4000 : (DWORD)min(4000, timeout - (GetTickCount64() - t0));
         got = WaitForSingleObject(pi.hProcess, left);
         if (got != WAIT_TIMEOUT) break;
         plays = polite && somebody_plays();
+        stop = told_to_stop();
     }
     if (plays) {
         fwprintf(stderr, L"hidden_run: ENDED, somebody has started to play on this computer. Use --headless, or try again later.\n");
         TerminateJobObject(job, 75);
         WaitForSingleObject(pi.hProcess, 5000);
         code = 75;
+    } else if (stop) {
+        fwprintf(stderr, L"hidden_run: ENDED, everybody has been told to stop. Stop here as well, and say where you are.\n");
+        TerminateJobObject(job, 76);
+        WaitForSingleObject(pi.hProcess, 5000);
+        code = 76;
     } else if (got == WAIT_TIMEOUT) {
         fwprintf(stderr, L"hidden_run: timed out, killing\n");
         TerminateJobObject(job, 124);

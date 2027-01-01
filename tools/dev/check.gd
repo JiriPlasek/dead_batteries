@@ -17,6 +17,16 @@ func _ready() -> void:
 			if load(f) == null:
 				print("BAD ", f)
 				bad += 1
+	# The tests themselves. They are not in the project, so nobody else notices when one no longer fits the game.
+	var tests := App.opt("tests", "")
+	if tests:
+		for f in DirAccess.get_files_at(tests):
+			if f.ends_with(".gd") and f != "check.gd":
+				n += 1
+				var s: GDScript = load(tests.path_join(f))
+				if s == null or not s.can_instantiate():
+					print("BAD ", tests.get_file().path_join(f))
+					bad += 1
 	print("CHECK %d files, %d bad" % [n, bad])
 	get_tree().quit(1 if bad > 0 else 0)
 
