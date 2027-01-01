@@ -478,13 +478,13 @@ static func _build_enemies() -> void:
 	_enemy("grey", "Grey", 1, "shoot", ["grey"],
 		{"hp": 40.0, "speed": 7.0, "dmg": 6.0, "height": 1.6, "reach": 48.0, "cost": 2.2, "cash": 10, "weight": 26.0, "limit": 16, "stuff": "slime", "windup": 0.55, "cooldown": 2.4, "shot_speed": 58.0, "blinks": true})
 	_enemy("spitter", "Spitter", 1, "spit", ["spitter"],
-		{"hp": 90.0, "speed": 5.6, "dmg": 15.0, "radius": 1.1, "height": 1.5, "reach": 42.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 12.0, "limit": 7, "stuff": "slime", "windup": 0.8, "cooldown": 3.6})
+		{"hp": 90.0, "speed": 5.6, "dmg": 15.0, "radius": 1.1, "height": 1.5, "reach": 42.0, "cost": 3.4, "cash": 15, "from_wave": 0, "weight": 12.0, "limit": 7, "stuff": "slime", "windup": 0.8, "cooldown": 3.6})
 	_enemy("abductor", "Abductor", 1, "abduct", ["abductor"],
 		{"hp": 240.0, "speed": 18.0, "dmg": 14.0, "radius": 2.6, "height": 1.6, "reach": 9.0, "cost": 9.0, "cash": 42, "from_wave": 1, "weight": 7.0, "limit": 3, "flies": true, "stuff": "metal", "mass": 1.0, "cooldown": 6.0})
 	_enemy("tall_one", "Tall One", 1, "brute", ["tall_one"],
 		{"hp": 420.0, "speed": 11.0, "dmg": 32.0, "radius": 1.1, "height": 3.6, "reach": 4.6, "lunge": 19.0, "cost": 11.0, "cash": 55, "from_wave": 1, "weight": 5.0, "limit": 3, "mass": 1.3, "stuff": "slime", "windup": 0.7, "cooldown": 2.4, "throws": true})
 	_enemy("strider", "Strider", 1, "stride", ["strider"],
-		{"hp": 1150.0, "speed": 7.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
+		{"hp": 1150.0, "speed": 7.2, "dmg": 26.0, "shot_dmg": 3.6, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
 	# Act 3: The Floor
 	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
 		{"hp": 42.0, "speed": 18.5, "dmg": 15.0, "radius": 0.9, "height": 0.7, "reach": 8.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,

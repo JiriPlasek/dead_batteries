@@ -249,9 +249,13 @@ func _drive(dt: float) -> void:
 		_stuck = 0.0
 		return
 	var data := Game.horde.data
+	var duck := Vector2.ZERO               # Away from something that is about to hurt, whatever else it had in mind.
 	if _awake:
-		# Red rings are for everybody.
-		var away := Game.vfx.danger(p)
+		# Red rings are for everybody, and so are rays.
+		var away := Game.vfx.danger(p, car.linear_velocity)
+		if away == Vector2.ZERO:
+			away = _off_the_ray(p)
+		duck = away
 		if away == Vector2.ZERO and Game.boss and Game.boss.awake:
 			away = Game.boss.keep_off(car)
 		if away != Vector2.ZERO:
@@ -290,6 +294,13 @@ func _drive(dt: float) -> void:
 	c.throttle = 1.0 if absf(err) < 1.9 else 0.55
 	c.slide = absf(err) > 1.0 and car.speed > 13.0
 	c.boost = absf(err) < 0.22 and d > (70.0 if _hold > 0.0 else 28.0) and car.battery > 45.0 and car.grounded
+	if duck != Vector2.ZERO:
+		var on := duck.dot(Vector2(fwd.x, fwd.z).normalized())
+		if on < -0.4 and car.speed > 6.0:
+			c.throttle = -1.0                  # It comes down in front of it.
+			c.boost = false
+		elif on > 0.4:
+			c.boost = car.battery > 6.0        # Or behind it, with a bit of help.
 	# Three seconds with the cables on are three seconds. Whoever arrives at full speed is gone again before that.
 	if _hold > 0.0 and d < 60.0 and car.speed > 7.0 + sqrt(28.0 * maxf(d - 6.0, 0.0)):
 		c.throttle = -1.0
@@ -340,6 +351,17 @@ func _drive(dt: float) -> void:
 	elif not car.grounded and car.air_time > 0.12 and car.air_time < 0.2 and foe and foe.show.distance_to(p) < 9.0:
 		c.jump_pressed = true
 		c.pitch = -1.0
+
+
+## Somebody's heat ray is after it. That is slower than a car, as long as the car is driving away from it.
+func _off_the_ray(p: Vector3) -> Vector2:
+	var now := Net.now()
+	for f in Game.horde.list:
+		if f.ray_slot == car.slot and now > f.ray_t0 - f.def.windup + 0.45:
+			var out := Vector2(p.x - f.ray_at.x, p.z - f.ray_at.z)
+			if out.length() < 24.0:
+				return out.normalized() if out.length() > 0.5 else Vector2(-car.global_basis.z.x, -car.global_basis.z.z).normalized()
+	return Vector2.ZERO
 
 
 ## The way out of a corner: wherever there is most room.

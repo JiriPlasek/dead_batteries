@@ -15,6 +15,7 @@ const ROPE := 21.0
 const SHOTS := 6
 const SHOT_EVERY := 0.86
 const SLUG := 0.16                     ## Seconds his bullet takes. It is the size of a dustbin.
+const SEEN := 0.62                     ## For so long there is a ring where it will come down. Enough to do something about it.
 const HAT_SECS := 2.9
 
 ## Seconds before he may do the same thing again.
@@ -629,7 +630,7 @@ func during(now: float) -> void:
 			c = cars.pick_random()
 		_fired += 1
 		_next_shot = now + SHOT_EVERY / move.tempo
-		var wait := 0.52 / move.tempo
+		var wait := SEEN / move.tempo
 		tell("shot", [now + LEAD + wait, _ahead(c, wait + LEAD), c.slot])
 
 
@@ -1022,7 +1023,7 @@ func _gun(dt: float) -> void:
 	_aims.pop_front()
 	Game.vfx.explosion(a.at, 4.2, false)
 	Game.arena.scorch(a.at, 2.0)
-	squash(a.at, 4.0, 36.0, 14.0, 8.0, "earl")
+	squash(a.at, 4.0, 32.0, 14.0, 8.0, "earl")
 	Game.cam.shake(0.35, a.at)
 
 

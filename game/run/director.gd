@@ -15,7 +15,7 @@ const FETCHED_LAST: Array[String] = ["bite", "brute", "shield", "stride"]
 
 ## How many of the difficult ones may be about, first wave to last, over three acts. What stays at a distance also stays alive,
 ## so without this a crowd that is not shot quickly turns into nothing but gunmen.
-const RAMP: Array[float] = [0.25, 0.42, 0.65, 1.0, 0.45, 0.6, 0.8, 1.0, 0.6, 0.75, 0.9, 1.0]
+const RAMP: Array[float] = [0.25, 0.42, 0.65, 1.0, 0.7, 0.75, 0.85, 1.0, 0.7, 0.8, 0.9, 1.0]
 
 ## When in a wave they all come at once: a taste of it in the first, twice in the later ones.
 const RUSHES: Array[Array] = [[0.68], [0.5], [0.3, 0.76], [0.24, 0.62]]
@@ -43,13 +43,13 @@ const GIVE_UP := 75.0                  ## Whoever has neither been found nor fou
 
 ## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
 ## before it ended, with worse company.
-const CROWD: Array[float] = [30.0, 38.0, 45.0, 57.0, 54.0, 60.0, 66.0, 74.0, 72.0, 80.0, 90.0, 100.0]
-const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 5.3, 5.9, 6.5, 7.2, 6.8, 7.6, 8.4, 9.2]
+const CROWD: Array[float] = [30.0, 38.0, 45.0, 57.0, 62.0, 64.0, 67.0, 74.0, 76.0, 82.0, 90.0, 100.0]
+const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.4, 6.5, 6.7, 7.2, 7.4, 7.9, 8.5, 9.2]
 
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
-const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 3.9, 4.8, 5.6, 6.8, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.42, 1.85, 1.95, 2.0, 2.15, 2.4, 2.6, 2.8, 3.0]
+const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 4.2, 4.9, 5.6, 6.8, 8.6, 10.4, 12.4, 14.6]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.42, 2.0, 2.02, 2.04, 2.15, 2.4, 2.6, 2.8, 3.0]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
@@ -198,7 +198,7 @@ func run(dt: float, share: float) -> void:
 		purse += 6.0 * dt
 	if not _guests.is_empty() and share >= float(_guests[0]["at"]) and alive < 200:
 		var who: Content.EnemyDef = _guests.pop_front()["who"]
-		if _alive(who) < maxi(who.limit, 1):
+		if _alive(who) < maxi(_most(who), 1):
 			_pack(who, 1 if who.elite else _together(who).x)
 			purse -= who.cost * 0.5
 		return
@@ -372,9 +372,18 @@ static func _together(e: Content.EnemyDef) -> Vector2i:
 	return e.group if e.group != Vector2i.ZERO else PACKS.get(e.brain, Vector2i(1, 1))
 
 
-## How many more of these there may be.
+## How many of these there may be at once. One or two people get one of the big ones at a time.
+func _most(e: Content.EnemyDef) -> int:
+	if e.limit >= 200:
+		return 1000
+	if e.elite and players <= 2:
+		return 1
+	return ceili(e.limit * (0.5 + 0.5 * players / 4.0) * RAMP[mini(act, 2) * Run.WAVES + step])
+
+
+## How many more there is room for.
 func _space_for(e: Content.EnemyDef) -> int:
-	return 200 if e.limit >= 200 else ceili(e.limit * (0.5 + 0.5 * players / 4.0) * RAMP[mini(act, 2) * Run.WAVES + step]) - _alive(e)
+	return _most(e) - _alive(e)
 
 
 ## Who comes next. The price plays no part in it: the whole pack comes at once and is paid off afterwards, a big one with a

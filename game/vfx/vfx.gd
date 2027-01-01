@@ -28,6 +28,8 @@ class Seg:
 	var seed_ := 0.0
 
 ## "Do not be here." The rim says how far, the inside fills up and says how long.
+const EYES := 0.25                     ## Seconds until somebody has noticed something.
+
 class Warn:
 	var rim: Decal
 	var fill: Decal
@@ -374,15 +376,16 @@ func unwarn(p: Vector3) -> void:
 			w.until = minf(w.until, Net.now() + 0.05)
 
 
-## Which way out of the marks somebody is standing in, or zero.
-func danger(p: Vector3) -> Vector2:
+## Which way out of the marks somebody will be in when they go off, driving on like this. Zero if there is none. Nobody sees
+## a mark in the moment it appears.
+func danger(p: Vector3, v := Vector3.ZERO) -> Vector2:
 	for w in _warns:
-		if w.left <= 0.0 or w.left > 1.6:
+		if w.left <= 0.0 or w.left > 1.6 or w.secs - w.left < EYES:
 			continue
-		var d := p - w.rim.global_position
-		if absf(d.y) < 5.0 and Vector2(d.x, d.z).length() < w.radius + 1.5:
+		var d := p + v * minf(w.left, 1.0) - w.rim.global_position
+		if absf(p.y - w.rim.global_position.y) < 5.0 and Vector2(d.x, d.z).length() < w.radius + 1.5:
 			var out := Vector2(d.x, d.z)
-			return out.normalized() if out.length() > 0.5 else Vector2.RIGHT
+			return out.normalized() if out.length() > 0.5 else Vector2(v.x, v.z).normalized() if v.length() > 3.0 else Vector2.RIGHT
 	return Vector2.ZERO
 
 
