@@ -7,22 +7,23 @@ extends RefCounted
 
 const REACH := 18.0                    ## Mr Drippy: as far as his light falls (HealLight)...
 const HIGH := 10.0                     ## ...and so far up or down.
-const EVERY := 3.0                     ## Seconds between two helpings.
-const GIVES := 0.01                    ## Share of its health that a car gets with each.
-const KEEPS := 3                       ## The van itself only gets every third one.
+const AID := 0.4                       ## Health a second for everybody in it...
+const OWN := 0.2                       ## ...and for the van itself.
 const TOLL := 40                       ## Last Ride: so many kills, and the next special is free.
 const FLIP := 8.0                      ## Low Life: battery for a flip...
 const TRICK := 10.0                    ## ...and for every further whole turn that ends on the wheels.
 const BAILIFF := 1.2                   ## The Repo: what elites and bosses pay.
-const SIP := 6.0                       ## Pot of Tea: seconds from one sip to the next.
-const GULP := 4.0                      ## Other People's Petrol: seconds until there is some more.
+const GULP := 3.0                      ## Other People's Petrol: seconds until there is some more.
 const DROPS := 3                       ## Garden Sprinkler: every third kill waters...
 const SPRAY := 20.0                    ## ...everybody this close to the car.
+const TUNE := 12.0                     ## The van plays its tune when somebody begins to get better in its light, and again after so long.
 const COL := Color(0.30, 1.0, 0.72)    ## Whatever heals has this colour. Nothing else has.
 
-var served: Dictionary[int, float] = {}             ## Per car: when it last got something out of the van.
-var _beat := -1
-var _sip := -1
+var busy: Dictionary[int, float] = {}               ## Per van: when somebody last got better in its light...
+var served: Dictionary[int, float] = {}             ## ...and when that last came to a whole point of health.
+var _tune: Dictionary[int, float] = {}
+var _owed: Dictionary[int, float] = {}              ## Per car: what it got out of a van since the last whole one.
+var _last := 0.0
 var _gulp: Dictionary[int, float] = {}
 var _drops: Dictionary[int, int] = {}
 
@@ -32,39 +33,40 @@ func _init() -> void:
 
 
 func clear() -> void:
+	busy.clear()
 	served.clear()
+	_tune.clear()
+	_owed.clear()
 	_gulp.clear()
 	_drops.clear()
 
 
-## Is there anything to be afraid of? Nobody gets well by driving in circles round the last three of them.
-static func in_fight() -> bool:
-	var b := Game.boss
-	return Game.run.fighting() and not Game.horde.calm and not (b and b.dead) and (Game.horde.count() >= Nerve.ENOUGH or b != null and b.awake)
-
-
+## What heals by itself does so all the time: in a fight, between two waves, in the shop. Everybody looks after the cars that live
+## with them, and sees what the others get.
 func watch() -> void:
-	var beat := floori(Net.now() / EVERY)
-	var sip := floori(Net.now() / SIP)
-	if beat == _beat and sip == _sip:
-		return
-	var fight := in_fight()
-	if beat != _beat:
-		if fight and _beat >= 0:
-			_serve(beat)
-		_beat = beat
-	if sip != _sip:
-		if fight and _sip >= 0:
-			for c: Car in Game.cars.all.values():
-				if c.mine and not c.going_flat and c.build.fx("brew") > 0.0:
-					Game.cars.heal(c.slot, c.max_hp() * c.build.fx("brew") * SIP / 60.0)
-		_sip = sip
+	var now := Net.now()
+	var dt := clampf(now - _last, 0.0, 0.5) if _last > 0.0 else 0.0
+	_last = now
+	for c: Car in Game.cars.all.values():
+		if not c.alive or c.hp >= c.max_hp():
+			_owed.erase(c.slot)
+			continue
+		var light := _light(c)
+		if light > 0.0:
+			_serve(c, light * dt, now)
+		if c.mine:
+			Game.cars.heal(c.slot, (light + c.build.fx("brew")) * dt, true)
+
+
+## Health a second that a car gets without doing anything for it.
+static func rate(c: Car) -> float:
+	return _light(c) + c.build.fx("brew") if c.alive else 0.0
 
 
 # --- Mr Drippy --------------------------------------------------------------------------------------------------------------
 
 static func is_van(c: Car) -> bool:
-	return c.build.car == "mr_drippy" and c.alive and not c.going_flat
+	return c.build.car == "mr_drippy" and c.alive
 
 
 static func within(c: Car, van: Car) -> bool:
@@ -73,20 +75,29 @@ static func within(c: Car, van: Car) -> bool:
 
 
 ## Two vans do not do twice as much, but each is a friend of the other.
-func _serve(beat: int) -> void:
-	for c: Car in Game.cars.all.values():
-		if not c.alive or c.going_flat or c.hp >= c.max_hp() - 0.01:
-			continue
-		var gets := false
-		for van: Car in Game.cars.all.values():
-			if is_van(van) and (beat % KEEPS == 0 if van == c else within(c, van)):
-				gets = true
-				served[van.slot] = Net.now()
-		if not gets:
-			continue
-		if Game.hud:
-			Game.hud.word(c.global_position + Vector3.UP * 3.0, "+%d" % maxi(1, roundi(c.max_hp() * GIVES)), COL, 30)
-		Game.cars.heal(c.slot, c.max_hp() * GIVES)
+static func _light(c: Car) -> float:
+	var most := 0.0
+	for van: Car in Game.cars.all.values():
+		if is_van(van) and (van == c or within(c, van)):
+			most = maxf(most, OWN if van == c else AID)
+	return most
+
+
+## A number for every whole point, and a flash of the light it came out of.
+func _serve(c: Car, gets: float, now: float) -> void:
+	var whole := float(_owed.get(c.slot, 0.0)) + gets >= 1.0
+	_owed[c.slot] = float(_owed.get(c.slot, 0.0)) + gets - (1.0 if whole else 0.0)
+	for van: Car in Game.cars.all.values():
+		if is_van(van) and (van == c or within(c, van)):
+			var quiet := now - float(_tune.get(van.slot, -99.0))
+			if quiet > TUNE or quiet > TUNE * 0.5 and now - float(busy.get(van.slot, -99.0)) > 3.0:
+				_tune[van.slot] = now
+				Sfx.at("heal_chime", van.global_position)
+			busy[van.slot] = now
+			if whole:
+				served[van.slot] = now
+	if whole and Game.hud:
+		Game.hud.word(c.global_position + Vector3.UP * 3.0, "+1", COL, 30)
 
 
 # --- Last Ride --------------------------------------------------------------------------------------------------------------
@@ -153,7 +164,8 @@ func siphon(c: Car, f: Foe) -> void:
 		return
 	_gulp[c.slot] = Net.now() + GULP
 	Game.vfx.beam(f.centre(), c.global_position + Vector3.UP * 0.8, 0.14, COL, 0.22, 0.25)
-	Game.cars.heal(c.slot, c.max_hp() * c.build.fx("siphon"))
+	Sfx.at("petrol_sip", c.global_position)
+	Game.cars.heal(c.slot, c.build.fx("siphon"))
 
 
 ## Runs on every machine for everybody who dies. So a friend at another computer gets wet as well.

@@ -203,7 +203,7 @@ const SUMS: Dictionary[String, Array] = {
 	"trail": ["the fire does %d damage a second", 17.0, 1e9], "traps": ["%d damage for each trap", 62.0, 1e9], "blade_flip": ["the blade wave does %d damage", 75.0, 1e9],
 	"aura_burn": ["%d damage a second to everybody near you", 1.0, 1e9], "ram_boom": ["explosions of %d damage", 1.0, 1e9], "batt_regen": ["%d battery a second", 1.0, 1e9],
 	"dot%": ["fire and bleeding do %d%% more", 1.0, 1e9], "share_heal": ["every third kill heals %d", 1.0, 1e9],
-	"brew": ["heal %d%% a minute", 100.0, 1e9], "siphon": ["%d%% of your health at a time", 100.0, 1e9]}
+	"siphon": ["%d health at a time", 1.0, 1e9]}
 
 
 ## What `n` copies of a thing do, in numbers. Empty for things that only work once.
@@ -233,6 +233,8 @@ static func _says(k: String, each: float, n: int) -> String:
 			return "at nitro speed, ram for %d%% more and take %d%% less damage" % [60 * n, roundi((1.0 - bull_hide(n)) * 100.0)]
 		"tenth":
 			return "every 10th shot hits %d times as hard" % (1 + roundi(each * n))
+		"brew":
+			return "heal %.1f health a second" % (each * n)
 		"gnome":
 			return "he throws something every %.1f seconds" % (Gadgets.GNOME_EVERY / n)
 		"landing":

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.5 (not released yet)
+
+**Nobody jumps any more**
+- **Enemies never turn up in another place.** When nobody was near, they used to be picked up and put down again in front of you: about every second one in the first wave. All of that is gone, in every wave, at the end of a wave as well, and for greys that you drove away from. What you have left behind is where you left it, and it is on its way to you.
+- **Everybody is 12 % quicker** to make up for it, and whoever is far from all of you runs, however slow they are otherwise.
+- Whoever gets stuck climbs over what is in the way, and whoever wants to get at somebody on top of the table's edge climbs up the wall to them, where you can see it.
+- Flying ones come out of the sky. For one moment they used to stand on the ground first.
+
+**Healing that always heals**
+- **Mr Drippy and the Pot of Tea work all the time**: in a fight, between two waves and in the shop.
+- **They say how much in health per second.** Drippy gives everybody within 18 metres 0.4 a second and himself 0.2. A pot of tea is 0.2 a second. For a car as it comes out of the box that is about what it was; it no longer grows with the size of your bar.
+- What you are getting per second stands next to your health.
+- **Other People's Petrol** heals 1 per hit, at most once every 3 seconds, instead of a percentage.
+
 ## 0.4.4: As Advertised (2027-01-01)
 
 Cars do what their cards say, act two stops being a holiday, and there is no corner left to hide in.

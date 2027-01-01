@@ -1,6 +1,7 @@
 #!/bin/sh
 # Three real copies of the game on this machine: does a friend at another computer get what Mr Drippy and the sprinkler promise?
 #   tools/dev/promises_net.sh
+# GUARDS net/net.gd car/habits.gd arena/cars.gd ::
 cd "$(dirname "$0")/../.."
 mkdir -p .cache/devdata; export APPDATA="$(cygpath -w "$PWD/.cache/devdata")"          # Never the real save folder.
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"

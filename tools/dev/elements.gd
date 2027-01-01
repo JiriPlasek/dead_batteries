@@ -2,6 +2,7 @@ extends Node
 ## Fire, frost, acid, electricity: is everything made of what its card says, does a shield take its quarter once, and only from
 ## that, and does the Gas Mask keep its word?
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/elements.gd
+## GUARDS weapons/ core/element.gd core/content.gd arena/cars.gd :: -t 300
 const AT := Vector3(-40.0, 0.0, 60.0)
 var bad := 0
 var seen: Dictionary[int, int] = {}    ## What the hits of the last seconds were made of, and how many of each.

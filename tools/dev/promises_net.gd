@@ -52,9 +52,9 @@ func _ready() -> void:
 	await _park(c, 7.0 * Net.my_slot)
 	var got := await _gain(c, SECS)
 	if who == "van":
-		_ok(got > 2.0 and got < 5.5, "the van heals itself a little: +%.1f%% in %.0f s" % [got, SECS])
+		_ok(absf(got - Habits.OWN * SECS) < 0.3, "the van heals itself a little: +%.1f in %.0f s" % [got, SECS])
 	else:
-		_ok(absf(got - 10.0) < 1.6, "a friend in its light: +%.1f%% in %.0f s, the card says 10%%" % [got, SECS])
+		_ok(absf(got - Habits.AID * SECS) < 0.5, "a friend in its light: +%.1f in %.0f s, the card says %.1f" % [got, SECS, Habits.AID * SECS])
 	if host:
 		await _secs(3.0)
 		Game.run._go(Run.P.WAVE, 3, 900.0)
@@ -79,7 +79,7 @@ func _ready() -> void:
 	await _secs(2.0)
 	var wet := c.hp - had
 	if who == "van":
-		_ok(wet < c.max_hp() * 0.025, "too far away to get wet: %+.1f" % wet)
+		_ok(absf(wet - Habits.OWN * 9.0) < 0.5, "too far away to get wet, only its own light: %+.1f" % wet)
 	else:
 		_ok(wet >= 9.0 and wet <= 11.0, "thirty of the host's kills: %+.1f, the card says 10" % wet)
 	print("%s PROMISES %s" % [who, "all good" if bad == 0 else "%d PROBLEMS" % bad])
@@ -111,13 +111,11 @@ func _park(c: Car, off: float) -> void:
 
 
 func _gain(c: Car, secs: float) -> float:
-	# From one helping to the same one later, whenever this machine got here.
-	while fmod(Net.now(), Habits.EVERY) < 1.0 or fmod(Net.now(), Habits.EVERY) > 2.0:
-		await get_tree().process_frame
 	c.hp = c.max_hp() * 0.5
 	var had := c.hp
+	var t := Net.now()
 	await _secs(secs)
-	return (c.hp - had) / c.max_hp() * 100.0
+	return (c.hp - had) * secs / (Net.now() - t)
 
 
 func _crowd(n: int) -> Array[Foe]:

@@ -86,7 +86,6 @@ func _ready() -> void:
 				var miss := n - Game.horde.count()
 				if miss > 0:
 					run.director._pack(e, mini(miss, run.director._together(e).y))
-				run.director._fetch()
 			if shots > 0 and i > 360 and (left > 0 or _near(me)):
 				if left == 0:
 					left = shots

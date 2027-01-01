@@ -62,7 +62,7 @@ not go into the book.
 
 1. **The clock does not save you.** When the time of a wave is up nobody new comes, and the shop stays shut until the last one is
    dead. What is left comes at you, faster, and hits harder the longer it takes. Nobody has to go looking: whoever is far away
-   comes up in front of you, and the last ones are marked. No batteries or medkits come back until it is over.
+   runs to you (nobody is ever moved to another place, see [below](#nobody-jumps-any-more)), and the last ones are marked. No batteries or medkits come back until it is over.
 2. **The battery is charged by fighting, and goes flat by running.** Kills charge it, more than before. By itself it hardly does.
    Whoever has not hurt anybody for a while, with enough of them about, hears about it, then loses the battery, until they hit
    something: no nitro in the middle of a crowd. **It costs the battery and nothing else**; up to
@@ -196,3 +196,22 @@ python tools/balance/read.py costs monday                       # what every wav
 python tools/balance/read.py causes monday 4 [wave]             # what did it
 tools/balance/bosses.sh a 9 "0:4:1 1:4:1 ..."; python tools/balance/read.py bosses a
 ```
+
+### Nobody jumps any more
+
+Until 0.4.4 whoever had nobody near them was picked up and put down in front of a car. Counted on 1 January 2027, that was about every second enemy: 54 times for 101 kills in the first wave alone, up to 300 times in a wave of act two. It looked wrong, so nobody is moved any more (0.4.5). What came in its place:
+
+- everybody is 12 % quicker (`BRISK`), and whoever is further than 40 m from every car runs, up to 15 m/s at 80 m (`HURRY`, `FROM`, `ALL_OUT`);
+- a wave has 30 instead of 20 seconds to run out before those who are left get mad (`CALM_DOWN`);
+- new ones still come up in front of whoever drives away. That is an arrival, not a move.
+
+What it costs, in whole cars a wave, bots, two runs each for the new one and one for the old:
+
+| act two, wave | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|
+| alone, before | 0.49 | 3.30 | 4.12 | 2.93 |
+| alone, now | 1.49 | 3.89 | 3.15 | 3.72 |
+| two people, before | 1.39 | 2.17 | 2.36 | |
+| two people, now | 0.78 | 1.10 | 2.13 | |
+
+Single runs differ by a factor of three, so this only says that it is not much harder or easier. A car that never stops loses as much as before (`threat.gd`: 5.9 cars a minute against 5.86). Somebody who stops is caught by more of them at once.

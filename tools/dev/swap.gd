@@ -3,6 +3,7 @@ extends Node
 ## what happens when there is none. With a window it photographs the screen.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/swap.gd
 ##   tools/dev/run.sh -t 100 tools/dev/swap.gd --shots=1
+## GUARDS run/spoils.gd ui/spoils_ui.gd run/build.gd :: -t 200
 const OUT := "C:/github/personal/dead_batteries/shots/dev/spoils_swap_%d.jpg"
 var bad := 0
 var shots := 0

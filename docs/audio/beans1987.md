@@ -42,4 +42,8 @@ Dale already has his lines for this fight (`down_chamber`, `down1_half`, `down_w
 
 ## Delivered
 
-Nothing yet.
+All 23 rows delivered in game/assets/audio/sfx as 42 WAVs and two Vorbis loops. The five new Sound takes and the earlier hose, rolling steel and game Foley are cut in tools/audio/sfx_tins.py. Rebuild with `python -I tools/audio/build_sfx.py` followed by the IDs above. Avoid a wildcard that would also rebuild the older tins_fall. The roll is 5 s with the contents trailing each rim by about a quarter second. The 3.5 s whistle uses the steam itself to excite the resonance.
+
+Verified counts, voices, ranges, imports and decoded lengths. At 44.1 kHz the wind is 55,125 samples and the swell 94,815. Ram, climb, wind, coil, hiss and swell peak within 8.90 ms. In a dry run of the opening at the scripted gains, spacings and pitches, the peak was 0.675 or less. At source level with the game's +2 dB the four movement warnings measured 6.0–8.7 dB above a down_boss excerpt at 8 s in the 300 Hz–5 kHz band. The finale reaches −10 LUFS with its +8 dB, like intern_punch. Reserved the tail for the lid at 2.359 s. Fourfold oversampled file peaks below 0.90. Reviewed the cuts and decoded joins at normal and extreme pitches. Largest step 1.92 RMS sample differences, at most 0.66 dB across adjacent 50 ms windows. Full tools/audio/check.py and the final SFX checks passed with zero faults.
+
+No in-game or network mix test. All names are used on dustin. Check the timing in game/down/beans1987.gd. The hiss currently starts on receipt alongside tins_off at the departure point. Schedule it at launch (t0 + 0.4) to cover the 1.35 s flight. Check that the ram warning comes early enough and account for the shorter lash draw late in the fight if the dead stop needs to stay locked to it.

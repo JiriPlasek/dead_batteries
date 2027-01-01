@@ -136,7 +136,7 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 | The Repo | Muscle car | Elites and bosses pay 20% more (to the whole table, once, however many Repos there are) | *Final Notice*: six homing rockets |
 | Widowmaker | Desert buggy | +20% damage in the air, best air control | *Sand Devil*: spinning blades and a dash |
 | Fat Tony | Monster pickup | Double ram damage, hard to shove | *Ground Rules*: seismic stomp |
-| Mr Drippy | Ice cream van | In a fight, friends within 18 m heal 1% every 3 seconds, the van itself a third of that. A ring of light on the ground shows how far it reaches, and who is being healed glows | *Brain Freeze*: freezes everything in front |
+| Mr Drippy | Ice cream van | Friends within 18 m heal 0.4 health a second, the van itself 0.2, always: in a fight, between waves, in the shop. A ring of light on the ground shows how far it reaches, and who is being healed glows | *Brain Freeze*: freezes everything in front |
 | Last Ride | Hearse | Every 40th kill makes the next special free | *Open Casket*: a coffin that drags enemies in, then explodes |
 | Low Life | Lowrider | Third jump; flips and whole turns in the air charge the battery | *Drop the Bass*: subwoofer shock wave |
 
@@ -162,7 +162,7 @@ The crowd is a crowd: up to two hundred of them. That alone frightens nobody who
 - **They all come at once.** Once or twice in a wave there is a horn, then a scream from one side, then drums, and three seconds later everything that can run comes from there. Arrows at the edge of the picture say where from. Whoever holds out gets a bonus.
 - **Something is under the ground.** Bait, a worm the size of a lorry, hunts the car that drives in a straight line. You hear it and see the mound coming; stop dead or turn hard.
 - **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many. One or two people get one of a kind at a time, and a smaller one.
-- **They keep up.** Those on wheels are quicker than a car without nitro, those on foot come up in front of whoever drives away, and whoever shoots aims at where you are going to be.
+- **They keep up.** Those on wheels are quicker than a car without nitro, new ones come up in front of whoever drives away, everybody far from all cars runs (15 m/s, however slow they are otherwise), and whoever shoots aims at where you are going to be.
 - **Nothing is given away.** Medkits are rare, and no likelier the worse off you are. Where one lay on the map the next one takes a minute and a half. Crates are not certain either.
 - **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you. In the third act it hits you as hard as a full table, and it is no longer quite as small.
 - Below a third of its health one hears the car's own heart.

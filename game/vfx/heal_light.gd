@@ -1,8 +1,7 @@
 class_name HealLight
 extends Node3D
 ## The awning of an ice cream van, as light on the ground round Mr Drippy: whoever stands in it gets better. What is drawn is
-## what counts. It is out while there is nothing to heal from, faint while nobody needs it, and bright for a moment with every
-## helping.
+## what counts. It is faint while nobody needs it, and bright for a moment with every whole point of health it has given.
 
 const PICTURE := preload("res://assets/fx/heal_area.png")
 const GLOW := preload("res://assets/fx/heal_glow.png")
@@ -57,19 +56,20 @@ func reaches() -> float:
 
 
 func _process(dt: float) -> void:
-	var works := always or Habits.is_van(car) and Habits.in_fight()
+	var works := always or Habits.is_van(car)
 	_on = move_toward(_on, 1.0 if works else 0.0, dt * 2.5)
 	_area.visible = _on > 0.0
 	_lamp.visible = _on > 0.0
 	if _on <= 0.0:
 		return
 	var now := Net.now()
-	var last := float(Game.run.habits.served.get(car.slot, -99.0))
+	var habits := Game.run.habits
+	var last := float(habits.served.get(car.slot, -99.0))
 	if last > _served:
 		_served = last
 		_pulse = 1.0
 	_pulse = maxf(0.0, _pulse - dt * 1.4)
-	_busy = move_toward(_busy, 1.0 if now - last < Habits.EVERY * 1.3 or always else 0.0, dt * 1.5)
+	_busy = move_toward(_busy, 1.0 if now - float(habits.busy.get(car.slot, -99.0)) < 1.0 or always else 0.0, dt * 1.5)
 	var at := car.get_global_transform_interpolated().origin
 	_area.global_transform = Transform3D(Basis(Vector3.UP, fmod(now * 0.1, TAU)), at)
 	_area.albedo_mix = _on * lerpf(0.20, 0.62, _busy) + 0.25 * _pulse * _on

@@ -137,6 +137,38 @@ func dir(x: float, z: float) -> Vector2:
 	return d.normalized() if d.length_squared() > 0.0001 else dirs[index(x, z)]
 
 
+## For somebody who cannot get on from where he is: three steps further along the way, or the nearest place that has one. INF
+## when there is none anywhere near, or when this is as close as it gets.
+func way_on(x: float, z: float) -> Vector2:
+	var i := index(x, z)
+	if dist[i] >= FAR:
+		var near := -1
+		var nd := 1e9
+		for oz in range(-12, 13):
+			for ox in range(-12, 13):
+				var cx := i % G + ox
+				var cz := i / G + oz
+				if cx < 0 or cz < 0 or cx >= G or cz >= G or dist[cz * G + cx] >= FAR:
+					continue
+				var d := centre(cz * G + cx).distance_squared_to(Vector2(x, z))
+				if d < nd:
+					nd = d
+					near = cz * G + cx
+		return centre(near) if near >= 0 else Vector2.INF
+	var at := i
+	for n in 3:
+		var best := at
+		for k in 8:
+			if (_enter[at] >> k) & 1:
+				var j := at + STEP[k].y * G + STEP[k].x
+				if dist[j] < dist[best]:
+					best = j
+		if best == at:
+			break
+		at = best
+	return centre(at) if at != i else Vector2.INF
+
+
 ## The way from one place to another on wheels, corner by corner. As far as it goes when there is none.
 func way(from: Vector3, to: Vector3) -> PackedVector2Array:
 	var a := index(from.x, from.z)

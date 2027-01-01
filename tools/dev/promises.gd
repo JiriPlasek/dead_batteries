@@ -3,6 +3,7 @@ extends Node
 ## test expects are read from the card. The things from the shop that heal are in it too.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/promises.gd [--only=repo,mr_drippy,sprinkler,…]
 ## For friends at other computers: promises_net.sh.
+## GUARDS car/habits.gd car/car.gd arena/cars.gd core/content.gd run/build.gd :: -t 560
 
 var bad := 0
 var me: Car
@@ -108,28 +109,33 @@ func _half() -> Array[float]:
 	return out
 
 
+## What it has won, in health.
 func _won(c: Car, had: float) -> float:
-	return (c.hp - had) / c.max_hp() * 100.0
+	return c.hp - had
+
+
+## What it has to be after so many seconds. The first half second may be from before: nobody watches while things are put in place.
+func _near(got: float, rate: float, secs: float) -> bool:
+	return absf(got - rate * secs) <= rate * 0.55 + 0.01
 
 
 func _mr_drippy() -> void:
 	await _sit("mr_drippy")
 	var reach := _says("mr_drippy", "\\{(\\d+)m\\}", 18.0)
-	var share := _says("mr_drippy", "(\\d+)%")
-	var every := _says("mr_drippy", "every (\\d+) seconds", 3.0)
+	var aid := _says("mr_drippy", "heal ([\\d.]+) health a second")
+	var own := _says("mr_drippy", "itself ([\\d.]+)")
+	_ok(aid > 0.0 and own > 0.0, "the card says %.1f a second, and %.1f for the van" % [aid, own])
 	var had := _half()
 	await _fight(30.0)
-	var want := 30.0 / every * share
-	_ok(_won(friend, had[1]) > 0.5, "a friend ten metres away: +%.1f%% in 30 s" % _won(friend, had[1]))
-	_ok(share > 0.0 and absf(_won(friend, had[1]) - want) <= share + 0.01, "...and the card says %.0f%%" % want)
-	_ok(_won(far, had[2]) == 0.0, "sixty metres away: %+.1f%%" % _won(far, had[2]))
-	_ok(_won(me, had[0]) > 0.5 and _won(me, had[0]) < _won(friend, had[1]) * 0.6, "the van itself, a little: +%.1f%%" % _won(me, had[0]))
+	_ok(_near(_won(friend, had[1]), aid, 30.0), "a friend ten metres away: %+.1f in 30 s" % _won(friend, had[1]))
+	_ok(_won(far, had[2]) == 0.0, "sixty metres away: %+.1f" % _won(far, had[2]))
+	_ok(_near(_won(me, had[0]), own, 30.0), "the van itself: %+.1f" % _won(me, had[0]))
 	for off: float in [reach - 0.6, reach + 0.8]:
 		friend.place(_place(off))
 		await _secs(0.3)
 		had = _half()
-		await _fight(every * 3.0)
-		_ok((_won(friend, had[1]) > 0.0) == (off < reach), "%.1f m from the van: %+.1f%%" % [friend.global_position.distance_to(me.global_position), _won(friend, had[1])])
+		await _fight(5.0)
+		_ok((_won(friend, had[1]) > 0.0) == (off < reach), "%.1f m from the van: %+.1f" % [friend.global_position.distance_to(me.global_position), _won(friend, had[1])])
 	friend.place(_place(10.0))
 	await _secs(0.3)
 	var lights := me.find_children("HealLight", "", true, false)
@@ -137,29 +143,39 @@ func _mr_drippy() -> void:
 	if lights.size() == 1:
 		await _fight(1.0)
 		var light := lights[0] as HealLight
-		_ok(light.shown() > 0.5, "it is on in a fight (%.2f)" % light.shown())
+		_ok(light.shown() > 0.5, "it is on (%.2f)" % light.shown())
 		_ok(absf(light.reaches() - reach) < 0.01, "and as wide as it says, %.1f m" % light.reaches())
+	# Always means always.
 	had = _half()
-	await _fight(every * 3.0, true)
-	_ok(friend.going_flat and _won(friend, had[1]) == 0.0 and _won(me, had[0]) == 0.0, "nobody is healed while they are running away (%+.1f%%)" % _won(friend, had[1]))
+	await _fight(10.0, true)
+	_ok(friend.going_flat and _near(_won(friend, had[1]), aid, 10.0), "while they are running away: %+.1f in 10 s" % _won(friend, had[1]))
+	Game.horde.wipe()
+	had = _half()
+	await _fight(10.0)
+	_ok(Game.horde.count() == 0 and _near(_won(friend, had[1]), aid, 10.0), "with nobody else on the table: %+.1f" % _won(friend, had[1]))
 	# Two vans do not do twice as much.
 	far = Game.cars.spawn(2, Build.start("mr_drippy"), _place(-8.0))
 	await _secs(0.3)
 	had = _half()
 	await _fight(30.0)
-	_ok(absf(_won(friend, had[1]) - want) <= share + 0.01, "two vans: +%.1f%%, the same" % _won(friend, had[1]))
+	_ok(_near(_won(friend, had[1]), aid, 30.0), "two vans: %+.1f in 30 s, the same" % _won(friend, had[1]))
+	_ok(_near(_won(me, had[0]), aid, 30.0), "and each is a friend of the other: %+.1f" % _won(me, had[0]))
+	Game.run._go(Run.P.SHOP, 1, 900.0)
+	had = _half()
+	await _fight(10.0)
+	_ok(_near(_won(friend, had[1]), aid, 10.0), "while everybody is in the shop: %+.1f in 10 s" % _won(friend, had[1]))
+	_ok(lights.size() != 1 or (lights[0] as HealLight).shown() > 0.5, "and the light is on")
 	me.alive = false
 	far.alive = false
 	had = _half()
-	await _fight(every * 3.0)
+	await _fight(5.0)
 	_ok(_won(friend, had[1]) == 0.0, "dead vans do not heal anybody")
+	_ok(lights.size() != 1 or (lights[0] as HealLight).shown() < 0.01, "and their light is out")
 	me.alive = true
-	Game.run._go(Run.P.SHOP, 1, 900.0)
-	had = _half()
-	await _fight(every * 3.0)
-	_ok(_won(friend, had[1]) == 0.0, "and neither does one that is out shopping")
-	if lights.size() == 1:
-		_ok((lights[0] as HealLight).shown() < 0.01, "so the light is off")
+	far.alive = true
+	friend.hp = friend.max_hp() - 0.5
+	await _fight(4.0)
+	_ok(absf(friend.hp - friend.max_hp()) < 0.001, "nobody gets more than full (%.2f of %.2f)" % [friend.hp, friend.max_hp()])
 
 
 func _last_ride() -> void:
@@ -388,25 +404,31 @@ func _tea() -> void:
 	await _sit("repo")
 	if not _give(me, "tea"):
 		return
-	var want := float(Content.items["tea"].mods.values()[0]) * 100.0
+	var want := float(Content.items["tea"].mods["brew"])
+	_ok(Content.items["tea"].text.contains("%.1f health a second" % want), "the card says so: %s" % Content.items["tea"].text)
 	var had := _half()
 	await _fight(60.0)
-	_ok(absf(_won(me, had[0]) - want) < want * 0.15, "a minute of fighting: %+.1f%%, the card says %.0f%%" % [_won(me, had[0]), want])
+	_ok(_near(_won(me, had[0]), want, 60.0), "a minute of fighting: %+.1f" % _won(me, had[0]))
 	_ok(_won(friend, had[1]) == 0.0, "nothing for anybody else")
 	had = _half()
 	await _fight(15.0, true)
-	_ok(me.going_flat and _won(me, had[0]) == 0.0, "nothing while running away")
+	_ok(me.going_flat and _near(_won(me, had[0]), want, 15.0), "the same while running away: %+.1f in 15 s" % _won(me, had[0]))
 	Game.run._go(Run.P.SHOP, 1, 900.0)
 	had = _half()
 	await _fight(15.0)
-	_ok(_won(me, had[0]) == 0.0, "nothing in the shop")
+	_ok(_near(_won(me, had[0]), want, 15.0), "and in the shop: %+.1f" % _won(me, had[0]))
+	_give(me, "tea", 2)
+	had = _half()
+	await _fight(15.0)
+	_ok(_near(_won(me, had[0]), want * 2.0, 15.0), "two pots, twice as much: %+.1f" % _won(me, had[0]))
 
 
 func _petrol() -> void:
 	await _sit("repo")
 	if not _give(me, "petrol"):
 		return
-	var want := float(Content.items["petrol"].mods.values()[0]) * 100.0
+	var want := float(Content.items["petrol"].mods["siphon"])
+	_ok(Content.items["petrol"].text.contains("heals %d, at most once every %d seconds" % [roundi(want), roundi(Habits.GULP)]), "the card says so: %s" % Content.items["petrol"].text)
 	var f := Game.horde.list[0]
 	f.max_hp = 1e9
 	f.hp = 1e9
@@ -416,7 +438,7 @@ func _petrol() -> void:
 		Arsenal.strike(0, f, 1.0, 0, Vector3.UP, 0.0)
 		await _secs(1.0 / 12.0)
 	var got := _won(me, had[0])
-	_ok(got >= want * 4.5 and got <= want * 6.5, "twenty seconds of hitting somebody: %+.1f%%, %.0f%% each time" % [got, want])
+	_ok(absf(got / want - 20.0 / Habits.GULP) <= 1.0, "twenty seconds of hitting somebody: %+.1f, %.0f each time" % [got, want])
 	had = _half()
 	await _secs(6.0)
 	_ok(_won(me, had[0]) == 0.0, "nothing without hitting anybody")
