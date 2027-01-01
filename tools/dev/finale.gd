@@ -1,6 +1,6 @@
 extends Node
 ## The end of an evening as it really looks: close to the cup, then everybody, with the paper beside them.
-##   tools/dev/run.sh -t 170 -r 1920x1080 tools/dev/finale.gd [--people=1,2,4,8] [--sizes=1280x720,1920x1080,2560x1080] [--lost] [--bots=1] [--late] [--gone] [--act=1] [--at=0.8,4.2] [--mvp=3]
+##   tools/dev/run.sh -t 170 -r 1920x1080 tools/dev/finale.gd [--people=1,2,4,8] [--sizes=1280x720,1920x1080,2560x1080] [--lost] [--bots=1] [--late] [--gone] [--act=1] [--at=0.8,4.2] [--mvp=3] [--level=easy|norm|worse]
 const OUT := "../shots/dev/finale_%s_%s_%s%s.jpg"
 var _who: RefCounted
 
@@ -32,9 +32,20 @@ func _ready() -> void:
 			_who.company(int(n))
 			run.won = not App.has("lost")
 			run.lasted = 1931.0
+			if run.won:
+				# As if this had been the first time, or the time --wins says.
+				Career.of(Difficulty.at().id).clear()
+				for w in int(App.opt("wins", "1")):
+					Career.begun(Difficulty.at().id)
+					Career.beaten(Difficulty.at().id, run.lasted, run.build_of(Net.my_slot).car, Net.humans())
+				Game.room.trophies.refresh()
 			run.wave = 11 if run.won else 6
 			if int(n) == 1:
 				run.board._was = {"points": 7200, "dmg": 80000, "kills": 390, "boss": 21000, "streak": 61, "wave": 7}
+			run.cause = App.opt("by", "sheriff")
+			run.pain = {"gunhand": 212.0, run.cause: 130.0, "wall": 61.0, "coyote": 48.0, "dynamite_dan": 33.0, "sprinter": 20.0}
+			run.reached = 10 if run.won else 6
+			run.best_before = 4
 			run.phase = Run.P.OVER
 			run.board._send()
 			run.board._judge(true)

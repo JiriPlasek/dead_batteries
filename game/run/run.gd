@@ -570,6 +570,8 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 				_beaten = true
 				var b := build_of(Net.my_slot)
 				Career.beaten(Difficulty.at().id, lasted, b.car if b else "", Net.humans())
+				if Game.room:
+					Game.room.trophies.refresh()
 			_tell("won" if won else "lost")
 			Sfx.music("victory" if won else "defeat")
 			if won:

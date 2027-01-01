@@ -11,9 +11,6 @@ const SETS: Dictionary[String, String] = {"norm": "trophy", "worse": "trophy_wor
 ## Where they stand on the rim, to the right and to the left of somebody's beer, and how many degrees they are turned towards
 ## whoever opens the game.
 const PLACES: Dictionary[String, Vector4] = {"norm": Vector4(1.20, Room.RIM_Y, 3.590, 18.0), "worse": Vector4(0.74, Room.RIM_Y, 3.586, 14.0)}
-## Where the lobby looks from when there is something to show: its usual place has the panel with the cars in front of that part
-## of the rim. Further to the right and straighter ahead, so the people stay where they are in the picture.
-const LOBBY: Array[Vector3] = [Vector3(-0.16, 1.75, 7.3), Vector3(1.10, 0.95, -1.2)]
 ## The plate, in the trophy's own metres: its middle, how far it leans back, and how much room there is inside its line.
 const PLATE := Vector3(0.0, 0.0259, -0.05315)
 const LEAN := 6.1
@@ -54,14 +51,6 @@ func refresh() -> void:
 					got.append(r)
 					if got.size() == need.size() and not all.has(id):
 						_stand(id))
-
-
-## The room asks before it shows one of its views.
-func into_view(id: String, v: RoomCam.View) -> RoomCam.View:
-	if id == "lobby" and not all.is_empty():
-		v.at = LOBBY[0]
-		v.to = LOBBY[1]
-	return v
 
 
 ## The thing itself, standing nowhere yet, so that somebody can hold it as well: 20 cm high, its origin under the middle of it, its

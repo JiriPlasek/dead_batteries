@@ -151,7 +151,7 @@ GLOW = {"neon_red": 1.1, "room_neon_amber": 0.9, "room_glow_fridge": 1.0, "room_
 # Good places for the camera: position, what it looks at, vertical field of view
 CAMERAS = {
     "menu": ((3.4, 1.95, 6.4), (-0.6, 0.6, -0.6), 50),
-    "lobby": ((-1.9, 1.75, 7.3), (0.35, 0.95, -1.2), 42),
+    "lobby": ((-0.16, 1.75, 7.3), (1.10, 0.95, -1.2), 42),       # Right of the beer there are trophies one day.
     "over_table": ((2.9, 3.05, 4.3), (-0.2, 0.55, -0.4), 48),
     "dale": ((-3.35, 1.55, -2.75), (-5.75, 1.42, -4.15), 38),
     "battery_box": ((0.62, 1.12, 5.05), (0.0, 0.60, 3.70), 40),

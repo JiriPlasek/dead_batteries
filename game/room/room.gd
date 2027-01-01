@@ -402,5 +402,5 @@ func _drop_mini(s: int) -> void:
 func view(id: String, focus := 0.0) -> RoomCam.View:
 	for c: Dictionary in info.get("cameras", []):
 		if str(c["id"]) == id:
-			return trophies.into_view(id, RoomCam.View.of(_v(c["at"]), _v(c["look"]), float(c["fov"]), focus))
+			return RoomCam.View.of(_v(c["at"]), _v(c["look"]), float(c["fov"]), focus)
 	return RoomCam.View.of(Vector3(3.4, 1.95, 6.4), Vector3(-0.6, 0.6, -0.6), 50.0, focus)

@@ -3,10 +3,15 @@ extends Node3D
 ## The end of an evening, as a photograph: the best of them with Dale's cup in their hand, the others round them the way
 ## people stand who have not won it, and Dale, who would like it back. Every computer sets it up for itself from the same
 ## verdict; nothing of it is sent.
+##
+## Those who have got all the way on a setting that counts hold something else: the trophy that is theirs from then on
+## (Trophies). Everybody is happy for once, except one.
 
 const CUP := "res://assets/room/props/cup_1994.glb"
 const BALL := "res://assets/room/cup_ball.jpg"
 const STEM := 0.098                        ## So far above its bottom it is held.
+const PALM := Vector3(0.0, 0.088, 0.026)   ## The trophy stands on the flat of the hand: there, as the hand sees it.
+const FLAT := 0.9                          ## Seconds into "facepalm": there the hand is flat.
 const SPOT := Vector3(-1.45, 0.0, 5.75)    ## Where the best one stands.
 const TOWARDS := Vector3(0.80, 0.0, 0.60)  ## Where all of them look: at the camera.
 const FOV := 34.0
@@ -29,7 +34,8 @@ class Pose:
 	var watch := true                        ## Looks at the cup. The others look at us.
 
 var on := false
-var cup: Node3D
+var cup: Node3D                            ## Or whatever it is that is held up.
+var prize := ""                            ## The setting whose trophy it is. Empty: Dale's cup.
 var _verdict: ScoreBoard.Verdict
 var _poses: Array[Pose] = []
 var _holder: Person                        ## Has the cup.
@@ -63,7 +69,8 @@ func begin() -> void:
 	Game.crew.tags = false
 	_gather()
 	_lights(true)
-	Sfx.dale("board_finale_alone" if _dale_has else "board_finale", 2, 5.0)
+	if prize == "":                            # About the other thing he has said what he had to say.
+		Sfx.dale("board_finale_alone" if _dale_has else "board_finale", 2, 5.0)
 	Game.room.cam.go(view(), 0.0)
 	if cup.visible:
 		cup.global_position = place(-0.36, 1.95 if not _dale_has else 1.2, 0.0)
@@ -130,7 +137,6 @@ func _gather() -> void:
 func _line_up() -> void:
 	_who = _here()
 	_poses.clear()
-	_open_cup()
 	var crew := Game.crew
 	var v := _verdict
 	var order: Array[int] = []                 # Best first.
@@ -145,9 +151,17 @@ func _line_up() -> void:
 	for s: int in Net.players:
 		if not order.has(s) and crew.seats.has(s):
 			order.append(s)
+	prize = _what_for()
+	if best < 0 and prize != "":
+		# Nobody to be better than, but this one is not Dale's.
+		for s in order:
+			if Net.players.has(s) and not Net.players[s].bot:
+				best = s
+				break
 	if best >= 0:
 		order.erase(best)
 		order.push_front(best)
+	_fill(best)
 	var places: Array[Vector2] = [Vector2.ZERO]
 	places.append_array(FRONT)
 	places.append_array(REAR)
@@ -186,8 +200,8 @@ func _line_up() -> void:
 	cup.visible = _holder != null
 	if _holder:
 		_holder.after = _carry.bind(_holder)
-		_holder.fingers = "drink"
-		_holder.fingers_t = 1.0
+		_holder.fingers = "drink" if prize == "" else "facepalm"
+		_holder.fingers_t = 1.0 if prize == "" else FLAT
 	_up = 0.0 if _dale_has else 1.0
 	_up_want = _up
 	_turn = 6.5
@@ -229,6 +243,13 @@ func _character(q: Pose, i: int, last: int, best: bool, bot: bool) -> void:
 		return
 	if bot:
 		q.watch = false                          # It does not mind. That is the worst thing about it.
+		return
+	if prize != "":
+		# It belongs to all of them.
+		p.feel("grin", 0.8)
+		q.base = ["idle_stand", "arms_folded"][i % 2]
+		q.acts = ["cheer", "cheer", "drink", "point"] if i % 2 else ["drink", "cheer", "point"]
+		q.next = 0.6 + i * 0.45
 		return
 	if last == 0:                              # Nobody else here.
 		q.base = "arms_folded"
@@ -335,10 +356,15 @@ func _look_close() -> void:
 	var cam := Game.room.cam
 	var f := TOWARDS.normalized()
 	var side := Vector3.UP.cross(f)
-	var far := 1.0 + 0.16 * _t
-	var it := cup.global_transform * Vector3(0.0, 0.17, 0.0) - side * 0.16 * far
+	var far := (1.0 if prize == "" else 0.66) + 0.16 * _t
+	var it := cup.global_transform * Vector3(0.0, _middle(), 0.0) - side * 0.16 * far
 	cam.free = true
-	cam.aim(it + f * far - Vector3.UP * 0.16 + side * 0.06, it, FOV, far, true)
+	cam.aim(it + f * far - Vector3.UP * (0.16 if prize == "" else 0.02) + side * 0.06, it, FOV, far, true)
+
+
+## How high up the middle of it is.
+func _middle() -> float:
+	return 0.17 if prize == "" else 0.095
 
 
 # --- What goes on ---------------------------------------------------------------------------------------------------------------------
@@ -363,7 +389,7 @@ func _process(dt: float) -> void:
 		_turn = 4.0 if _up_want > 0.5 else 8.0
 	_up = move_toward(_up, _up_want, dt * 1.6)
 	var eyes := Game.room.cam.global_position
-	var it := cup.global_position + Vector3.UP * 0.15
+	var it := cup.global_position + Vector3.UP * _middle()
 	for q in _poses:
 		var p := q.person
 		if not is_instance_valid(p):
@@ -417,23 +443,66 @@ func _carry(_dt: float, p: Person) -> void:
 	var h := g.basis.inverse() * Vector3(0, 1, 0)                          # Where the knuckles are, as the bottle sees it.
 	var d := c0.inverse() * along
 	var hand := c0 * Basis(Vector3.UP, atan2(d.x, d.z) - atan2(h.x, h.z)) * g.basis.inverse()
+	var where := g.origin
+	if prize != "":
+		# This one has a foot like a brick. It is carried the way a waiter carries something: palm up, fingers pointing away from
+		# the head.
+		axis = (Vector3.UP + right * 0.05 * k).normalized()
+		var out := right * lerpf(-0.60, 0.85, k) + ahead * lerpf(0.80, -0.25, k)
+		out = (out - axis * out.dot(axis)).normalized()
+		hand = Basis(out.cross(axis), out, axis)
+		where = PALM
 	var elbow := right * lerpf(0.55, 0.95, k) - Vector3.UP * lerpf(0.75, 0.10, k) - ahead * 0.15
-	p.reach("Right", at - hand * (g.origin * p.size), 1.0, elbow)
+	p.reach("Right", at - hand * (where * p.size), 1.0, elbow)
 	p.turn_hand("Right", hand, 1.0)
-	var got := p.spot("RightHand") + hand * (g.origin * p.size)
+	var got := p.spot("RightHand") + hand * (where * p.size)
 	# Its front is where the camera is.
 	var to := Game.room.cam.global_position - got
 	to = (to - axis * to.dot(axis)).normalized()
-	cup.global_transform = Transform3D(Basis(to.cross(axis), axis, -to).orthonormalized(), got - axis * STEM)
+	cup.global_transform = Transform3D(Basis(to.cross(axis), axis, -to).orthonormalized(), got - axis * (STEM if prize == "" else 0.0))
 
 
 # --- The cup ----------------------------------------------------------------------------------------------------------------------------
+
+## Is this evening worth more than a cup? Nothing in it depends on who asks: all the computers show the same thing.
+static func _what_for() -> String:
+	var l := Difficulty.at()
+	return l.id if Game.run.won and l.counts and HouseRules.in_words() == "" and Trophies.SETS.has(l.id) else ""
+
+
+## The right thing into the hand of whoever it is.
+func _fill(best: int) -> void:
+	_open_cup()
+	var old := cup.get_node_or_null("Trophy")
+	if old:
+		old.free()
+	(cup.get_child(0) as Node3D).visible = prize == ""
+	if prize == "":
+		return
+	var t := Trophies.figure(prize, _engraving(best))
+	t.name = "Trophy"
+	# Under this lamp it shows what the cup shows, and it has to be seen from six metres away.
+	var metal := t.get_meta("metal") as ShaderMaterial
+	metal.set_shader_parameter("t_room", load(BALL))
+	metal.set_shader_parameter("level", 9.0)
+	cup.add_child(t)
+
+
+## Everybody finds their own name on it. It is this evening that it says, even if it is not the first one they have won.
+func _engraving(best: int) -> Dictionary:
+	var run := Game.run
+	var slot := Net.my_slot if run.counts() or not Net.players.has(best) else best
+	var b := run.build_of(slot)
+	return {"name": Net.players[slot].name if Net.players.has(slot) else "", "car": b.car if b else "", "people": Net.humans(), "secs": int(run.lasted),
+		"date": Time.get_date_string_from_system()}
+
 
 func _open_cup() -> void:
 	if cup:
 		return
 	cup = Node3D.new()
 	add_child(cup)
+	cup.add_child(Node3D.new())
 	if ResourceLoader.exists(CUP):
 		var n := (load(CUP) as PackedScene).instantiate() as Node3D
 		var silver := ShaderMaterial.new()
@@ -445,7 +514,7 @@ func _open_cup() -> void:
 			var mi := m as MeshInstance3D
 			mi.material_override = silver
 			mi.layers = Room.LAYER | Room.LOOSE
-		cup.add_child(n)
+		cup.get_child(0).add_child(n)
 
 
 ## Behind the loading screen: the cup once, in front of the room's camera.

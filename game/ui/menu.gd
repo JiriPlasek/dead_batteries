@@ -926,9 +926,6 @@ func _over() -> void:
 	else:
 		_heading("DEAD BATTERIES", "%s. You lasted %s." % [Career.place(r.reached), took], 800.0)
 	_left.add_child(RunStrip.new())
-	if not r.won and Autopsy.worth_it():
-		_space(_left, 10)
-		_left.add_child(Autopsy.new())
 	# Everybody's numbers lie on the right, the people stand in the middle, and the buttons are under them.
 	_behind = OverPage.new()
 	add_child(_behind)
@@ -938,6 +935,12 @@ func _over() -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(gap)
+	if WonBox.deserved():
+		_left.add_child(WonBox.new())
+		_space(_left, 4)
+	elif not r.won and Autopsy.worth_it():
+		_left.add_child(Autopsy.new())
+		_space(_left, 4)
 	if Net.is_host():
 		if r.won:
 			_choice("KEEP GOING", func() -> void: Game.run.go_on(), "", 40)
