@@ -1,7 +1,7 @@
 extends Node
 ## The end of an evening the way it really comes, and every way out of it: afterwards the lamps, the people, the cup and
 ## the names have to be as they were. And who comes and goes while somebody holds the cup up.
-##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,leave,alone,people,quick,slow]
+##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,solo,leave,alone,people,quick,slow]
 ##   --stalls   no pictures, but a word about every one that took too long
 var run: Run
 var main: Main
@@ -25,7 +25,7 @@ func _ready() -> void:
 	await _secs(1.0)
 	_levels = Game.room.levels.duplicate()
 	print("   lamps: ", _levels)
-	var all := App.opt("only", "again,lobby,on,quick,slow,people,leave,alone").split(",")
+	var all := App.opt("only", "again,lobby,on,solo,quick,slow,people,leave,alone").split(",")
 	if all.has("alone"):
 		Net.host(false)
 		main.menu.open(Menu.V.LOBBY)
@@ -35,6 +35,17 @@ func _ready() -> void:
 		_is("nobody has a name over the head", main.finale._tags.size(), 0)
 		await _press("LEAVE THE TABLE")
 		await _normal("alone_left", "the menu")
+	if all.has("solo"):
+		Net.host(false)
+		main.menu.open(Menu.V.LOBBY)
+		await _secs(0.5)
+		await _won("solo", 1)
+		_is("the trophy of this setting", main.finale.prize, Difficulty.at().id)
+		_is("Dale does not have it", main.finale._dale_has, false)
+		_is("I have it", main.finale._holder == Game.crew.person(0), true)
+		_is("Dale's cup is not in the picture", (main.finale.cup.get_child(0) as Node3D).visible, false)
+		await _press("LEAVE THE TABLE")
+		await _normal("solo_left", "the menu")
 	_table()
 	await _secs(2.5)
 	await _look("lobby_0")
@@ -53,7 +64,9 @@ func _ready() -> void:
 		_is("phase", run.phase, Run.P.IDLE)
 		await _normal("lobby", "the lobby")
 	if all.has("on"):
-		await _won("on")
+		await _won("on", 4)
+		_is("the trophy of this setting", main.finale.prize, Difficulty.at().id)
+		_is("whoever was the best has it", main.finale._holder == Game.crew.person(run.board.verdict.mvp) and not main.finale._dale_has, true)
 		await _press("KEEP GOING")
 		_is("phase", run.phase, Run.P.CHANGE)
 		await _normal("on_change", "the table changes", false)
@@ -162,7 +175,7 @@ func _out_and_back() -> void:
 	_is("the picture has not been taken yet", main.finale.on, false)
 
 
-func _won(what: String) -> void:
+func _won(what: String, n: int) -> void:
 	print("-- %s: the last boss is dead" % what)
 	await _to_the_table()
 	run.stage = 1
@@ -173,7 +186,7 @@ func _won(what: String) -> void:
 	for s: int in Game.cars.all:
 		Game.cars.all[s].safe = 1e9
 	run.act = Content.ACTS_BUILT - 1
-	_points(4)
+	_points(n)
 	Game.boss.hp = 0.0
 	Game.boss._check()
 	await _until(func() -> bool: return run.phase in [Run.P.SPOILS, Run.P.OVER], 60.0, "what he had on him")
@@ -187,16 +200,17 @@ func _won(what: String) -> void:
 		for k: int in Net.players:
 			run.spoils._vote(k, 0, true)
 		run.spoils._bots.clear()
-		await _until(func() -> bool: return Game.fight.phase == Fight.F.GO, 60.0, "fists")
-		await _secs(2.0)
-		await _look(what + "_fight")
+		if n > 1:
+			await _until(func() -> bool: return Game.fight.phase == Fight.F.GO, 60.0, "fists")
+			await _secs(2.0)
+			await _look(what + "_fight")
 		await _until(func() -> bool:
 			if run.spoils.state == Spoils.S.FIGHT:
 				for x: Fighter in Game.fight.all.values():
 					if x.bot == null:
 						x.bot = FightBot.new(x, 0.6, 0.5)
 			return run.phase != Run.P.SPOILS, 240.0, "a fight over it")
-	await _over(what, 4)
+	await _over(what, n)
 
 
 ## From the moment it is over until everything stands there.
