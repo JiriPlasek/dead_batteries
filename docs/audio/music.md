@@ -40,4 +40,4 @@ Ten minutes each, behind everything else. Two to three minutes before they repea
 
 ## Delivered
 
-Nothing yet.
+**landlord_1 · Rent in Arrears · Right of Entry** — 84 BPM. Four bars of bowed bass, then a 32-bar loop. The weight shifts from a half-time drum to a full stomp, with four bars of air after the first eight and two shorter gaps. Build with `tools/audio/build_landlord.py landlord_1` from `.cache/audio_work/landlord_1/{rent,deed}.wav`. The decoded loop returns at 11.428571 s. Drops measured −9.5 LUFS, breaks −20.6, peak −1.12 dBTP. The last two bars give way to the opening hit. Preview in `shots/audio/landlord_1.mp3`.
