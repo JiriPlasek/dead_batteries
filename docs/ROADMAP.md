@@ -31,10 +31,12 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Damage with a name: fire, frost, acid, electricity. Every card says what it does and does what it says, and three enemies shrug off one of the four ([below](#042-fire-frost-acid-electricity), [ELEMENTS.md](ELEMENTS.md)) | done, 0.4.2 |
 | A scoreboard that says who was best: places, crown, delivery note, MVP, titles, Dale's cup | done, 0.4.2 |
 | Hard is the normal setting, made so that one run in twenty is won; one softer setting, one worse; a book of runs and wins, a trophy, a reason and a hint for every death ([DIFFICULTY.md](DIFFICULTY.md)) | done, 0.4.3 |
+| Act two goes after people who drive; cars do what their cards say; no corner left to hide in ([DIFFICULTY.md](DIFFICULTY.md)) | done, 0.4.4 |
+| The Landlord rebuilt: rockets, a light to hide from, a spinning top ([LANDLORD.md](LANDLORD.md)) | 0.4.5 |
 | Eight new things for the shop ([PRE_APPROVED_IDEAS.md](PRE_APPROVED_IDEAS.md)) | 0.5 |
 | Act 3 The Floor, the last boss who plays hardstyle and fights on the beat, table events | 0.5 |
 | In every act: an optional way down with its own boss, another one high up in the air, enemies that fly from the first act on, a till that runs away with the money ([PLAN_0.5.md](PLAN_0.5.md)) | 0.5 |
-| Something to take home from every run: a currency, things to unlock, permanent upgrades; skins, blister packs | 0.6 |
+| Something to take home from every run: a currency, things to unlock, permanent upgrades; skins, blister packs ([PLAN_0.6.md](PLAN_0.6.md)) | 0.6 |
 | Steam: lobby, invites, relay | after that, needs a Steam app id |
 | Better bots: driving, using the map, helping a friend up, shopping and fighting like people do | last. They fill empty seats and play the tests, and that is enough until the game itself is finished |
 
