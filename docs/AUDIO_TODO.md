@@ -414,3 +414,11 @@ python -I tools/audio/watch_queue.py stop
 - Acceptance — every line understandable at the first hearing, no clipped starts or ends, registered in `game/audio/voice.json` and `game/audio/dale_lines.json`, `tools/audio/check.py` without faults. Checks by measurement are enough to close it.
 - Audio notes — From whoever orders it, 2027-01-01: needed today as well. Events without a file are silent in the game, so lines can come one after the other.
   - Delivered 2027-01-01. game/assets/audio/voice/<cue>_<n>.ogg for after_the_bell and going_flat (3 each), dented, level_easy, level_norm, level_worse, won_norm, won_worse, lost_close and further (2 each). Registered in game/audio/dale_lines.json and game/audio/voice.json with tools/audio/voice_state.json. Existing credited Kokoro Dale and tannoy, SoundFile Vorbis encoding. All 22 texts matched, Whisper scores 0.96–1.00, decoded peak below 0.866, full tools/audio/check.py reported 0 faults. Measurement only. Nonspatial gameplay triggers and live playback untested.
+
+### AUD-0039 [READY] The trophy is put down
+- Kind and cue ID — SFX `trophy_down`.
+- Trigger — `game/ui/won_box.gd`, in the next release (0.4.3). Somebody has got all the way on the hard setting, which one run in twenty does. On the page with the results their trophy comes down from above and lands: a battery cast in brass, 20 cm high, on a varnished wooden foot. Once per won run, at the moment it lands. The victory music is playing under it.
+- Brief — a heavy thing is put on a thick old tabletop, and everybody hears that it is solid: one dull wooden thump with weight in it, the brass body ringing low and short after it, a beer glass next to it answering with a small clink, 0.9 s altogether. Proud, not comical. No fanfare, no sparkle, nothing that sounds like a computer game menu.
+- Playback — not spatial, 2 variants, one voice.
+- Acceptance — registered in `game/audio/sfx.json`, `tools/audio/check.py` without faults, the thump within 0.01 s of the start. A recipe from the licensed Sonniss library like the other effects. Checks by measurement are enough to close it.
+- Audio notes — From whoever orders it, 2027-01-01: wanted for the release around noon today. Without a file it stays silent, so nothing waits for it.
