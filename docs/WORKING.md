@@ -23,7 +23,12 @@ It copies the tools and the imported files and merges the branches the task name
 
 - **New and changed assets are committed on the thread's own branch**, like scripts. In `game/assets` nothing is shared in a thread, so the remarks below about linked folders do not apply. After new files there: `tools/dev/import.sh`, and commit the `.import` beside them.
 - Commit often, with a plain sentence. Do not push, do not touch other branches, other copies or the main folder.
-- **One copy of the game at a time**, two in a network test that needs them, and no run longer than ten minutes: six or seven threads share sixteen processor threads and one graphics card.
+- **One copy of the game at a time**, two in a network test that needs them, and no run longer than ten minutes: five threads share sixteen processor threads and one graphics card. One more may run in the background while you write.
+- **Search with `git grep`**, or with `grep` in named files. `grep -r` over `game` reads gigabytes of models and textures and hangs for minutes.
+- **When `hidden_run.exe` says that everybody has been told to stop** (code 76), stop as well: commit what you have and report where you are. Do not wait for it to go on and do not go round it.
+- Whatever works through a list in the background has to end when you end. Keep such lists short.
+- A test that does not pass shows a fault. Find it. Do not widen the limits of the test until it passes; if a limit is really wrong, say so in the report, with the numbers.
+- **One thing after the other**: finish a point, test it, commit it, then begin the next. Five finished points are worth more than ten begun ones, and somebody may have to stop you at any time.
 - Do not change the numbers that decide how hard the game is (`director.gd`, `difficulty.gd`, `by_heads()`, `together()`), unless the task says so. Report what you measured instead.
 - Report at the end: what is done, what was tested and how, what was not, which decisions you made, what the coordinator has to know for the merge, and where the list of wanted sounds is.
 

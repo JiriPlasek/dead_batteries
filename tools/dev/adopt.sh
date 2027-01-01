@@ -34,5 +34,7 @@ fi
 for b in $LIST; do
 	git rev-parse -q --verify "$b" > /dev/null || git fetch -q "$MAIN" "$b:$b"
 	git merge --no-edit -q "$b" || { echo "ADOPT conflicts with $b, solve them and commit"; git diff --name-only --diff-filter=U; exit 2; }
+	# The names of this branch's classes, so that the first check is as quick as the hundredth.
+	cp "$MAIN/.cache/classes/$b/"* game/.godot/ 2>/dev/null || true
 done
 echo "ADOPT ready: $HERE, on $(git branch --show-current) at $(git log --oneline -1 | cut -c1-90)"
