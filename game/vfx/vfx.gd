@@ -5,7 +5,7 @@ extends Node3D
 
 const ALL := 31                      ## Position, rotation, velocity, colour and custom all come from here.
 const LIGHTS := 10
-const RINGS := 20
+const RINGS := 32
 const SEGS := 120
 ## What comes out of whom.
 const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.07, 0.10, 0.08), "plastic": Color(0.1, 0.2, 0.06),

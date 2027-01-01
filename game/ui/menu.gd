@@ -316,9 +316,10 @@ func _choice_sure(s: String, words: String, action: Callable) -> void:
 			action.call()
 			return
 		b.text = words
-		get_tree().create_timer(4.0).timeout.connect(func() -> void:
-			if is_instance_valid(b):
-				b.text = s))
+		# The button's own clock: it stops when the button goes, and whoever is sure is gone before it rings.
+		var t := b.create_tween()
+		t.tween_interval(4.0)
+		t.tween_property(b, "text", s, 0.0))
 
 
 ## The name, with what is left of the battery.

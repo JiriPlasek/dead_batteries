@@ -56,7 +56,9 @@ func _meet(c: Car) -> void:
 	_held.clear()
 	if c == null:
 		return
-	c.jumped.connect(func(kind: String) -> void: _learnt(StringName(kind) if kind != "double" else &"jump"))
+	c.jumped.connect(func(kind: String) -> void:
+		if kind != "over":                 # Hopping off its roof is no jump anybody has learnt.
+			_learnt(StringName(kind) if kind != "double" else &"jump"))
 	_slams = c.build.slams()
 
 
@@ -217,7 +219,7 @@ class List extends Control:
 			[k.call([&"jump"] as Array[StringName]), "Jump, and again in the air"],
 			[k.call([&"jump"] as Array[StringName]), "In the air with a direction: flip"],
 			[k.call([&"boost"] as Array[StringName]), "Nitro, on the ground and in the air"],
-			[k.call([&"slide"] as Array[StringName]), "Hold: drift. In the air: roll"],
+			[k.call([&"slide"] as Array[StringName]), "Hold: drift. In the air or on the roof: roll"],
 			[["LS"] if pad else k.call([&"pitch_down", &"pitch_up"] as Array[StringName]), "In the air: tip the nose"],
 			[k.call([&"use"] as Array[StringName]), "In the air: slam down, with a Manhole Cover from the shop"],
 			[k.call([&"ping", &"look_back"] as Array[StringName]), "Horn and ping, look back"],

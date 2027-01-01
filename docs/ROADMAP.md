@@ -11,7 +11,7 @@ What the game is meant to be stands in [DESIGN.md](DESIGN.md). This page says ho
 | Map 2, Area 51½ | done: night, working lamps, places where everything weighs less, a silo with a light that lifts, a tunnel |
 | Six cars with their own specials | done |
 | Guns | all 16 |
-| Items | all 63 |
+| Items | 65 |
 | Enemies | 10 in act 1, 7 in act 2 |
 | Waves, money, going down, jump-starting | done |
 | Shop, crates, loot vote at the end of an act | done |

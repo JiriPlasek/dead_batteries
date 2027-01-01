@@ -26,8 +26,8 @@ const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustl
 	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
 	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first", "rat": "rat_first"}
 
-## In act three: so many of all packs come up in front of somebody and not just somewhere around him.
-const IN_THE_WAY := 0.75
+## So many of all packs come up in front of somebody and not just somewhere around him, act by act.
+const IN_THE_WAY: Array[float] = [0.0, 0.5, 0.75]
 
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7
@@ -48,8 +48,8 @@ const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.4, 6.5, 6.7, 7.2, 7.4, 7.9, 8.
 
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
-const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 4.2, 4.9, 5.6, 6.8, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.15, 1.9, 1.87, 1.85, 2.4, 2.6, 2.8, 3.0]
+const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 5.0, 5.9, 6.8, 8.2, 8.6, 10.4, 12.4, 14.6]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.35, 2.15, 2.15, 2.15, 2.4, 2.6, 2.8, 3.0]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
@@ -422,8 +422,8 @@ func _place(e: Content.EnemyDef) -> Vector3:
 		return Game.horde.spot_near(c.global_position, 90.0, 140.0)
 	if e.pack:
 		return Game.horde.spot_near(ahead, 62.0, 95.0)          # One hears them before one sees them.
-	if e.act == 2 and c.speed_total() > 10.0 and rng.randf() < IN_THE_WAY:
-		# Nobody down there is as quick as a car. So most of them come up where it is going.
+	if c.speed_total() > 10.0 and rng.randf() < IN_THE_WAY[mini(e.act, 2)]:
+		# Nobody on foot is as quick as a car. So they come up where it is going.
 		for i in 6:
 			var way := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z).normalized().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
 			var p := Game.horde.spot_near(c.global_position + way * rng.randf_range(44.0, 88.0), 0.0, 6.0)

@@ -212,9 +212,9 @@ The full proposed roster follows. This covers the definitions in game/core/conte
 |---|---:|---:|---:|
 | Mountable weapons | 16 | 1 | 17 |
 | Car specials | 6 | 0 | 6 |
-| Passive items excluding trophies | 54 | 7 | 61 |
+| Passive items excluding trophies | 56 | 7 | 63 |
 | Boss trophies | 9 | 0 | 9 |
-| **Total** | **85** | **8** | **93** |
+| **Total** | **87** | **8** | **95** |
 
 ### Mountable weapons
 
@@ -251,7 +251,7 @@ The full proposed roster follows. This covers the definitions in game/core/conte
 
 ### Passive items
 
-#### Common · 17
+#### Common · 18
 
 | Item | Element | Effect |
 |---|---|---|
@@ -268,12 +268,13 @@ The full proposed roster follows. This covers the definitions in game/core/conte
 | Cement | None | Damage reduction |
 | Lay-by Thermos | None | Special recharge |
 | First Aid Box | None | Wave-start healing |
+| Pot of Tea | None | Slow healing during a fight |
 | Tape Measure | None | Blast size |
 | Tyre Pump | None | General damage |
 | Copper Coil | Boosts Electric · **New** | +15% Electric weapon range |
 | Steering Knob | None · **New** | +12% turning ability at low speed |
 
-#### Uncommon · 19
+#### Uncommon · 20
 
 | Item | Element | Effect |
 |---|---|---|
@@ -288,7 +289,8 @@ The full proposed roster follows. This covers the definitions in game/core/conte
 | Burnt Rubber | Deals Fire | Burning trail during powerslides |
 | Rubber Duck | None | Chance to ignore a hit |
 | Sledgehammer | None | Flip damage and battery on hit |
-| Garden Sprinkler | None | Kills heal nearby friends |
+| Garden Sprinkler | None | Every third kill heals you and nearby friends |
+| Other People's Petrol | None | Hits give back a little health |
 | Manhole Cover | None | Unlocks or strengthens slams |
 | Eat Me | None | Larger size, health and ram damage at a speed cost |
 | Drink Me | None | Smaller size, speed and acceleration |

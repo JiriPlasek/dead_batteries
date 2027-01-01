@@ -86,6 +86,17 @@ Battery is one resource for nitro, slams and some gadgets. It is charged by kill
 
 Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at 120 Hz. All tuning lives in one file, `game/car/car_tuning.gd`.
 
+### On its roof
+A car on its roof is a joke once. After that it is a car one cannot use, so getting up is part of driving and not a punishment:
+
+- **Steering rolls it over to that side**, off its roof, its side or its nose: half a second, a third of a second with the drift key held.
+- **A jump does it in the air**, and somebody who does nothing at all is back on the wheels after a second.
+- It makes no difference how fast the car slides along on its roof meanwhile.
+- In the air the drift key and steering roll the car, and the roll stops where one lets go.
+- On the ground the drift key turns a slow car nearly on the spot, and a quick one as it always did.
+
+`tools/dev/turtle.gd` measures all of it.
+
 ### Controls
 
 | | Keyboard and mouse | Gamepad |
@@ -122,12 +133,12 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 
 | Car | What it is | Passive | Special |
 |---|---|---|---|
-| The Repo | Muscle car | Elites and bosses pay 20% more | *Final Notice*: six homing rockets |
+| The Repo | Muscle car | Elites and bosses pay 20% more (to the whole table, once, however many Repos there are) | *Final Notice*: six homing rockets |
 | Widowmaker | Desert buggy | +20% damage in the air, best air control | *Sand Devil*: spinning blades and a dash |
 | Fat Tony | Monster pickup | Double ram damage, hard to shove | *Ground Rules*: seismic stomp |
-| Mr Drippy | Ice cream van | Slowly heals nearby friends | *Brain Freeze*: freezes everything in front |
-| Last Ride | Hearse | Every 25th kill fires a free special | *Open Casket*: a coffin that drags enemies in, then explodes |
-| Low Life | Lowrider | Third jump, stunts charge the battery | *Drop the Bass*: subwoofer shock wave |
+| Mr Drippy | Ice cream van | In a fight, friends within 18 m heal 1% every 3 seconds, the van itself a third of that. A ring of light on the ground shows how far it reaches, and who is being healed glows | *Brain Freeze*: freezes everything in front |
+| Last Ride | Hearse | Every 40th kill makes the next special free | *Open Casket*: a coffin that drags enemies in, then explodes |
+| Low Life | Lowrider | Third jump; flips and whole turns in the air charge the battery | *Drop the Bass*: subwoofer shock wave |
 
 **Guns.** Nail Gun, Boomstick, Staple Gun, Bottle Rockets, Hairspray Torch, Glue Gun, Saw Launcher, Soldering Beam, Jumper Cables, Coat Hanger Railgun, Firework Mortar, and legendaries:
 
@@ -137,7 +148,7 @@ Whoever has a controller in their hands sees a drawing of it with every job writ
 - **The Plughole.** A small, hungry black hole.
 - **Wasp Nest.** They are not on your side. They just hate the others more.
 
-**Items.** Sixty-three household objects, most of them stackable, with effects that combine (crits that arc, landings that explode, money that hurts). Two of them change the car itself: *Eat Me* makes it 18 % larger, tougher and slower, *Drink Me* 15 % smaller and faster. One sees it, and so does everybody else: a larger car is hit more and reaches further, a smaller one fits through more.
+**Items.** Sixty-five household objects, most of them stackable, with effects that combine (crits that arc, landings that explode, money that hurts). Two of them change the car itself: *Eat Me* makes it 18 % larger, tougher and slower, *Drink Me* 15 % smaller and faster. One sees it, and so does everybody else: a larger car is hit more and reaches further, a smaller one fits through more.
 
 **Rarity** is shown by colour, shape and word: Common, Uncommon, Rare, Epic, Legendary.
 

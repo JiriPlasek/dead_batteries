@@ -32,6 +32,8 @@ const BEAM_WIDE := 3.1
 const BEAM_OUT := 4.7
 const BEAM_SECS := 4.2
 const BEAM_LOOK := 1.8                 ## Seconds it goes on looking for somebody once the light is on.
+const CHASE := 27.0                    ## So fast the light can follow somebody: whoever drives flat out is just quicker, whoever does not is not.
+const CUT_OFF := 26.0                  ## Somebody who is further away than this and driving off finds a grey in front of him.
 const HOVER := 8.5
 const HOVER_HIGH := 14.0
 ## A walker's heat ray: how long it burns, how fast it creeps after somebody, how wide it is where it lands.
@@ -40,8 +42,9 @@ const LUNGE_FROM := 15.0
 const LUNGE_SECS := 1.4
 const LUNGE_TURN := 2.6
 const HOWL_SECS := 2.5
-const RAY_SECS := 2.5
-const RAY_SPEED := 17.0
+const RAY_SECS := 3.2
+const RAY_SPEED := 17.0                ## How fast it creeps after somebody at first...
+const RAY_FAST := 34.0                 ## ...and in the end: quicker than a car without nitro.
 const RAY_WIDE := 1.5
 
 var foes: Dictionary[int, Foe] = {}
@@ -1161,6 +1164,9 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.0 + 0.12 * sin(f.id * 1.7)) * (1.45 if f.mad else 1.0), weave)
 		"shoot", "shield":
 			var sees := d < f.def.reach and absf(to.y) < 24.0
+			if f.def.blinks and now > f.blink_at and d > CUT_OFF and c.speed_total() > 15.0 and flat.dot(Vector2(c.linear_velocity.x, c.linear_velocity.z)) > 0.0 \
+					and randf() < 1.5 * dt and _blink(f, c, now, true):
+				return
 			if f.def.blinks and now > f.blink_at and _comes_at(c, flat, d):
 				# Two times out of three it saw that coming.
 				f.blink_at = now + 1.5
@@ -1204,7 +1210,7 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			if f.def.pack:
 				if _hunt(f, dt, c, flat, d, to.y, gap, ready, now):
 					return
-			elif ready and gap < f.def.reach and d > 3.0 and absf(to.y) < 7.0:
+			elif ready and d > 3.0 and absf(to.y) < 7.0 and minf(gap, _gap_then(f, c, f.def.windup)) < f.def.reach:
 				_wind(f, c, now, How.LEAP)
 				return
 			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.25 if f.mad else 1.0), sin(now * 3.1 + f.id) * 0.4)
@@ -1225,6 +1231,12 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 		_:
 			_travel(f, dt, c, flat, d, to.y, f.def.speed, 0.0)
 	_step(f, dt)
+
+
+## How far away somebody will be in a moment, if he goes on like this. Whoever only looks at where a car is jumps behind it.
+func _gap_then(f: Foe, c: Car, secs: float) -> float:
+	var to := c.global_position + c.soon(secs, bends) - f.pos
+	return Vector2(to.x, to.z).length()
 
 
 ## A pack does not queue up. It goes round you, runs along when you drive, and the one you are not looking at jumps first.
@@ -1654,20 +1666,26 @@ func _strike(f: Foe, now: float) -> void:
 			var secs := clampf(0.7 + d * 0.032, 0.9, 1.8)
 			_lob(f, KIND_ROCKET if f.def.stuff == "plastic" else KIND_DYNAMITE, hand, _lead(c, secs, randf_range(0.6, 0.95)), secs, f.def.dmg, 6.5, now)
 		"spit":
-			for i in 3:
-				var secs := randf_range(1.0, 1.6)
-				_lob(f, KIND_ACID, hand, _lead(c, secs, 0.5) + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), secs, f.def.dmg, 3.4, now)
+			# A line of it across the way: jump over it, brake, or turn off.
+			var v := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z)
+			var across := (v if v.length() > 6.0 else Vector3(aim.x - hand.x, 0.0, aim.z - hand.z)).normalized().cross(Vector3.UP)
+			var secs := clampf(0.9 + hand.distance_to(aim) * 0.009, 1.05, 1.4)
+			for i in 5:
+				_lob(f, KIND_ACID, hand, _lead(c, secs, 1.0, across * (i - 2) * 4.3), secs + absi(i - 2) * 0.07, f.def.dmg, 3.2, now)
 		"leap":
-			var secs := clampf(Vector2(aim.x - f.pos.x, aim.z - f.pos.z).length() / 17.0, 0.3, 1.0)
-			var to := aim + c.soon(secs * 0.7, bends) - f.pos
-			f.vel = Vector3(to.x / secs, clampf(to.y / secs + 11.0 * secs, 3.0, 17.0), to.z / secs)
+			var secs := clampf(Vector2(aim.x - f.pos.x, aim.z - f.pos.z).length() / f.def.spring, 0.3, 1.0)
+			var to := aim + c.soon(secs * (0.7 if f.def.spring < 20.0 else 0.95), bends) - f.pos
+			var flat := Vector2(to.x, to.z) / secs
+			if f.def.spring > 20.0:
+				flat = flat.limit_length(f.def.spring * 1.4)
+			f.vel = Vector3(flat.x, clampf(to.y / secs + 11.0 * secs, 3.0, 17.0), flat.y)
 			_go(f, S.LEAP)
 		"boom":
 			_kill(f, -1, Foe.BLAST, Vector3.UP, 20.0)
 
 
-func _lead(c: Car, secs: float, how_much: float) -> Vector3:
-	var p := MapData.held(c.global_position + c.soon(secs * how_much, bends), data.open_to(c.global_position.y))
+func _lead(c: Car, secs: float, how_much: float, off := Vector3.ZERO) -> Vector3:
+	var p := MapData.held(c.global_position + c.soon(secs * how_much, bends) + off, data.open_to(c.global_position.y))
 	p.y = maxf(data.height(p.x, p.z), c.global_position.y - 2.0) if absf(c.global_position.y - data.height(p.x, p.z)) < 12.0 else c.global_position.y
 	return p
 
@@ -2015,13 +2033,18 @@ func _comes_at(c: Car, flat: Vector2, d: float) -> bool:
 	return closing > 11.0 and d / closing < 0.5
 
 
-## Here one moment, over there the next.
-func _blink(f: Foe, c: Car, now: float) -> bool:
+## Here one moment, over there the next. Out of somebody's way, or right in front of somebody who thought he had got away.
+func _blink(f: Foe, c: Car, now: float, ahead := false) -> bool:
 	for i in 12:
 		var a := randf() * TAU
 		var r := randf_range(12.0, 19.0)
 		var x := f.pos.x + cos(a) * r
 		var z := f.pos.z + sin(a) * r
+		if ahead:
+			var v := Vector2(c.linear_velocity.x, c.linear_velocity.z)
+			var at := Vector2(c.global_position.x, c.global_position.z) + v * 1.15 + v.normalized().rotated(randf_range(-1.2, 1.2)) * randf_range(8.0, 18.0)
+			x = at.x
+			z = at.y
 		if not data.inside(x, z, 16.0) or data.is_blocked(x, z) or data.is_hole(x, z) or not flow.can_stand(x, z) or not flow.reachable(x, z):
 			continue
 		if Vector2(x - c.global_position.x, z - c.global_position.z).length() < 10.0:
@@ -2072,7 +2095,11 @@ func _stalk(f: Foe, dt: float, c: Car, now: float, ready: bool) -> void:
 		var a := now * 0.45 * f.side + f.id
 		to += Vector3(cos(a), 0.0, sin(a)) * 19.0
 	var away := to.length()
-	_hover(f, dt, to.limit_length(1.0) * clampf(away * 1.6, 0.0, f.def.speed * (1.7 if away > 28.0 else 1.0)), HOVER, _roof(c) if away < 9.0 else -99.0)
+	var want := to.limit_length(1.0) * clampf(away * 1.6, 0.0, f.def.speed * (1.7 if away > 28.0 else 1.0))
+	if ready and away < 40.0:
+		# It keeps up with whom it wants: what counts is how fast it is coming closer.
+		want = (want + Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z) * 0.9).limit_length(f.def.speed * 2.3)
+	_hover(f, dt, want, HOVER, _roof(c) if away < 9.0 else -99.0)
 	if ready and away < 4.0 and absf(f.pos.y - c.global_position.y) < 14.0 and c.safe <= 0.0:
 		_wind(f, c, now, How.BEAM)
 
@@ -2085,7 +2112,8 @@ func _beam(f: Foe, dt: float, now: float) -> void:
 		return
 	var to := Vector3(c.global_position.x - f.pos.x, 0.0, c.global_position.z - f.pos.z)
 	if f.state == S.WINDUP or f.grip < 0:
-		_hover(f, dt, (to * 2.4).limit_length(9.5), HOVER, _roof(c) if to.length() < 9.0 else -99.0)
+		var with_it := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z)
+		_hover(f, dt, (with_it + (to * 2.4).limit_length(9.5)).limit_length(CHASE), HOVER, _roof(c) if to.length() < 9.0 else -99.0)
 		if f.state == S.WINDUP:
 			if now >= f.ready_at:
 				_go(f, S.STRIKE)
@@ -2197,7 +2225,7 @@ func _run_rays(dt: float) -> void:
 			goal += back.limit_length(7.0)
 		var to := goal - f.ray_at
 		to.y = 0.0
-		f.ray_at += to.limit_length((RAY_SPEED if t >= 0.0 else 30.0) * dt)
+		f.ray_at += to.limit_length((lerpf(RAY_SPEED, RAY_FAST, clampf(t / 1.8, 0.0, 1.0)) if t >= 0.0 else 30.0) * dt)
 		f.ray_at.y = lerpf(data.height(f.ray_at.x, f.ray_at.z), c.global_position.y, clampf(1.3 - to.length() / 7.0, 0.0, 1.0))
 		var eye := view.eye(f)
 		_ray.from = eye

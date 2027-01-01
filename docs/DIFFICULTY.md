@@ -64,8 +64,9 @@ not go into the book.
    dead. What is left comes at you, faster, and hits harder the longer it takes. Nobody has to go looking: whoever is far away
    comes up in front of you, and the last ones are marked. No batteries or medkits come back until it is over.
 2. **The battery is charged by fighting, and goes flat by running.** Kills charge it, more than before. By itself it hardly does.
-   Whoever has not hurt anybody for a while, with enough of them about, hears about it, then loses the battery, then the car: a
-   twentieth of its health a second until they hit something. That goes for roofs too. Near the end of a wave, when there are only a
+   Whoever has not hurt anybody for a while, with enough of them about, hears about it, then loses the battery, until they hit
+   something: no nitro in the middle of a crowd. **It costs the battery and nothing else**; up to
+   0.4.3 it went on to eat the car, which punished people for the very moments they were in trouble. That goes for roofs too. Near the end of a wave, when there are only a
    few left, it does not count, and with a boss about it takes twice as long.
    **Under the ground there is no signal.** Nobody can get at a car deep in the storm drain or the quarantine tunnel, so after five
    seconds down there shooting out of it does not count either. Driving through is as good as ever.
