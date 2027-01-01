@@ -219,6 +219,23 @@
    ],
    "note": "Radial falloff, exactly 0 at the border. All channels equal."
   },
+  "silk.png": {
+   "grid": [
+    1,
+    1
+   ],
+   "frames": 1,
+   "seconds": 0,
+   "size": [
+    1024,
+    1024
+   ],
+   "cell": [
+    1024,
+    1024
+   ],
+   "note": "A spider's web, tileable both ways. R threads, G how much of the web has to be left for a thread to hold, B the thin stuff between them."
+  },
   "ring.png": {
    "grid": [
     1,
