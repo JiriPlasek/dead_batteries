@@ -30,7 +30,7 @@ var def: Content.EnemyDef:
 var model: CrowdModel
 var thought := 0.0                 ## Host clock when it last moved.
 var far := false
-var alone := 0                     ## Seconds without a car anywhere near.
+var over := Vector3.INF            ## Host: where he is climbing to, straight over whatever is in the way.
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
 var yaw := 0.0

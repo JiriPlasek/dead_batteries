@@ -42,6 +42,7 @@ func _ready() -> void:
 	_ok(Game.crew.big, "the people are as big as houses")
 	var me := Game.my_car()
 	await _secs(0.3)
+	var start := me.global_transform
 	_hold(KEY_W, true)
 	await _secs(2.0)
 	_ok(me.speed > 15.0, "W drives (%.0f m/s)" % me.speed)
@@ -50,6 +51,9 @@ func _ready() -> void:
 	await _secs(0.8)
 	_ok(me.boosting and me.speed > 30.0, "Shift is nitro (%.0f m/s)" % me.speed)
 	_hold(KEY_SHIFT, false)
+	# Jumping where it was put down, on the flat: racing up a hill it may touch the ground again before the second press.
+	me.place(start)
+	await _secs(0.5)
 	await _until(func() -> bool: return me.grounded, 4.0, "all four wheels are down")
 	var up := me.linear_velocity.y
 	_key(KEY_SPACE)

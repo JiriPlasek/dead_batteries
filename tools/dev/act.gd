@@ -4,6 +4,7 @@ extends Node
 ##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
 ##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
 ##   things in between, but --without=rent_book. --absent=strider,rat: these do not come at all.
+##   --until=boss: only the waves.
 ##   --endless: there is always another spare battery. Every wave gets played in every run that way, and what counts is how often
 ##   everybody was down at once.
 ##   What is bought beforehand comes with --crates=1 in every round, because that is about what people find on the map.
@@ -26,6 +27,8 @@ var still: Dictionary[int, int] = {}
 var _floor: Dictionary[String, int] = {}
 var stood := 0
 var wipes := 0
+var jumped: Dictionary[String, int] = {}   ## Who was suddenly somewhere else. Nobody is allowed to, except for a grey's sidestep.
+var _was: Dictionary[int, Vector3] = {}
 const PLENTY := 99
 
 
@@ -88,7 +91,7 @@ func _ready() -> void:
 	var was := -1
 	t0 = Net.now()
 	var acts := int(App.opt("acts", "1"))
-	while run.phase != Run.P.OVER and Net.now() - t0 < 1500.0 * acts:
+	while run.phase != Run.P.OVER and Net.now() - t0 < 1500.0 * acts and not (App.opt("until") == "boss" and run.phase in [Run.P.RISE, Run.P.BOSS]):
 		_take_wheel()
 		if App.has("endless") and run.spares != PLENTY:
 			if run.spares > PLENTY / 2:
@@ -156,6 +159,20 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Nobody walks nine metres between two looks at him. Who digs, or comes down on a thread, may.
+func _physics_process(_dt: float) -> void:
+	var now: Dictionary[int, Vector3] = {}
+	for f in Game.horde.list:
+		now[f.id] = f.pos
+		if f.def.brain in ["burrow", "rat", "spider"] or f.boss or not _was.has(f.id):
+			continue
+		var d := f.pos.distance_to(_was[f.id])
+		if d > 9.0:
+			var what := f.def.id + (" (sidestep)" if f.def.blinks and d < 24.0 else "")
+			jumped[what] = int(jumped.get(what, 0)) + 1
+	_was = now
+
+
 ## --census: who is about, how far from the nearest car, how fast, and what they are doing.
 func _census() -> void:
 	var by: Dictionary[String, Array] = {}
@@ -165,10 +182,10 @@ func _census() -> void:
 		var c := Game.cars.nearest_alive(f.pos)
 		a[1] += c.global_position.distance_to(f.pos) if c else 0.0
 		a[2] += Vector2(f.vel.x, f.vel.z).length()
-		a[3] += 1 if f.alone >= Director.LEFT_BEHIND else 0
+		a[3] += 1 if f.far else 0
 		a[4][f.state] = int(a[4].get(f.state, 0)) + 1
 	print("      %3.0f s: %s" % [Net.now() - phase_t, ";  ".join(by.keys().map(func(k: String) -> String:
-		return "%s %d, %.0f m off, %.1f m/s, left %d, does %s" % [k, by[k][0], by[k][1] / by[k][0], by[k][2] / by[k][0], by[k][3], by[k][4]]))])
+		return "%s %d, %.0f m off, %.1f m/s, far off %d, does %s" % [k, by[k][0], by[k][1] / by[k][0], by[k][2] / by[k][0], by[k][3], by[k][4]]))])
 
 
 ## A bot that has not got anywhere for two seconds: what does it think it is doing?
@@ -251,6 +268,8 @@ func _report(p: int) -> void:
 	hurt_by.clear()
 	print("    fell: ", ", ".join(dead.keys().map(func(k: String) -> String: return "%s %d" % [k, dead[k]])))
 	dead.clear()
+	print("    jumped: ", jumped)
+	jumped.clear()
 	var line := "   "
 	for s: int in feel:
 		var a: Array = feel[s]

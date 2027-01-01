@@ -1,7 +1,7 @@
 extends Node
 ## Is there a place where nobody comes? Puts the car on the ramp at the edge of the table, in its corners and just in front of
 ## them, and lets eight of them loose thirty metres away. They have to get to it, all of them, and do it some harm.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/corner.gd [--act=0] [--only=walk,ledge,fly,lie,boss] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/corner.gd [--act=0] [--only=walk,ledge,fly,lie,boss] [--spot=-212,40] [--log]
 ## GUARDS enemies/flow.gd enemies/foe.gd enemies/horde.gd enemies/rim.gd maps/game_map.gd maps/map_data.gd maps/area maps/desert :: -t 560
 var bad := 0
 var me: Car
@@ -60,6 +60,8 @@ const EDGE: Array[Vector2] = [Vector2(206.0, 60.0), Vector2(210.0, 60.0), Vector
 func _walk() -> void:
 	print("-- on foot")
 	for at in EDGE:
+		if App.has("spot") and not at.is_equal_approx(Vector2(App.opt("spot").get_slice(",", 0).to_float(), App.opt("spot").get_slice(",", 1).to_float())):
+			continue
 		Game.horde.wipe()
 		await _secs(0.3)
 		var p := _park(at.x, at.y)
@@ -74,13 +76,18 @@ func _walk() -> void:
 				n += 1
 		hurt = 0.0
 		var near: Dictionary[int, bool] = {}
-		for i in 24 * 14:
+		# Nobody is put down in front of the car any more, and some have a whole rock to go round. Who is not there by then is stuck.
+		for i in 24 * 30:
+			if near.size() == n and i > 24 * 8:
+				break
 			me.hp = me.max_hp()
 			me.safe = 0.0
 			me.battery = 0.0
 			for f in Game.horde.list:
 				if f.pos.distance_to(me.global_position) < 3.6:
 					near[f.id] = true
+			if App.has("log") and i % 48 == 0:
+				print("      %4.1f s: %s" % [i / 24.0, Game.horde.list.map(func(f: Foe) -> String: return "%s %.0f/%.1f/%.0f s%d" % [f.def.id.left(3), f.pos.x, f.pos.y, f.pos.z, f.state])])
 			await _ticks(5)
 		var far := 0.0
 		for f in Game.horde.list:

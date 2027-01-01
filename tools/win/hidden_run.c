@@ -252,7 +252,7 @@ int wmain(int argc, wchar_t **argv) {
     /* Whoever started this gives up after ten minutes, waiting included. */
     if (timeout <= 590000) most = max(timeout, min(most, 590000 - min(waited, 590000)));
     int plays = 0, stop = 0;
-    while (!plays && !stop && (timeout == INFINITE || (took = GetTickCount64() - t0) < timeout || (took < most && busy(job) < timeout))) {
+    while (!plays && !stop && (timeout == INFINITE || (took = GetTickCount64() - t0) < timeout || (took < most && busy(job) < (ULONGLONG)timeout * 3 / 2))) {
         DWORD left = timeout == INFINITE ? 4000 : took < timeout ? (DWORD)min(4000, timeout - took) : 1000;
         got = WaitForSingleObject(pi.hProcess, left);
         if (got != WAIT_TIMEOUT) break;
