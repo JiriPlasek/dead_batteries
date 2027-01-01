@@ -1015,7 +1015,8 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 		var cash := _whole(worth)
 		if cash > 0:
 			Game.loot.spill(f.pos + Vector3.UP * 0.8, cash, 1 + cash / Loot.PER_COIN)
-		if f.elite and randf() < (0.7 if f.def.elite else 0.25):
+		# Three or four an act. They are for nothing, and everybody gets one: more of them, and the shop is only for show.
+		if f.elite and randf() < (0.35 if f.def.elite else 0.12):
 			Game.loot.drop(Loot.Kind.CRATE, f.pos + Vector3.UP * 1.5)
 		if randf() < (0.35 if f.elite else 0.016):
 			Game.loot.drop(Loot.Kind.AA, f.pos + Vector3.UP)

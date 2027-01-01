@@ -1,9 +1,9 @@
 extends Node
 ## The rules that came with the three settings, one after the other: a wave ends when they are dead, whoever runs away goes flat,
 ## whoever drives in circles is shot at where the circle goes, going down leaves a dent, no single blow kills a healthy car, and
-## the book is kept.
+## a boss loses his patience, and the book is kept.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/hard.gd [--level=norm] [--act=0]
-##       [--only=bell,flat,circles,blows,book] [--trace]      (trace: how the car in the circle drives)
+##       [--only=bell,flat,circles,blows,temper,book] [--trace]      (trace: how the car in the circle drives)
 var bad := 0
 var me: Car
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 	Game.run.start(int(App.opt("act", "0")))
 	await _secs(0.5)
 	_hands_off()
-	var parts: Dictionary[String, Callable] = {"bell": _bell, "flat": _flat, "circles": _circles, "blows": _blows, "book": _book}
+	var parts: Dictionary[String, Callable] = {"bell": _bell, "flat": _flat, "circles": _circles, "blows": _blows, "book": _book, "temper": _temper}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			await parts[part].call()
@@ -267,6 +267,11 @@ func _blows() -> void:
 	Game.cars.hurt(0, 9999.0, me.global_position + Vector3.UP, "earl")
 	_ok(not me.alive, "two of them do")
 	_ok(me.dents == 1, "that is a dent")
+	var first := me.jump_secs()
+	me.dents = 3
+	var third := me.jump_secs()
+	me.dents = 1
+	_ok(is_equal_approx(first, level.revive_secs) and is_equal_approx(third, level.revive_secs * (1.0 + 2.0 * level.tired)), "the first jump-start takes %.1f s, the third %.1f s" % [first, third])
 	await _secs(0.2)
 	Game.cars.revive(0, level.revive_hp)
 	await _secs(0.1)
@@ -284,6 +289,49 @@ func _blows() -> void:
 	_ok(level.dent == 0.0 or price > 0, "a car full of dents can be repaired even with a full bar ($%d)" % price)
 	if price > 0:
 		_ok(shop.repair() and me.dents == 0 and is_equal_approx(me.hp, me.full_hp()), "and then it is as good as new")
+
+
+## After four minutes of it a boss has had enough, and the fight finds an end one way or the other.
+func _temper() -> void:
+	print("-- his patience")
+	var run := Game.run
+	run.stop()
+	await _secs(0.5)
+	run.start(int(App.opt("act", "0")))
+	await _secs(0.5)
+	_hands_off()
+	Game.horde.wipe()
+	run._go(Run.P.RISE, run.stage * Run.WAVES + Run.WAVES - 1, 1.0)
+	await _until(func() -> bool: return Game.boss != null and Game.boss.awake, 20.0, "he is up")
+	var b := Game.boss
+	if b == null:
+		return
+	me.safe = 9999.0
+	await _secs(0.5)
+	var sting := Boss.sting()
+	_ok(is_equal_approx(b.fed_up(), 1.0) and b.too_long() == 0.0, "he is patient at first")
+	var felt := await _one_hit(b)
+	run.starts = Net.now() - Boss.PATIENCE + 1.0
+	await _secs(0.5)
+	_ok(is_equal_approx(b.fed_up(), 1.0), "and after %.0f s still" % (Net.now() - run.starts))
+	run.starts = Net.now() - Boss.PATIENCE - 60.0
+	await _secs(0.1)
+	_ok(absf(b.fed_up() - 1.0 - Boss.TEMPER) < 0.01, "a minute later everything is worth %.2f" % b.fed_up())
+	_ok(absf(Boss.sting() / sting - b.fed_up()) < 0.01, "what he does: %.2f and then %.2f" % [sting, Boss.sting()])
+	var now := await _one_hit(b)
+	_ok(absf(now / felt - b.fed_up()) < 0.02, "and what is done to him: %.0f and then %.0f" % [felt, now])
+	b.hp = 0.0
+	b._check()
+	_ok(b.too_long() == 0.0, "the dead are patient")
+	await _secs(1.0)
+
+
+## What a hit of 100 on his first piece takes off him.
+func _one_hit(b: Boss) -> float:
+	await get_tree().physics_frame
+	var hp := b.hp
+	Game.horde.hit(b.parts[0].foe, 100.0, 0, Vector3.UP, 0.0, 0)
+	return hp - b.hp
 
 
 func _book() -> void:

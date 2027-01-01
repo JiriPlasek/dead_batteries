@@ -91,6 +91,7 @@ func _ready() -> void:
 	_ok(Net.now() - now < 1.0, "and no time was lost")
 	# Into a wave with a break in it
 	Game.run._go(Run.P.WAVE, 0, 6.0)
+	await _clear()
 	await _until(func() -> bool: return Game.run.phase == Run.P.SHOP, 10.0, "the wave ends and the shop opens")
 	Game.run.earned[0] = int(Game.run.earned[0]) + 2000
 	await _until(func() -> bool: return Game.main.shop.is_open(), 6.0, "the shop is on the screen")
@@ -109,6 +110,7 @@ func _ready() -> void:
 	_ok(me.arsenal.barrels.size() == me.build.guns.size(), "everything I bought is on the roof")
 	# The last wave of the act, the table with the loot, and going on
 	Game.run._go(Run.P.WAVE, Run.WAVES - 1, 3.0)
+	await _clear()
 	await _until(func() -> bool: return Game.run.phase == Run.P.SHOP, 8.0, "the last wave ends")
 	await _until(func() -> bool: return Game.main.shop.is_open(), 6.0, "one more visit to the shop")
 	_key(KEY_R)
@@ -299,8 +301,11 @@ func _ready() -> void:
 	me = Game.my_car()
 	Game.run._go(Run.P.WAVE, 0, 60.0)
 	await _secs(3.0)
-	_ok(absf(Game.horde.hp_scale - 1.25 * 1.3 * Director.grit(0)) < 0.01, "and the enemies are as tough as the host said (x%.2f)" % Game.horde.hp_scale)
+	_ok(absf(Game.horde.hp_scale - 1.25 * (1.0 + 3.0 * Director.TOUGHER) * Director.grit(0)) < 0.01, "and the enemies are as tough as the host said (x%.2f)" % Game.horde.hp_scale)
 	HouseRules.reset()
+	# Whether they get through to me in time is their business. Here it is only whether they come, and what happens then.
+	Game.horde.calm = true
+	Game.horde.wipe()
 	me.safe = 0.0
 	for i in 2:
 		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
@@ -327,6 +332,16 @@ func _put_down(what: String) -> Car:
 func _ok(v: bool, what: String) -> void:
 	print("  ok   " if v else "  BAD  ", what)
 	bad += 0 if v else 1
+
+
+## Nobody goes home any more: when the bell has gone, whoever is left has to be dead before the shop opens.
+func _clear() -> void:
+	var t := 0.0
+	while not Game.run.after_the_bell() and t < 15.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_ok(Game.run.phase == Run.P.WAVE, "the bell alone does not end a wave (%d of them left)" % Game.horde.count())
+	Game.horde.wipe()
 
 
 func _until(f: Callable, secs: float, what: String) -> void:

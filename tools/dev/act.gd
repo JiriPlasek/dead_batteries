@@ -6,6 +6,7 @@ extends Node
 ##   things in between, but --without=rent_book. --absent=strider,rat: these do not come at all.
 ##   --endless: there is always another spare battery. Every wave gets played in every run that way, and what counts is how often
 ##   everybody was down at once.
+##   What is bought beforehand comes with --crates=1 in every round, because that is about what people find on the map.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -196,6 +197,7 @@ func _shopping(money: int) -> void:
 	for k in Run.WAVES:
 		for s: int in run.earned:
 			run.earned[s] += money / Run.WAVES
+			run.crates[s] = int(run.crates.get(s, 0)) + int(App.opt("crates", "1"))
 		run._go(Run.P.SHOP, run.stage * Run.WAVES + k, 20.0)
 		await _shop()
 

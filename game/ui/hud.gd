@@ -507,7 +507,7 @@ func _draw_boss(W: float) -> void:
 	var w := 820.0 * s
 	var x := W * 0.5 - w * 0.5 + sin(_boss_hit * 30.0) * 3.0 * _boss_hit * s
 	var y := 74.0 * s
-	_str(Look.big, Vector2(x, y - 14.0 * s), b.title.to_upper(), 36, Look.PAPER)
+	_str(Look.big, Vector2(x, y - 14.0 * s), b.title.to_upper(), 36, Look.PAPER if b.too_long() <= 0.0 else Look.PAPER.lerp(Look.RED, 0.65 + 0.35 * sin(Net.now() * 7.0)))
 	if b.resists != Element.NONE:
 		var at := x + Look.big.get_string_size(b.title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(36 * s)).x + 30.0 * s
 		var since := Net.now() - b.shrugged
@@ -532,11 +532,15 @@ func _draw_boss(W: float) -> void:
 func _draw_world(me: Car) -> void:
 	var cam := Game.cam
 	var eye := cam.global_position
+	# Who stands right beside the camera is a kilometre away on the screen, and out there no shape can be cut into triangles.
+	var near := Rect2(Vector2.ZERO, size).grow(200.0 * s)
 	for p in pops:
 		if cam.is_position_behind(p.at):
 			continue
 		var k := p.t / p.life
 		var q := _on_screen(p.at) + p.drift * s * (1.0 - pow(1.0 - k, 2.0))
+		if not near.has_point(q):
+			continue
 		var grow := 1.0 + 0.5 * maxf(0.0, 1.0 - p.t * 9.0)
 		var far := clampf(1.25 - eye.distance_to(p.at) / 130.0, 0.55, 1.0)
 		var fade := 1.0 - smoothstep(0.55, 1.0, k)
@@ -561,6 +565,8 @@ func _draw_world(me: Car) -> void:
 		# The clock is up there, and the tall ones are taller than that.
 		if q.y < 170.0 * s and absf(q.x - size.x * 0.5) < 330.0 * s and f.show.distance_to(eye) < 60.0:
 			q.y = 170.0 * s
+		if not near.has_point(q):
+			continue
 		var at := q
 		if f.elite:
 			var w := clampf(1700.0 / d, 46.0, 130.0) * s
@@ -701,7 +707,7 @@ func _draw_reticle(c: Car, W: float, H: float) -> void:
 		elif Game.cars.alive_cars().is_empty():
 			_str(Look.semi, o + Vector2(0, -46.0 * s), "Nobody is left. Dale is looking for the spares." if Game.run.spares > 0 else "Nobody is left.", 30, Look.PAPER, 1)
 		else:
-			_str(Look.semi, o + Vector2(0, -46.0 * s), "Help is here. They have to stay inside your circle." if c.helped > 0 else "Somebody has to drive into your circle and stay there for %d seconds." % roundi(Difficulty.at().revive_secs), 30, Look.GREEN if c.helped > 0 else Look.PAPER, 1)
+			_str(Look.semi, o + Vector2(0, -46.0 * s), "Help is here. They have to stay inside your circle." if c.helped > 0 else "Somebody has to drive into your circle and stay there for %d seconds.%s" % [roundi(c.jump_secs()), " Every dent makes it longer." if c.dents > 1 and Difficulty.at().tired > 0.0 else ""], 30, Look.GREEN if c.helped > 0 else Look.PAPER, 1)
 			draw_arc(o, 34.0 * s, -PI * 0.5, -PI * 0.5 + TAU * c.revive, 40, Look.GREEN, 9.0 * s)
 		return
 	# Bringing somebody back: how far it is, where the driver is looking anyway.

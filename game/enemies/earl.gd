@@ -12,8 +12,9 @@ const LEAD := 0.07                     ## Seconds between deciding and starting,
 const FALLS_AT := 0.36                 ## Below this his shins give up, if nobody has shot them away before.
 const SCUTTLE := 1.55                  ## How much faster than recorded he crawls.
 const ROPE := 21.0
-const SHOTS: Array[int] = [4, 5, 6]     ## Out of his six-shooter at one go: for one, for two, and for more people. They are all meant for somebody.
-const SHOT_EVERY := 0.86
+## Out of his six-shooter at one go, by people. They are all meant for somebody. Nobody has ever counted them in front of him.
+const SHOTS: Array[int] = [4, 5, 6, 7, 8, 9, 10, 11]
+const SHOT_EVERY := 0.86               ## So long between two of them for somebody alone, and less the more of them he has.
 const SLUG := 0.16                     ## Seconds his bullet takes. It is the size of a dustbin.
 const SEEN := 0.62                     ## For so long there is a ring where it will come down. Enough to do something about it.
 const HAT_SECS := 2.9
@@ -434,7 +435,7 @@ func _stand(dt: float) -> void:
 # --- Thinking (host) ----------------------------------------------------------------------------------------------------------
 
 func _tempo() -> float:
-	return 1.0 + 0.32 * (1.0 - share()) + 0.015 * (Net.players.size() - 1)
+	return 1.0 + 0.32 * (1.0 - share()) + 0.022 * (Net.players.size() - 1)
 
 
 func _do(kind: String, secs: float, yaw1: float, pause := 0.5, pts := PackedVector3Array(), num := 0.0, tempo := -1.0) -> void:
@@ -563,13 +564,13 @@ func go(kind: String, mark: Car) -> void:
 		"kick":
 			_do("kick", body.secs("sweep_kick"), want, 0.45)
 		"punch":
-			_do("punch", body.secs("ground_punch"), want, 0.5, _rocks_at(cars, 5 + Net.players.size()))
+			_do("punch", body.secs("ground_punch"), want, 0.5, _rocks_at(cars, 4 + 2 * Net.players.size()))
 		"lasso":
 			_do("lasso", 1.4 + 6.0 + 0.6, want, 0.5, PackedVector3Array(), 6.0, 1.0 + 0.16 * (1.0 - share()))
 		"gun":
 			_fired = 0
 			_rounds = SHOTS[clampi(Net.players.size(), 1, SHOTS.size()) - 1]
-			_do("gun", 0.8 + _rounds * SHOT_EVERY + 0.8, want, 0.4, PackedVector3Array(), mark.slot)
+			_do("gun", 0.8 + _rounds * _shot_every() + 0.8, want, 0.4, PackedVector3Array(), mark.slot)
 			_next_shot = move.t0 + 0.75 / move.tempo
 		"flick":
 			var p := _ahead(mark, 1.6)
@@ -583,6 +584,10 @@ func go(kind: String, mark: Car) -> void:
 			_combo += 1
 			var far := cars.filter(func(c: Car) -> bool: return Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length() > 17.0)
 			_do(kind, body.secs("crawl_" + kind), want, 0.12, _rocks_at(far, 2 + far.size()) if not far.is_empty() else PackedVector3Array())
+
+
+func _shot_every() -> float:
+	return SHOT_EVERY * (0.5 + 0.5 * SHOTS[0] / _rounds)
 
 
 ## Where pieces of the ground come down: on everybody in turn, where they will be, and then around them.
@@ -631,7 +636,7 @@ func during(now: float) -> void:
 		if c == null or not c.alive or _fired % 2 == 1 and cars.size() > 1:
 			c = cars.pick_random()
 		_fired += 1
-		_next_shot = now + SHOT_EVERY / move.tempo
+		_next_shot = now + _shot_every() / move.tempo
 		var wait := SEEN / move.tempo
 		tell("shot", [now + LEAD + wait, _ahead(c, wait + LEAD), c.slot])
 

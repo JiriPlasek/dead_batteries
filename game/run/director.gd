@@ -49,7 +49,7 @@ const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.4, 6.5, 6.7, 7.2, 7.4, 7.9, 8.
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
 const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 4.2, 4.9, 5.6, 6.8, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.42, 2.0, 2.02, 2.04, 2.15, 2.4, 2.6, 2.8, 3.0]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 1.95, 1.9, 1.87, 1.85, 2.4, 2.6, 2.8, 3.0]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
@@ -58,9 +58,10 @@ const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## How hard they hit so many people, in the first act and from the second on, and how much more they can take for everybody who
 ## sits down. Whoever is alone has a spare battery instead of friends; more people than that are finished when all of them are
-## down, and they pull each other into it. Bosses have their own: Boss.TOGETHER.
-const BITE: Array[float] = [0.74, 0.76, 0.86, 0.96, 1.0, 1.04, 1.08, 1.12]
-const BITE_ON: Array[float] = [0.74, 0.70, 0.80, 0.92, 0.96, 1.0, 1.04, 1.08]
+## down, and they pull each other into it. Measured: a wave that costs everybody what a whole car can take finishes one table in
+## seven, one and a half times that every second one, whatever its size. Bosses have their own: Boss.together().
+const BITE: Array[float] = [1.06, 0.95, 1.0, 1.03, 1.05, 1.06, 1.07, 1.08]
+const BITE_ON: Array[float] = [0.76, 0.80, 0.90, 1.0, 0.98, 0.95, 0.97, 1.0]
 const TOUGHER := 0.13
 ## The big ones are made for a table. One or two people get so much of them.
 const BIG: Array[float] = [0.7, 0.85]
@@ -165,7 +166,8 @@ func _invite(in_act: int) -> void:
 	_guests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 
 
-## The small fry during a boss fight: something to run over for coins and batteries, never the main problem.
+## The small fry during a boss fight: something to run over for coins and batteries, and the reason why nobody stands still to
+## aim. Never the main problem.
 func begin_boss(act_: int, wave_: int, players_: int) -> void:
 	begin(act_, wave_, 1, players_)
 	boss = true
@@ -178,13 +180,13 @@ func begin_boss(act_: int, wave_: int, players_: int) -> void:
 ## How many may be alive at once.
 func ceiling() -> int:
 	if boss:
-		return mini(7 + 3 * players, 28)
+		return mini(7 + 3 * players, 28) if act == 0 else mini(10 + 4 * players, 36)
 	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1] * few(wave, players) * Difficulty.at().crowd), 200)
 
 
 func flow_rate() -> float:
 	if boss:
-		return 0.8 + 0.4 * players
+		return (0.8 + 0.4 * players) * (1.0 if act == 0 else 1.6)
 	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1] * few(wave, players) * Difficulty.at().crowd
 
 

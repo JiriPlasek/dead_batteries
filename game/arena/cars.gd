@@ -255,7 +255,7 @@ func _watch_downed(dt: float) -> void:
 					Game.vfx.beam(o.global_position + Vector3.UP, c.global_position + Vector3.UP, 0.12, Color(0.6, 0.9, 1.0), 0.1, 0.6)
 		c.helped = help
 		if help > 0:
-			c.revive = minf(1.0, c.revive + dt / Difficulty.at().revive_secs * (1.0 + 0.35 * (help - 1)))
+			c.revive = minf(1.0, c.revive + dt / c.jump_secs() * (1.0 + 0.35 * (help - 1)))
 			if c.revive >= 1.0 and c.mine:
 				revive(c.slot, Difficulty.at().revive_hp)
 		else:

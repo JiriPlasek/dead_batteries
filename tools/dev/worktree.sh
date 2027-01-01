@@ -1,6 +1,7 @@
 #!/bin/sh
 # A working copy of its own for somebody who builds one part of the game while others build theirs.
-#   tools/dev/worktree.sh <name>        makes .cache/wt/<name> on a new branch <name>, or tells where it already is
+#   tools/dev/worktree.sh <name> [branch]   makes .cache/wt/<name> on a new branch <name>, or tells where it already is.
+#                                           With a branch it begins with what is on that one, otherwise with what is here
 # Scripts, shaders, scenes, maps, docs and tools are its own and are merged by git. The big folders are only linked and belong
 # to everybody: game/assets, the imported files, the tools in .cache. So in there never delete anything by hand, never run
 # git clean, git stash, git checkout -- . or git worktree remove: git would walk through the links into the real folders.
@@ -23,7 +24,7 @@ fi
 W=".cache/wt/$1"
 if [ ! -d "$W" ]; then
 	mkdir -p .cache/wt
-	git worktree add -q --no-checkout "$W" -b "$1"
+	git worktree add -q --no-checkout "$W" -b "$1" ${2:-HEAD}
 	printf '/*\n!/game/assets/\n' | git -C "$W" sparse-checkout set --no-cone --stdin          # Not as arguments: Git Bash would turn them into paths.
 	git -C "$W" config --worktree sparse.expectFilesOutsideOfPatterns true
 	git -C "$W" checkout -q "$1"

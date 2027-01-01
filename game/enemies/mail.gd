@@ -151,4 +151,4 @@ func _bang(l: Letter) -> void:
 	Game.vfx.explosion(l.to + Vector3.UP * 0.3, BANG)
 	Sfx.at("paper_burst", l.to)
 	if Game.boss:
-		Game.boss.squash(l.to, BANG, 22.0, 9.0, 8.0, "letter")
+		Game.boss.squash(l.to, BANG, 30.0, 9.0, 8.0, "letter")

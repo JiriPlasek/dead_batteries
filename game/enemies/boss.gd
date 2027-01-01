@@ -73,6 +73,8 @@ const FIRST_ID := 65001
 const STATE_EVERY := 14                ## Physics ticks between two reports on its health.
 const SOLID := 8                       ## Only cars bump into this.
 const BREATH := 0.62                   ## Of the rest he used to have. Hard is the norm.
+const PATIENCE := 240.0                ## Seconds of this, and he has had enough of it...
+const TEMPER := 0.6                    ## ...and everything between him and them gets so much worse with every further minute.
 const DECK := 16                       ## What cars can drive on although it goes somewhere by itself. Shots don't see it.
 
 var title := "Somebody"
@@ -102,6 +104,7 @@ var _free := 0.0                       ## Host: when it may think of something n
 var _rise0 := 0.0
 var _died := 0.0
 var _half := false
+var _fed_up := false
 var _defs: Dictionary[String, Content.EnemyDef] = {}
 
 
@@ -206,15 +209,36 @@ static func breath() -> float:
 ## How many times stronger it is for so many people. Eight are not twice as good as four, and how much they get in each other's
 ## way depends on who they are fighting. Measured: with these a fight takes about as long for all of them.
 func by_heads() -> Array[float]:
-	return [1.35, 3.1, 4.6, 5.8, 6.9, 7.9, 8.9, 9.9]
+	return [1.6, 2.2, 3.2, 4.4, 5.3, 6.2, 6.9, 7.5]
 
 
 ## What his own blows are multiplied with. Among several people there is always one to pick up the others, and everything he does
 ## is meant for one of them: so that one has to feel it.
-const TOGETHER: Array[float] = [1.0, 1.4, 1.5, 1.6, 1.65, 1.7, 1.75, 1.8]
+func together() -> Array[float]:
+	return [1.4, 2.3, 2.5, 2.65, 2.8, 2.9, 2.85, 2.85]
+
 
 static func sting() -> float:
-	return Game.horde.dmg_scale * TOGETHER[clampi(Net.players.size(), 1, TOGETHER.size()) - 1]
+	if Game.boss == null:
+		return Game.horde.dmg_scale
+	var t := Game.boss.together()
+	return Game.horde.dmg_scale * t[clampi(Net.players.size(), 1, t.size()) - 1] * Game.boss.fed_up()
+
+
+## For how many minutes this has been going on for too long. By the clock everybody shares.
+func too_long() -> float:
+	return maxf(0.0, Net.now() - since() - PATIENCE) / 60.0 if awake and not dead else 0.0
+
+
+## When the fight began.
+func since() -> float:
+	return Game.run.starts
+
+
+## What everything is multiplied with once he has had enough of it: what he does to them, and what they do to him. Nobody should
+## have to shoot at somebody for a quarter of an hour, and nobody should be able to sit it out.
+func fed_up() -> float:
+	return 1.0 + TEMPER * too_long()
 
 
 func plate_share(_p: Part) -> float:
@@ -635,6 +659,11 @@ func _physics_process(dt: float) -> void:
 	_follow()
 	var now := Net.now()
 	_run_waves(now)
+	if not _fed_up and too_long() > 0.0:
+		_fed_up = true
+		Sfx.dale("boss_fed_up", 2, 30.0)
+		if Game.hud:
+			Game.hud.title("%s HAS HAD ENOUGH" % title.to_upper(), "From here on everything hurts more. Him as well.", Look.RED)
 	if not awake or not multiplayer.is_server():
 		return
 	if dead:

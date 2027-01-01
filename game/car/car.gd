@@ -242,6 +242,11 @@ func dented() -> float:
 	return minf(Difficulty.at().dent * dents, T.MOST_DENTED)
 
 
+## How long somebody has to stand in the circle with their cables. It takes longer every time, until the dents are beaten out.
+func jump_secs() -> float:
+	return Difficulty.at().revive_secs * (1.0 + Difficulty.at().tired * clampi(dents - 1, 0, 4))
+
+
 func air_jumps() -> int:
 	return 1 + int(build.fx("air_jumps")) + (1 if build.car == "low_life" else 0)
 

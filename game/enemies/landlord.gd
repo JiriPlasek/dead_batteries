@@ -45,6 +45,7 @@ const PESTER := Vector2(3.0, 5.0)      ## Seconds between two bursts while he is
 const SPRINKLE := 0.12                 ## Seconds between two shots of one gun while he turns.
 const SPRINKLES := 6.5
 
+const HURRY := 0.8                     ## He has less time than the Sheriff had.
 ## Seconds before he may do the same thing again.
 const PAUSE: Dictionary[String, float] = {"guns": 5.0, "carousel": 20.0, "beam": 13.0, "stamp": 9.0, "mail": 15.0, "doors": 24.0, "shake": 9.0, "roll": 5.0, "thump": 9.0, "post": 15.0}
 
@@ -228,7 +229,12 @@ func toughness() -> float:
 
 ## Up there he is out of reach for most of what a table of four has on its roofs, and only so many fit round him on the ground.
 func by_heads() -> Array[float]:
-	return [1.15, 2.0, 2.6, 3.1, 3.6, 4.1, 4.6, 5.0]
+	return [1.2, 2.0, 2.8, 3.5, 4.2, 5.0, 5.8, 6.5]
+
+
+## By the time he comes down they can take three times what they could in the desert, and everything he does is meant for one of them.
+func together() -> Array[float]:
+	return [2.3, 2.7, 2.8, 3.0, 3.2, 3.4, 3.4, 3.4]
 
 
 func plate_share(p: Part) -> float:
@@ -644,7 +650,7 @@ func pull(c: Car, v: Vector3, at: Vector3, dt: float) -> Vector3:
 func _spit(c: Car) -> void:
 	var eye := _xf * LandlordBody.EYE_LOW
 	var away := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-	Game.cars.hurt(c.slot, 36.0 * sting(), eye, "repossessed", away * 22.0 + Vector3.DOWN * 14.0)
+	Game.cars.hurt(c.slot, 46.0 * sting(), eye, "repossessed", away * 22.0 + Vector3.DOWN * 14.0)
 	c.shove(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)))
 	c.clamped = 4.0
 	Sfx.at("spat_out", eye, 4.0)
@@ -704,7 +710,7 @@ func _make_room(dt: float) -> void:
 				out = w
 		if float(_pressed.get(c.slot, 0.0)) < now:
 			_pressed[c.slot] = now + 0.8
-			var hard := 60.0 if _upright() else 34.0
+			var hard := 60.0 if _upright() else 46.0
 			Game.cars.hurt(c.slot, hard * sting(), at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
 			Sfx.at("crash_heavy", at, 2.0, 0.7)
 			Game.vfx.dust(at, out * 5.0, 2.2, 0.7)
@@ -931,7 +937,7 @@ func fight() -> void:
 # --- Thinking (host) ----------------------------------------------------------------------------------------------------------
 
 func _tempo() -> float:
-	return 1.0 + 0.26 * (1.0 - share()) + 0.012 * (Net.players.size() - 1)
+	return 1.0 + 0.26 * (1.0 - share()) + 0.022 * (Net.players.size() - 1)
 
 
 func _do(kind: String, secs: float, pause := 0.5, pts := PackedVector3Array(), num := 0.0, tempo := -1.0) -> void:
@@ -952,8 +958,8 @@ func _do(kind: String, secs: float, pause := 0.5, pts := PackedVector3Array(), n
 		m.at = flight.place(m.t0)
 		m.yaw0 = flight.facing(m.t0)
 		m.yaw1 = m.yaw0
-	_free = m.t0 + secs / m.tempo + pause * lerpf(0.6, 1.0, share()) * breath()
-	_ready_at[kind] = _free + float(PAUSE.get(kind, 0.0)) * breath() / m.tempo
+	_free = m.t0 + secs / m.tempo + pause * lerpf(0.6, 1.0, share()) * breath() * HURRY
+	_ready_at[kind] = _free + float(PAUSE.get(kind, 0.0)) * breath() * HURRY / m.tempo
 	_last = kind
 	_count = 0
 	_next = m.t0
@@ -1030,7 +1036,7 @@ func go(kind: String, mark: Car) -> void:
 			var line := -1 if share() > 0.82 else randi() % WORDS.size()
 			_do("stamp", FIRST_PRESS + (1.6 if line < 0 else 4.4), 0.6, PackedVector3Array(), line, 1.0)
 		"mail", "post":
-			_do(kind, 2.6, 0.8, _addresses(8 + 2 * Net.players.size(), 15.0))
+			_do(kind, 2.6, 0.8, _addresses(7 + 3 * Net.players.size(), 15.0))
 		"doors":
 			_do("doors", 4.6, 0.6, PackedVector3Array(), 0.0, 1.0)
 		"shake":
@@ -1038,7 +1044,7 @@ func go(kind: String, mark: Car) -> void:
 		"thump":
 			_do("thump", 3.9, 0.5, PackedVector3Array(), 0.0, 1.0)
 		"rest":
-			_do("rest", 4.6 - 1.4 * (1.0 - share()), 0.0, PackedVector3Array(), 7.0 + 2.0 * Net.players.size(), 1.0)
+			_do("rest", 4.6 - 1.4 * (1.0 - share()), 0.0, PackedVector3Array(), 6.0 + 3.0 * Net.players.size(), 1.0)
 		"roll":
 			var near: Array[Vector2] = []
 			for c in Game.cars.alive_cars():
@@ -1089,7 +1095,7 @@ func during(now: float) -> void:
 	match move.kind:
 		"guns":
 			if now >= _next and u > 0.25 and u < move.secs - 0.9:
-				_next = now + 0.85 / (0.7 + 0.16 * Net.players.size()) / move.tempo
+				_next = now + 0.85 / (0.6 + 0.4 * Net.players.size()) / move.tempo
 				_shoot_somebody(now)
 		"stamp":
 			if _count < _presses_in(move) and u >= _press_at(move, _count) - PRESS_WARNS:
@@ -1146,7 +1152,7 @@ func _pester(now: float) -> void:
 	if now < _pest or left == 0:
 		return
 	var wait := 1.5 if move.kind == "carousel" else lerpf(PESTER.x, PESTER.y, share())
-	_pest = now + wait * (1.6 - 0.1 * left) / (0.55 + 0.25 * Net.players.size()) * Difficulty.at().boss_rest
+	_pest = now + wait * (1.6 - 0.1 * left) / (0.4 + 0.45 * Net.players.size()) * Difficulty.at().boss_rest
 	_shoot_somebody(now)
 
 
@@ -1546,7 +1552,7 @@ func _look(now: float, dt: float) -> void:
 func _fire(gun: int, to: Vector3, late: float) -> void:
 	var tip := body.muzzle(gun)
 	var dir := (to - tip).normalized()
-	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * sting(), late, "landlord", BOLT_WIDE)
+	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 7.0 * sting(), late, "landlord", BOLT_WIDE)
 	Game.vfx.flash(tip, dir, 2.2, Color(0.65, 0.4, 1.0))
 
 
@@ -1666,7 +1672,7 @@ func _stamped(p: Press) -> void:
 	for c: Car in Game.cars.all.values():
 		hit = hit or c.slot == Net.my_slot and c.alive and c.global_position.distance_to(p.at) < 6.2
 	squash(p.at, 5.8, 56.0, 15.0, 10.0, "stamp")
-	ripple(p.at, p.hits, 22.0, 27.0, 16.0)
+	ripple(p.at, p.hits, 22.0, 27.0, 23.0)
 	_crush(p.at, 6.0)
 	Game.vfx.explosion(p.at, 5.4, false, true)
 	for i in 16:
@@ -1735,7 +1741,7 @@ func _play_fall(now: float) -> void:
 	var edge := g + Rim.toward(phi) * 16.0
 	edge.y = Game.ground(edge)
 	squash(g, 22.0, 60.0, 24.0, 13.0, "estate")
-	ripple(g, m.t0 + DROP, 26.0, 62.0, 22.0)
+	ripple(g, m.t0 + DROP, 26.0, 62.0, 31.0)
 	_crush(g, 21.0)
 	Game.vfx.explosion(edge, 11.0, true)
 	for i in 3:
@@ -1792,8 +1798,8 @@ func _play_thump(_now: float) -> void:
 			Sfx.at("estate_rattle", pos, 2.0, 1.15)
 			Game.vfx.warn(move.at, 21.0, 0.8 / move.tempo)
 		if beat(h):
-			_slam(move.at, 13.0)
-			squash(move.at, 19.0, 30.0, 17.0, 9.0, "estate")
+			_slam(move.at, 19.0)
+			squash(move.at, 19.0, 42.0, 17.0, 9.0, "estate")
 
 
 ## Everywhere: one piece of somebody's furniture, through a window that was shut.
@@ -1804,7 +1810,7 @@ func _out_of_the_window(t0: float, i: int, to: Vector3, secs: float) -> void:
 	var t: Tower = _towers[i % _towers.size()]
 	var from := _xf * (t.mid + t.turn * Vector3(randf_range(-0.7, 0.7) * t.half.x, randf_range(-0.2, 0.8) * t.half.y, (t.half.z + 0.6) * (1.0 if i % 2 == 0 else -1.0)))
 	var things := Shots.TENANTS.keys()
-	Game.shots.foe_lob(Horde.KIND_ROCK, from, to, secs, 22.0 * sting(), 3.2, late, randf_range(1.35, 1.6), "tenants", things[(i + int(move.t0 * 7.0)) % things.size()])
+	Game.shots.foe_lob(Horde.KIND_ROCK, from, to, secs, 30.0 * sting(), 3.2, late, randf_range(1.35, 1.6), "tenants", things[(i + int(move.t0 * 7.0)) % things.size()])
 	Game.vfx.warn(to, 3.0, secs - late)
 	Sfx.at("window_break", from, 1.0)
 	Game.vfx.chunks("glass", from, (to - from).normalized() * 6.0, 9)
@@ -1847,7 +1853,7 @@ func _play_roll(now: float, _dt: float) -> void:
 		_wobble(to, _t - last, TOPPLE)
 	if beat(last + TOPPLE):
 		_slam(to, 0.0)
-		ripple(to, now, 24.0, 40.0, 14.0)
+		ripple(to, now, 24.0, 40.0, 20.0)
 
 
 ## When on his way he gets that far.

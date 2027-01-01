@@ -467,7 +467,7 @@ func hit(f: Foe, dmg: float, flags: int, dir: Vector3, knock: float, slot: int) 
 			knock = 0.0
 			view.clang(f, dir)
 	if f.boss:
-		dmg *= f.boss.worth(f)
+		dmg *= f.boss.worth(f) * f.boss.fed_up()
 	if f.kind:
 		dmg *= f.kind.worth(f, flags, dir)
 	if flags & Foe.HOME:

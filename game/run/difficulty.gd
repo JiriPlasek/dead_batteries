@@ -28,7 +28,8 @@ class Level:
 	var scarce := true                 ## While a boss is awake no medkit comes back: what lies on the table then is all there is.
 	var repair := 1.0                  ## What the shop takes for it.
 	var spares := Vector2i(1, 0)       ## Spare batteries per act, for when nobody is left to help: for somebody alone, and for more.
-	var revive_secs := 4.0
+	var revive_secs := 4.0             ## In the circle, the first time...
+	var tired := 0.25                  ## ...and by so much longer with every dent after that.
 	var revive_hp := 0.35
 	var dent := 0.10                   ## What going down takes off the most a car can have, until it is repaired.
 	var nerve := 9.0                   ## Seconds without hurting anybody before the battery goes flat.
@@ -64,6 +65,7 @@ static func _static_init() -> void:
 	easy.spares = Vector2i(2, 1)
 	easy.revive_secs = 3.0
 	easy.revive_hp = 0.5
+	easy.tired = 0.0
 	easy.dent = 0.0
 	easy.nerve = 16.0
 	var norm := Level.new()
@@ -91,6 +93,7 @@ static func _static_init() -> void:
 	worse.spares = Vector2i(0, 0)
 	worse.revive_secs = 5.0
 	worse.revive_hp = 0.25
+	worse.tired = 0.35
 	worse.dent = 0.15
 	worse.nerve = 7.0
 	all = [easy, norm, worse]

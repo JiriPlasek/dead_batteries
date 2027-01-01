@@ -289,7 +289,8 @@ func _on_phase(p: int) -> void:
 				_tell("boss")
 				await get_tree().create_timer(float(App.opt("soft", "14"))).timeout
 				if Game.boss and not Game.boss.dead:
-					Game.boss.hp = minf(Game.boss.hp, Game.boss.max_hp * 0.10)
+					# What they have bought by now would not do for him. They came for the prizes.
+					Game.boss.hp = minf(Game.boss.hp, Game.boss.max_hp * 0.012)
 		Run.P.SPOILS:
 			while run.phase == Run.P.SPOILS and run.spoils.state != Spoils.S.VOTE:
 				await get_tree().process_frame

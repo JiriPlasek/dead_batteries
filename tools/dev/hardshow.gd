@@ -1,6 +1,7 @@
 extends Node
-## Pictures of what came with the three settings: the count after the bell, going flat, dents, spares, the medal, the shop.
-##   tools/dev/run.sh -t 300 -r 1920x1080 tools/dev/hardshow.gd [--what=bell,flat,dents,dead,shop] [--level=norm]
+## Pictures of what came with the three settings: the count after the bell, going flat, dents, spares, the medal, the shop, and a boss
+## who has had enough.
+##   tools/dev/run.sh -t 300 -r 1920x1080 tools/dev/hardshow.gd [--what=bell,flat,dents,dead,shop,temper] [--level=norm]
 var out := ""
 var me: Car
 
@@ -110,6 +111,22 @@ func _shop() -> void:
 	Game.run._go(Run.P.SHOP, 1, 500.0)
 	await _secs(4.5)
 	await App.shot(out + "hard_shop.jpg")
+
+
+## Four minutes and a bit with a boss.
+func _temper() -> void:
+	me.safe = 9999.0
+	Game.horde.wipe()
+	Game.run._go(Run.P.RISE, Game.run.stage * Run.WAVES + Run.WAVES - 1, 1.0)
+	while Game.boss == null or not Game.boss.awake:
+		await get_tree().process_frame
+	await _secs(3.0)
+	Game.run.starts = Net.now() - Boss.PATIENCE - 1.0
+	for i in 5:
+		await _secs(0.5)
+		await App.shot(out + "hard_temper_%d.jpg" % i)
+	await _secs(6.0)
+	await App.shot(out + "hard_temper_5.jpg")
 
 
 func _secs(t: float) -> void:
