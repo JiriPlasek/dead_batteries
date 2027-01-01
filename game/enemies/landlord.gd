@@ -1068,8 +1068,7 @@ func _addresses(n: int, wide: float) -> PackedVector3Array:
 		var c: Car = cars[i % cars.size()]
 		var p := c.global_position + c.linear_velocity * randf_range(0.8, 2.4)
 		p += Vector3(randf_range(2.0, wide), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
-		p.x = clampf(p.x, -203.0, 203.0)
-		p.z = clampf(p.z, -203.0, 203.0)
+		p = MapData.held(p, Game.arena.map.data.open_to(c.global_position.y))
 		p.y = Game.ground(p)
 		out.append(p)
 	return out
@@ -1077,9 +1076,7 @@ func _addresses(n: int, wide: float) -> PackedVector3Array:
 
 ## Where somebody will be, if they keep doing what they are doing.
 func _ahead(c: Car, secs: float, share := randf_range(0.6, 1.0)) -> Vector3:
-	var p := c.global_position + c.soon(secs * share, Game.horde.bends)
-	p.x = clampf(p.x, -206.0, 206.0)
-	p.z = clampf(p.z, -206.0, 206.0)
+	var p := MapData.held(c.global_position + c.soon(secs * share, Game.horde.bends), Game.arena.map.data.open_to(c.global_position.y))
 	var g := Game.ground(p)
 	p.y = g if absf(c.global_position.y - Game.ground(c.global_position)) < 9.0 or c.global_position.y < g else c.global_position.y
 	return p
@@ -1137,8 +1134,7 @@ func _throw_out(i: int, t0: float) -> void:
 	var at := _ahead(c, secs + LEAD, randf_range(0.85, 1.0))
 	if i % 2 == 1:
 		at += Vector3(randf_range(5.0, 10.0), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
-		at.x = clampf(at.x, -206.0, 206.0)
-		at.z = clampf(at.z, -206.0, 206.0)
+		at = MapData.held(at, Game.arena.map.data.open_to(c.global_position.y))
 		at.y = Game.ground(at)
 	tell("out", [t0, i, at, secs])
 

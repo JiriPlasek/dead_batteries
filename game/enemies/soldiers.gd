@@ -362,7 +362,7 @@ func _ahead(f: Foe, c: Car, beside: float, secs: float) -> Vector3:
 			p = here + v * (secs + p.distance_to(from) / f.def.shot_speed)
 		var way := flat(p - from).normalized()
 		p += Vector3(-way.y, 0.0, way.x) * beside
-	var ground := horde.data.height(clampf(p.x, -210.0, 210.0), clampf(p.z, -210.0, 210.0))
+	var ground := horde.data.height(p.x, p.z)
 	p.y = ground if absf(ground - here.y) < 6.0 else here.y
 	return p if _tube(f) else p + Vector3.UP * c.def.size.y * 0.5
 

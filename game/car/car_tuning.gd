@@ -18,6 +18,7 @@ const GRIP_SLIDE := 1.9
 const GRIP_RETURN := 0.22           ## Seconds for full grip to come back after a slide.
 const STEER_RATE := 17.0
 const SLIDE_TURN := 1.62
+const SLIDE_TURN_SLOW := 2.5        ## Below 9 m/s: with the drift key held it turns round almost on the spot.
 const STICK := 11.0                 ## Pull towards the surface, so walls and loops hold.
 const STICK_WALL := 30.0            ## Extra when the surface is steep and the car is moving.
 ## Speed to turn curvature (1 / radius).
@@ -43,16 +44,25 @@ const DODGE_SPEED := 14.5
 const DODGE_TIME := 0.62
 const PITCH := 13.5
 const YAW := 9.5
-const ROLL := 34.0
+const ROLL := 46.0
 const PITCH_DAMP := 3.2
 const YAW_DAMP := 2.4
 const ROLL_DAMP := 4.8
+const ROLL_STOP := 9.0              ## The same once nobody asks for it any more: it stops where one lets go of it.
 const MAX_SPIN := 5.6
+const MAX_ROLL := 7.6
 const AIR_BOOST := 34.0             ## About one and a half times gravity: enough to fly, never enough to hover.
 const AIR_THROTTLE := 3.0
 const LEVEL_FORCE := 26.0
 const LEVEL_DAMP := 7.0
 const SLAM_SPEED := 58.0
+
+# On its roof: seconds to get from there onto its wheels, and how fast it hops off the ground for that
+const OVER_STEER := Vector2(0.50, 5.4)    ## Somebody steers.
+const OVER_DRIFT := Vector2(0.33, 4.0)    ## Somebody steers and holds the drift key.
+const OVER_JUMP := Vector2(0.42, 7.0)     ## Somebody jumps.
+const OVER_ALONE := Vector2(0.55, 5.8)    ## Nobody does anything...
+const OVER_WAIT := 0.5                    ## ...for so long.
 
 # Walls
 const CRASH_SPEED := 100.0 / 3.6    ## From here on running into something solid costs health.

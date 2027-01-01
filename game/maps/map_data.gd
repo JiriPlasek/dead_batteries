@@ -6,10 +6,23 @@ const N := HALF * 2 + 1
 const CELL := 4.0
 const GRID := 112
 
+# The edge of the table. It curves up like a quarter pipe, and on top of it there is room for a car.
+const FOOT := 208.0                        ## So far out from the middle it begins...
+const BEND := 16.0                         ## ...and so much further on it stands upright.
+const CORNER := 32.0                       ## How round the corners are at its foot.
+const LEDGE := 22.5                        ## How high the top lies,
+const LEDGE_ENDS := 26.5                   ## and where it ends, from the foot.
+const WALKS := 13.0                        ## So far up the bend there is a hold for feet.
+const REACH := 240                         ## So far out from the middle one can ask what is underfoot.
+const M := REACH * 2 + 1
+
 var id := ""
 var layout: Dictionary = {}
-var h: PackedFloat32Array
+var h: PackedFloat32Array                  ## The earth, as it is drawn.
 var normals: PackedVector3Array
+var stand: PackedFloat32Array              ## What one stands on: the earth, and further out the edge of the table.
+var lean: PackedVector3Array               ## Which way up is there.
+var top := LEDGE                           ## Where the edge is over. Higher than anybody gets where it is a wall.
 var holes: PackedByteArray
 var blocked: PackedByteArray
 var road: PackedFloat32Array
@@ -41,6 +54,7 @@ static func read(id_: String) -> MapData:
 	m.blocked = _image(dir + "blocked.png").get_data()
 	assert(m.h.size() == N * N, "bad height map for " + id_)
 	m._make_normals()
+	m._make_stand()
 	var nimg := PackedByteArray()
 	nimg.resize(N * N * 4)
 	m.solid_h = m.h.duplicate()
@@ -95,31 +109,122 @@ func _normal_row(z: int) -> void:
 		normals[row + x] = Vector3(-gx * 0.5, 1.0, -gz * 0.5).normalized()
 
 
+## The ground one stands on, table's edge and all. Everybody who walks, lies or lands somewhere asks for it, so it is worked
+## out once, here.
+func _make_stand() -> void:
+	stand.resize(M * M)
+	lean.resize(M * M)
+	var job := WorkerThreadPool.add_group_task(_stand_row, M, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(job)
+
+
+func _stand_row(j: int) -> void:
+	var z := j - REACH
+	var row := j * M
+	for i in M:
+		var x := i - REACH
+		var far := up_the_edge(x, z)
+		if far <= 0.0:
+			var k := (z + HALF) * N + x + HALF
+			stand[row + i] = h[k]
+			lean[row + i] = normals[k]
+		elif far < BEND:
+			var out := _outwards(x, z) * (far / BEND)
+			var up := sqrt(1.0 - far * far / (BEND * BEND))
+			stand[row + i] = BEND - BEND * up
+			lean[row + i] = Vector3(-out.x, up, -out.y)
+		else:
+			stand[row + i] = top if far <= LEDGE_ENDS or top > LEDGE else -60.0
+			lean[row + i] = Vector3.UP
+
+
+## How far up the edge of the table a place lies, flat on the map: 0 is its foot, and less than that is the map itself.
+static func up_the_edge(x: float, z: float) -> float:
+	var ax := absf(x) - FOOT
+	var az := absf(z) - FOOT
+	if ax > -CORNER and az > -CORNER:
+		return sqrt((ax + CORNER) * (ax + CORNER) + (az + CORNER) * (az + CORNER)) - CORNER
+	return maxf(ax, az)
+
+
+static func _outwards(x: float, z: float) -> Vector2:
+	var ax := absf(x) - FOOT + CORNER
+	var az := absf(z) - FOOT + CORNER
+	if ax > 0.0 and az > 0.0:
+		return Vector2(ax * signf(x), az * signf(z)).normalized()
+	return Vector2(signf(x), 0.0) if ax > az else Vector2(0.0, signf(z))
+
+
+## The same place, only so far up the edge.
+static func on_the_edge(p: Vector3, far: float) -> Vector3:
+	var by := _outwards(p.x, p.z) * (far - up_the_edge(p.x, p.z))
+	return Vector3(p.x + by.x, p.y, p.z + by.y)
+
+
+## Held inside the edge: `edge` metres from the middle of the map at the most, and round the corners as the table is.
+static func held(p: Vector3, edge: float) -> Vector3:
+	var mid := FOOT - CORNER
+	var ax := absf(p.x) - mid
+	var az := absf(p.z) - mid
+	if ax <= 0.0 or az <= 0.0:
+		return Vector3(clampf(p.x, -edge, edge), p.y, clampf(p.z, -edge, edge))
+	var far := sqrt(ax * ax + az * az)
+	var most := edge - mid
+	if far <= most:
+		return p
+	return Vector3(signf(p.x) * (mid + ax * most / far), p.y, signf(p.z) * (mid + az * most / far))
+
+
+## How far out there is nothing but air at this height. Lower than its top the edge is in everybody's way.
+func open_to(y: float) -> float:
+	if y >= top:
+		return FOOT + LEDGE_ENDS - 1.5
+	if y >= BEND:
+		return FOOT + BEND - 0.3
+	var down := BEND - maxf(y, 0.0)
+	return FOOT + sqrt(BEND * BEND - down * down) - 0.3
+
+
+## On top of the edge?
+func on_ledge(p: Vector3) -> bool:
+	return p.y > LEDGE - 1.5 and p.y < top + 9.0 and up_the_edge(p.x, p.z) > BEND - 0.5
+
+
+## Somewhere nobody gets to on foot: in the air, on a roof, or up on the edge of the table.
+func out_of_reach(p: Vector3) -> bool:
+	return p.y - height(p.x, p.z) > 3.5 or up_the_edge(p.x, p.z) > WALKS + 1.0
+
+
 func inside(x: float, z: float, margin := 0.0) -> bool:
 	var m := HALF - margin
 	return absf(x) < m and absf(z) < m
 
 
 func height(x: float, z: float) -> float:
-	var fx := clampf(x + HALF, 0.0, N - 1.001)
-	var fz := clampf(z + HALF, 0.0, N - 1.001)
+	var fx := clampf(x + REACH, 0.0, M - 1.001)
+	var fz := clampf(z + REACH, 0.0, M - 1.001)
 	var ix := int(fx)
 	var iz := int(fz)
 	fx -= ix
 	fz -= iz
-	var i := iz * N + ix
-	return lerpf(lerpf(h[i], h[i + 1], fx), lerpf(h[i + N], h[i + N + 1], fx), fz)
+	var i := iz * M + ix
+	return lerpf(lerpf(stand[i], stand[i + 1], fx), lerpf(stand[i + M], stand[i + M + 1], fx), fz)
 
 
 func normal(x: float, z: float) -> Vector3:
-	var ix := clampi(roundi(x + HALF), 0, N - 1)
-	var iz := clampi(roundi(z + HALF), 0, N - 1)
-	return normals[iz * N + ix]
+	var ix := clampi(roundi(x + REACH), 0, M - 1)
+	var iz := clampi(roundi(z + REACH), 0, M - 1)
+	return lean[iz * M + ix]
+
+
+## How high the earth itself lies, also where the edge of the table is over it.
+func earth(x: float, z: float) -> float:
+	return h[clampi(roundi(z + HALF), 0, N - 1) * N + clampi(roundi(x + HALF), 0, N - 1)]
 
 
 ## Is this point inside the earth? Pipes, their mouths and shafts are not.
 func buried(p: Vector3) -> bool:
-	if p.y > height(p.x, p.z) - 1.5 or is_hole(p.x, p.z):
+	if p.y > height(p.x, p.z) - 1.5 or is_hole(p.x, p.z) or up_the_edge(p.x, p.z) > BEND - 1.0:
 		return false
 	for m: Dictionary in layout.get("mouths", []):
 		if Vector2(p.x - m["x"], p.z - m["z"]).length() < 11.0 and p.y > float(m["y"]) - 1.0:

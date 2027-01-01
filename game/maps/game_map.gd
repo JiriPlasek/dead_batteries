@@ -809,7 +809,7 @@ func _place(s: Dictionary, shapes: Dictionary[String, Array]) -> void:
 	var id := str(s["id"])
 	var x := float(s["x"])
 	var z := float(s["z"])
-	var y := float(s["y"]) if s.get("y") != null else data.height(x, z)
+	var y := float(s["y"]) if s.get("y") != null else (data.height(x, z) if MapData.up_the_edge(x, z) < 0.0 else data.earth(x, z))
 	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(s.get("yaw", 0.0)))) * Basis(Vector3.RIGHT, deg_to_rad(float(s.get("pitch", 0.0)))), Vector3(x, y, z))
 	var path := "res://assets/structures/%s.glb" % id
 	if not ResourceLoader.exists(path):

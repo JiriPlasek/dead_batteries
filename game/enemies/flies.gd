@@ -171,8 +171,7 @@ func _glide(f: Foe, dt: float) -> void:
 		f.due = 0.0
 		f.beat = 0
 		p = f.pos + f.vel * dt
-	p.x = clampf(p.x, -208.0, 208.0)
-	p.z = clampf(p.z, -208.0, 208.0)
+	p = MapData.held(p, data.open_to(p.y - 1.0) - 1.5)
 	p.y = maxf(p.y, data.height(p.x, p.z) + (0.3 if f.state == S.LEAP else 0.9))
 	f.pos = p
 

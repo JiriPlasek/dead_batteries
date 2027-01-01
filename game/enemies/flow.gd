@@ -37,7 +37,7 @@ func setup(m: MapData) -> void:
 					if m.is_blocked(px, pz) or m.is_hole(px, pz) or m.normal(px, pz).y < 0.52:
 						bad += 1
 			hts[i] = m.height(c.x, c.y)
-			walk[i] = 1 if bad < 7 and m.inside(c.x, c.y, 19.0) else 0
+			walk[i] = 1 if bad < 7 and MapData.up_the_edge(c.x, c.y) < MapData.WALKS - 1.0 else 0
 	for i in G * G:
 		var bits := 0
 		if walk[i] == 1:

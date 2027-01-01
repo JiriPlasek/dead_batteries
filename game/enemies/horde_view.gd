@@ -491,7 +491,7 @@ func _scrap(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 		w.secs = 0.2
 		while w.secs < 4.0:
 			var q := w.from + w.vel * w.secs + Vector3.DOWN * 11.0 * w.secs * w.secs
-			if q.y < data.height(clampf(q.x, -210.0, 210.0), clampf(q.z, -210.0, 210.0)) + w.big * (0.25 if over else 0.05):
+			if q.y < data.height(q.x, q.z) + w.big * (0.25 if over else 0.05):
 				break
 			w.secs += 0.03
 		var end := w.from + w.vel * w.secs
@@ -756,7 +756,10 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		var k := clampf(f.t / Horde.RISE_SECS, 0.0, 1.0)
 		p.y -= f.tall * (1.0 - k) * 1.05
 		b = b * Basis(Vector3.RIGHT, (1.0 - k) * -0.35)
-		if randf() < dt * 22.0:
+		if f.pos.y > MapData.LEDGE - 1.5 and horde.data.on_ledge(f.show):
+			if randf() < dt * 9.0:
+				Game.vfx.dust(f.show, Vector3.UP, 0.7, 0.4, 0.5)      # Over the edge, hand over hand. There is no earth up here.
+		elif randf() < dt * 22.0:
 			Game.vfx.dirt(Vector3(f.show.x, horde.data.height(f.show.x, f.show.z) + 0.1, f.show.z), Vector3.UP * 3.0, 2)
 	elif f.state == S.THROWN or f.state == S.DOWN:
 		var lean := clampf(f.t * 5.0, 0.0, 1.0) if f.state == S.THROWN else clampf(1.0 - f.t / 0.75, 0.0, 1.0)

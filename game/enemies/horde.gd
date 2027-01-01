@@ -82,6 +82,7 @@ var _ram_rest: Dictionary[int, float] = {}
 var _ray := PhysicsRayQueryParameters3D.new()
 var _bumped: Dictionary[int, float] = {}  ## Until when a car of mine is not rammed again.
 var _strikes: Array[Array] = []        ## [time, foe id, slot] waiting to land on my cars
+var _perched: Dictionary[int, float] = {} ## Per car: seconds on top of the table's edge.
 var lunges := 0                        ## How often somebody has tried, for tests.
 var _tries: Dictionary[int, float] = {}   ## Per car: when the next one may throw himself at it.
 var _pounces: Dictionary[int, float] = {} ## ...and when the next of a pack may jump at it.
@@ -875,9 +876,9 @@ func _send() -> void:
 	for f in list:
 		o.put_u16(f.id)
 		o.put_u8(f.def.index | (128 if f.elite and not f.def.elite else 0))
-		o.put_16(roundi(clampf(f.pos.x, -230, 230) * 140.0))
+		o.put_16(roundi(clampf(f.pos.x, -234, 234) * 140.0))
 		o.put_16(roundi(clampf(f.pos.y, -160, 160) * 200.0))
-		o.put_16(roundi(clampf(f.pos.z, -230, 230) * 140.0))
+		o.put_16(roundi(clampf(f.pos.z, -234, 234) * 140.0))
 		o.put_u8(roundi(fposmod(f.yaw, TAU) / TAU * 255.0))
 		o.put_u8(f.state | (16 if f.burn > 0.0 else 0) | (32 if f.slow > 0.0 or f.stuck > 0.0 else 0) | (64 if f.frost > 0.0 else 0) | (128 if f.stun > 0.0 else 0))
 		o.put_u8(clampi(ceili(f.hp / f.max_hp * 255.0), 0, 255))
@@ -970,6 +971,7 @@ func _host_tick(dt: float) -> void:
 			_crowd[f.target] = _crowd.get(f.target, 0) + 1
 			f.far = Game.cars.nearest_alive(f.pos, 85.0) == null
 			f.alone = f.alone + 1 if f.far else 0
+		_over_the_edge(0.5)
 	_parked.clear()
 	for c: Car in Game.cars.all.values():
 		if c.speed_total() <= 12.0:
@@ -1150,7 +1152,7 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 				_wind(f, c, now, How.THROW)
 				return
 			if ready and f.def.brain != "boom" and d < 32.0 and absf(to.y) > 4.0 and c.speed_total() < 9.0 and randf() < 0.4 * dt \
-					and c.global_position.y - data.height(c.global_position.x, c.global_position.z) > 3.5:
+					and data.out_of_reach(c.global_position):
 				_throw_rock(f, c, now)
 				return
 			var weave := 0.0
@@ -1351,6 +1353,41 @@ func come_up(f: Foe, at: Vector3) -> void:
 	_go(f, S.RISE)
 
 
+const CLIMBS: Array[String] = ["walk", "run", "leap", "bite", "boom", "shoot", "lob", "spit"]
+const CLIMB_AFTER := 2.0
+const CLIMB_EVERY := 1.5
+
+
+## Host: nobody gets up on the edge of the table on foot, and it is not to be a place to sit things out either. Whoever stays
+## there for more than a moment sees them climb over it from outside, on both sides of the car, a few at a time.
+func _over_the_edge(dt: float) -> void:
+	for c in Game.cars.alive_cars():
+		if calm or not data.on_ledge(c.global_position):
+			_perched.erase(c.slot)
+			continue
+		var before: float = _perched.get(c.slot, 0.0)
+		_perched[c.slot] = before + dt
+		if before + dt < CLIMB_AFTER or int((before + dt - CLIMB_AFTER) / CLIMB_EVERY) == int((before - CLIMB_AFTER) / CLIMB_EVERY) and before >= CLIMB_AFTER:
+			continue
+		var up := 0
+		var come: Array[Foe] = []
+		for f in list:
+			if not f.alive or f.boss or f.elite or f.rides >= 0 or f.state != S.MOVE or f.def.brain not in CLIMBS:
+				continue
+			if not data.on_ledge(f.pos):
+				come.append(f)
+			elif f.pos.distance_to(c.global_position) < 40.0:
+				up += 1
+		come.sort_custom(func(a: Foe, b: Foe) -> bool: return a.pos.distance_squared_to(c.global_position) < b.pos.distance_squared_to(c.global_position))
+		var along := (MapData.on_the_edge(c.global_position, 30.0) - MapData.on_the_edge(c.global_position, 20.0)).normalized().cross(Vector3.UP)
+		for i in mini(come.size(), mini(4, 12 - up)):
+			var at := MapData.on_the_edge(c.global_position + along * (randf_range(8.0, 15.0) * (1.0 if i % 2 == 0 else -1.0)), 25.0)
+			at.y = data.height(at.x, at.z)
+			come[i].target = c.slot
+			come[i].mad = true
+			come_up(come[i], at)
+
+
 ## Host: the same for those that fly, drive or dig. They come on their own, only not from the far end of the table.
 func come_closer(f: Foe) -> void:
 	var c := Game.cars.nearest_alive(f.pos)
@@ -1467,8 +1504,7 @@ func _step(f: Foe, dt: float) -> void:
 		else:
 			nx = px
 			nz = pz
-	f.pos.x = clampf(nx, -205.0, 205.0)
-	f.pos.z = clampf(nz, -205.0, 205.0)
+	f.pos = _kept(f, nx, nz)
 	var g := data.height(f.pos.x, f.pos.z)
 	if g < f.pos.y - 1.6 and f.state == S.MOVE:
 		f.vel.y = 0.0
@@ -1476,6 +1512,18 @@ func _step(f: Foe, dt: float) -> void:
 		f.t = 1.0
 		return
 	f.pos.y = g
+
+
+## Kept on the table: as far up the bend at its edge as feet find a hold. Or on top of that edge, for as long as there is
+## somebody to get at up there. After that they come down the way things come down.
+func _kept(f: Foe, x: float, z: float) -> Vector3:
+	var p := Vector3(x, f.pos.y, z)
+	if f.pos.y < MapData.LEDGE - 1.5 or not data.on_ledge(f.pos):
+		return MapData.held(p, MapData.FOOT + MapData.WALKS)
+	var far := MapData.up_the_edge(x, z)
+	var c := Game.cars.get_car(f.target)
+	var least := 17.6 if c and data.on_ledge(c.global_position) else 0.0
+	return p if far >= least and far <= 25.2 else MapData.on_the_edge(p, clampf(far, least, 25.2))
 
 
 func _open(f: Foe, x: float, z: float) -> bool:
@@ -1512,12 +1560,14 @@ func _ballistic(f: Foe, dt: float) -> void:
 		f.vel.z *= -0.3
 		nx = f.pos.x
 		nz = f.pos.z
-	f.pos.x = clampf(nx, -208.0, 208.0)
-	f.pos.z = clampf(nz, -208.0, 208.0)
+	f.pos = MapData.held(Vector3(nx, f.pos.y, nz), data.open_to(f.pos.y + 0.4))
 	f.pos.y += f.vel.y * dt
 	var g := data.height(f.pos.x, f.pos.z)
 	if f.pos.y <= g:
 		f.pos.y = g
+		if MapData.up_the_edge(f.pos.x, f.pos.z) > MapData.WALKS - 1.0 and g < MapData.LEDGE - 1.5:
+			f.vel = f.vel.slide(data.normal(f.pos.x, f.pos.z))      # Nothing to hold on to up here: it slides down the bend.
+			return
 		var leap := f.state == S.LEAP
 		var fall := -f.vel.y
 		f.vel.y = 0.0
@@ -1617,9 +1667,7 @@ func _strike(f: Foe, now: float) -> void:
 
 
 func _lead(c: Car, secs: float, how_much: float) -> Vector3:
-	var p := c.global_position + c.soon(secs * how_much, bends)
-	p.x = clampf(p.x, -210, 210)
-	p.z = clampf(p.z, -210, 210)
+	var p := MapData.held(c.global_position + c.soon(secs * how_much, bends), data.open_to(c.global_position.y))
 	p.y = maxf(data.height(p.x, p.z), c.global_position.y - 2.0) if absf(c.global_position.y - data.height(p.x, p.z)) < 12.0 else c.global_position.y
 	return p
 
@@ -1872,8 +1920,7 @@ func _fly_about(f: Foe, dt: float, c: Car, to: Vector3, d: float, now: float, re
 	f.vel = f.vel.lerp(want, 1.0 - exp(-2.6 * dt))
 	f.pos += f.vel * dt
 	f.pos.y = maxf(f.pos.y, floor_y + 1.2)
-	f.pos.x = clampf(f.pos.x, -212, 212)
-	f.pos.z = clampf(f.pos.z, -212, 212)
+	f.pos = MapData.held(f.pos, data.open_to(f.pos.y - 1.0) - 1.5)
 	f.yaw = rotate_toward(f.yaw, atan2(-to.x, -to.z), 5.0 * dt)
 	if not bite and ready and d < f.def.reach and clear_line(f.pos, c.middle()):
 		_shoot(f, KIND_BULLET, f.pos + Vector3(-sin(f.yaw), -0.2, -cos(f.yaw)) * 0.9, _ahead_of(c, d / f.def.shot_speed), 0.05, now)
@@ -1923,8 +1970,7 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 		v = -fwd * 4.0
 		nx = f.pos.x
 		nz = f.pos.z
-	f.pos.x = clampf(nx, -206, 206)
-	f.pos.z = clampf(nz, -206, 206)
+	f.pos = MapData.held(Vector3(nx, f.pos.y, nz), MapData.FOOT + 9.0)
 	f.vel = Vector3(v.x, 0, v.y)
 	var g2 := data.height(f.pos.x, f.pos.z)
 	f.climb = f.climb - 22.0 * dt if f.pos.y > g2 + 0.15 else 0.0
@@ -2003,9 +2049,7 @@ func _hover(f: Foe, dt: float, want: Vector3, high: float, over := -99.0) -> voi
 	var under := maxf(data.height(f.pos.x, f.pos.z), over)
 	want.y = clampf((under + high - f.pos.y) * 1.8, -8.0, 7.0)
 	f.vel = f.vel.lerp(want, 1.0 - exp(-2.6 * dt))
-	f.pos += f.vel * dt
-	f.pos.x = clampf(f.pos.x, -206.0, 206.0)
-	f.pos.z = clampf(f.pos.z, -206.0, 206.0)
+	f.pos = MapData.held(f.pos + f.vel * dt, data.open_to(f.pos.y - 2.0) - f.wide)
 	f.pos.y = maxf(f.pos.y, under + 3.0)
 	if Vector2(want.x, want.z).length_squared() > 4.0:
 		f.yaw = rotate_toward(f.yaw, atan2(-want.x, -want.z), 2.4 * dt)

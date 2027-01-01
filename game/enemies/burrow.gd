@@ -95,8 +95,7 @@ func _travel(f: Foe, dt: float, now: float) -> void:
 				f.ready_at = now + 0.4
 	f.vel = f.vel.lerp(want, 1.0 - exp(-2.8 * dt))
 	f.pos += f.vel * dt
-	f.pos.x = clampf(f.pos.x, -200.0, 200.0)
-	f.pos.z = clampf(f.pos.z, -200.0, 200.0)
+	f.pos = MapData.held(f.pos, MapData.FOOT + 4.0)
 	f.pos.y = data.height(f.pos.x, f.pos.z)
 	if f.vel.length() > 1.0:
 		f.yaw = rotate_toward(f.yaw, atan2(-f.vel.x, -f.vel.z), 5.0 * dt)
@@ -115,7 +114,7 @@ func _soft(p: Vector3) -> Vector3:
 
 func _takes(p: Vector3) -> bool:
 	var data := horde.data
-	if absf(p.x) > 198.0 or absf(p.z) > 198.0 or data.normal(p.x, p.z).y < 0.86:
+	if MapData.up_the_edge(p.x, p.z) > 4.0 or data.normal(p.x, p.z).y < 0.86:
 		return false
 	for i in 7:
 		var q := p + (Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0) * 2.4 if i < 6 else Vector3.ZERO)

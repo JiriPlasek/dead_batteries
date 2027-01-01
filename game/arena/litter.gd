@@ -75,7 +75,7 @@ func fill(data: MapData, lamps: Lamps, breathe: Callable) -> void:
 	for a: Array in data.layout.get("litter", []):
 		var kind := str(a[0])
 		var path := "res://assets/structures/%s.glb" % kind
-		if about(kind).is_empty() or not ResourceLoader.exists(path):
+		if about(kind).is_empty() or not ResourceLoader.exists(path) or MapData.up_the_edge(float(a[1]), float(a[2])) > 6.0:
 			continue
 		if not models.has(kind):
 			models[kind] = await _model(path, breathe)

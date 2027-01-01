@@ -93,7 +93,11 @@ var _flip_axis := Vector3.ZERO
 var _flip_t := 0.0
 var _flip_vy := 0.0
 var _boost_rest := 9.0
-var _roof_t := 0.0
+var _lying := 0.0                       ## Seconds on its roof or its side,
+var _bed := Vector3.UP                 ## the slope of what it is lying on,
+var _over := 0.0                       ## and how long it still takes to roll off it.
+var _over_spin := Vector3.ZERO
+var _over_done := false                ## It has just done that. The same key does not go on turning it in the air.
 var _prev_v := Vector3.ZERO
 var _slam_from := 0.0
 var _want_xf: Transform3D
@@ -385,6 +389,8 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		_on_land(v, xf)
 	if grounded:
 		fresh = false
+		_over = 0.0
+		_over_done = false
 		air_time = 0.0
 		_coyote = T.COYOTE
 		top_height = xf.origin.y
@@ -419,25 +425,13 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		v = _v
 		av = _av
 
+	_get_up(s, v, av, xf, c, dt)           # First: on its roof a jump is not a jump, it would only press it down.
+	v = _v
+	av = _av
 	_jumps(v, av, xf, c, dt)
 	v = _v
 	av = _av
 	_battery(dt, c)
-
-	# Off its wheels and going nowhere: roll it back over.
-	if alive and wheels_down < 2 and s.get_contact_count() > 0 and v.length() < 4.0 and up.y < 0.55:
-		_roof_t += dt
-		if _roof_t > 0.7 or c.jump_pressed:
-			_roof_t = -0.4
-			v += Vector3.UP * 6.4
-			var ax := up.cross(Vector3.UP)
-			if ax.length() < 0.15:
-				ax = fwd
-			av = ax.normalized() * 5.2
-	elif _roof_t > 0.0:
-		_roof_t = 0.0
-	else:
-		_roof_t = minf(0.0, _roof_t + dt)
 
 	# A slam ends planted on the ground, not bouncing off it.
 	if _thud > 0.0:
@@ -584,7 +578,7 @@ func _drive(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 	steer_now = move_toward(steer_now, c.steer, dt * 9.0)
 	var k := T.curvature(absf(vf)) * build.turn
 	if sliding:
-		k *= T.SLIDE_TURN
+		k *= lerpf(T.SLIDE_TURN_SLOW, T.SLIDE_TURN, smoothstep(9.0, 22.0, absf(vf)))
 	var want := -steer_now * vf * k
 	if clamped > 0.0:
 		slowed = maxf(slowed, 0.85)
@@ -629,6 +623,9 @@ func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> v
 		if _flip_t < 0.16:
 			v.y = lerpf(v.y, _flip_vy, 1.0 - exp(-22.0 * dt))
 		av = _flip_axis * (TAU / T.DODGE_TIME) * (1.0 if flipping > 0.0 else 0.12)
+	elif _over > 0.0:
+		_over -= dt
+		av = _over_spin * (1.0 if _over > 0.0 else 0.1)
 	elif slamming:
 		v.y = maxf(minf(v.y, -20.0) - 160.0 * dt, -T.SLAM_SPEED)
 		var tilt := xf.basis.y.cross(Vector3.UP)
@@ -640,13 +637,21 @@ func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> v
 		var r := av.dot(b.z)
 		var A := build.air
 		var pitch := 0.0 if light_at != Vector3.INF and boosting else c.pitch
+		var yaw := c.yaw
+		var roll := c.roll
+		if _over_done and absf(c.steer) < 0.2:
+			_over_done = false
+		if _over_done or wheels_down >= 2 and xf.basis.y.dot(ground_normal) > 0.7:
+			yaw = 0.0                      # Two wheels are down and the others are about to be.
+			roll = 0.0
 		p += (pitch * T.PITCH * A - p * T.PITCH_DAMP * (1.0 - absf(pitch))) * dt
-		y += (-c.yaw * T.YAW * A - y * T.YAW_DAMP * (1.0 - absf(c.yaw))) * dt
-		r += (-c.roll * T.ROLL * A - r * T.ROLL_DAMP) * dt
-		av = b.x * p + b.y * y + b.z * r
-		if av.length() > T.MAX_SPIN * maxf(1.0, A):
-			av = av.normalized() * T.MAX_SPIN * maxf(1.0, A)
-		_rot_idle = _rot_idle + dt if absf(pitch) + absf(c.yaw) + absf(c.roll) < 0.12 else 0.0
+		y += (-yaw * T.YAW * A - y * T.YAW_DAMP * (1.0 - absf(yaw))) * dt
+		r += (-roll * T.ROLL * A - r * lerpf(T.ROLL_STOP, T.ROLL_DAMP, minf(absf(roll) * 2.0, 1.0))) * dt
+		var most := T.MAX_SPIN * maxf(1.0, A)
+		var tumble := Vector2(p, y).limit_length(most)
+		r = clampf(r, -T.MAX_ROLL * maxf(1.0, A), T.MAX_ROLL * maxf(1.0, A))
+		av = b.x * tumble.x + b.y * tumble.y + b.z * r
+		_rot_idle = _rot_idle + dt if absf(pitch) + absf(yaw) + absf(roll) < 0.12 else 0.0
 		if (Settings.on("game/air_assist") or slot != Net.my_slot) and _rot_idle > 0.12 and alive:
 			_level_t -= dt
 			if _level_t <= 0.0:
@@ -739,6 +744,64 @@ func _flip(v: Vector3, xf: Transform3D, stick: Vector2) -> void:
 	_v = v
 	flipped.emit(dir)
 	jumped.emit("flip")
+
+
+## On its roof, or on its side, it is of no use to anybody. Steering rolls it over to that side, quicker with the drift key
+## held, a jump does it in the air, and whoever does nothing is back on the wheels after a moment as well. It makes no
+## difference how fast it slides along on its roof meanwhile.
+func _get_up(s: PhysicsDirectBodyState3D, v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> void:
+	_v = v
+	_av = av
+	if grounded or not alive or flipping > 0.0 or _over > 0.0 or slamming:
+		_lying = 0.0
+		return
+	var up := xf.basis.y
+	var bed := Vector3.ZERO
+	for i in s.get_contact_count():
+		var n := s.get_contact_local_normal(i)
+		if n.y > bed.y:
+			bed = n
+	if bed.y < 0.35 and s.get_contact_count() > 0 and v.length() < 4.0:
+		bed = Vector3.UP                   # Wedged in between two things.
+	if bed != Vector3.ZERO and up.dot(bed) < 0.55:
+		_lying += dt
+		_bed = bed
+	elif c.jump_pressed and up.y < 0.55 and _air_height(xf.origin) < def.size.y + 0.7:
+		_lying = dt                        # About to lie there, or in the middle of a bounce.
+		_bed = Vector3.UP
+	else:
+		_lying = maxf(0.0, _lying - dt * 2.0)
+	if _lying <= 0.0 or up.dot(_bed) > 0.7:
+		return
+	var how := Vector2.ZERO
+	if c.jump_pressed:
+		how = T.OVER_JUMP
+		c.jump_pressed = false
+	elif absf(c.steer) > 0.35 and _lying > 0.04:
+		how = T.OVER_DRIFT if c.slide else T.OVER_STEER
+	elif _lying > T.OVER_WAIT:
+		how = T.OVER_ALONE
+	else:
+		return
+	# Round its own nose, the short way. Flat on its back both are as long, and the player says which.
+	var fwd := -xf.basis.z
+	var axis := fwd
+	var angle := 0.0
+	if absf(fwd.dot(_bed)) < 0.75:
+		angle = up.signed_angle_to((_bed - fwd * _bed.dot(fwd)).normalized(), fwd)
+		if absf(angle) > 2.2 and absf(c.steer) > 0.35 and signf(angle) != signf(c.steer):
+			angle += TAU * signf(c.steer)
+	else:
+		axis = up.cross(_bed).normalized()           # It stands on its nose, or on its tail.
+		angle = up.angle_to(_bed)
+	_over = how.x * lerpf(0.35, 1.0, minf(absf(angle) / PI, 1.0))
+	_over_spin = axis * (angle / _over)
+	_over_done = true
+	_lying = 0.0
+	_since_jump = 0.0
+	_v = v + _bed * maxf(how.y * sqrt(big) * lerpf(0.6, 1.0, minf(absf(angle) / PI, 1.0)) - v.dot(_bed), 0.0)
+	_av = _over_spin
+	jumped.emit("over")
 
 
 func _air_height(p: Vector3) -> float:

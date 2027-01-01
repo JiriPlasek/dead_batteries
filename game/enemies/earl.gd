@@ -596,8 +596,7 @@ func _rocks_at(cars: Array, n: int) -> PackedVector3Array:
 	for i in n:
 		var c: Car = cars[i % cars.size()]
 		var p := c.global_position + c.linear_velocity * randf_range(0.5, 1.6) + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)) * minf(i / float(cars.size()), 1.5)
-		p.x = clampf(p.x, -205.0, 205.0)
-		p.z = clampf(p.z, -205.0, 205.0)
+		p = MapData.held(p, Game.arena.map.data.open_to(c.global_position.y))
 		p.y = Game.ground(p) if absf(c.global_position.y - Game.ground(c.global_position)) < 9.0 else c.global_position.y
 		pts.append(p)
 	return pts
@@ -617,9 +616,7 @@ static func _draw(bag: Dictionary) -> String:
 
 ## Where somebody will be, if they keep doing what they are doing.
 func _ahead(c: Car, secs: float) -> Vector3:
-	var p := c.global_position + c.soon(secs * randf_range(0.6, 1.0), Game.horde.bends)
-	p.x = clampf(p.x, -208.0, 208.0)
-	p.z = clampf(p.z, -208.0, 208.0)
+	var p := MapData.held(c.global_position + c.soon(secs * randf_range(0.6, 1.0), Game.horde.bends), Game.arena.map.data.open_to(c.global_position.y))
 	var g := Game.ground(p)
 	p.y = g if absf(c.global_position.y - Game.ground(c.global_position)) < 9.0 or c.global_position.y < g else c.global_position.y
 	return p
