@@ -1,6 +1,7 @@
 extends Node
 ## The rules that came with the three settings, one after the other: a wave ends when they are dead, whoever runs away goes flat,
-## going down leaves a dent, no single blow kills a healthy car, and the book is kept.
+## whoever drives in circles is shot at where the circle goes, going down leaves a dent, no single blow kills a healthy car, and
+## the book is kept.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/hard.gd [--level=norm] [--act=0]
 var bad := 0
 var me: Car
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_hands_off()
 	await _bell()
 	await _flat()
+	await _circles()
 	await _blows()
 	await _book()
 	print("HARD ", "%d PROBLEMS" % bad if bad else "all good")
@@ -69,7 +71,7 @@ func _bell() -> void:
 	await _secs(3.0)
 	_ok(Game.horde.count() <= n, "nobody new comes (%d)" % Game.horde.count())
 	_ok(Game.horde.list.all(func(f: Foe) -> bool: return f.mad), "all of them are angry")
-	await _secs(14.0)
+	await _secs(Director.CALM_DOWN + 1.0)
 	var far := 0.0
 	for f in Game.horde.list:
 		far = maxf(far, f.pos.distance_to(me.global_position))
@@ -178,6 +180,38 @@ func _flat() -> void:
 	run.nerve.watch(0.01)
 	_ok(not me.going_flat, "with %d left it does not count" % Game.horde.count())
 	run.set_physics_process(true)
+
+
+## Once round in a circle was enough to be missed by everybody. Somebody who watches knows where a circle goes.
+func _circles() -> void:
+	print("-- driving in circles")
+	Game.horde.wipe()
+	Game.run.set_physics_process(false)
+	me.safe = 99.0
+	var at := Game.arena.map.data.on_ground(0.0, 30.0)
+	for side: float in [1.0, -1.0]:
+		me.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.6), Vector3.FORWARD * 20.0)
+		me.control.throttle = 0.7
+		me.control.steer = 0.5 * side
+		await _secs(1.2)
+		var curve := me.global_position + me.soon(0.8)
+		var straight := me.global_position + me.soon(0.8, 0.0)
+		await _secs(0.8)
+		var off := curve.distance_to(me.global_position)
+		_ok(off < 3.0 and straight.distance_to(me.global_position) > off * 2.0, "%s round: %.1f m beside where it was going to be, %.1f m for somebody who thinks it goes straight on" % ["left" if side > 0.0 else "right", off,
+			straight.distance_to(me.global_position)])
+	me.control.clear()
+	me.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.6), Vector3.ZERO)
+	await _secs(0.8)
+	_ok(me.soon(1.0).length() < 1.0 and absf(me.bend) < 0.1, "a car that stands still stays where it is")
+	_ok(is_equal_approx(Game.horde.bends, Difficulty.at().bends), "they count on %.0f %% of a turn" % (Game.horde.bends * 100.0))
+	_ok(Difficulty.spares() == Difficulty.at().spares.x, "alone: %d spare" % Difficulty.spares())
+	var s := Net.add_bot()
+	await _secs(0.2)
+	_ok(Difficulty.spares() == Difficulty.at().spares.y, "with somebody there to help: %d" % Difficulty.spares())
+	Net.remove_player(s)
+	await _secs(0.2)
+	Game.run.set_physics_process(true)
 
 
 func _blows() -> void:

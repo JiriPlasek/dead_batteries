@@ -37,7 +37,7 @@ static func reset() -> void:
 ## Host: the way I like it.
 static func lay_out() -> void:
 	now = mine.duplicate()
-	for part: String in App.opt("rules").split(",", false):         # For measuring: --rules=foe_hp:150,dmg:75
+	for part: String in App.opt("rules").split(",", false):         # For measuring: --rules=foe_hp:150,dmg:75. There is a "wall" too.
 		now[part.get_slice(":", 0)] = int(part.get_slice(":", 1))
 
 

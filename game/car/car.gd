@@ -78,6 +78,8 @@ var deck: Deck                      ## What it stands on, when that is going som
 var clamped := 0.0                  ## Seconds until the clamp on its wheel comes off.
 var webbed := 0.0                   ## Seconds until the last thread of a spider's web tears.
 var crash_at := 0.0                 ## From when on the next wall hurts again.
+var bend := 0.0                     ## How quickly its way is turning, in rad/s. Whoever shoots at it counts on that.
+var _heading := 0.0
 
 var wheels: Array[Wheel] = []
 var cols := CollisionShape3D.new()
@@ -199,6 +201,26 @@ func take_over(d: Dictionary) -> void:
 	if arsenal:
 		arsenal.special_stock = mini(int(d["stock"]), arsenal.special_max())
 		arsenal.special_cool = maxf(0.0, float(d["cool"]) - (Net.now() - float(d["at"])))
+
+
+## Once a tick, for every car at the table, whoever drives it: is it going round in circles?
+func watch_way(dt: float) -> void:
+	var v := Vector2(linear_velocity.x, linear_velocity.z)
+	var now := atan2(-v.x, -v.y)
+	var turns := clampf(angle_difference(_heading, now) / maxf(dt, 0.001), -2.6, 2.6) if v.length() > 5.0 and alive else 0.0
+	_heading = now
+	bend = lerpf(bend, turns, 1.0 - exp(-6.0 * dt))
+
+
+## How far from here it will be so many seconds from now if nobody does anything about it. `round_`: how much of a turn whoever
+## is asking takes into account, from nothing (they think it goes straight on) to 1.
+func soon(secs: float, round_ := 1.0) -> Vector3:
+	var out := linear_velocity * secs
+	var a := clampf(bend * round_ * secs, -2.4, 2.4) * 0.5
+	if absf(a) < 0.02:
+		return out
+	var flat := Vector3(out.x, 0.0, out.z).rotated(Vector3.UP, a) * (sin(a) / a)      # The chord of the arc.
+	return Vector3(flat.x, out.y, flat.z)
 
 
 ## Half way up the bodywork: where people aim.

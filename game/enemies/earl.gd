@@ -12,7 +12,7 @@ const LEAD := 0.07                     ## Seconds between deciding and starting,
 const FALLS_AT := 0.36                 ## Below this his shins give up, if nobody has shot them away before.
 const SCUTTLE := 1.55                  ## How much faster than recorded he crawls.
 const ROPE := 21.0
-const SHOTS := 6
+const SHOTS: Array[int] = [4, 5, 6]     ## Out of his six-shooter at one go: for one, for two, and for more people. They are all meant for somebody.
 const SHOT_EVERY := 0.86
 const SLUG := 0.16                     ## Seconds his bullet takes. It is the size of a dustbin.
 const SEEN := 0.62                     ## For so long there is a ring where it will come down. Enough to do something about it.
@@ -52,6 +52,7 @@ var _combo := 0
 var _aims: Array[Aim] = []
 var _next_shot := 0.0
 var _fired := 0
+var _rounds := 6
 var _up: Array[bool] = [false, false]
 var _stare := 0.0                      ## How much his head follows somebody...
 var _look := Vector3.ZERO              ## ...and where they are.
@@ -567,7 +568,8 @@ func go(kind: String, mark: Car) -> void:
 			_do("lasso", 1.4 + 6.0 + 0.6, want, 0.5, PackedVector3Array(), 6.0, 1.0 + 0.16 * (1.0 - share()))
 		"gun":
 			_fired = 0
-			_do("gun", 0.8 + SHOTS * SHOT_EVERY + 0.8, want, 0.4, PackedVector3Array(), mark.slot)
+			_rounds = SHOTS[clampi(Net.players.size(), 1, SHOTS.size()) - 1]
+			_do("gun", 0.8 + _rounds * SHOT_EVERY + 0.8, want, 0.4, PackedVector3Array(), mark.slot)
 			_next_shot = move.t0 + 0.75 / move.tempo
 		"flick":
 			var p := _ahead(mark, 1.6)
@@ -610,7 +612,7 @@ static func _draw(bag: Dictionary) -> String:
 
 ## Where somebody will be, if they keep doing what they are doing.
 func _ahead(c: Car, secs: float) -> Vector3:
-	var p := c.global_position + c.linear_velocity * secs * randf_range(0.55, 0.95)
+	var p := c.global_position + c.soon(secs * randf_range(0.6, 1.0), Game.horde.bends)
 	p.x = clampf(p.x, -208.0, 208.0)
 	p.z = clampf(p.z, -208.0, 208.0)
 	var g := Game.ground(p)
@@ -620,10 +622,10 @@ func _ahead(c: Car, secs: float) -> Vector3:
 
 ## Host, while something is going on.
 func during(now: float) -> void:
-	if move.kind == "gun" and _fired < SHOTS and now >= _next_shot:
+	if move.kind == "gun" and _fired < _rounds and now >= _next_shot:
 		var cars := Game.cars.alive_cars()
 		if cars.is_empty():
-			_fired = SHOTS
+			_fired = _rounds
 			return
 		var c := Game.cars.get_car(int(move.num))
 		if c == null or not c.alive or _fired % 2 == 1 and cars.size() > 1:
@@ -891,7 +893,7 @@ func _clip(c: String, blend: float) -> void:
 func _throw_up(at: Vector3, hit: float, dmg: float) -> void:
 	for i in move.pts.size():
 		var secs := 0.95 + 0.09 * i
-		Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, move.pts[i], secs, dmg * Game.horde.dmg_scale, 3.4, Net.now() - (move.t0 + hit / move.tempo), randf_range(3.5, 5.5), "earl")
+		Game.shots.foe_lob(Horde.KIND_ROCK, at + Vector3.UP * 1.5, move.pts[i], secs, dmg * sting(), 3.4, Net.now() - (move.t0 + hit / move.tempo), randf_range(3.5, 5.5), "earl")
 		Game.vfx.warn(move.pts[i], 3.2, secs)
 
 
@@ -956,7 +958,7 @@ func _kick() -> void:
 		d.y = 0.0
 		if d.length() > 15.5 or d.length() > 3.0 and d.normalized().dot(f) < 0.35:
 			continue
-		Game.cars.hurt(c.slot, 34.0 * Game.horde.dmg_scale, move.at + f * 4.0, "kick", (d.normalized() + f).normalized() * 30.0 + Vector3.UP * 17.0)
+		Game.cars.hurt(c.slot, 34.0 * sting(), move.at + f * 4.0, "kick", (d.normalized() + f).normalized() * 30.0 + Vector3.UP * 17.0)
 		c.shove(Vector3.ZERO, Vector3(randf_range(-6, 6), randf_range(-4, 4), randf_range(-6, 6)))
 		Sfx.at("punch_heavy", c.global_position, 4.0, 0.7)
 		if c.slot == Net.my_slot:
@@ -1183,7 +1185,7 @@ func _trip(ang: float) -> void:
 			continue
 		_rope_rest[c.slot] = now + 0.5
 		var along := Vector3(-cos(ang), 0, sin(ang))
-		Game.cars.hurt(c.slot, 26.0 * Game.horde.dmg_scale, c.global_position - along * 3.0, "rope", along * 9.0 + Vector3.UP * 7.0)
+		Game.cars.hurt(c.slot, 26.0 * sting(), c.global_position - along * 3.0, "rope", along * 9.0 + Vector3.UP * 7.0)
 		c.shove(Vector3.ZERO, Vector3(randf_range(-3, 3), 4.0, randf_range(-3, 3)))
 		Sfx.at("punch_light", c.global_position, 4.0, 0.7)
 		Game.vfx.dust(c.global_position, Vector3.UP * 2.0, 2.0, 0.6)
@@ -1226,7 +1228,7 @@ func _fly_butt(now: float, dt: float) -> void:
 		_butt.visible = false
 		Game.vfx.explosion(_butt_to, 5.0)
 		squash(_butt_to, 6.0, 30.0, 10.0, 6.0, "butt", Element.FIRE)
-		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0 * Game.horde.dmg_scale, -1, true, "butt")
+		Game.shots.zone("fire", _butt_to, 7.0, 9.0, 13.0 * sting(), -1, true, "butt")
 		return
 	k = maxf(k, 0.0)
 	var p := _butt_from.lerp(_butt_to, k) + Vector3.UP * sin(k * PI) * 7.0
@@ -1293,7 +1295,7 @@ func _fly_hat(now: float, _dt: float) -> void:
 		var d := c.global_position - q
 		if absf(d.y) < 2.2 and Vector2(d.x, d.z).length() < 3.6:
 			_hat_rest[c.slot] = now + 0.8
-			Game.cars.hurt(c.slot, 34.0 * Game.horde.dmg_scale, q, "hat", Vector3(d.x, 0, d.z).normalized() * 15.0 + Vector3.UP * 8.0)
+			Game.cars.hurt(c.slot, 34.0 * sting(), q, "hat", Vector3(d.x, 0, d.z).normalized() * 15.0 + Vector3.UP * 8.0)
 			Sfx.at("punch_heavy", q, 3.0, 0.9)
 
 

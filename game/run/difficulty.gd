@@ -19,13 +19,15 @@ class Level:
 	var crowd := 1.0                   ## How many at once, and how quickly the next ones come.
 	var pace := 1.0                    ## How fast they are on their feet and wheels.
 	var lead := Vector2(0.8, 1.1)      ## Where they shoot: 0 is where the car is, 1 where it will be.
+	var bends := 0.85                  ## How much of a turn they count on. 0: driving in circles is enough to be missed by everybody.
 	var anger := 1.0                   ## How fast what is left at the end of a wave gets worse.
 
 	# You
 	var cash := 1.0
 	var medkits := 1.0
+	var scarce := true                 ## While a boss is awake no medkit comes back: what lies on the table then is all there is.
 	var repair := 1.0                  ## What the shop takes for it.
-	var spares := Vector2i(1, 0)       ## Spare batteries per act, for when nobody is left to help: for one or two people, and for more.
+	var spares := Vector2i(1, 0)       ## Spare batteries per act, for when nobody is left to help: for somebody alone, and for more.
 	var revive_secs := 4.0
 	var revive_hp := 0.35
 	var dent := 0.10                   ## What going down takes off the most a car can have, until it is repaired.
@@ -53,9 +55,11 @@ static func _static_init() -> void:
 	easy.crowd = 0.85
 	easy.pace = 0.88
 	easy.lead = Vector2(0.45, 1.0)
+	easy.bends = 0.0
 	easy.anger = 0.5
 	easy.cash = 1.25
 	easy.medkits = 2.0
+	easy.scarce = false
 	easy.repair = 0.6
 	easy.spares = Vector2i(2, 1)
 	easy.revive_secs = 3.0
@@ -79,6 +83,7 @@ static func _static_init() -> void:
 	worse.crowd = 1.12
 	worse.pace = 1.08
 	worse.lead = Vector2(0.9, 1.05)
+	worse.bends = 1.0
 	worse.anger = 1.5
 	worse.cash = 0.9
 	worse.medkits = 0.6
@@ -96,9 +101,9 @@ static func at() -> Level:
 	return all[now]
 
 
-## Three and more have each other.
+## Two and more have each other.
 static func spares() -> int:
-	return at().spares.x if Net.players.size() < 3 else at().spares.y
+	return at().spares.x if Net.players.size() < 2 else at().spares.y
 
 
 static func index_of(id: String) -> int:

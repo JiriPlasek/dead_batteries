@@ -202,4 +202,5 @@ func _process(dt: float) -> void:
 	for s: int in cars.visuals:
 		var c := cars.all[s]
 		c.in_pipe = map.data.tunnel_at(c.global_position + Vector3.UP) >= 0.0
+		c.watch_way(dt)
 		cars.visuals[s].set_headlights(5.0 if (c.in_pipe or sky.night) and c.alive else 0.0)

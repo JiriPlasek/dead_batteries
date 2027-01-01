@@ -180,7 +180,8 @@ func fight() -> void:
 	awake = true
 	# The second time round the table everybody has twice the guns.
 	# A team does far more damage per car than one car alone, who has to dodge everything himself.
-	max_hp = toughness() * _crowd(Net.players.size()) * (1.0 + 0.9 * Game.run.stage) * Difficulty.at().boss_hp * HouseRules.of("foe_hp")
+	var n := by_heads()
+	max_hp = toughness() * n[clampi(Net.players.size(), 1, n.size()) - 1] * (1.0 + 0.9 * Game.run.stage) * Difficulty.at().boss_hp * HouseRules.of("foe_hp")
 	hp = max_hp
 	for p in parts:
 		p.max_hp = max_hp * plate_share(p)
@@ -202,12 +203,18 @@ static func breath() -> float:
 	return BREATH * Difficulty.at().boss_rest
 
 
-## How many times stronger it is for so many people. Two drive into each other more than they help, four know what they are
-## doing, and eight are not twice as good as four. Measured: with these a fight takes about as long for all of them.
-const CROWD: Array[float] = [1.5, 2.5, 4.1, 5.9, 7.0, 8.0, 9.0, 10.0]
+## How many times stronger it is for so many people. Eight are not twice as good as four, and how much they get in each other's
+## way depends on who they are fighting. Measured: with these a fight takes about as long for all of them.
+func by_heads() -> Array[float]:
+	return [1.25, 3.1, 4.6, 5.8, 6.9, 7.9, 8.9, 9.9]
 
-static func _crowd(n: int) -> float:
-	return CROWD[clampi(n, 1, CROWD.size()) - 1]
+
+## What his own blows are multiplied with. Among several people there is always one to pick up the others, and everything he does
+## is meant for one of them: so that one has to feel it.
+const TOGETHER: Array[float] = [1.0, 1.15, 1.25, 1.35, 1.4, 1.45, 1.5, 1.5]
+
+static func sting() -> float:
+	return Game.horde.dmg_scale * TOGETHER[clampi(Net.players.size(), 1, TOGETHER.size()) - 1]
 
 
 func plate_share(_p: Part) -> float:
@@ -578,7 +585,7 @@ func squash(at: Vector3, radius: float, dmg: float, out: float, up: float, cause
 			continue
 		var k := 1.0 - 0.5 * gap / radius
 		var away := d.normalized() if d.length() > 0.1 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-		Game.cars.hurt(c.slot, dmg * Game.horde.dmg_scale * k, at, cause, away * out * k + Vector3.UP * up * k, element)
+		Game.cars.hurt(c.slot, dmg * sting() * k, at, cause, away * out * k + Vector3.UP * up * k, element)
 
 
 ## Everywhere: a ring sets off over the ground.
@@ -616,7 +623,7 @@ func _run_waves(now: float) -> void:
 			var high := c.global_position.y - Game.ground(c.global_position)
 			if c.in_pipe and c.grounded or high > -1.0 and high < 1.5:
 				var away := Vector3(d.x, 0, d.z).normalized()
-				Game.cars.hurt(c.slot, w.dmg * Game.horde.dmg_scale * (1.0 - 0.4 * r / w.reach), w.at, quake, away * 7.0 + Vector3.UP * 9.0)
+				Game.cars.hurt(c.slot, w.dmg * sting() * (1.0 - 0.4 * r / w.reach), w.at, quake, away * 7.0 + Vector3.UP * 9.0)
 
 
 # --- Every tick ---------------------------------------------------------------------------------------------------------------

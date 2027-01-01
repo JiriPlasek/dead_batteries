@@ -398,7 +398,26 @@ func _taken(id: int, slot: int) -> void:
 					Game.cars.heal(slot, c.max_hp() * 0.25)
 	if d.kind == Kind.CRATE and Game.hud:
 		Game.hud.note("A crate for everybody", Look.PAPER)
+	elif d.kind == Kind.HEAL and Game.hud and _scarce():
+		_count_them()
 	collected.emit(d.kind, slot, d.value)
+
+
+## A boss is awake: no medkit grows back until he is dead.
+func _scarce() -> bool:
+	return Difficulty.at().scarce and Game.boss != null and Game.boss.awake and not Game.boss.dead
+
+
+## Everybody hears about it, because everybody wants one.
+func _count_them() -> void:
+	var left := 0
+	for d: Drop in drops.values():
+		if d.kind == Kind.HEAL:
+			left += 1
+	var say := "%d medkits left until he is dead" % left
+	if left < 2:
+		say = "1 medkit left until he is dead" if left == 1 else "No medkits left. Break pieces off him"
+	Game.hud.note(say, Look.RED if left < 2 else Look.PAPER)
 
 
 func _show_taken(d: Drop, slot: int) -> void:
@@ -436,8 +455,9 @@ func _physics_process(dt: float) -> void:
 	# Not while the table changes: whoever swaps the maps a moment later than the host would throw them away again.
 	# And not after the bell either: nobody should keep the last of them alive until everything has grown back.
 	if multiplayer.is_server() and Game.run and Game.run.playing() and Game.run.phase != Run.P.CHANGE and not Game.run.after_the_bell():
+		var scarce := _scarce()
 		for i in spots.size():
-			if _spot_t[i] >= 0.0:
+			if _spot_t[i] >= 0.0 and not (scarce and spot_kind[i] == Kind.HEAL):
 				_spot_t[i] -= dt
 				if _spot_t[i] < 0.0:
 					_put.rpc(i, _next)

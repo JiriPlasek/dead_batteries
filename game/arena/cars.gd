@@ -288,7 +288,7 @@ func _crash(c: Car, speed: float, lost: float, where: Vector3) -> void:
 		return
 	c.crash_at = Net.now() + CarTuning.CRASH_REST
 	var k := clampf(inverse_lerp(CarTuning.CRASH_SPEED, CarTuning.BOOST_SPEED, speed), 0.0, 1.0)
-	var dmg := c.max_hp() * lerpf(CarTuning.CRASH_HURT.x, CarTuning.CRASH_HURT.y, k) * clampf(lost / speed, 0.4, 1.0)
+	var dmg := c.max_hp() * lerpf(CarTuning.CRASH_HURT.x, CarTuning.CRASH_HURT.y, k) * clampf(lost / speed, 0.4, 1.0) * HouseRules.of("wall")
 	hurt(c.slot, minf(dmg, c.hp - 1.0), where, "wall")
 
 

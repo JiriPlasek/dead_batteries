@@ -37,10 +37,11 @@ const FIRST_PRESS := 1.9               ## Into the move, and then once with ever
 const WORDS: Array[Array] = [[0, 0.26, 1.68, 2.96], [2, 0.26, 1.56, 2.87]]
 const PRINTS: Dictionary[String, String] = {"overdue": "OVERDUE", "final": "FINAL NOTICE", "evicted": "EVICTED", "denied": "DENIED"}
 const SERIES: Array[Array] = [["overdue", "final", "evicted"], ["denied", "denied", "denied"]]   ## The second one while he says "approved".
-const BOLTS := 6
+const BOLTS := 8
 const BOLT_EVERY := 0.075
 const BOLT_SPEED := 62.0
-const SPRINKLE := 0.21                 ## Seconds between two shots of one gun while he turns.
+const PESTER := Vector2(3.0, 5.0)      ## Seconds between two bursts while he is busy with something else: at his end, and at the beginning.
+const SPRINKLE := 0.12                 ## Seconds between two shots of one gun while he turns.
 const SPRINKLES := 6.5
 
 ## Seconds before he may do the same thing again.
@@ -102,6 +103,7 @@ var _ready_at: Dictionary[String, float] = {}
 var _last := ""
 var _mark := -1                        ## Host: whom he is after.
 var _next := 0.0                       ## Host: the next burst, stamp or tenant.
+var _pest := 0.0                       ## Host: the next burst that has nothing to do with what he is doing.
 var _count := 0
 var _roof: Dictionary[int, float] = {} ## Host: how long somebody has been up there.
 var _asked := false                    ## He says only once that he needs it in triplicate.
@@ -221,6 +223,11 @@ func _make_parts() -> void:
 
 func toughness() -> float:
 	return 32000.0
+
+
+## Up there he is out of reach for most of what a table of four has on its roofs, and only so many fit round him on the ground.
+func by_heads() -> Array[float]:
+	return [1.15, 2.0, 2.6, 3.1, 3.6, 4.1, 4.6, 5.0]
 
 
 func plate_share(p: Part) -> float:
@@ -506,6 +513,7 @@ func _physics_process(dt: float) -> void:
 			pilot.survey(get_world_3d().direct_space_state, 200 if run.phase == Run.P.RISE else 40)
 	elif awake and not dead and not down and Game.run.phase == Run.P.BOSS:
 		_steer(Net.now())
+		_pester(Net.now())
 
 
 ## What can be hit goes along with him.
@@ -635,7 +643,7 @@ func pull(c: Car, v: Vector3, at: Vector3, dt: float) -> Vector3:
 func _spit(c: Car) -> void:
 	var eye := _xf * LandlordBody.EYE_LOW
 	var away := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-	Game.cars.hurt(c.slot, 36.0 * Game.horde.dmg_scale, eye, "repossessed", away * 22.0 + Vector3.DOWN * 14.0)
+	Game.cars.hurt(c.slot, 36.0 * sting(), eye, "repossessed", away * 22.0 + Vector3.DOWN * 14.0)
 	c.shove(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)))
 	c.clamped = 4.0
 	Sfx.at("spat_out", eye, 4.0)
@@ -696,7 +704,7 @@ func _make_room(dt: float) -> void:
 		if float(_pressed.get(c.slot, 0.0)) < now:
 			_pressed[c.slot] = now + 0.8
 			var hard := 60.0 if _upright() else 34.0
-			Game.cars.hurt(c.slot, hard * Game.horde.dmg_scale, at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
+			Game.cars.hurt(c.slot, hard * sting(), at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
 			Sfx.at("crash_heavy", at, 2.0, 0.7)
 			Game.vfx.dust(at, out * 5.0, 2.2, 0.7)
 			if c.slot == Net.my_slot:
@@ -757,7 +765,8 @@ func keep_off(c: Car) -> Vector2:
 	if not down:
 		if move.kind == "beam" and u < move.secs - 0.3 and d.length() < BEAM_WIDE + 3.5:
 			return d.normalized() if d.length() > 0.5 else Vector2.RIGHT
-		return _mail.away_from(at)
+		var aside := _off_the_line(c)
+		return aside if aside != Vector2.ZERO else _mail.away_from(at)
 	if move.kind == "fall":
 		d = Vector2(at.x - move.pts[1].x, at.z - move.pts[1].z)
 		if u < DROP + WOBBLE and d.length() < 27.0:
@@ -776,6 +785,22 @@ func keep_off(c: Car) -> Vector2:
 	elif move.kind == "thump" and d.length() < 23.0 and _air_over(at) < 4.0:
 		return d.normalized()
 	return _mail.away_from(at)
+
+
+## Somebody has seen a red line, a moment ago, and is not going to be where it ends. Every other one nobody notices in time.
+func _off_the_line(c: Car) -> Vector2:
+	var now := Net.now()
+	var at := c.global_position + c.soon(0.5)
+	for b in _bursts:
+		if now < b.t0 - 0.36 or now > b.t0 + 0.5 or hash(b.t0 + c.slot) % 2 == 0:
+			continue
+		var from := Vector2(b.a.x, b.a.z)
+		var to := Vector2(b.b.x, b.b.z)
+		var q := Vector2(at.x, at.z)
+		var off := q - Geometry2D.get_closest_point_to_segment(q, from, to)
+		if off.length() < 5.0:
+			return off.normalized() if off.length() > 0.3 else (to - from).orthogonal().normalized()
+	return Vector2.ZERO
 
 
 # --- The entrance -------------------------------------------------------------------------------------------------------------
@@ -1012,7 +1037,7 @@ func go(kind: String, mark: Car) -> void:
 		"thump":
 			_do("thump", 3.9, 0.5, PackedVector3Array(), 0.0, 1.0)
 		"rest":
-			_do("rest", 4.6 - 1.4 * (1.0 - share()), 0.0, _addresses(6 + 2 * Net.players.size(), 9.0), 0.0, 1.0)
+			_do("rest", 4.6 - 1.4 * (1.0 - share()), 0.0, PackedVector3Array(), 7.0 + 2.0 * Net.players.size(), 1.0)
 		"roll":
 			var near: Array[Vector2] = []
 			for c in Game.cars.alive_cars():
@@ -1045,7 +1070,7 @@ func _addresses(n: int, wide: float) -> PackedVector3Array:
 
 ## Where somebody will be, if they keep doing what they are doing.
 func _ahead(c: Car, secs: float, share := randf_range(0.6, 1.0)) -> Vector3:
-	var p := c.global_position + c.linear_velocity * secs * share
+	var p := c.global_position + c.soon(secs * share, Game.horde.bends)
 	p.x = clampf(p.x, -206.0, 206.0)
 	p.z = clampf(p.z, -206.0, 206.0)
 	var g := Game.ground(p)
@@ -1085,6 +1110,43 @@ func during(now: float) -> void:
 				var p := d + Vector3(randf_range(0.5, 5.0), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
 				p.y = Game.ground(p)
 				Game.horde.spawn("grey" if _count % 4 == 0 else "infected", p, false)
+		"rest":
+			if _count < int(move.num) and u >= 0.5 + _count * minf(0.24, (move.secs - 1.4) / move.num):
+				_throw_out(_count, now + LEAD)
+				_count += 1
+
+
+## Host: the people who live in him throw out what they no longer need. Every other piece goes where somebody will be if they
+## change nothing, and the ones in between go where they would like to be instead.
+func _throw_out(i: int, t0: float) -> void:
+	var cars := Game.cars.alive_cars()
+	if cars.is_empty():
+		return
+	var c: Car = cars[i / 2 % cars.size()]
+	var far := (_xf * _towers[i % _towers.size()].mid).distance_to(c.global_position)
+	if far > 95.0:
+		return
+	var secs := clampf(0.8 + far * 0.016, 1.0, 2.2)
+	var at := _ahead(c, secs + LEAD, randf_range(0.85, 1.0))
+	if i % 2 == 1:
+		at += Vector3(randf_range(5.0, 10.0), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
+		at.x = clampf(at.x, -206.0, 206.0)
+		at.z = clampf(at.z, -206.0, 206.0)
+		at.y = Game.ground(at)
+	tell("out", [t0, i, at, secs])
+
+
+## Host: whatever he is doing, whoever sits behind his guns goes on shooting, and the fewer guns there are left the less often.
+func _pester(now: float) -> void:
+	if move.kind in ["guns", "lurch", "glide", "shake"]:
+		_pest = maxf(_pest, now + 1.2)
+		return
+	var left := _turrets.filter(func(p: Part) -> bool: return not p.broken).size()
+	if now < _pest or left == 0:
+		return
+	var wait := 1.5 if move.kind == "carousel" else lerpf(PESTER.x, PESTER.y, share())
+	_pest = now + wait * (1.6 - 0.1 * left) / (0.55 + 0.25 * Net.players.size()) * Difficulty.at().boss_rest
+	_shoot_somebody(now)
 
 
 static func _presses_in(m: Move) -> int:
@@ -1120,7 +1182,7 @@ func _shoot_somebody(now: float) -> void:
 	var best := -1
 	var bd := 1e9
 	for i in 6:
-		if _turrets[i].broken or _bursts.any(func(b: Burst) -> bool: return b.gun == i):
+		if _turrets[i].broken or _sprinkles(i) or _bursts.any(func(b: Burst) -> bool: return b.gun == i):
 			continue
 		var d := _turrets[i].foe.show.distance_to(c.global_position)
 		if d < bd:
@@ -1128,17 +1190,18 @@ func _shoot_somebody(now: float) -> void:
 			best = i
 	if best < 0:
 		return
-	# The strip runs along with the car and goes over it from behind: straight on is the worst way out.
+	# The strip runs along with the car and goes over it from behind: going on as before is the worst way out. It is no longer
+	# than that takes, or only every sixth shot would have to do with anybody.
 	var wait := 0.62
 	var first := LEAD + wait + bd / BOLT_SPEED
-	var bold := randf_range(0.85, 1.05)
+	var bold := randf_range(0.92, 1.04)
 	var at := _ahead(c, first, bold)
 	var last := _ahead(c, first + (BOLTS - 1) * BOLT_EVERY, bold)
-	var way := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z)
+	var way := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z).rotated(Vector3.UP, clampf(c.bend * Game.horde.bends * first, -2.4, 2.4))
 	way = way.normalized() if way.length() > 4.0 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-	way = way.rotated(Vector3.UP, randf_range(-0.4, 0.4))
-	var a := at - way * 5.0
-	var b := last + way * 5.0
+	way = way.rotated(Vector3.UP, randf_range(-0.15, 0.15))
+	var a := at - way * 2.4
+	var b := last + way * 2.4
 	a.y = maxf(Game.ground(a), at.y - 4.0)
 	b.y = maxf(Game.ground(b), last.y - 4.0)
 	tell("burst", [now + LEAD + wait, best, a, b])
@@ -1295,6 +1358,8 @@ func heard(what: String, args: Array) -> void:
 			_bursts.append(b)
 			if _bursts.size() == 1:
 				Sfx.at("servo_twitch", body.muzzle(b.gun), 0.0, 1.4)
+		"out":
+			_out_of_the_window(float(args[0]), int(args[1]), args[2], float(args[3]))
 		"press":
 			var p := Press.new()
 			p.hits = float(args[0])
@@ -1320,7 +1385,7 @@ func begin(m: Move) -> void:
 	_nth = 0
 	if m.kind in ["fall", "drop", "rest", "roll", "thump", "post"]:        # Also for somebody who came in while he was lying there.
 		down = true
-	if m.kind != "guns":
+	if m.kind in ["carousel", "lurch", "glide", "shake", "fall", "drop"]:
 		_bursts = _bursts.filter(func(b: Burst) -> bool: return b.fired > 0)
 	if m.kind in ["mail", "post"]:
 		for i in m.pts.size():
@@ -1434,7 +1499,8 @@ func _play(now: float, dt: float) -> void:
 		"fall":
 			_play_fall(now)
 		"rest":
-			_furniture(now)
+			if beat(0.3):
+				Sfx.dale("ll_down", 1, 16.0)
 		"thump":
 			_play_thump(now)
 		"roll":
@@ -1470,7 +1536,7 @@ func _look(now: float, dt: float) -> void:
 	if dead or down or c == null:
 		return
 	for i in 6:
-		if not _bursts.any(func(b: Burst) -> bool: return b.gun == i) and move.kind != "carousel":
+		if not _bursts.any(func(b: Burst) -> bool: return b.gun == i) and not _sprinkles(i):
 			body.aim(i, c.global_position, dt, 1.2)
 
 
@@ -1479,7 +1545,7 @@ func _look(now: float, dt: float) -> void:
 func _fire(gun: int, to: Vector3, late: float) -> void:
 	var tip := body.muzzle(gun)
 	var dir := (to - tip).normalized()
-	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * Game.horde.dmg_scale, late, "landlord")
+	Game.shots.foe_shot(Horde.KIND_PLASMA, tip, dir, BOLT_SPEED, 8.0 * sting(), late, "landlord")
 	Game.vfx.flash(tip, dir, 2.2, Color(0.65, 0.4, 1.0))
 
 
@@ -1503,6 +1569,11 @@ func _run_bursts(now: float, dt: float) -> void:
 			_bursts.remove_at(i)
 
 
+## While he turns every other gun waters the lawn. The ones in between go on looking for somebody.
+func _sprinkles(gun: int) -> bool:
+	return move.kind == "carousel" and gun % 2 == 0
+
+
 ## Turns like a lawn sprinkler. Everybody works out the same shots from the clock.
 func _carousel(now: float, dt: float) -> void:
 	var m := move
@@ -1511,7 +1582,7 @@ func _carousel(now: float, dt: float) -> void:
 		Sfx.at("ufo_beam_charge", pos, 4.0, 0.9)
 		Sfx.dale("ll_guns", 1, 18.0)
 	for i in 6:
-		if _turrets[i].broken:
+		if _turrets[i].broken or not _sprinkles(i):
 			continue
 		body.aim(i, _sprinkle(i, clampf(_t - 1.4, 0.0, SPRINKLES)), dt, 8.0)
 		while _sprinkled[i] < int(SPRINKLES / SPRINKLE) and _t >= 1.4 + _sprinkled[i] * SPRINKLE:
@@ -1519,7 +1590,7 @@ func _carousel(now: float, dt: float) -> void:
 			var late := (_t - 1.4 - u) / m.tempo
 			if late < 0.3:
 				_fire(i, _sprinkle(i, u), late)
-				if i % 2 == _sprinkled[i] % 2:
+				if _sprinkled[i] % 3 == 0:
 					Sfx.at("alien_shot", body.muzzle(i), -2.0, 0.75)
 			_sprinkled[i] += 1
 
@@ -1527,7 +1598,7 @@ func _carousel(now: float, dt: float) -> void:
 ## Where gun i shoots at that moment of it.
 func _sprinkle(i: int, u: float) -> Vector3:
 	var a := move.yaw0 + TAU * i / 6.0 + u * 0.62
-	var r := 37.0 - 22.0 * cos(TAU * (u / 4.4 + 0.5 * (i % 2)))
+	var r := 37.0 - 22.0 * cos(TAU * (u / 4.4 + i / 6.0))
 	var p := move.at + Vector3(-sin(a), 0.0, -cos(a)) * r
 	p.y = Game.ground(p)
 	return p
@@ -1722,26 +1793,18 @@ func _play_thump(_now: float) -> void:
 			squash(move.at, 19.0, 30.0, 17.0, 9.0, "estate")
 
 
-## The people who live in him throw out what they no longer need.
-func _furniture(now: float) -> void:
-	var m := move
-	if beat(0.3):
-		Sfx.dale("ll_down", 1, 16.0)
-	for i in m.pts.size():
-		var at := 0.5 + i * minf(0.24, (m.secs - 1.4) / m.pts.size())
-		if beat(at):
-			var t: Tower = _towers[i % _towers.size()]
-			var from := _xf * (t.mid + t.turn * Vector3(randf_range(-0.7, 0.7) * t.half.x, randf_range(-0.2, 0.8) * t.half.y, (t.half.z + 0.6) * (1.0 if i % 2 == 0 else -1.0)))
-			var far := from.distance_to(m.pts[i])
-			if far > 95.0:
-				continue
-			var secs := clampf(0.8 + far * 0.016, 1.0, 2.2)
-			var things := Shots.TENANTS.keys()
-			Game.shots.foe_lob(Horde.KIND_ROCK, from, m.pts[i], secs, 22.0 * Game.horde.dmg_scale, 3.2, now - (m.t0 + at / m.tempo), randf_range(1.35, 1.6), "tenants",
-				things[(i + int(m.t0 * 7.0)) % things.size()])
-			Game.vfx.warn(m.pts[i], 3.0, secs)
-			Sfx.at("window_break", from, 1.0)
-			Game.vfx.chunks("glass", from, (m.pts[i] - from).normalized() * 6.0, 9)
+## Everywhere: one piece of somebody's furniture, through a window that was shut.
+func _out_of_the_window(t0: float, i: int, to: Vector3, secs: float) -> void:
+	var late := Net.now() - t0
+	if dead or late > secs * 0.8:
+		return
+	var t: Tower = _towers[i % _towers.size()]
+	var from := _xf * (t.mid + t.turn * Vector3(randf_range(-0.7, 0.7) * t.half.x, randf_range(-0.2, 0.8) * t.half.y, (t.half.z + 0.6) * (1.0 if i % 2 == 0 else -1.0)))
+	var things := Shots.TENANTS.keys()
+	Game.shots.foe_lob(Horde.KIND_ROCK, from, to, secs, 22.0 * sting(), 3.2, late, randf_range(1.35, 1.6), "tenants", things[(i + int(move.t0 * 7.0)) % things.size()])
+	Game.vfx.warn(to, 3.0, secs - late)
+	Sfx.at("window_break", from, 1.0)
+	Game.vfx.chunks("glass", from, (to - from).normalized() * 6.0, 9)
 
 
 func _play_roll(now: float, _dt: float) -> void:

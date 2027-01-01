@@ -59,6 +59,7 @@ var big_scale := 1.0                  ## The big ones on top of that: one or two
 var dmg_scale := 1.0
 var pace := 1.0                       ## How fast they are, next to what stands in the table of enemies.
 var lead := Vector2(0.45, 1.0)        ## Where they shoot: 0 is where a car is, 1 is where it is going to be.
+var bends := 0.0                      ## ...and how much of a turn they have seen through: see Car.soon.
 var calm := false                      ## Between waves nobody attacks.
 
 var _next := 1
@@ -1372,7 +1373,7 @@ func send_home(f: Foe) -> void:
 
 ## Where somebody aims who shoots at a car that is so many seconds away for his bullet.
 func _ahead_of(c: Car, secs: float) -> Vector3:
-	return c.middle() + c.linear_velocity * secs * randf_range(lead.x, lead.y)
+	return c.middle() + c.soon(secs * randf_range(lead.x, lead.y), bends)
 
 
 ## A place on foot-friendly ground at some distance from a point, from which that point can be walked to.
@@ -1608,7 +1609,7 @@ func _strike(f: Foe, now: float) -> void:
 				_lob(f, KIND_ACID, hand, _lead(c, secs, 0.5) + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), secs, f.def.dmg, 3.4, now)
 		"leap":
 			var secs := clampf(Vector2(aim.x - f.pos.x, aim.z - f.pos.z).length() / 17.0, 0.3, 1.0)
-			var to := aim + c.linear_velocity * secs * 0.7 - f.pos
+			var to := aim + c.soon(secs * 0.7, bends) - f.pos
 			f.vel = Vector3(to.x / secs, clampf(to.y / secs + 11.0 * secs, 3.0, 17.0), to.z / secs)
 			_go(f, S.LEAP)
 		"boom":
@@ -1616,7 +1617,7 @@ func _strike(f: Foe, now: float) -> void:
 
 
 func _lead(c: Car, secs: float, how_much: float) -> Vector3:
-	var p := c.global_position + c.linear_velocity * secs * how_much
+	var p := c.global_position + c.soon(secs * how_much, bends)
 	p.x = clampf(p.x, -210, 210)
 	p.z = clampf(p.z, -210, 210)
 	p.y = maxf(data.height(p.x, p.z), c.global_position.y - 2.0) if absf(c.global_position.y - data.height(p.x, p.z)) < 12.0 else c.global_position.y
@@ -1656,7 +1657,7 @@ func _throw_rock(f: Foe, c: Car, now: float) -> void:
 	f.ready_at = now + 3.0
 	var hand := f.pos + Vector3(0, f.top() * 0.9, 0)
 	var secs := clampf(hand.distance_to(c.global_position) * 0.045, 0.7, 1.5)
-	_lob(f, KIND_ROCK, hand, c.global_position + c.linear_velocity * secs * 0.7, secs, 7.0, 1.6, now)
+	_lob(f, KIND_ROCK, hand, c.global_position + c.soon(secs * 0.7, bends), secs, 7.0, 1.6, now)
 
 
 ## A blow lands when its time comes, if the car on my screen is still in reach of the enemy on my screen.

@@ -117,6 +117,7 @@ static func tune(wave_: int, players_: int) -> void:
 	h.dmg_scale = sting(wave_) * (bite if wave_ < 2 * Run.WAVES else maxf(bite, 1.0)) * level.foe_dmg * HouseRules.of("foe_dmg")
 	h.pace = level.pace
 	h.lead = level.lead
+	h.bends = level.bends
 	h.calm = false
 
 
