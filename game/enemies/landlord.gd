@@ -532,6 +532,8 @@ func _physics_process(dt: float) -> void:
 		var run := Game.run
 		if run.phase in [Run.P.WAVE, Run.P.SHOP, Run.P.RISE]:
 			pilot.survey(get_world_3d().direct_space_state, 200 if run.phase == Run.P.RISE else 40)
+			if pilot.done:
+				_ready_to_mow()
 	elif awake and not dead and not down and Game.run.phase == Run.P.BOSS:
 		_steer(Net.now())
 		_pester(Net.now())
@@ -959,6 +961,7 @@ func fight() -> void:
 			pilot = LandlordPilot.new(Game.arena.map.data)
 		while not pilot.done:
 			pilot.survey(get_world_3d().direct_space_state, 4096)
+		_ready_to_mow()
 		pilot.goal = Vector2(_home.x, _home.z)
 		pilot.face = _home_yaw
 
@@ -1362,10 +1365,17 @@ func _think_down(now: float) -> void:
 	go("mow", c)
 
 
-## Host: up on his point, and off. It is over when he has no more spin left, and nobody knows yet when that is.
-func _wind_up(mark: Car) -> void:
+## Host: where there is room for him down there takes a while to find out, so he begins with that as soon as he knows how tall everything is.
+func _ready_to_mow() -> void:
 	if _top == null:
 		_top = TopPilot.new(pilot, Game.arena.map.data, _mow.way)
+		_top.survey()
+
+
+## Host: up on his point, and off. It is over when he has no more spin left, and nobody knows yet when that is.
+func _wind_up(mark: Car) -> void:
+	_ready_to_mow()
+	_top.finish()
 	_top.wind_up()
 	_do("mow", 999.0, 0.0, PackedVector3Array(), _falls, 1.0)
 	_free = INF

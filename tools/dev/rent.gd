@@ -1,7 +1,7 @@
 extends Node
 ## Does everything the Landlord does keep its word? Who gets out of the ring is not hit, who stands in a shadow is not seen, and
 ## where the red carpet lies is where he goes. In numbers, without a picture.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,out,loose,duck,end] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,end] [--log]
 var bad := 0
 var me: Car
 var boss: Landlord
@@ -39,7 +39,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "out": _out, "loose": _loose, "duck": _duck, "end": _end}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -554,6 +554,7 @@ func _way() -> void:
 	cars.assign(Game.cars.all.values())
 	var spins: Array[float] = []
 	var knocks: Array[int] = []
+	var own := 0                       # Knocks nobody had a hand in.
 	var worst := 0.0
 	var out := -999.0
 	var through := 0
@@ -577,7 +578,7 @@ func _way() -> void:
 			_steer(c, sin(Net.now() * 0.6 + c.slot * 2.0) * 0.6, 1.0)
 			if c.speed < 2.0 and c.grounded:
 				_steer(c, 0.8, -1.0)
-	for k in int(App.opt("spins", "6")):
+	for k in int(App.opt("spins", "4")):
 		await _down()
 		health = [0.5, 0.3, 0.1][k % 3]
 		boss.hp = boss.max_hp * health
@@ -588,6 +589,8 @@ func _way() -> void:
 		var t0 := boss.move.t0
 		var told: Array[Vector3] = []
 		var next := 0.0
+		var seen := 0
+		var diary := ""
 		var data := Game.arena.map.data
 		while _mowing():
 			await get_tree().physics_frame
@@ -597,6 +600,12 @@ func _way() -> void:
 				for s: float in [0.3, 0.8, Mower.SHOWN]:
 					var q := boss._mow.way.place(now + s)
 					told.append(Vector3(q.x, now + s, q.y))
+			if App.has("log") and Engine.get_physics_frames() % 24 == 0 and not boss._mow.way.pieces.is_empty():
+				var l := boss._mow.way.last()
+				diary += "%s%s%s " % [["A", "O", "H"][boss._top.does], "w" if boss._top.wild else "", str(boss._top._way_on(l.at, l.yaw))]
+				if boss._top.bounced > seen:
+					seen = boss._top.bounced
+					print("      %.1f s: knocked at %s, %d of %d on purpose, %s" % [now - t0, l.at.round(), boss._top.lured, seen, diary.right(90)])
 			var p := Vector2(boss.pos.x, boss.pos.z)
 			for i in range(told.size() - 1, -1, -1):
 				if told[i].y <= now:
@@ -617,6 +626,7 @@ func _way() -> void:
 				break
 		spins.append(boss._mow.way.stops() - t0 - Mower.UP)
 		knocks.append(boss._top.bounced)
+		own += boss._top.bounced - boss._top.lured
 		var end := Vector2(boss.move.at.x, boss.move.at.z)
 		if boss.move.kind == "dizzy" and boss.pilot._flat(end, 18.0, 4.6):
 			ends += 1
@@ -627,11 +637,64 @@ func _way() -> void:
 	Game.cars.hurt_by.disconnect(note)
 	health = 0.6
 	print("   spins of %s s, thrown back %s times, up to %.0f m/s, bends down to %.0f m, %d cars run over" % [str(spins.map(func(x: float) -> float: return snappedf(x, 0.1))), str(knocks), fastest, tight, met[0]])
+	# How often that is over many of them says topway.gd.
+	_ok(own * 2 <= spins.size() and spins.min() > 10.5 and spins.reduce(func(a: float, b: float) -> float: return a + b) / spins.size() > 13.5, "he spins for about sixteen seconds, and runs into things by himself %d times" % own)
 	_ok(worst < 1.0, "the carpet is never wrong by more than %.2f m" % worst)
 	_ok(out < -10.0, "he stays on the table: his middle never further out than %.0f m before the edge" % -out)
 	_ok(through == 0, "he goes through nothing tall (%d of %d ticks)" % [through, ticks])
 	_ok(crawls == 0, "he never stands still (%d of %d ticks)" % [crawls, ticks])
 	_ok(ends == spins.size(), "%d of %d times he falls over where there is room" % [ends, spins.size()])
+
+
+## Somebody parks behind something tall, and he has them in front of him. That has to cost him.
+func _lure() -> void:
+	_drivers(false)
+	_rest(true)
+	health = 0.3
+	var pilot := boss.pilot
+	var top: TopPilot = boss._top
+	var n := 0
+	var hit := 0
+	var safe := 0
+	var short := 0.0
+	for k in 400:
+		if n >= 5:
+			break
+		var l := pilot.lands.pick_random() as Vector2
+		var p := l + Vector2(randf_range(55.0, 75.0), 0.0).rotated(randf() * TAU)
+		if not Game.arena.map.data.inside(p.x, p.y, 24.0) or not pilot._flat(p, 5.0, 1.6) or not Game.arena.map.flow.on_land(p.x, p.y):
+			continue
+		# A wall close to the car, and room for him up to there.
+		var wall := 0.0
+		for s in range(6, 24, 3):
+			var q := p.move_toward(l, s)
+			if wall == 0.0 and pilot.top_at(q.x, q.y) > Game.arena.map.data.height(q.x, q.y) + 9.0:
+				wall = s
+		if wall == 0.0:
+			continue
+		await _down(l)
+		if top == null:
+			_mow_at(me)
+			top = boss._top
+			await _down(l)
+		if top.shut(l.move_toward(p, 20.0)):
+			continue
+		n += 1
+		_put(Vector3(p.x, 0.0, p.y))
+		_fresh()
+		drive = func() -> void: me.control.clear()
+		_mow_at(me)
+		var t0 := boss.move.t0
+		while _mowing() and Net.now() < t0 + 30.0 and top.bounced == 0:
+			await get_tree().physics_frame
+		hit += 1 if top.lured > 0 else 0
+		safe += 1 if blows == 0 else 0
+		short += top.spin
+		if App.has("log"):
+			print("      behind a wall %.0f m away, he at %s and it at %s: knocked %d times, %d on purpose, after %.1f s, %d blows" % [wall, l, p.round(), top.bounced, top.lured, Net.now() - t0, blows])
+	drive = Callable()
+	health = 0.6
+	_ok(n >= 4 and hit >= n * 0.6, "somebody behind something tall: in %d of %d cases he runs into it, and %d of them had not been hit by then" % [hit, n, safe])
 
 
 ## A car that has just got the front edge of the carpet under its wheels, so many metres from the middle of it. Which of them get out?

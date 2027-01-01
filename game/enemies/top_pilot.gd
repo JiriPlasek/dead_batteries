@@ -7,13 +7,33 @@ const ROUND := 32.0                    ## No tighter than this.
 const EDGE := 192.0                    ## So far out the edge of the table turns him round. His blades go up it a good bit.
 const SPIN := 16.0                     ## Seconds of it, if nothing gets in his way.
 const COSTS := 2.0                     ## What is gone of them every time something does.
-const HOME := 2.4                      ## With so much of it left he looks for a place to fall over.
+const HOME := 3.4                      ## With so much of it left he makes for a place to fall over...
+const OVER := 0.5                      ## ...and from here on he takes the next one that will do.
 const DOWN := 1.5                      ## So long that takes him.
 const SLOWEST := 30.0
 const FASTEST := 42.0
 ## How tall something may be so many metres from his middle before it is in his way: [within, so tall].
 const UNDER: Array[Vector2] = [Vector2(5.0, 4.0), Vector2(12.0, 5.0), Vector2(19.0, 7.0), Vector2(23.0, 8.5)]
 
+## How far he looks ahead: three bends one after the other, so many steps each. It has to be longer than he needs to turn round, or
+## he sees a hangar when it is too late to get past it.
+const TICK := 0.15
+const LEGS: Array[int] = [4, 7, 10]
+const FIRST: Array[float] = [0.0, 0.3, -0.3, 0.65, -0.65, 1.0, -1.0]
+const NEXT: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
+const THEN: Array[float] = [0.0, 1.0, -1.0]
+const WALL := 8.0                      ## What it is worth to him not to run into something...
+const BRINK := 14.0                    ## ...or off the table.
+const TIGHT := 0.35                    ## ...or to go along right beside it, for every step of it.
+const TRAPS: Array[float] = [9.0, 3.0, 0.0]    ## ...or to end up where there is no way on from, whatever he does, or only a tight one.
+const WINDS := 32                      ## So many ways to go are told apart when it is about that.
+const LATER: Array[float] = [1.0, 0.6, 0.3]    ## What all that counts for, by what there is from where the first of the three bends ends.
+const TEMPER := 1.3                    ## So long somebody can stay behind something before he goes for them all the same...
+const TEMPER_AT := 75.0                ## ...if they are no further away than this...
+const STAYS := 14.0                    ## ...and have not gone further than that meanwhile.
+const PATIENCE := 4.5                  ## Somebody who keeps driving about in there he leaves alone for longer, or for somebody else.
+const RAGES := 2.2                     ## It takes him so long to get over it if there is nothing to run into.
+const SULKS := 4.0                     ## After that he minds walls again for so long.
 enum Does {AIMS, GOES_ON, GOES_HOME}
 
 var way: TopWay
@@ -28,7 +48,29 @@ var _home_since := 0.0
 var _over := 0.0                       ## The bend he goes on in, when he has been through somebody.
 var _tops: LandlordPilot
 var _data: MapData
-var _shut := PackedByteArray()         ## 0: nobody has asked yet. 1: there is room for him. 2: there is not.
+var _shut := PackedByteArray()         ## 0: nobody has asked yet. 1: there is room for him. 2: there is not. 3: nor is there a table.
+var _room := PackedByteArray()         ## 0: nobody has asked yet. Otherwise 1 and how tall the things are he would lie on, see BEDS.
+var _lanes := PackedByteArray()        ## The same as _shut for looking ahead, and 4: there is room, but only just.
+var _goes := PackedByteArray()         ## For every square and every wind: 2 if he can go on from there for ever, 1 if he can but it is tight.
+var _task := -1
+var wild := false                      ## He has had enough of whoever it is, and no longer looks where he is going.
+var lured := 0                         ## For the tests: so many of the knocks were somebody's good idea.
+var _cross := 0.0                      ## Seconds he has not been able to get at whom he is after.
+var _stood := Vector2.INF              ## Where whoever it is has been lately...
+var _stood_at := 0.0                   ## ...and since when.
+var _wild_since := 0.0
+var _sulks := 0.0                      ## Until when he keeps his temper.
+var _bends: Array[float] = [0.0, 0.0, 0.0]     ## What he is going to do, as far as he knows...
+var _until: Array[float] = [0.0, 0.0]          ## ...and when he changes from one to the next.
+var _marks := PackedVector2Array()     ## Where whoever he is after will be, step by step.
+var _fars := PackedFloat32Array()      ## How far he gets in every step.
+var _p := Vector2.ZERO                 ## Where the last leg got to: see _leg.
+var _yaw := 0.0
+var _cost := 0.0
+var _near := 0.0
+var _in := false
+var _off := false
+var _later := 1.0
 
 
 func _init(tops: LandlordPilot, data: MapData, w: TopWay) -> void:
@@ -36,6 +78,117 @@ func _init(tops: LandlordPilot, data: MapData, w: TopWay) -> void:
 	_data = data
 	way = w
 	_shut.resize(LandlordPilot.G * LandlordPilot.G)
+	_room.resize(LandlordPilot.G * LandlordPilot.G)
+	_lanes.resize(LandlordPilot.G * LandlordPilot.G)
+	_fars.resize(LEGS[0] + LEGS[1] + LEGS[2] + 1)
+	_marks.resize(LEGS[0] + LEGS[1] + LEGS[2] + 1)
+
+
+## Before he comes down, and beside everything else: it takes some seconds, and nobody has those when he does. Nothing in here changes
+## anything but the tables of this pilot.
+func survey() -> void:
+	if _task < 0:
+		_task = WorkerThreadPool.add_task(_survey, false, "Where the Landlord can mow")
+
+
+func finish() -> void:
+	survey()
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -2
+		# He only comes down where he can get away from again.
+		var good := _tops.lands.filter(func(l: Vector2) -> bool: return leads_on(l))
+		if good.size() >= 6:
+			_tops.lands.assign(good)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+
+
+func _survey() -> void:
+	for i in _shut.size():
+		_lane(i)
+		_bed(i)
+	var out := _ways_on(_shut)
+	var sure := _ways_on(_lanes)
+	for i in out.size():
+		out[i] += sure[i]
+	_goes = out
+
+
+## From a square he goes on for a bit, in one of five bends. Where none of them leads to a square he can go on from there is no way on either,
+## and so on, until nothing changes any more. What is left is where he may go. Squares are coarse: whoever asks with _lanes
+## does not count what is right beside something as room, and can rely on the answer.
+func _ways_on(free: PackedByteArray) -> PackedByteArray:
+	var g := LandlordPilot.G
+	var far := TAU / WINDS * ROUND * 2.0
+	var past := PackedInt32Array()      # Per wind and bend: three squares on the way, and the last one.
+	for w in WINDS:
+		for b in 5:
+			for k in 4:
+				var o := arc(w, (b - 2) * 0.5 / ROUND, far * (k + 1) / 4.0) / LandlordPilot.C
+				past.append(roundi(o.y) * g + roundi(o.x))
+	var out := PackedByteArray()
+	out.resize(g * g * WINDS)
+	var todo := PackedInt32Array()
+	var open := PackedByteArray()       # Which of the five are free.
+	open.resize(out.size())
+	for i in g * g:
+		if free[i] != 1:
+			continue
+		for w in WINDS:
+			var k := w * 20
+			var can := 0
+			for b in 5:
+				if free[i + past[k + 3]] == 1 and free[i + past[k + 1]] == 1 and free[i + past[k]] == 1 and free[i + past[k + 2]] == 1:
+					can |= 1 << b
+				k += 4
+			if can:
+				open[i * WINDS + w] = can
+				out[i * WINDS + w] = 1
+				todo.append(i * WINDS + w)
+	while true:
+		var left := PackedInt32Array()
+		for s in todo:
+			var can := open[s]
+			var w := s % WINDS
+			var i := s / WINDS
+			var k := w * 20 + 3
+			var on := false
+			for b in 5:
+				if can & (1 << b) and out[(i + past[k + b * 4]) * WINDS + posmod(w + b - 2, WINDS)]:
+					on = true
+					break
+			if on:
+				left.append(s)
+			else:
+				out[s] = 0
+		if left.size() == todo.size():
+			break
+		todo = left
+	return out
+
+
+## The same for somebody who can choose which way to go.
+func leads_on(p: Vector2) -> bool:
+	var i := LandlordPilot._square(p.x, p.y) * WINDS
+	var k := _goes.find(2, i)
+	return k >= 0 and k < i + WINDS
+
+
+static func arc(wind: int, bend: float, far: float) -> Vector2:
+	return TopWay.arc(TAU * wind / WINDS, bend, far)
+
+
+func _way_on(p: Vector2, yaw: float) -> int:
+	return _goes[LandlordPilot._square(p.x, p.y) * WINDS + posmod(roundi(yaw * WINDS / TAU), WINDS)]
+
+
+## Is there surely a way on from there?
+func goes_on(p: Vector2, yaw: float) -> bool:
+	return _way_on(p, yaw) == 2
 
 
 ## A new spin.
@@ -45,6 +198,11 @@ func wind_up() -> void:
 	mark = -1
 	far_on = 0.0
 	bounced = 0
+	lured = 0
+	wild = false
+	_cross = 0.0
+	_sulks = 0.0
+	_until.fill(0.0)
 
 
 static func quick(share: float) -> float:
@@ -55,10 +213,40 @@ static func quick(share: float) -> float:
 
 ## Is there something under him, with his middle here, that is taller than his belly is high?
 func shut(p: Vector2) -> bool:
-	var i := LandlordPilot._square(p.x, p.y)
+	return _look_at(LandlordPilot._square(p.x, p.y)) == 2
+
+
+func _look_at(i: int) -> int:
 	if _shut[i] == 0:
-		_shut[i] = 2 if _offenders(i, true).size() > 0 else 1
-	return _shut[i] == 2
+		_shut[i] = 3 if _to_edge(Flow.centre(i)) < 1.0 else 2 if _offenders(i, true).size() > 0 else 1
+	return _shut[i]
+
+
+func _lane(i: int) -> int:
+	if _lanes[i] == 0:
+		var k := _look_at(i)
+		if k == 1:
+			var g := LandlordPilot.G
+			for o: int in [1, -1, g, -g, g + 1, g - 1, 1 - g, -1 - g]:
+				if i + o >= 0 and i + o < _shut.size() and _look_at(i + o) != 1:
+					k = 4
+					break
+		_lanes[i] = k
+	return _lanes[i]
+
+
+## What he could lie on with his middle here: [so much room, nothing taller than this].
+const BEDS: Array[Vector2] = [Vector2(23.0, 1.8), Vector2(23.0, 2.8), Vector2(23.0, 4.5), Vector2(12.0, 4.5)]
+
+## The first of them that is true here. 4: none.
+func _bed(i: int) -> int:
+	if _room[i] == 0:
+		var c := Flow.centre(i)
+		var k := 0
+		while k < BEDS.size() and not _tops._flat(c, BEDS[k].x, BEDS[k].y):
+			k += 1
+		_room[i] = k + 1
+	return _room[i] - 1
 
 
 ## The squares that stand in the way of him there.
@@ -130,51 +318,62 @@ func _pick(from: Vector2, yaw: float, cars: Array[Car]) -> Car:
 	return best
 
 
-## How he would have to turn to get from here to there: the bend of the circle that goes through both.
-static func _bend_to(from: Vector2, yaw: float, to: Vector2) -> float:
-	var d := to - from
-	var far := d.length()
-	if far < 1.0:
-		return 0.0
-	var off := angle_difference(yaw, atan2(-d.x, -d.y))
-	# It lies inside of his own bend: he has to get away from it first.
-	if absf(off) > 0.35 and far < 2.0 * ROUND * absf(sin(off)):
-		return 0.0 if absf(off) < 2.4 else signf(off) / ROUND
-	return clampf(2.0 * sin(clampf(off, -PI * 0.5, PI * 0.5)) / far, -1.0 / ROUND, 1.0 / ROUND)
+func _marked(cars: Array[Car]) -> Car:
+	for c in cars:
+		if c.slot == mark:
+			return c
+	return null
 
 
-func _where(p: TopWay.Piece, now: float, cars: Array[Car], fast: float) -> Vector2:
-	var from := p.place(p.end())
-	var yaw := p.heading(p.end())
+## Where he wants to be, now and for as long as he looks ahead: into _marks.
+func _where(from: Vector2, yaw: float, now: float, t0: float, cars: Array[Car], fast: float) -> void:
 	match does:
 		Does.GOES_HOME:
-			return _tops.land_near(Vector3(from.x, 0.0, from.y))
+			_marks.fill(_home(from, yaw))
+			return
 		Does.GOES_ON:
-			return from + TopWay.toward(yaw + _over) * 30.0
-	var c: Car = null
-	for o in cars:
-		if o.slot == mark:
-			c = o
+			for i in _marks.size():
+				_marks[i] = from + TopWay.toward(yaw + _over) * (fast * TICK * i + 12.0)
+			return
+	var c := _marked(cars)
 	if c == null:
 		c = _pick(from, yaw, cars)
 		if c == null:
-			return from + TopWay.toward(yaw + 0.3) * 30.0
+			for i in _marks.size():
+				_marks[i] = from + TopWay.toward(yaw + 0.3) * 30.0
+			return
 		mark = c.slot
+		_cross = 0.0
 		_bold = randf_range(0.7, 1.05)
-	var at := Vector2(c.global_position.x, c.global_position.z)
-	var secs := minf(p.end() - now + from.distance_to(at) / fast, 2.6) * _bold
-	var soon := c.soon(secs, Game.horde.bends)
-	var there := MapData.held(c.global_position + soon, EDGE)
-	at = Vector2(there.x, there.z)
-	var to := at - from
+	for i in _marks.size():
+		var there := MapData.held(c.global_position + c.soon(minf(t0 - now + TICK * i, 2.6) * _bold, Game.horde.bends), EDGE)
+		_marks[i] = Vector2(there.x, there.z)
+	var to := _marks[0] - from
 	if to.length() < 14.0 or to.length() < 34.0 and to.normalized().dot(TopWay.toward(yaw)) < 0.25:
 		# That was that one. A good way on, so that nobody is run over twice by the same turn.
 		does = Does.GOES_ON
 		was = mark
 		mark = -1
+		wild = false
 		far_on = randf_range(25.0, 40.0)
 		_over = randf_range(-0.25, 0.25)
-	return at
+		_where(from, yaw, now, t0, cars, fast)
+
+
+## The nearest place to lie down, as far as he can choose: he does not turn on the spot, and he needs a bit to run down.
+func _home(from: Vector2, yaw: float) -> Vector2:
+	var best := from
+	var least := 1e9
+	for l in _tops.lands:
+		if _look_at(LandlordPilot._square(l.x, l.y)) != 1:
+			continue
+		var d := l - from
+		var far := d.length()
+		var v := maxf(far, 28.0) + 30.0 * absf(angle_difference(yaw, atan2(-d.x, -d.y)))
+		if v < least:
+			least = v
+			best = l
+	return best
 
 
 ## Standing up: he is where he was, and looks for the way he is going to take. Towards somebody, if nothing tall is in between.
@@ -191,7 +390,7 @@ func stand(t0: float, at: Vector2, to: Car) -> TopWay.Piece:
 		var room := 0.0
 		while room < 60.0 and not shut(at + TopWay.toward(yaw + a) * (room + 4.0)) and _to_edge(at + TopWay.toward(yaw + a) * (room + 4.0)) > 2.0:
 			room += 4.0
-		var v := room / 60.0 - 0.28 * absf(angle_difference(0.0, a))
+		var v := room / 60.0 - 0.28 * absf(angle_difference(0.0, a)) + (1.0 if goes_on(at, yaw + a) else 0.0)
 		if v > best:
 			best = v
 			n.yaw = yaw + a
@@ -215,38 +414,23 @@ func grow(now: float, cars: Array[Car], share: float) -> TopWay.Piece:
 	if _runs_into(from, yaw):
 		_bounce(n)
 		yaw = n.yaw
+	elif _to_edge(from) < -5.0 and TopWay.toward(yaw).dot(MapData._outwards(from.x, from.y)) > 0.0:
+		# The edge is his bowl, and it is steep enough up there.
+		var out := MapData._outwards(from.x, from.y)
+		var w := TopWay.toward(yaw)
+		w = (w - out * (w.dot(out) + 0.45)).normalized()
+		yaw = atan2(-w.x, -w.y)
+		n.yaw = yaw
+		_until.fill(0.0)
 	if does != Does.GOES_HOME and spin <= HOME:
 		does = Does.GOES_HOME
+		wild = false
 		_home_since = n.t0
-	if does == Does.GOES_HOME and n.hit == Vector2.ZERO and _falls_over(n):
+	if does == Does.GOES_HOME and spin <= OVER and n.hit == Vector2.ZERO and _falls_over(n):
 		return n
 	n.v1 = move_toward(n.v0, fast, 34.0 * STEP)
-	var to := _where(l, now, cars, fast)
-	var want := _bend_to(from, yaw, to)
-	# A wall between him and somebody is somebody else's good idea. Anywhere else he goes round it.
-	var near := does == Does.AIMS and from.distance_to(to) < 36.0
-	var minds := 0.5 if near else 2.2
-	var best := 1e9
-	for k: float in [0.0, -0.35, 0.35, -0.7, 0.7, -1.0, 1.0, -2.0, 2.0]:
-		var bend := clampf(want + k / ROUND, -1.0 / ROUND, 1.0 / ROUND)
-		var cost := absf(bend - want) * ROUND
-		var p := from
-		var y := yaw
-		var t := 0.0
-		while t < 1.75:
-			var turn := bend if t < 0.45 else clampf(_bend_to(p, y, to), -1.0 / ROUND, 1.0 / ROUND)
-			var far := n.v1 * 0.1
-			p += TopWay.arc(y, turn, far)
-			y += turn * far
-			t += 0.1
-			if t < 0.45:
-				cost += _too_far_out(p, y) * 3.0
-			if _runs_into(p, y):
-				cost += minds * (1.85 - t)
-				break
-		if cost < best:
-			best = cost
-			n.bend = bend
+	_where(from, yaw, now, n.t0, cars, fast)
+	n.bend = _straight_for(from, yaw) if wild else _choose(from, yaw, n.t0, n.v0, fast)
 	# Up to whatever is in his way, and not into it.
 	var u := 0.0
 	while u < STEP - 0.001:
@@ -259,8 +443,175 @@ func grow(now: float, cars: Array[Car], share: float) -> TopWay.Piece:
 		far_on -= n.run(n.end())
 		if far_on <= 0.0:
 			does = Does.AIMS
+	_lose_temper(n, cars)
 	spin -= n.secs
 	return n
+
+
+## Whoever stays behind something tall is safe there, and he can see them. For a while he goes round it. Then he does not.
+func _lose_temper(n: TopWay.Piece, cars: Array[Car]) -> void:
+	var c := _marked(cars)
+	if c == null or does != Does.AIMS:
+		return
+	if wild:
+		if n.t0 > _wild_since + RAGES:
+			wild = false
+			_cross = 0.0
+			_sulks = n.t0 + SULKS
+		return
+	var d := n.at.distance_to(Vector2(c.global_position.x, c.global_position.z))
+	if _near < Mower.WIDE - 5.0:
+		_cross = 0.0
+		return
+	_cross += n.secs
+	var at := Vector2(c.global_position.x, c.global_position.z)
+	if at.distance_to(_stood) > STAYS:
+		_stood = at
+		_stood_at = n.t0
+	# He has to have them in front of him for that.
+	var faces := TopWay.toward(n.heading(n.end())).dot((at - n.at).normalized()) > 0.3
+	if faces and d < TEMPER_AT and n.t0 > _sulks and (_cross > TEMPER and n.t0 - _stood_at > TEMPER or _cross > PATIENCE):
+		wild = true
+		_wild_since = n.t0
+	elif _cross > 3.0 and cars.size() > 1:
+		# Somebody else, then.
+		was = mark
+		mark = -1
+
+
+# --- Which way round ----------------------------------------------------------------------------------------------------------
+
+## Three bends one after the other, every one of them tried, as far ahead as he needs to turn round. What he meant to do a moment ago is tried
+## first and has to be beaten: a way that was free stays free that way.
+func _choose(from: Vector2, yaw: float, t0: float, v0: float, fast: float) -> float:
+	var v := v0
+	for k in _fars.size():
+		var v1 := move_toward(v, fast, 34.0 * TICK)
+		_fars[k] = (v + v1) * 0.5 * TICK
+		v = v1
+	var best := 1e9
+	var near := 1e9
+	_in = _shut[LandlordPilot._square(from.x, from.y)] == 2
+	var inside := _in
+	_off = _look_at(LandlordPilot._square(from.x, from.y)) == 3
+	if _until[0] > t0 - 1.0:
+		_p = from
+		_yaw = yaw
+		_cost = 0.0
+		_near = 1e9
+		_later = 1.0
+		var on := true
+		for i in range(1, _marks.size()):
+			var t := t0 + (i - 1) * TICK
+			on = on and _leg(_bends[0] if t < _until[0] - 0.01 else _bends[1] if t < _until[1] - 0.01 else _bends[2], i, 1)
+			if on and i == LEGS[0]:
+				_dare()
+		if on:
+			_cost += TRAPS[_way_on(_p, _yaw)] * _later
+		best = _cost + _worth() - 0.25
+		near = _near
+	var found := false
+	var old := _bends[0] if t0 < _until[0] - 0.01 else _bends[1] if t0 < _until[1] - 0.01 else _bends[2]
+	for a in FIRST:
+		_p = from
+		_yaw = yaw
+		_cost = 0.05 * absf(a) + 0.1 * absf(a - old * ROUND)
+		_near = 1e9
+		_in = inside
+		_later = 1.0
+		var go := _leg(a / ROUND, 1, LEGS[0])
+		if go:
+			_dare()
+		var p1 := _p
+		var y1 := _yaw
+		var c1 := _cost
+		var n1 := _near
+		var in1 := _in
+		for b: float in (NEXT if go else THEN.slice(0, 1)):
+			_p = p1
+			_yaw = y1
+			_cost = c1
+			_near = n1
+			_in = in1
+			var on := go and _leg(b / ROUND, 1 + LEGS[0], LEGS[1])
+			var p2 := _p
+			var y2 := _yaw
+			var c2 := _cost
+			var n2 := _near
+			var in2 := _in
+			for c: float in (THEN if on else THEN.slice(0, 1)):
+				_p = p2
+				_yaw = y2
+				_cost = c2
+				_near = n2
+				_in = in2
+				if on and _leg(c / ROUND, 1 + LEGS[0] + LEGS[1], LEGS[2]):
+					_cost += TRAPS[_way_on(_p, _yaw)] * _later
+				var all := _cost + _worth()
+				if all < best:
+					best = all
+					near = _near
+					found = true
+					_bends[0] = a / ROUND
+					_bends[1] = b / ROUND
+					_bends[2] = c / ROUND
+	_near = near
+	if found:
+		_until[0] = t0 + LEGS[0] * TICK
+		_until[1] = _until[0] + LEGS[1] * TICK
+		return _bends[0]
+	return old
+
+
+## At the end of the first bend, which is the one he is about to take: what is there to go on from?
+func _dare() -> void:
+	var k := _way_on(_p, _yaw)
+	_cost += TRAPS[k]
+	_later = LATER[k]
+
+
+## Never mind what is in between.
+func _straight_for(from: Vector2, yaw: float) -> float:
+	var d := _marks[0] - from
+	var off := angle_difference(yaw, atan2(-d.x, -d.y))
+	_until.fill(0.0)
+	return clampf(2.0 * sin(clampf(off, -PI * 0.5, PI * 0.5)) / maxf(d.length(), 1.0), -1.0 / ROUND, 1.0 / ROUND)
+
+
+## How good it is to have come so close to where he wants to go.
+func _worth() -> float:
+	return clampf(_near - 7.0, 0.0, 110.0) * 0.05
+
+
+## Goes on in one bend, from step `i` on, and finds out what comes of it. False: that was as far as it goes.
+func _leg(bend: float, i: int, n: int) -> bool:
+	for k in n:
+		var far := _fars[i + k - 1]
+		_yaw += bend * far * 0.5
+		_p -= Vector2(sin(_yaw), cos(_yaw)) * far
+		_yaw += bend * far * 0.5
+		var d := _p.distance_to(_marks[i + k]) + (i + k) * 0.35
+		if d < _near:
+			_near = d
+		var at := clampi(int((_p.y + 224.0) / LandlordPilot.C), 0, LandlordPilot.G - 1) * LandlordPilot.G + clampi(int((_p.x + 224.0) / LandlordPilot.C), 0, LandlordPilot.G - 1)
+		var s := _lanes[at]
+		if s == 0:
+			s = _lane(at)
+		if s == 1:
+			_in = false
+		elif s == 4:
+			_in = false
+			_cost += TIGHT
+		elif s == 3:
+			# Out there already: back, and quickly.
+			_cost += 1.5
+			if not _off:
+				_cost += _later * BRINK * (1.3 - float(i + k) / _marks.size())
+				return false
+		elif not _in or _runs_into(_p, _yaw):
+			_cost += _later * WALL * (1.9 - float(i + k) / _marks.size())
+			return false
+	return true
 
 
 ## Thrown back, like the ball in a pinball machine.
@@ -279,7 +630,10 @@ func _bounce(n: TopWay.Piece) -> void:
 		var room := 0.0
 		while room < 44.0 and not _runs_into(n.at + d * (room + 4.0), yaw + a):
 			room += 4.0
-		var v := room / 44.0 - absf(a) * 0.35 - _too_far_out(n.at + d * 8.0, yaw + a) * 0.5
+		var v := room / 44.0 - absf(a) * 0.35 - minf(_too_far_out(n.at + d * 8.0, yaw + a), 12.0) * 0.5
+		for s: float in [8.0, 16.0, 26.0]:
+			if room >= s - 4.0 and goes_on(n.at + d * s, yaw + a):
+				v += 0.5
 		if v > best:
 			best = v
 			found = yaw + a
@@ -287,6 +641,13 @@ func _bounce(n: TopWay.Piece) -> void:
 	n.hit = out
 	n.v0 = maxf(n.v0 * 0.72, 18.0)
 	bounced += 1
+	if wild:
+		wild = false
+		_sulks = n.t0 + SULKS
+	if n.t0 <= _sulks:
+		lured += 1
+	_cross = 0.0
+	_until.fill(0.0)
 	spin -= COSTS
 
 
@@ -294,8 +655,7 @@ func _bounce(n: TopWay.Piece) -> void:
 func _falls_over(n: TopWay.Piece) -> bool:
 	# The longer he has been looking the less he minds what he lies on.
 	var looked := n.t0 - _home_since
-	var tall := 1.8 if looked < 2.5 else 2.8 if looked < 5.0 else 4.5
-	var room := 23.0 if looked < 8.0 else 12.0
+	var least := 0 if looked < 4.0 else 1 if looked < 5.5 else 2 if looked < 8.0 else 3
 	var far := n.v0 * DOWN * 0.5
 	for k: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
 		var ok := true
@@ -303,7 +663,7 @@ func _falls_over(n: TopWay.Piece) -> bool:
 			var p := n.at + TopWay.arc(n.yaw, k / ROUND, far * s)
 			ok = ok and not _runs_into(p, n.yaw + k / ROUND * far * s) and _to_edge(p) > 4.0
 		var end := n.at + TopWay.arc(n.yaw, k / ROUND, far)
-		if ok and (_tops._flat(end, room, tall) or looked > 12.0):
+		if ok and (_bed(LandlordPilot._square(end.x, end.y)) <= least and (leads_on(end) or looked > 5.0) or looked > 12.0):
 			n.secs = DOWN
 			n.v1 = 0.0
 			n.bend = k / ROUND
