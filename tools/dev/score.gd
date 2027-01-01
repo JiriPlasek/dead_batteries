@@ -1,7 +1,8 @@
 extends Node
 ## His music in two parts, in numbers: does the second one begin on a bar line, at the same moment for everybody, and is he
 ## back to what everybody gets when there is none? Two other pieces stand in for his, in memory only.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh tools/dev/score.gd
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/score.gd
+## GUARDS enemies/landlord_score.gd audio/sfx.gd :: -t 300
 const Score := preload("res://enemies/landlord_score.gd")
 
 var bad := 0

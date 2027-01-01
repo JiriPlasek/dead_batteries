@@ -1,6 +1,7 @@
 extends Node
 ## Where the Landlord goes while he spins, without him: only TopPilot and cars that are pushed along by hand. Hundreds of spins in a minute.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 100 tools/dev/topway.gd [--spins=150] [--people=4] [--map] [--log] [--lured]
+## GUARDS enemies/top_ enemies/landlord_pilot.gd maps/map_data.gd maps/area :: -t 300 --alone --spins=40
 ## --map draws where there is no room for him. --lured: everybody stands behind something tall, and waits.
 var bad := 0
 var boss: Landlord
@@ -64,6 +65,8 @@ func _series(top: TopPilot, lured: bool) -> void:
 	var met := 0
 	var us := 0
 	var worst := 0
+	var stands := 0
+	var stood := 0
 	var grown := 0
 	var slow := 0
 	var slow_ones: Dictionary[String, int] = {}
@@ -78,7 +81,11 @@ func _series(top: TopPilot, lured: bool) -> void:
 			_somewhere(i)
 			hides[i] = _flat(cars[i])
 		var at := boss.pilot.lands.pick_random() as Vector2
+		var gets_up := Time.get_ticks_usec()
 		way.add(top.stand(nows, at, cars[k % cars.size()]), nows)
+		gets_up = Time.get_ticks_usec() - gets_up
+		stands += gets_up
+		stood = maxi(stood, gets_up)
 		var share: float = [0.5, 0.3, 0.1][k % 3]
 		var peace := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 		while way.stops() == INF and nows < 140.0 + k * 100.0:
@@ -136,7 +143,7 @@ func _series(top: TopPilot, lured: bool) -> void:
 	var good := through == 0 and out < -5.0 and (lured or own <= n * 0.05 and total / n > 14.5)
 	bad += 0 if good else 1
 	print("   %s: %d times he ran into something nobody had led him to" % ["ok" if good else "BAD", own])
-	print("   through something tall %d, furthest out %.0f m, over somebody %.1f times in a spin, %.2f ms for a piece, %.1f at most, %.2f %% over 8" % [through, out, met / float(n), us * 0.001 / grown, worst * 0.001, 100.0 * slow / grown])
+	print("   through something tall %d, furthest out %.0f m, over somebody %.1f times in a spin, %.2f ms for a piece, %.1f at most, %.2f %% over 8, %.1f to get up, %.1f at most" % [through, out, met / float(n), us * 0.001 / grown, worst * 0.001, 100.0 * slow / grown, stands * 0.001 / n, stood * 0.001])
 
 
 func _flat(c: Car) -> Vector2:

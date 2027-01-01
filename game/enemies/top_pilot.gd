@@ -39,6 +39,8 @@ const AT_LEAST := 6                    ## ...and so many of them it has to have,
 const HOPS := 15                       ## ...and no more than that.
 const OUTS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
 const SPOTS := 10                      ## So often he looks under him in each of them.
+const NOT_YET := -1
+const DONE := -2
 enum Does {AIMS, GOES_ON, GOES_HOME}
 
 var way: TopWay
@@ -57,7 +59,7 @@ var _shut := PackedByteArray()         ## 0: nobody has asked yet. 1: there is r
 var _room := PackedByteArray()         ## 0: nobody has asked yet. Otherwise 1 and how tall the things are he would lie on, see BEDS.
 var _lanes := PackedByteArray()        ## The same as _shut for looking ahead, and 4: there is room, but only just.
 var _goes := PackedByteArray()         ## For every square and every wind: 2 if he can go on from there for ever, 1 if he can but it is tight.
-var _task := -1
+var _task := NOT_YET
 var wild := false                      ## He has had enough of whoever it is, and no longer looks where he is going.
 var lured := 0                         ## For the tests: so many of the knocks were somebody's good idea.
 var _cross := 0.0                      ## Seconds he has not been able to get at whom he is after.
@@ -105,7 +107,7 @@ func _init(tops: LandlordPilot, data: MapData, w: TopWay) -> void:
 ## Before he comes down, and beside everything else: it takes some seconds, and nobody has those when he does. Nothing in here changes
 ## anything but the tables of this pilot.
 func survey() -> void:
-	if _task < 0:
+	if _task == NOT_YET:
 		_task = WorkerThreadPool.add_task(_survey, false, "Where the Landlord can mow")
 
 
@@ -113,7 +115,7 @@ func finish() -> void:
 	survey()
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -2
+		_task = DONE
 		# He only comes down where he can get away from again.
 		if _good.size() >= 6:
 			_tops.lands.assign(_good)

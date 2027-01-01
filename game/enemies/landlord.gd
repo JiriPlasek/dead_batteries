@@ -1515,8 +1515,8 @@ func catch_up(peer: int) -> void:
 	if down:
 		Game.horde.tell_boss_to(peer, "down", [_fell])
 	else:
-		for l in flight.legs:
-			Game.horde.tell_boss_to(peer, "leg", l.pack())
+		for i in flight.legs.size():
+			Game.horde.tell_boss_to(peer, "leg", flight.legs[i].pack() + [i == 0])
 	if dead:
 		Game.horde.tell_boss_to(peer, "move", move.pack())
 	super(peer)
@@ -1542,6 +1542,8 @@ func catch_up(peer: int) -> void:
 func heard(what: String, args: Array) -> void:
 	match what:
 		"leg":
+			if args.size() > 8 and args[8]:
+				flight.legs.clear()        # Somebody who has just come in thinks he still is where he hung.
 			flight.add(FlightPath.Leg.unpack(args), Net.now())
 		"down":
 			down = true

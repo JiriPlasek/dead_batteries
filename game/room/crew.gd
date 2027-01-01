@@ -399,6 +399,8 @@ func _mind(q: Seat, dt: float) -> void:
 ## After the clip has had its say: bends over the rim until the arm is long enough, and holds the car.
 func _after(dt: float, q: Seat) -> void:
 	var p := q.person
+	if p == null:
+		return                                  # They have just left the table.
 	if q.bow > 0.01 or q.lie > 0.01:
 		p.bow(q.bow, q.lie)
 	if not q.bending:
