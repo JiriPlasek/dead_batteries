@@ -3,7 +3,7 @@ extends Node
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/act.gd --people=4 --seed=1 [--from=boss --money=900] [--stage=0]
 ##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
 ##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
-##   things in between, but --without=rent_book.
+##   things in between, but --without=rent_book. --absent=strider,rat: these do not come at all.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -30,6 +30,8 @@ func _ready() -> void:
 	Net.by_steps = OS.has_feature("headless") or DisplayServer.get_name() == "headless"
 	var people := int(App.opt("people", "4"))
 	Profile.data["car"] = App.opt("car", "repo")
+	for id in App.opt("absent", "").split(",", false):
+		Content.enemies[id].from_wave = 99
 	Net.host(false)
 	for i in people - 1:
 		Net.add_bot()

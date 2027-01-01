@@ -1,7 +1,8 @@
 extends Node
 ## Those who live on the floor, photographed from the player's camera while they do what they do.
 ##   bash tools/dev/run.sh -t 300 tools/dev/folkshow.gd [--who=roach,spider] [--hud] [--dark] [--wave=8] [--every=0.25] [--n=12]
-## The pictures are shots/dev/folk_<who>_<what>_<nn>.jpg. tools/dev/sheet.py puts several of them on one sheet.
+## The pictures are shots/dev/folk_<who>_<what>_<nn>.jpg, with --dark (the lamp is off) folk_dark_<who>_... tools/dev/sheet.py puts
+## several of them on one sheet.
 ## GODOT_ARGS="--fixed-fps 60" and --steps: the game waits while a picture is taken, so that it shows exactly the moment asked for.
 ## With GODOT_ARGS="--headless --fixed-fps 120" it writes down what is there instead, and pencil.py draws it.
 const OUT := "C:/github/personal/dead_batteries/shots/dev/folk_"
@@ -117,7 +118,7 @@ func _shot(what: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		pencil.call("take", "%s_%02d" % [what, k])
 		return
-	await App.shot("%s%s_%02d.jpg" % [OUT, what, k])
+	await App.shot("%s%s%s_%02d.jpg" % [OUT, "dark_" if App.has("dark") else "", what, k])
 
 
 ## So many pictures, one after the other, of whatever goes on.

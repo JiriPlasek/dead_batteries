@@ -3,7 +3,7 @@ extends Node3D
 ## Where the rat comes up through the floor of the shop, or goes back under it. The lino there is older than its owner and as stiff
 ## as slate: first it rises like a lid and cracks from the middle outwards, then it breaks open along these cracks. As soon as the
 ## rat is through, what was below falls in behind it, so that nobody ever drives across a hole. The plates stay standing round it
-## until somebody comes past. How far each of them stands open is worked out in the shader.
+## until somebody gets at them. How far each of them stands open is worked out in the shader.
 
 const STAYS := 24.0
 const SHUTS := 2.5
@@ -152,6 +152,12 @@ func _driven_over() -> bool:
 		var off := c.global_position - position
 		if absf(off.y) < 1.8 and Vector2(off.x, off.z).length() < (HALF.y + 1.2) * _size:
 			return true
+	# The one who has made it stands right in the middle of it. Straight ahead nothing is in its way, but round it goes through them.
+	for f: Foe in Game.horde.folk.rats.mine:
+		for p in f.spine:
+			var q := to_local(p)
+			if not f.under and absf(q.x) > 0.9 and Vector2(q.x / 3.3, q.z / 4.2).length_squared() < 1.0:
+				return true
 	return false
 
 
