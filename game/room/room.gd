@@ -20,6 +20,7 @@ const TABLE_LAMP: Dictionary[String, Array] = {"desert": [1.0, Color.WHITE], "ar
 var cam := RoomCam.new()
 var noises := RoomNoises.new()
 var change := SceneChange.new()
+var trophies := Trophies.new()
 var lamp_level := 1.0
 var lamp_tone := Color.WHITE
 var env := Environment.new()
@@ -71,6 +72,7 @@ func build() -> void:
 	_lights()
 	_quality()
 	add_child(noises)
+	add_child(trophies)
 
 
 func _air() -> void:
@@ -400,5 +402,5 @@ func _drop_mini(s: int) -> void:
 func view(id: String, focus := 0.0) -> RoomCam.View:
 	for c: Dictionary in info.get("cameras", []):
 		if str(c["id"]) == id:
-			return RoomCam.View.of(_v(c["at"]), _v(c["look"]), float(c["fov"]), focus)
+			return trophies.into_view(id, RoomCam.View.of(_v(c["at"]), _v(c["look"]), float(c["fov"]), focus))
 	return RoomCam.View.of(Vector3(3.4, 1.95, 6.4), Vector3(-0.6, 0.6, -0.6), 50.0, focus)

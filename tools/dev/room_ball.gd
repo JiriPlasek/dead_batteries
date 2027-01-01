@@ -2,6 +2,8 @@ extends Node
 ## What a polished thing sees that is held up on the open floor of the room: all the way round, as six squares. Nothing in
 ## the room reflects by itself, so the cup brings this picture along (game/room/silver.gdshader).
 ##   tools/dev/run.sh -t 60 -r 640x360 tools/dev/room_ball.gd && .cache/venv/Scripts/python.exe tools/board_pictures.py ball
+## Another place, in the light the room has when nobody has won anything yet, for what stands there (game/room/trophies.gd):
+##   tools/dev/run.sh -t 60 -r 640x360 tools/dev/room_ball.gd --at=0.6,1.05,3.59 && ... tools/board_pictures.py ball=trophy_ball
 const SIDE := 512
 
 
@@ -10,8 +12,9 @@ func _ready() -> void:
 	var room := Game.room
 	Game.crew.open_shop()
 	room.enter()
-	room.dim(1, 0.55)
-	room.dim(2, 0.40)
+	if not App.has("at"):
+		room.dim(1, 0.55)
+		room.dim(2, 0.40)
 	var env := room.env.duplicate() as Environment
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 1.0
@@ -33,6 +36,9 @@ func _ready() -> void:
 	v.add_child(cam)
 	cam.current = true
 	var at := Finale.SPOT + Vector3(0, 2.0, 0)
+	if App.has("at"):
+		var a := App.opt("at").split_floats(",")
+		at = Vector3(a[0], a[1], a[2])
 	var ways: Array[Array] = [[Vector3.RIGHT, Vector3.UP], [Vector3.LEFT, Vector3.UP], [Vector3.UP, Vector3.BACK], [Vector3.DOWN, Vector3.FORWARD], [Vector3.BACK, Vector3.UP], [Vector3.FORWARD, Vector3.UP]]
 	for i in 6:
 		cam.look_at_from_position(at, at + (ways[i][0] as Vector3), ways[i][1])
