@@ -131,19 +131,17 @@ func _flat() -> void:
 		await get_tree().physics_frame
 		t += 1.0 / 120.0
 	_ok(me.going_flat and me.battery < me.build.battery - 20.0, "then the battery goes (%.0f of %.0f)" % [me.battery, me.build.battery])
-	var down := -1.0
-	while t < level.nerve + 60.0 and down < 0.0:
+	while t < level.nerve + 40.0:
 		_hold_them()
 		run.nerve.watch(1.0 / 120.0)
 		await get_tree().physics_frame
 		t += 1.0 / 120.0
-		if not me.alive:
-			down = t
-	_ok(down > 0.0, "and then the car (%.0f s after the last blow)" % down)
-	_ok(Content.culprit(Nerve.CAUSE) == "running away", "Killed by %s" % Content.culprit(Nerve.CAUSE))
-	Game.cars.revive(0, 1.0)
+	_ok(me.alive and me.hp >= me.max_hp() - 0.01, "and that is all it costs: %.0f of %.0f health after %.0f s" % [me.hp, me.max_hp(), t])
+	_ok(me.battery <= 0.0, "there is nothing left in it")
+	me.control.boost = true
 	await _secs(0.3)
-	me.safe = 0.0
+	_ok(not me.boosting, "so there is no nitro")
+	me.control.boost = false
 	run.nerve.quiet[0] = level.nerve + 1.0
 	run.nerve.watch(0.01)
 	_ok(me.going_flat, "flat again")

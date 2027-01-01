@@ -10,6 +10,13 @@ const VIEW: Dictionary[String, Vector4] = {
 	"bat": Vector4(20, 20, 50, 1.0), "prybar": Vector4(20, 70, 40, 1.0), "plunger": Vector4(20, 10, 30, 1.0), "steel_toes": Vector4(70, 20, 40, 1.0),
 	"katana": Vector4(90, 20, 25, 1.0), "manhole": Vector4(-8, 58, 0, 1.0), "knife_drawer": Vector4(80, 60, 40, 1.0), "saucer_tap": Vector4(120, 20, 20, 1.0),
 	"earls_boot": Vector4(118, 14, 0, 1.0), "earls_hat": Vector4(148, 16, -8, 1.0), "earls_smoke": Vector4(60, 24, 28, 1.0),
+	"tea": Vector4(-24, 24, 0, 1.0),
+}
+
+## Sets come laid out in a row. What is wanted of them, and where it stands: [piece, where, turned by].
+const LAID: Dictionary[String, Array] = {
+	"tea": [["tea_set_01_teapot_01", Vector3.ZERO, 90.0], ["tea_set_01_teapot_01_lid", Vector3(0, 0.0015, 0), 90.0],
+		["tea_set_01_saucer_circular_03", Vector3(0.075, 0, 0.145), 0.0], ["tea_set_01_cup_small_01", Vector3(0.075, 0.008, 0.145), 150.0]],
 }
 
 ## Trophies are cut off the man himself: whole pieces, and what hangs on these bones of the rest of him. His cigarette is
@@ -80,10 +87,24 @@ func _ready() -> void:
 		if node == null:
 			print("NO MODEL ", id)
 			continue
+		if LAID.has(id):
+			_lay(node, LAID[id])
 		await _take(id, node, VIEW.get(id, Vector4(-35, 22, 0, 1.0)))
 		n += 1
 	print("ICONS ", n)
 	get_tree().quit()
+
+
+func _lay(set_: Node3D, want: Array) -> void:
+	for n in set_.find_children("*", "MeshInstance3D", true, false):
+		var used := false
+		for w: Array in want:
+			if str(n.name) == w[0]:
+				used = true
+				(n as Node3D).position = w[1]
+				(n as Node3D).rotation_degrees.y = w[2]
+		if not used:
+			n.free()
 
 
 func _scan(model: String) -> Node3D:

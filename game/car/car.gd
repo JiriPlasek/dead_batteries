@@ -51,6 +51,7 @@ var ground_normal := Vector3.UP
 var speed := 0.0                    ## Along the nose, signed.
 var sideways := 0.0
 var air_time := 0.0
+var turned := Vector3.ZERO         ## How far it has turned about its own axes since it left the ground. What a flip does by itself is not in it.
 var top_height := 0.0
 var sliding := false
 var boosting := false
@@ -192,7 +193,8 @@ func refresh(full := false) -> void:
 ## What it has left and what it has used up, for the car that is put down in its place...
 func left_over() -> Dictionary:
 	return {"hp": hp, "battery": battery, "airbags": airbags, "lives": lives_used, "dents": dents, "at": Net.now(),
-		"stock": arsenal.special_stock if arsenal else 1, "cool": arsenal.special_cool if arsenal else 0.0}
+		"stock": arsenal.special_stock if arsenal else 1, "cool": arsenal.special_cool if arsenal else 0.0,
+		"toll": arsenal.toll if arsenal else 0, "gift": arsenal.gift if arsenal else false}
 
 
 ## ...which goes on where the other one stopped. Its special has been charging in the meantime.
@@ -205,6 +207,8 @@ func take_over(d: Dictionary) -> void:
 	if arsenal:
 		arsenal.special_stock = mini(int(d["stock"]), arsenal.special_max())
 		arsenal.special_cool = maxf(0.0, float(d["cool"]) - (Net.now() - float(d["at"])))
+		arsenal.toll = int(d["toll"])
+		arsenal.gift = bool(d["gift"])
 
 
 ## Once a tick, for every car at the table, whoever drives it: is it going round in circles?
@@ -284,6 +288,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	var dt := s.step
 	if _teleport:
 		_teleport = false
+		turned = Vector3.ZERO
 		s.transform = _want_xf
 		s.linear_velocity = _want_v
 		s.angular_velocity = Vector3.ZERO
@@ -392,6 +397,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		_over = 0.0
 		_over_done = false
 		air_time = 0.0
+		turned = Vector3.ZERO
 		_coyote = T.COYOTE
 		top_height = xf.origin.y
 		if _since_jump > 0.12:
@@ -651,6 +657,7 @@ func _fly(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) -> v
 		var tumble := Vector2(p, y).limit_length(most)
 		r = clampf(r, -T.MAX_ROLL * maxf(1.0, A), T.MAX_ROLL * maxf(1.0, A))
 		av = b.x * tumble.x + b.y * tumble.y + b.z * r
+		turned += Vector3(tumble.x, tumble.y, r) * dt
 		_rot_idle = _rot_idle + dt if absf(pitch) + absf(yaw) + absf(roll) < 0.12 else 0.0
 		if (Settings.on("game/air_assist") or slot != Net.my_slot) and _rot_idle > 0.12 and alive:
 			_level_t -= dt

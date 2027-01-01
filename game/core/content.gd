@@ -66,13 +66,13 @@ static func _build_cars() -> void:
 		"Double ram damage. Hard to shove.", "special_stomper", "boomstick",
 		{"hp": 190.0, "mass": 1.9, "speed": 0.92, "accel": 0.9, "turn": 0.94, "air": 0.8, "size": Vector3(2.5, 2.1, 4.4)})
 	_car("mr_drippy", "Mr Drippy", "Ice cream van", "Failed eleven hygiene inspections. Passed one, by post.",
-		"Friends within {18m} slowly heal.", "special_freezer", "glue_gun",
+		"In a fight, friends within {18m} heal 1% every 3 seconds. The van itself heals a third of that.", "special_freezer", "glue_gun",
 		{"hp": 150.0, "mass": 1.35, "speed": 0.95, "accel": 0.95, "turn": 0.98, "size": Vector3(2.0, 2.1, 4.4)})
 	_car("last_ride", "Last Ride", "Hearse", "One careful owner at a time.",
-		"Every 25th kill makes your next special free.", "special_coffin", "nail_gun",
+		"Every 40th kill makes your next special free.", "special_coffin", "nail_gun",
 		{"hp": 140.0, "mass": 1.3, "speed": 0.98, "turn": 0.95, "size": Vector3(1.9, 1.5, 4.7)})
 	_car("low_life", "Low Life", "Lowrider", "Three grand of hydraulics in a four hundred pound car.",
-		"A third jump. Flips and tricks charge the battery.", "special_subwoofer", "staple_gun",
+		"A third jump. Flips and whole turns in the air charge the battery.", "special_subwoofer", "staple_gun",
 		{"hp": 115.0, "mass": 1.05, "air": 1.15, "battery": 115.0, "size": Vector3(1.9, 1.15, 4.4)})
 
 
@@ -308,6 +308,7 @@ static func _build_items() -> void:
 	_item("first_aid", "First Aid Box", Rarity.COMMON, "medical_box", "Heal 12% at the start of a wave.", "Contains one plaster and a leaflet.", {"wave_heal": 0.12})
 	_item("tape_measure", "Tape Measure", Rarity.COMMON, "measuring_tape_01", "+12% blast size.", "Measured twice. Cut everyone.", {"aoe%": 12.0})
 	_item("adrenaline", "Tyre Pump", Rarity.COMMON, "tire_pump", "+7% damage.", "Everything is under more pressure now.", {"dmg%": 7.0})
+	_item("tea", "Pot of Tea", Rarity.COMMON, "tea_set_01", "In a fight, heal 8% a minute.", "It fixes nothing. You just stop minding.", {"brew": 0.08}, 3)
 	# Uncommon: they start to do things.
 	_item("frayed_wiring", "Frayed Wiring", Rarity.UNCOMMON, "circuit_board", "+4% critical hit chance. Critical hits arc to 2 more enemies for half the damage, as electricity.", "Passed inspection. By Dale.", {"arc": 2.0, "crit": 0.04})
 	_item("lighter", "Somebody's Lighter", Rarity.UNCOMMON, "vintage_lighter", "12% chance on hit to set enemies on fire.", "Engraved: 'To Brian'. You are not Brian.", {"ignite": 0.12})
@@ -320,10 +321,11 @@ static func _build_items() -> void:
 	_item("burnt_rubber", "Burnt Rubber", Rarity.UNCOMMON, "old_tyre", "Powerslides leave a trail of fire.", "Tread depth: philosophical.", {"trail": 1.0})
 	_item("duck", "Rubber Duck", Rarity.UNCOMMON, "rubber_duck_toy", "8% chance to ignore a hit completely.", "Quack.", {"dodge": 0.08}, 5)
 	_item("steel_toes", "Sledgehammer", Rarity.UNCOMMON, "sledgehammer_01", "Flips hit 80% harder and give 8 battery per hit.", "The precision instrument.", {"flip%": 80.0, "flip_batt": 8.0})
-	_item("sprinkler", "Garden Sprinkler", Rarity.UNCOMMON, "garden_sprinkler_01", "Friends near you heal when you kill something.", "Every drop counts. Not all of it is water.", {"share_heal": 1.0})
+	_item("sprinkler", "Garden Sprinkler", Rarity.UNCOMMON, "garden_sprinkler_01", "Every third kill heals you and friends within {20m} by 1.", "Every drop counts. Not all of it is water.", {"share_heal": 1.0}, 3)
 	_item("manhole", "Manhole Cover", Rarity.UNCOMMON, "water_manhole_cover", "Press {use} in the air to come down like one. Every further one hits 50% harder.", "Somebody is going to miss this. Briefly.", {"slam": 1.0})
 	_item("eat_me", "Eat Me", Rarity.UNCOMMON, "carrot_cake", "+18% size, +30% health, +25% ram damage, -8% speed.", "It says so on the label. It does not say when to stop.", {"size": 0.18, "hp%": 30.0, "ram%": 25.0, "speed%": -8.0}, 3)
 	_item("drink_me", "Drink Me", Rarity.UNCOMMON, "plastic_bottle_gallon", "-15% size, +12% speed and acceleration.", "It was cold in there.", {"size": -0.15, "speed%": 12.0, "accel%": 12.0}, 3)
+	_item("petrol", "Other People's Petrol", Rarity.UNCOMMON, "metal_jerrycan", "Hitting somebody gives back 1% of your health, at most once every 4 seconds.", "They won't be needing it.", {"siphon": 0.01}, 3)
 	_item("alarm_clock", "Alarm Clock", Rarity.UNCOMMON, "alarm_clock_01", "Using a special gives +30% fire rate for 4 seconds.", "Snooze button is missing. So is Snooze.", {"special_haste": 0.30})
 	# Rare: builds start here.
 	_item("bucket_battery", "Oil Lamp", Rarity.RARE, "vintage_oil_lamp", "+20% damage while your battery is above 70%.", "Rubbed it. Nothing came out. Phoned the number, nothing.", {"full_power": 0.20})
@@ -515,7 +517,7 @@ static func _build_enemies() -> void:
 const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "plasma": "plasma", "butt": "Big Earl's cigarette",
 	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat",
 	"landlord": "the Landlord", "repossessed": "a repossession", "stamp": "an eviction", "letter": "a letter from the Landlord", "wall": "a wall",
-	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "flat": "running away", "edge": "the edge of the table"}
+	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "edge": "the edge of the table"}
 
 
 static func culprit(cause: String) -> String:
@@ -560,7 +562,6 @@ const LESSONS: Dictionary[String, String] = {
 	"wall": "It was there before you were. Lift off, turn, then nitro.",
 	"estate": "When his boilers are gone he comes down. Do not wait under him.",
 	"tenants": "Every ring is a piece of furniture. Drive between them.",
-	"flat": "No hits, no battery. No battery, no health. Shoot something.",
 	"edge": "It is a table. It ends.",
 }
 

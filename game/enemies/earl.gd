@@ -655,7 +655,7 @@ func broke(p: Part) -> void:
 
 ## More people are paid for the same boss, so each coin is worth a little less.
 func _pay() -> float:
-	return (1.0 + 0.5 * Game.run.stage) * Run.share_of(Net.players.size()) * (0.6 + 0.4 * Net.players.size())
+	return (1.0 + 0.5 * Game.run.stage) * Run.share_of(Net.players.size()) * (0.6 + 0.4 * Net.players.size()) * Habits.bailiff()
 
 
 func catch_up(peer: int) -> void:

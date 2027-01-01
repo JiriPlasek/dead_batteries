@@ -25,6 +25,8 @@ var vis: CarVisual
 var barrels: Array[Barrel] = []
 var special_cool := 0.0
 var special_stock := 1
+var toll := 0                         ## Last Ride: how many have paid since the last free one,
+var gift := false                     ## and whether the next special is for nothing.
 var haste := 0.0                      ## Seconds of extra fire rate left (alarm clock).
 var spree := 0                        ## Best of '84
 var spree_t := 0.0
@@ -62,6 +64,10 @@ func special() -> Content.Gun:
 
 func special_max() -> int:
 	return 1 + int(car.build.fx("special_charges"))
+
+
+func can_special() -> bool:
+	return special_stock > 0 or gift
 
 
 func special_wait() -> float:
@@ -114,7 +120,7 @@ func _physics_process(dt: float) -> void:
 				Sfx.ui("special_ready")
 	if car.mine and car.control.special_pressed and car.alive and car.stunned <= 0.0:
 		car.control.special_pressed = false
-		if special_stock > 0:
+		if can_special():
 			use_special()
 	car.control.special_pressed = false
 	_run_special(dt)
@@ -461,9 +467,12 @@ func use_special() -> void:
 	var s := special()
 	if s == null:
 		return
-	if special_stock == special_max():
-		special_cool = special_wait()
-	special_stock -= 1
+	if gift:
+		gift = false
+	else:
+		if special_stock == special_max():
+			special_cool = special_wait()
+		special_stock -= 1
 	if car.build.fx("special_haste") > 0.0:
 		haste = 4.0
 	Game.cars.tell_special(car.slot, car.control.aim)

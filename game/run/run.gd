@@ -46,6 +46,7 @@ var dustin: DustinScore
 var rush := Rush.new()                 ## When they all come at once.
 var board := ScoreBoard.new()          ## Who is how good.
 var nerve: Nerve                       ## Who is running away.
+var habits: Habits                     ## What cars do by themselves.
 var _sting := 1.0                      ## How hard they hit when this wave began...
 var _pace := 1.0                       ## ...and how fast they were. After the bell it gets worse.
 var bots: Array[BotDriver] = []
@@ -81,6 +82,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	nerve = Nerve.new()
+	habits = Habits.new()
 	Game.horde.died.connect(_on_died)
 	Game.cars.went_down.connect(_on_down)
 	Game.cars.hurt_by.connect(func(slot: int, amount: float, _from: Vector3) -> void:
@@ -225,6 +227,7 @@ func _begin(act_: int, order: Array[int], seed_: int) -> void:
 	spoils.clear()
 	board.clear()
 	nerve.clear()
+	habits.clear()
 	_dead_t = 0.0
 	reached = 0
 	boss_left = -1.0
@@ -712,6 +715,7 @@ func _physics_process(dt: float) -> void:
 		if _streak_t <= 0.0:
 			_streak = 0
 	nerve.watch(dt)
+	habits.watch()
 	_ring_the_bell()
 	if not multiplayer.is_server():
 		return
@@ -988,6 +992,7 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 		var c := Game.cars.get_car(slot)
 		if c and c.mine:
 			Perks.killed(c, f, flags)
+		habits.on_died(slot)
 		if slot == Net.my_slot:
 			_streak += 1
 			_streak_t = ScoreBoard.STREAK
@@ -1009,7 +1014,7 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 			if by.fx("rent") > 0.0:
 				worth += by.fx("rent") * _rent(slot)
 			if f.elite and by.car == "repo":
-				worth *= 1.2
+				worth *= Habits.BAILIFF
 			if flags & Foe.HALVED:
 				worth *= 2.0
 		var cash := _whole(worth)

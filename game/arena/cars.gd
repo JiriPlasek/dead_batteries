@@ -14,6 +14,7 @@ const FALL_COST := 0.12               ## Part of its health a car leaves on the 
 signal spawned(slot: int)
 signal gone(slot: int)
 signal hurt_by(slot: int, amount: float, from: Vector3)
+signal healed(slot: int, gain: float)                            ## Where the car lives. What it really got.
 signal went_down(slot: int, cause: String)
 signal came_back(slot: int)
 
@@ -76,6 +77,8 @@ func spawn(slot: int, build: Build, at: Transform3D) -> Car:
 	c.gadgets = Gadgets.make(c, v)
 	c.add_child(c.gadgets)
 	c.add_child(CarFx.make(c, v))
+	if build.car == "mr_drippy":
+		c.add_child(HealLight.make(c))
 	c.landed.connect(func(_fall: float, drop: float) -> void:
 		if c.mine:
 			Perks.landed(c, drop))
@@ -120,8 +123,7 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		c.shove(push)
 	if c.safe > 0.0:
 		return
-	if cause != Nerve.CAUSE:                  # Nothing on the car helps against running away.
-		dmg = Perks.soften(c, dmg, element)
+	dmg = Perks.soften(c, dmg, element)
 	dmg = minf(dmg, c.full_hp() * CarTuning.ONE_BLOW)
 	if dmg <= 0.0:
 		return
@@ -157,8 +159,12 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 
 func heal(slot: int, amount: float) -> void:
 	var c := get_car(slot)
-	if c and c.mine and c.alive:
-		c.hp = minf(c.hp + amount, c.max_hp())
+	if c == null or not c.mine or not c.alive:
+		return
+	var had := c.hp
+	c.hp = clampf(c.hp + amount, c.hp, maxf(c.hp, c.max_hp()))
+	if c.hp > had:
+		healed.emit(slot, c.hp - had)
 
 
 @rpc("any_peer", "call_local", "reliable", 4)

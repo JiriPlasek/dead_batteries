@@ -127,7 +127,7 @@ func _watch(c: Car, dt: float) -> void:
 			&"special":
 				if c.arsenal and c.arsenal.special() and c.arsenal.special_stock < c.arsenal.special_max():
 					_learnt(id)
-				fits = foes >= 5 and c.arsenal != null and c.arsenal.special_stock > 0
+				fits = foes >= 5 and c.arsenal != null and c.arsenal.can_special()
 			&"flip":
 				fits = knows(&"jump") and not c.grounded and c.air_time > 0.25 and c.flipping <= 0.0
 			&"slam":

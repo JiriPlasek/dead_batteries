@@ -46,6 +46,8 @@ var _money := 0.0
 var _money_bump := 0.0
 var _hp := 100.0
 var _hp_ghost := 100.0
+var _gained := 0.0                     ## Health that came back just now, added up for as long as it goes on.
+var _gained_t := 0.0
 var _streak := 0
 var _streak_t := 0.0
 var _streak_word := ""
@@ -79,6 +81,10 @@ func _ready() -> void:
 	add_child(PadScheme.new())
 	Game.horde.struck.connect(_on_struck)
 	Game.cars.hurt_by.connect(_on_hurt)
+	Game.cars.healed.connect(func(slot: int, gain: float) -> void:
+		if slot == Net.my_slot:
+			_gained = (_gained if _gained_t > 0.0 else 0.0) + gain
+			_gained_t = 1.5)
 	Game.cars.went_down.connect(func(slot: int, cause: String) -> void:
 		if slot == Net.my_slot:
 			_killer = Content.culprit(cause)
@@ -154,12 +160,12 @@ func killed(f: Foe, flags: int, streak: int) -> void:
 		_streak_word = "DOWN"
 
 
-func word(at: Vector3, text: String, col: Color) -> void:
+func word(at: Vector3, text: String, col: Color, size_ := 40) -> void:
 	var p := Pop.new()
 	p.at = at
 	p.text = text
 	p.col = col
-	p.size = 40
+	p.size = size_
 	p.life = 1.1
 	p.drift = Vector2(0, -60)
 	pops.append(p)
@@ -247,6 +253,7 @@ func _process(dt: float) -> void:
 	_title_t += dt
 	_said_t = maxf(0.0, _said_t - dt)
 	_streak_t = maxf(0.0, _streak_t - dt)
+	_gained_t = maxf(0.0, _gained_t - dt)
 	_red = maxf(0.0, _red - dt * 1.6)
 	_money_bump = maxf(0.0, _money_bump - dt * 5.0)
 	_ring += dt
@@ -749,7 +756,11 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 	_bar(bar, _hp / full, hc, _hp_ghost / full, int(full / 25.0))
 	var left := str(ceili(maxf(_hp, 0.0))) if c.alive else "0"
 	_str(Look.big, Vector2(x, y - 96.0 * s), left, 52, hc)
-	_str(Look.semi, Vector2(x + Look.big.get_string_size(left, 0, -1, roundi(52 * s)).x + 10.0 * s, y - 98.0 * s), "/ %d" % roundi(c.max_hp()), 26, Look.DIM)
+	var of := "/ %d" % roundi(c.max_hp())
+	var after := x + Look.big.get_string_size(left, 0, -1, roundi(52 * s)).x + 10.0 * s
+	_str(Look.semi, Vector2(after, y - 98.0 * s), of, 26, Look.DIM)
+	if _gained_t > 0.0 and roundi(_gained) > 0:
+		_str(Look.bold, Vector2(after + Look.semi.get_string_size(of, 0, -1, roundi(26 * s)).x + 12.0 * s, y - 98.0 * s), "+%d" % roundi(_gained), 28, Color(Habits.COL, minf(1.0, _gained_t * 2.0)))
 	if c.dented() > 0.0:
 		var good := w * c.max_hp() / full
 		Look.hatch(self, s, Rect2(bar.position + Vector2(good, 0), Vector2(w - good, bar.size.y)), Color(Look.RED, 0.8))
@@ -787,14 +798,19 @@ func _draw_guns(c: Car, m: float, W: float, H: float) -> void:
 	var o := Vector2(x - 232.0 * s, y - 42.0 * s)
 	var sp := c.arsenal.special()
 	if sp:
-		var ready := c.arsenal.special_stock > 0
+		var ready := c.arsenal.can_special()
 		draw_circle(o, 43.0 * s, Color(0.03, 0.028, 0.025, 0.85))
 		var part := 1.0 if ready else 1.0 - clampf(c.arsenal.special_cool / c.arsenal.special_wait(), 0.0, 1.0)
 		draw_arc(o, 36.0 * s, -PI * 0.5, -PI * 0.5 + TAU * part, 48, Look.AMBER if ready else Look.DIM, 8.0 * s)
 		_str(Look.big, o + Vector2(0, 12.0 * s), Inputs.label(&"special") if ready else str(ceili(c.arsenal.special_cool)), 30, Look.PAPER if ready else Look.DIM, 1)
 		_str(Look.bold, o + Vector2(-56.0 * s, -4.0 * s), sp.name.to_upper(), 24, Look.AMBER if ready else Look.DIM, 2)
+		var also: Array[String] = []
 		if c.arsenal.special_max() > 1:
-			_str(Look.semi, o + Vector2(-56.0 * s, 22.0 * s), "x%d" % c.arsenal.special_stock, 22, Look.PAPER, 2)
+			also.append("x%d" % c.arsenal.special_stock)
+		if c.build.car == "last_ride":
+			also.append("FREE" if c.arsenal.gift else "FREE IN %d" % (Habits.TOLL - c.arsenal.toll))
+		if not also.is_empty():
+			_str(Look.semi, o + Vector2(-56.0 * s, 22.0 * s), "   ".join(also), 22, Look.AMBER if c.arsenal.gift else Look.PAPER, 2)
 	y -= 122.0 * s
 	for i in c.build.guns.size():
 		var g := c.build.guns[i]

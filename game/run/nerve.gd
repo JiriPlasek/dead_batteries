@@ -1,22 +1,20 @@
 class_name Nerve
 extends RefCounted
 ## A battery is charged by fighting, and it goes flat by running away. Whoever has not hurt anybody for a while, with enough of
-## them about, loses first the battery and then the car, bit by bit, until they hit something again. It does not matter where
-## they are: on a roof, down the drain or at the other end of the table. Every machine looks after its own cars.
+## them about, has no battery until they hit something again: no nitro, and nobody gets better by sitting there. It costs no
+## health. It does not matter where they are: on a roof, down the drain or at the other end of the table. Every machine looks after its own cars.
 
 const ENOUGH := 6                      ## With fewer of them left nobody is running away from anything.
 const WARN := 3.0                      ## Seconds beforehand in which it says so.
 const DRAIN := 30.0                    ## Battery a second.
-const HURT := 0.05                     ## Share of the health a second once the battery is empty.
-const EVERY := 0.5
+const SPARKS := 0.5                    ## An empty one sputters this often.
 const BIG_ONE := 2.0                   ## A boss is not always within reach. So it takes so many times as long.
-const CAUSE := "flat"
 const BIG_GAIN := 500.0                ## Battery that somebody gets who takes a whole boss apart on their own, all in all.
 const DEEP := 5.0                      ## After so many seconds in a pipe there is no signal any more. Nobody gets to them down there, so shooting out of it does not count either.
 
 var quiet: Dictionary[int, float] = {} ## Per car: seconds since it last hurt somebody.
 var _under: Dictionary[int, float] = {} ## ...and for how long it has been in a pipe.
-var _next: Dictionary[int, float] = {}
+var _next: Dictionary[int, float] = {}  ## When the next sparks come out of it.
 var _whine: AudioStreamPlayer          ## My own car while it runs out.
 var _said := 99                        ## The last second that was counted down.
 
@@ -75,9 +73,8 @@ func watch(dt: float) -> void:
 		c.battery = maxf(0.0, c.battery - DRAIN * dt)
 		if c.battery > 0.0 or Net.now() < float(_next.get(c.slot, 0.0)):
 			continue
-		_next[c.slot] = Net.now() + EVERY
+		_next[c.slot] = Net.now() + SPARKS
 		Game.vfx.sparks(c.global_position + Vector3.UP * 0.6, Vector3.UP, 7, Color(1.0, 0.45, 0.15))
-		Game.cars.hurt(c.slot, c.full_hp() * HURT * EVERY, c.global_position, CAUSE)
 	_listen()
 
 

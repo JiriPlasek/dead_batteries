@@ -202,7 +202,8 @@ const SUMS: Dictionary[String, Array] = {
 	"orbit": ["%d blades", 1.0, 1e9], "boost_cost%": ["nitro costs %d%% less", -1.0, 75.0], "slam%": ["slams hit %d%% harder", 1.0, 1e9], "luck": ["%+d%% luck", 100.0, 1e9],
 	"trail": ["the fire does %d damage a second", 17.0, 1e9], "traps": ["%d damage for each trap", 62.0, 1e9], "blade_flip": ["the blade wave does %d damage", 75.0, 1e9],
 	"aura_burn": ["%d damage a second to everybody near you", 1.0, 1e9], "ram_boom": ["explosions of %d damage", 1.0, 1e9], "batt_regen": ["%d battery a second", 1.0, 1e9],
-	"dot%": ["fire and bleeding do %d%% more", 1.0, 1e9], "share_heal": ["friends near you heal %d for each kill", 2.0, 1e9]}
+	"dot%": ["fire and bleeding do %d%% more", 1.0, 1e9], "share_heal": ["every third kill heals %d", 1.0, 1e9],
+	"brew": ["heal %d%% a minute", 100.0, 1e9], "siphon": ["%d%% of your health at a time", 100.0, 1e9]}
 
 
 ## What `n` copies of a thing do, in numbers. Empty for things that only work once.

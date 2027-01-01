@@ -217,7 +217,7 @@ func _shoot(dt: float) -> void:
 		c.aim = _aim
 		var reach := car.build.guns[0].def().range_m
 		c.fire = from.distance_to(foe.show) < reach * 0.85 and Game.horde.clear_line(from, foe.centre())
-		if car.arsenal.special_stock > 0 and randf() < dt * 0.6 and (foe.boss and c.fire or Game.horde.near(car.global_position, 16.0).size() >= 4):
+		if car.arsenal.can_special() and randf() < dt * 0.6 and (foe.boss and c.fire or Game.horde.near(car.global_position, 16.0).size() >= 4):
 			c.special_pressed = true
 	else:
 		c.fire = false

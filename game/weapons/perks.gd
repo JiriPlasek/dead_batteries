@@ -39,6 +39,8 @@ static func after_hit(c: Car, f: Foe, dmg: float, flags: int) -> void:
 	var b := c.build
 	if _depth > 0:
 		return
+	if b.fx("siphon") > 0.0:
+		Game.run.habits.siphon(c, f)
 	if flags & Foe.CRIT and b.fx("arc") > 0.0:
 		_depth += 1
 		var seen := {f.id: true}
@@ -63,10 +65,8 @@ static func killed(c: Car, f: Foe, flags: int) -> void:
 		c.arsenal.spree_t = 5.0
 	if flags & Foe.RAM and b.fx("ram_heal") > 0.0:
 		Game.cars.heal(c.slot, b.fx("ram_heal"))
-	if b.fx("share_heal") > 0.0:
-		for o: Car in Game.cars.all.values():
-			if o.alive and o.global_position.distance_squared_to(c.global_position) < 400.0:
-				Game.cars.heal(o.slot, 2.0 * b.fx("share_heal"))
+	if b.car == "last_ride":
+		Habits.toll(c)
 	if _depth < 2 and b.fx("kill_boom") > 0.0 and randf() < b.fx("kill_boom"):
 		_depth += 1
 		Game.cars.tell_boom(p, 4.5 * b.aoe, c.slot)

@@ -1317,7 +1317,7 @@ func broke(p: Part) -> void:
 
 
 func _pay() -> float:
-	return (1.0 + 0.5 * Game.run.stage) * Run.share_of(Net.players.size()) * (0.6 + 0.4 * Net.players.size())
+	return (1.0 + 0.5 * Game.run.stage) * Run.share_of(Net.players.size()) * (0.6 + 0.4 * Net.players.size()) * Habits.bailiff()
 
 
 ## Where he ends up if this was it: [the ground under his middle, which way he leans].
