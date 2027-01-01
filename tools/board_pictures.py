@@ -1,6 +1,6 @@
 """Prints what the scoreboard is made of: the paper the numbers stand on, the card of the best driver, everybody's
 photograph and the stamp for machines.
-usage: .cache/venv/Scripts/python.exe tools/board_pictures.py [sheet] [faces] [card] [stamp] [cap] [ball]
+usage: .cache/venv/Scripts/python.exe tools/board_pictures.py [sheet] [faces] [card] [stamp] [cap] [ball] [ball=trophy_ball]
 The photographs come from tools/dev/faces.gd (.cache/faces_raw), the small cap from tools/blender/vehicles/bottle_cap.py, and
 what the cup of the best driver reflects from tools/dev/room_ball.gd (.cache/ball_*.raw).
 """
@@ -231,11 +231,11 @@ def cap():
     save(a, "cap")
 
 
-def ball():
+def ball(name="cup_ball"):
     """The room all the way round, from six squares, as light: the fourth root of a quarter of it, because most of it is dark."""
     n = 512
     ways = [((1, 0, 0), (0, 0, 1), (0, 1, 0)), ((-1, 0, 0), (0, 0, -1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), ((0, -1, 0), (1, 0, 0), (0, 0, -1)), ((0, 0, 1), (-1, 0, 0), (0, 1, 0)), ((0, 0, -1), (1, 0, 0), (0, 1, 0))]
-    side = [np.fromfile(os.path.join(ROOT, ".cache", "ball_%d.raw" % i), np.float16).reshape(n, n, 3).astype(np.float32) for i in range(6)]
+    side = [np.nan_to_num(np.fromfile(os.path.join(ROOT, ".cache", "ball_%d.raw" % i), np.float16).reshape(n, n, 3).astype(np.float32)) for i in range(6)]
     w, h, fine = 1024, 512, 2
     v, u = np.mgrid[0:h * fine, 0:w * fine].astype(np.float32)
     a, b = ((u + 0.5) / (w * fine) - 0.5) * 2 * np.pi, (v + 0.5) / (h * fine) * np.pi
@@ -249,9 +249,9 @@ def ball():
         out[ok] = im[np.clip(((0.5 - y[ok] * 0.5) * n).astype(int), 0, n - 1), np.clip(((x[ok] * 0.5 + 0.5) * n).astype(int), 0, n - 1)]
     out = np.minimum(out, 12.0).reshape(h, fine, w, fine, 3).mean((1, 3))
     print("light: middle %.3f, brightest %.1f" % (np.median(out), out.max()))
-    to = os.path.join(ROOT, "game", "assets", "room", "cup_ball.jpg")
+    to = os.path.join(ROOT, "game", "assets", "room", name + ".jpg")
     Image.fromarray((np.clip(out / 4, 0, 1) ** 0.25 * 255 + 0.5).astype(np.uint8)).save(to, quality=93, subsampling=0)
-    print("cup_ball", w, "x", h, os.path.getsize(to) // 1024, "KB")
+    print(name, w, "x", h, os.path.getsize(to) // 1024, "KB")
 
 
 if __name__ == "__main__":
@@ -268,5 +268,6 @@ if __name__ == "__main__":
         stamp()
     if "cap" in todo:
         cap()
-    if "ball" in todo:
-        ball()
+    for t in todo:
+        if t.startswith("ball"):
+            ball(*t.split("=")[1:])
