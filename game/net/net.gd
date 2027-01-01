@@ -73,7 +73,7 @@ var by_steps := false
 var _clock_offset := 0.0
 var _held := -1.0
 var _best_rtt := 999.0
-var _ping_t := 0.0
+var _ping_at := 0.0                    ## When I say something next, by the clock on the wall.
 var _beacon: PacketPeerUDP
 var _beacon_t := 0.0
 var _listen: PacketPeerUDP
@@ -86,12 +86,14 @@ var _session := 0                      ## Counts tables, so that a slow router's
 var _close_door := Callable()          ## Undoes what the router was asked to do.
 var _closing := -1
 var _join_deadline := 0.0
+var _here_at := 0.0                    ## When I say that I am still here, in a way that cannot get lost.
 var _heard := 0.0                      ## When the host last said something.
 
 var _frame_at := 0.0
 
 ## A slow computer that is busy loading says nothing for quite a while. Nobody loses their chair because of that.
 const PATIENCE := 25.0
+const STILL_HERE := 3.0
 const LINE_PATIENCE := 70.0            ## The line itself waits longer, so that it is always us who decide.
 
 
@@ -276,6 +278,8 @@ func leave() -> void:
 	_clock_offset = 0.0
 	_best_rtt = 999.0
 	_join_deadline = 0.0
+	_ping_at = 0.0
+	_here_at = 0.0
 
 
 func _fail(reason: String) -> void:
@@ -510,9 +514,9 @@ func _listen_for_silence() -> void:
 	_frame_at = t
 	if gap > 0.5:
 		# It was us who heard nothing.
-		_heard += gap
+		_heard = minf(t, _heard + gap)
 		for p: Player in players.values():
-			p.heard += gap
+			p.heard = minf(t, p.heard + gap)
 	if not online or not active:
 		return
 	if not multiplayer.is_server():
@@ -603,11 +607,32 @@ func _process(dt: float) -> void:
 	if doorman:
 		doorman.poll(dt)
 	_poll_beacons(dt)
+	if online and active and _wall() >= _here_at:
+		_here_at = _wall() + STILL_HERE
+		if multiplayer.is_server():
+			_here.rpc()
+		else:
+			_here.rpc_id(1)
 	if online and active and not multiplayer.is_server():
-		_ping_t -= dt
-		if _ping_t <= 0.0:
-			_ping_t = 0.25 if _best_rtt > 900.0 else 1.0
+		# Not by adding up dt: a picture never counts for more than five steps of the physics there, a 24th of a second. Somebody
+		# whose computer took two seconds for each said something once in fifty, and was shown the door for being silent.
+		if _wall() >= _ping_at:
+			_ping_at = _wall() + (0.25 if _best_rtt > 900.0 else 1.0)
 			_ping.rpc_id(1, _wall(), int(minf(_best_rtt, 9.0) * 1000.0))
+
+
+## Pings may get lost, and on a line that has become slow ENet throws nearly all of them away by itself, 31 out of 32. It only thinks
+## better of it when something arrives that has to, and while the table changes there is hardly anything like that. So this one
+## has to arrive. It has a channel of its own, so that it does not wait behind something big.
+@rpc("any_peer", "call_remote", "reliable", 7)
+func _here() -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server():
+		var s := slot_of(from)
+		if s >= 0:
+			players[s].heard = _wall()
+	elif from == 1:
+		_heard = _wall()
 
 
 @rpc("any_peer", "call_remote", "unreliable")

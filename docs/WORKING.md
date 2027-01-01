@@ -69,6 +69,7 @@ It copies the tools and the imported files and merges the branches the task name
 | `App.shot("<path>.jpg")` in a script | a picture. Not in headless runs, there it never comes back |
 | `.cache/venv/Scripts/python.exe tools/dev/sheet.py out.jpg <columns> <width> <pictures>` | several pictures on one sheet. **Look at your pictures**, and be hard on them |
 | `tools/dev/net_grab.sh`, `net_tour.sh`, `net_party.sh` | several copies of the game at one table |
+| `[HOST_SLOW=0.1] [LAG=0.05 CLIMB=0.07 FIGHT=12] tools/dev/net_hush.sh lobby\|change <seconds a picture takes> <for how long> [--quits]` | does anybody lose their chair because a computer or the line is slow? Writes down when every sign of life went out and came in. `net_stall.sh`: the same when one freezes for a while |
 | `tools/dev/folk.gd --who=roach --wave=9` (headless) | what the seven of act three do, in numbers: roach, spider, squad, teeth, fly, rat. `folknet.sh`: the same for a guest and for somebody who comes late |
 | `GODOT_ARGS="--fixed-fps 60"` `tools/dev/folkshow.gd --who=rat,squad --steps` | pictures of the same seven, each at exactly the moment asked for, however long saving the one before took. `--dark`: with the lamp off |
 | `tools/dev/drape.gd` (headless) | lays a spider's web over every car and writes that down. Has to be run again when a car is new or its bodywork has changed |

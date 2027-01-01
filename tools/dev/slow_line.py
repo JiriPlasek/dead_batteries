@@ -1,9 +1,16 @@
 """A bad line for network tests: passes UDP packets on between the guests and the host, a moment late, in both directions.
-   python slow_line.py <listen on> <host's port> <seconds one way> [stop after seconds]"""
-import asyncio, sys
+   python slow_line.py <listen on> <host's port> <seconds one way> [stop after seconds] [climb]
+   climb: every second it gets so many seconds worse, for half a minute, as when somebody is sending a film meanwhile."""
+import asyncio, sys, time
 
 listen, host_port, lag = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
 stop = float(sys.argv[4]) if len(sys.argv) > 4 else 600.0
+climb = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
+began = time.monotonic()
+
+
+def late():
+    return lag + climb * min(max(time.monotonic() - began - 8.0, 0.0), 30.0)
 
 
 class ToGuest(asyncio.DatagramProtocol):
@@ -12,7 +19,7 @@ class ToGuest(asyncio.DatagramProtocol):
         self.front, self.addr = front, addr
 
     def datagram_received(self, data, _):
-        asyncio.get_running_loop().call_later(lag, self.front.sendto, data, self.addr)
+        asyncio.get_running_loop().call_later(late(), self.front.sendto, data, self.addr)
 
     def error_received(self, _):
         pass          # Windows tells us when somebody has hung up. Fine.
@@ -35,7 +42,7 @@ class Front(asyncio.DatagramProtocol):
             t, _ = await loop.create_datagram_endpoint(lambda: ToGuest(self.transport, addr), remote_addr=("127.0.0.1", host_port))
             self.lines[addr].set_result(t)
         t = await self.lines[addr]
-        loop.call_later(lag, t.sendto, data)
+        loop.call_later(late(), t.sendto, data)
 
     def error_received(self, _):
         pass
