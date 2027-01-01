@@ -94,6 +94,8 @@ func _on_jump(kind: String) -> void:
 			Game.vfx.shock(p - car.global_basis.y * 0.25, 1.9, Color(0.6, 0.8, 1.0, 0.7), 0.25)
 		"flip":
 			Sfx.at("flip", p)
+		"over":
+			Sfx.at("roof_over", p)
 		"slam":
 			Sfx.at("slam_dive", p)
 

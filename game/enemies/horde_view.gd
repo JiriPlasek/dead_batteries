@@ -251,7 +251,7 @@ func blinked(f: Foe, from: Vector3, to: Vector3) -> void:
 
 ## The beam has somebody.
 func took_hold(f: Foe, c: Car) -> void:
-	Sfx.at("switch_on", c.global_position)
+	Sfx.at("saucer_lock", f.show)
 	if c.slot == Net.my_slot and Game.hud:
 		_lifts += 1
 		if _lifts < 4:
