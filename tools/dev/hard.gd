@@ -3,6 +3,7 @@ extends Node
 ## whoever drives in circles is shot at where the circle goes, going down leaves a dent, no single blow kills a healthy car, and
 ## the book is kept.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/hard.gd [--level=norm] [--act=0]
+##       [--only=bell,flat,circles,blows,book] [--trace]      (trace: how the car in the circle drives)
 var bad := 0
 var me: Car
 
@@ -22,11 +23,10 @@ func _ready() -> void:
 	Game.run.start(int(App.opt("act", "0")))
 	await _secs(0.5)
 	_hands_off()
-	await _bell()
-	await _flat()
-	await _circles()
-	await _blows()
-	await _book()
+	var parts: Dictionary[String, Callable] = {"bell": _bell, "flat": _flat, "circles": _circles, "blows": _blows, "book": _book}
+	for part in parts:
+		if not App.has("only") or part in App.opt("only", "").split(","):
+			await parts[part].call()
 	print("HARD ", "%d PROBLEMS" % bad if bad else "all good")
 	get_tree().quit(1 if bad else 0)
 
@@ -194,6 +194,13 @@ func _car_park() -> Vector3:
 			for i in 60:
 				var q := Vector2(x, z) + Vector2.from_angle(i * 2.4) * sqrt(i / 60.0) * 32.0
 				bad += 100.0 if data.is_blocked(q.x, q.y) or data.is_hole(q.x, q.y) else (1.0 - data.normal(q.x, q.y).y) * 30.0 + absf(data.height(q.x, q.y) - data.height(x, z)) * 0.2
+			# And nothing one could run into, neither on the circle to the left nor on the one to the right.
+			for i in 192 if bad < least else 0:
+				var mid := data.on_ground(x, z) + Vector3(13.1 * (1.0 if i % 2 else -1.0), 0.7, 0.0)
+				var out := 11.9 + 0.6 * (i / 2 % 4)
+				var a := TAU * (i / 8) / 24.0
+				if me.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3.RIGHT.rotated(Vector3.UP, a) * out, mid + Vector3.RIGHT.rotated(Vector3.UP, a + TAU / 24.0) * out, 1)):
+					bad += 20.0
 			if bad < least:
 				least = bad
 				best = data.on_ground(x, z)
@@ -202,18 +209,25 @@ func _car_park() -> Vector3:
 
 func _circles() -> void:
 	print("-- driving in circles")
+	if Game.run.phase != Run.P.WAVE:
+		Game.run._go(Run.P.WAVE, 0, 900.0)
+		await _secs(0.2)
 	Game.horde.wipe()
 	Game.run.set_physics_process(false)
 	me.safe = 99.0
 	var at := _car_park()
 	for side: float in [1.0, -1.0]:
-		me.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.6), Vector3.FORWARD * 20.0)
-		me.control.throttle = 0.7
-		me.control.steer = 0.5 * side
-		await _secs(1.2)
+		# Slow enough to stay in the one flat place there is: a circle of some 15 m.
+		me.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.6), Vector3.FORWARD * 14.0)
+		me.control.steer = 0.8 * side
+		await _at_one_speed(1.2)
 		var curve := me.global_position + me.soon(0.8)
 		var straight := me.global_position + me.soon(0.8, 0.0)
-		await _secs(0.8)
+		for i in 8:
+			await _at_one_speed(0.1)
+			if App.has("trace"):
+				print("   %.1f s: %s, %.1f m/s, turning %.2f, %s%s" % [1.3 + i * 0.1, me.global_position.snapped(Vector3.ONE * 0.1), me.speed_total(), me.bend, "on the ground" if me.grounded else "in the air",
+					", %s" % [me.get_colliding_bodies()] if me.get_contact_count() > 0 else ""])
 		var off := curve.distance_to(me.global_position)
 		_ok(off < 3.0 and straight.distance_to(me.global_position) > off * 2.0, "%s round: %.1f m beside where it was going to be, %.1f m for somebody who thinks it goes straight on" % ["left" if side > 0.0 else "right", off,
 			straight.distance_to(me.global_position)])
@@ -229,6 +243,14 @@ func _circles() -> void:
 	Net.remove_player(s)
 	await _secs(0.2)
 	Game.run.set_physics_process(true)
+
+
+## As somebody does who goes round and round something: always as fast.
+func _at_one_speed(secs: float) -> void:
+	var until := Net.now() + secs
+	while Net.now() < until:
+		me.control.throttle = 0.6 if me.speed_total() < 17.0 else 0.0
+		await get_tree().physics_frame
 
 
 func _blows() -> void:

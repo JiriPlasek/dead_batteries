@@ -302,7 +302,9 @@ func _ready() -> void:
 	_ok(absf(Game.horde.hp_scale - 1.25 * 1.3 * Director.grit(0)) < 0.01, "and the enemies are as tough as the host said (x%.2f)" % Game.horde.hp_scale)
 	HouseRules.reset()
 	me.safe = 0.0
-	Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+	for i in 2:
+		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+	_ok(not me.alive, "I am down in company")
 	await _until(func() -> bool: return me.alive, 40.0, "a bot comes to jump-start me")
 	await App.shot(OUT + "flow_bots.jpg")
 	print("FLOW ", "%d PROBLEMS" % bad if bad else "all good")

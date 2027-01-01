@@ -27,7 +27,8 @@ func _ready() -> void:
 			if s != 0 and not Game.cars.all[s].alive:
 				Game.cars.revive(s, 1.0)
 		me.safe = 0.0
-		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
+		for i in 2:                               # One blow never takes all of it.
+			Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
 		var t := Net.now()
 		var next := 0.0
 		while not me.alive and Net.now() - t < 90.0 and run.phase == Run.P.WAVE:

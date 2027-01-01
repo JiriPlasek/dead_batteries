@@ -113,7 +113,8 @@ func _all_die() -> void:
 		for s: int in Game.cars.all.keys():
 			if Game.cars.all[s].alive:
 				Game.cars.all[s].safe = 0.0
-				Game.cars.hurt(s, 9999.0, Vector3.ZERO, "test", Vector3.ZERO)
+				for i in 2:                               # One blow never takes all of it.
+					Game.cars.hurt(s, 9999.0, Vector3.ZERO, "test", Vector3.ZERO)
 		await _secs(2.5)
 		if run.phase == Run.P.OVER:
 			break

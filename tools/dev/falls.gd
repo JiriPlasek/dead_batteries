@@ -131,7 +131,8 @@ func _in_company() -> void:
 	await _until(func() -> bool: return Game.cars.get_car(1) != null, 20.0, "the bot has put its car down")
 	await _fall()
 	Game.cars.get_car(1).safe = 0.0
-	Game.cars.hurt(1, 1e6, Vector3.ZERO, "wall")
+	for i in 2:                               # One blow never takes all of it.
+		Game.cars.hurt(1, 1e6, Vector3.ZERO, "wall")
 	await _frames(60)
 	_ok(not Game.cars.get_car(1).alive, "the bot is down")
 	await _frames(400)
@@ -139,7 +140,8 @@ func _in_company() -> void:
 	await _back()
 	_ok(Game.run.phase == Run.P.WAVE, "still not")
 	Game.my_car().safe = 0.0
-	Game.cars.hurt(0, 1e6, Vector3.ZERO, "wall")
+	for i in 2:
+		Game.cars.hurt(0, 1e6, Vector3.ZERO, "wall")
 	await _until(func() -> bool: return Game.run.phase == Run.P.OVER, 5.0, "now it is")
 	Net.leave()
 	Game.run.stop()

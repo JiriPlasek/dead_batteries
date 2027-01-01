@@ -36,7 +36,8 @@ func _ready() -> void:
 		_look(her.global_position)
 		await _secs(0.5)
 		her.safe = 0.0
-		Game.cars.hurt(1, 9999.0, her.global_position + Vector3.UP, "buzzard")
+		for i in 2:                               # One blow never takes all of it.
+			Game.cars.hurt(1, 9999.0, her.global_position + Vector3.UP, "buzzard")
 		await _secs(2.8)
 		await App.shot(OUT + "revive_%d_far.jpg" % n)
 		# How close is close enough?
@@ -56,7 +57,8 @@ func _ready() -> void:
 	await _secs(0.3)
 	_park(her, Vector2(me.global_position.x, me.global_position.z) + Vector2(18, -10))
 	me.safe = 0.0
-	Game.cars.hurt(0, 9999.0, me.global_position + Vector3.UP, "buzzard")
+	for i in 2:
+		Game.cars.hurt(0, 9999.0, me.global_position + Vector3.UP, "buzzard")
 	await _secs(2.6)
 	await App.shot(OUT + "revive_dead.jpg")
 	her.control.clear()
