@@ -199,20 +199,20 @@ func run(m: Boss.Move, u: float, eye: Vector3, dt: float) -> void:
 			# For a moment all of it is there to see, the way it was when he did it.
 			var left := 1.0 - (u - shot) / 0.34
 			_shine(w.lamp, eye, w.aim, maxf(left, 0.0) * 2.6, 1.0)
-	_show_shade(m, u, shot, eye, k)
+	_show_shade(m, u, shot, eye, k, light, dt)
 	_hush(smoothstep(0.0, 0.8, u) * (1.0 - smoothstep(shot + 0.35, shot + 1.5, u)))
 	_say(m, u, shot, mine)
 
 
 ## Whoever is meant sees which of the shadows are good enough, a moment before the light is on already: he is nearly where he is going to
 ## look from by then, and they have to set off.
-func _show_shade(m: Boss.Move, u: float, shot: float, eye: Vector3, soon: float) -> void:
+func _show_shade(m: Boss.Move, u: float, shot: float, eye: Vector3, soon: float, light: float, dt: float) -> void:
 	var c := Game.my_car()
-	if on(Net.my_slot) == null or c == null or not c.alive:
+	if on(Net.my_slot) == null or c == null or not c.alive or u > shot + 0.3:
 		_shade.visible = false
 		return
 	var k := smoothstep(m.num - 0.6, m.num - 0.25, u) * lerpf(0.45, 1.0, smoothstep(m.num - 0.1, m.num + 0.15, u)) * (1.0 - smoothstep(shot, shot + 0.3, u))
-	_shade.look(eye, c.global_position, c.def.size.y * 0.5 + 0.15, k, soon)
+	_shade.look(eye, c.global_position, c.def.size.y * 0.5 + 0.15, k, soon, light, dt)
 
 
 ## Everything else gets darker, so that red is the only light and black the only dark.
@@ -362,20 +362,30 @@ class Note extends Control:
 		if run == null or run.phase != Run.P.BOSS or Game.main.shop.is_open() or Game.room.shown:
 			return
 		var s := Settings.pct("access/hud_scale") * size.y / 1080.0
-		var mid := Vector2(size.x * 0.5, size.y * 0.24)
-		if not mine or c == null or not c.alive:
-			if left > 0.0:
-				Look.write(self, s, Look.big, mid, "INSPECTION: " + who, 34, Look.PAPER, 1)
-			return
-		var col := Look.RED if seen else Look.GREEN
+		# Right under what is left of him, and out of the way of the car and of what comes towards it. A title goes first.
+		var mid := Vector2(size.x * 0.5, (150.0 if not Game.hud.title_shown() else 322.0) * s)
 		if left <= 0.0:
 			return
+		if not mine or c == null or not c.alive:
+			Look.write(self, s, Look.big, mid, "INSPECTION: " + who, 34, Look.PAPER, 1)
+			Look.write(self, s, Look.semi, mid + Vector2(0.0, 30.0 * s), "Do not stand next to them.", 24, Look.PAPER, 1)
+			return
 		var on_ := left < charge
-		var big := 62.0 + (8.0 * absf(sin(left * 9.0)) if seen and on_ else 0.0)
-		Look.write(self, s, Look.big, mid, "INSPECTION", 40, Look.PAPER, 1)
-		if on_:
-			Look.write(self, s, Look.big, mid + Vector2(0.0, 66.0 * s), "HE CAN SEE YOU" if seen else "OUT OF SIGHT", roundi(big), col, 1, 0.9)
-			var w := 460.0 * s
-			Look.bar(self, s, Rect2(mid.x - w * 0.5, mid.y + 88.0 * s, w, 14.0 * s), clampf(left / charge, 0.0, 1.0), col)
+		Look.write(self, s, Look.big, mid, "INSPECTION", 30, Look.PAPER, 1)
+		if not on_:
+			_plate(s, mid, "GET BEHIND SOMETHING", Look.AMBER, Look.INK, -1.0)
+		elif seen:
+			_plate(s, mid, "HE CAN SEE YOU", Look.RED.lerp(Color.WHITE, 0.22 * maxf(sin(left * 14.0), 0.0)), Color.WHITE, left / charge)
 		else:
-			Look.write(self, s, Look.big, mid + Vector2(0.0, 60.0 * s), "GET BEHIND SOMETHING", 46, Look.AMBER, 1, 0.9)
+			_plate(s, mid, "OUT OF SIGHT", Look.GREEN, Look.INK, left / charge)
+
+	## Red words on red light cannot be read, so the plate has the colour. What is left of the time runs out along its foot.
+	func _plate(s: float, mid: Vector2, words: String, col: Color, ink: Color, k: float) -> void:
+		var tall := roundi(50.0 * s)
+		var wide := maxf(Look.big.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x + 52.0 * s, 380.0 * s)
+		var r := Rect2(mid.x - wide * 0.5, mid.y + 12.0 * s, wide, 60.0 * s)
+		draw_rect(r.grow(3.0 * s), Color(0.03, 0.028, 0.025, 0.85))
+		draw_rect(r, Color(col, 0.94))
+		Look.write(self, s, Look.big, Vector2(mid.x, r.position.y + 48.0 * s), words, 50, ink, 1, 0.0)
+		if k >= 0.0:
+			Look.bar(self, s, Rect2(r.position.x, r.end.y + 6.0 * s, wide, 9.0 * s), clampf(k, 0.0, 1.0), Look.PAPER)

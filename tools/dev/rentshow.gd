@@ -1,7 +1,7 @@
 extends Node
 ## Wakes the Landlord and photographs what he does, at exactly the moments asked for, from behind a car and from further away.
 ##   GODOT_ARGS="--fixed-fps 60" tools/dev/run.sh -t 300 tools/dev/rentshow.gd [--what=racks,gas,...] [--hud] [--seed=3]
-##   No pictures, only numbers: truth (does every shadow that counts show?)
+##   No pictures, only numbers: truth (does every shadow that counts show?), cost (of the red light: -r 1920x1080)
 ##   What is new: racks, gas, roof, seen, hidden, others, wall, mow, runs, lured, dizzy, loose
 ##   The rest:    hang, rise, cruise, carousel, beam, stamp, mail, doors, shake, lurch, fall, die   (--shots=8 --dist=52 --height=10 --side=0.7 --fov=62)
 ##   --people=3   so many at the table   --share=1.0  how much of him is left   --tag=x  goes in front of the names of the pictures
@@ -67,7 +67,7 @@ func _ready() -> void:
 		if k in ["hang", "rise"]:
 			continue
 		_fresh()
-		if k in NEW or k == "truth":
+		if k in NEW or k in ["truth", "cost"]:
 			await call("_" + k)
 		else:
 			await _old(k)
@@ -93,7 +93,15 @@ func _physics_process(_dt: float) -> void:
 func _process(_dt: float) -> void:
 	if boss == null or cam == "":
 		return
-	Game.hud.visible = App.has("hud")
+	Game.hud.visible = App.has("hud") and cam == "car"
+	if _without > 0:
+		for l in boss._eyes._lamps:
+			l.visible = l.visible and _without == 2
+			l.shadow_enabled = false
+		boss._eyes._shade.visible = _without == 2
+	elif boss._eyes and not boss._eyes._lamps.is_empty() and not boss._eyes._lamps[0].shadow_enabled:
+		for l in boss._eyes._lamps:
+			l.shadow_enabled = true
 	var to := at if at != Vector3.INF else boss.pos
 	if cam == "car":
 		Game.cam.locked = false
@@ -352,10 +360,12 @@ func _truth() -> void:
 	print("TRUTH %d places: %d hidden and dark, %d behind a hill, hidden but lit %s, dark but not hidden %s" % [all, both, ground, only_counts, only_drawn])
 
 
-func _look_at_them(c: Car) -> Boss.Move:
-	var eye_ := boss.pos + LandlordBody.EYE_LOW
+func _look_at_them(c: Car, hide := Vector3.INF) -> Boss.Move:
+	var who := boss._eyes.plan(boss._xf * (LandlordBody.EYE_LOW + Vector3.DOWN * 0.6), [c], 1)
+	if who.is_empty() and hide != Vector3.INF:
+		who = PackedVector3Array([Vector3(c.slot, Inspection.CHARGE, 0.0), hide])
 	boss._post = Vector2(boss.pos.x, boss.pos.z)               # That is where he stays while he looks.
-	boss._do("inspect", Inspection.DARK + Inspection.CHARGE + Inspection.AFTER, 0.3, boss._eyes.plan(eye_, [c], 1), Inspection.DARK, 1.0)
+	boss._do("inspect", Inspection.DARK + Inspection.CHARGE + Inspection.AFTER, 0.3, who, Inspection.DARK, 1.0)
 	return boss.move
 
 
@@ -371,7 +381,7 @@ func _hidden() -> void:
 
 func _inspected(name_: String, hides: bool) -> void:
 	var p := await _hide_near(52.0)
-	var m := _look_at_them(me)
+	var m := _look_at_them(me, p[1])
 	var shot := Inspection.shot_at(m)
 	var mid := (p[0] + p[1]) * 0.5
 	print("  %s: %.1f m from the light into the dark" % [name_, p[0].distance_to(p[1])])
@@ -390,7 +400,7 @@ func _inspected(name_: String, hides: bool) -> void:
 	_fresh()
 	_park(p[1] if hides else p[0], me.global_rotation.y)
 	await _secs(0.5)
-	m = _look_at_them(me)
+	m = _look_at_them(me, p[1])
 	eye = _seen_from(mid, 46.0, -30.0, 26.0)
 	at = mid.lerp(boss.pos, 0.3)
 	fov = 70.0
@@ -400,6 +410,59 @@ func _inspected(name_: String, hides: bool) -> void:
 	at = mid.lerp(boss.pos, 0.2)
 	await _take(name_ + "_low", ["far"])
 	await _until(m.t0 + m.secs + 0.5)
+
+
+var _without := 0                      ## 1: everything as it is, only the red light and the green paint are off. 2: only its shadows are.
+
+## What the red light with its shadows and the paint costs: by turns a few pictures with and a few without, at 1080p and as many dots as
+## 1440p has. One light, and the three there are with six people (--people=3), on cars 30 m from each other.
+func _cost() -> void:
+	var p := await _hide_near(52.0)
+	_park(p[1], me.global_rotation.y)
+	var side := (p[1] - boss.pos).cross(Vector3.UP).normalized() * 30.0
+	var all := PackedVector3Array()
+	for o: Car in Game.cars.all.values():
+		if o != me:
+			_park(p[1] + side, me.global_rotation.y, o)
+			side = -side
+		all.append_array([Vector3(o.slot, Inspection.CHARGE, 0.0), p[1]])
+	await _secs(0.4)
+	_look_at_them(me, p[1])
+	var asks: Array[Array] = [[], []]
+	for i in 400:
+		var t := Time.get_ticks_usec()
+		boss._eyes._shade.look(boss._xf * LandlordBody.EYE_LOW, me.global_position, 0.65, float(i % 2), 0.5, 1.0, 1.0 / 60.0)
+		asks[i % 2].append((Time.get_ticks_usec() - t) / 1000.0)
+	for a: Array in asks:
+		a.sort()
+	print("  cost: processor, at 60 pictures a second: asking where it is dark %.3f ms, and with the drawing %.3f ms" % [asks[0][100], asks[1][100]])
+	var vp := get_viewport()
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	var was := vp.scaling_3d_scale
+	for lights: int in [1, all.size() / 2]:
+		for big: float in [1.0, 4.0 / 3.0]:
+			vp.scaling_3d_scale = big
+			_fresh()
+			boss._do("inspect", Inspection.DARK + Inspection.CHARGE + Inspection.AFTER, 0.3, _look_at_them(me, p[1]).pts if lights == 1 else all, Inspection.DARK, 1.0)
+			var m := boss.move
+			await _until(m.t0 + m.num + 0.3)
+			var took: Array[Array] = [[], [], []]
+			for n in 24:
+				_without = n % 3
+				for i in 9:
+					await get_tree().process_frame
+					if i > 4:
+						took[n % 3].append(RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()))
+			_without = 0
+			for l in boss._eyes._lamps:
+				l.shadow_enabled = true
+			for a: Array in took:
+				a.sort()
+			# The card belongs to others as well. The quickest tell what it costs when nobody else is on it.
+			var mid := took.map(func(a: Array) -> float: return a[a.size() / 8])
+			print("  cost: %d light(s), %d x %d: %.2f ms with, %.2f ms without, so %.2f ms; without shadows %.2f ms" % [lights, vp.get_visible_rect().size.x * big, vp.get_visible_rect().size.y * big, mid[0], mid[1], mid[0] - mid[1], mid[2] - mid[1]])
+			await _until(m.t0 + m.secs + 0.3)
+	vp.scaling_3d_scale = was
 
 
 ## Somebody else is meant, and I am standing by.
@@ -416,7 +479,7 @@ func _others() -> void:
 	var back := _seen_from(p[0], 15.0, 8.0, 0.0)
 	_park(back)
 	await _secs(0.5)
-	var m := _look_at_them(c)
+	var m := _look_at_them(c, p[1])
 	at = p[0].lerp(boss.pos, 0.25)
 	for u: float in [m.num + 0.3, m.num + 1.6, Inspection.shot_at(m) - 0.3, Inspection.shot_at(m) + 0.05, Inspection.shot_at(m) + 0.3]:
 		await _until(m.t0 + u)
@@ -429,7 +492,7 @@ func _wall() -> void:
 	var p := await _hide_near(52.0)
 	_park(p[1], me.global_rotation.y)
 	await _secs(0.4)
-	var m := _look_at_them(me)
+	var m := _look_at_them(me, p[1])
 	var shot := Inspection.shot_at(m)
 	eye = _seen_from(p[1], -2.0, 17.0, 4.0)
 	at = p[1].lerp(boss.pos, 0.07)

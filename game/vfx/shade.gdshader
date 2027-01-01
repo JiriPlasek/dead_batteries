@@ -13,6 +13,8 @@ uniform vec2 about;
 uniform float fade = 1.0;
 uniform float soon = 0.0;
 uniform float clock = 0.0;
+uniform vec3 hot : source_color = vec3(1.0, 0.05, 0.02);
+uniform float lit = 0.0;                                       // How much of his light is on.
 uniform vec3 cold : source_color = vec3(0.14, 1.0, 0.50);
 
 void vertex() {
@@ -39,7 +41,9 @@ void fragment() {
 	v /= 20.0;
 	float far = distance(UV, about);
 	float k = fade * smoothstep(24.0, 17.0, far);
-	if (v < 0.80 || k < 0.004) {
+	// Dark concrete swallows red light and looks like a shadow. So what his eye does reach is red, whatever it is made of.
+	float open = lit * k * smoothstep(0.45, 0.05, max(v, texture(dark, at).r));
+	if (k < 0.004 || (v < 0.80 && open < 0.004)) {
 		discard;
 	}
 	float inside = smoothstep(0.80, 0.90, v);
@@ -50,5 +54,5 @@ void fragment() {
 	float worn = mix(0.25, 1.25, coarse) * mix(0.25, 1.15, grit);
 	float bars = smoothstep(0.46, 0.50, abs(fract((UV.x + UV.y) * 0.42) - 0.5) * 2.0);
 	float beat = 0.80 + 0.20 * sin(clock * mix(5.0, 16.0, soon * soon));
-	ALBEDO = cold * (inside * mix(0.012, 0.085, bars) * worn + edge * 0.30 * beat * mix(0.6, 1.0, grit)) * k;
+	ALBEDO = cold * (inside * mix(0.012, 0.085, bars) * worn + edge * 0.30 * beat * mix(0.6, 1.0, grit)) * k + hot * open * 0.075 * mix(0.6, 1.2, texture(noise, UV * 1.9).r);
 }
