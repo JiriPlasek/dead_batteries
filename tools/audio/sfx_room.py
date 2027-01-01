@@ -252,6 +252,42 @@ def sneeze_giant():
     return [fade(reverb(x, "big", -11)[: int(5.6 * SR)], 0, 1200)]
 
 
+def _bottle_contact(r):
+    board = hit("wood_hard1", 0, .23, .70*r, start=-12, out=110)
+    glass = hit("beer_knock", 0, .16, .79*r, start=-12, out=65)
+    ring = hit("wineglass_hit", 1.08, 1.48, .64*r, start=-14, out=290)
+    return board, glass, ring
+
+
+@sfx("bottle_set", mix=-18, bus="room", range_m=600, voices=1, pitch_var=0, end=-95)
+def bottle_set():
+    takes = []
+    for r in (.94, 1.04):
+        board, glass, ring = _bottle_contact(r)
+        slosh = lp(seg("ginger_pour", .4, .94, .72*r, inn=32), 2200)
+        x = stack((board, 0, -15), (glass, .003, -20), (ring, .006, -27), (slosh, .052, -31))
+        takes.append(fade(x[:SR//2], 0, 130))
+    return takes
+
+
+@sfx("bottle_tip", mix=-12, bus="room", range_m=600, voices=1, pitch_var=0, end=-95)
+def bottle_tip():
+    takes = []
+    for i, r in enumerate((1.02, .91)):
+        board, glass, ring = _bottle_contact(r)
+        layers = [(glass, 0, -21), (ring, .002, -26), (board, .5, -15),
+                  (glass, .502, -15), (rate(ring, .84), .505, -21)]
+        for j, t in enumerate((.145 + .016*i, .284, .373, .642, .746, .875)):
+            rim = hit("f_mug_wood", 0, .15, r*(1.12 - .065*j), out=70)
+            layers.append((rim, t, (-29, -26, -24, -23, -26, -30)[j]))
+        pour = lp(seg("ginger_pour", .6+i, 1.6+i, .59*r), 3400)
+        for t, length, gain in ((.708, .18, -24), (.921, .14, -25), (1.104, .22, -28)):
+            a = int((t-.7)*SR)
+            layers.append((fade(pour[a:a+int(length*SR)], 20, 84), t, gain))
+        takes.append(fade(stack(*layers)[:int(1.3*SR)], 0, 65))
+    return takes
+
+
 @sfx("liquid_spill", mix=-15, lufs=-15, bus="room", range_m=600, voices=1, pitch_var=0.0, low=30)
 def liquid_spill():
     """A glass goes over, and then the flood arrives. 4 s."""

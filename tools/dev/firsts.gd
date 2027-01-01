@@ -3,7 +3,7 @@ extends Node
 ## right after a cold start, and writes down what the graphics card had to learn for it and how long that took.
 ## Whatever shows up here with "canvas", "surface" or "draw" belongs into Main.warm_up.
 ##   DEV_DATA=<folder with nothing but the shipped shader_cache> tools/dev/run.sh -t 1500 -r 1920x1080 tools/dev/firsts.gd --full [--acts=0,1] [--only=guns,boss]
-##   Parts: place, car, guns, specials, items, foes, deaths, loot, rush, down, shop, boss, spoils, end
+##   Parts: place, car, guns, specials, items, foes, deaths, loot, rush, down, shop, boss, spoils, end, board
 ##   --who also names what was there to be seen for the first time (slower, so the times are worth less).
 const WHAT: Array[String] = ["canvas", "mesh", "surface", "draw", "special"]
 const MON: Array[int] = [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
@@ -52,6 +52,8 @@ func _ready() -> void:
 	var acts := App.opt("acts", "0,1").split(",")
 	for i in acts.size():
 		await _act(int(acts[i]), i == 0)
+	if _part("board"):
+		await _board()
 	print("FIRSTS %d things made it stand still, %.0f ms altogether; pipelines %s" % [_bad, _lost, _count()])
 	get_tree().quit()
 
@@ -495,6 +497,56 @@ func _boss(act: int, here: Vector3) -> void:
 		b.hp = 0.0
 		b.call(&"_check")
 		await _phase(Run.P.SPOILS, 40.0), 3.0)
+
+
+## Four at the table: places, the crown, the delivery note, the best of a wave and of an act, and the picture at the end.
+func _board() -> void:
+	print("--- the scoreboard")
+	var run := Game.run
+	var main := Game.main
+	var people := (load(App.opt("dev-script").get_base_dir().path_join("board_people.gd")) as GDScript).new() as RefCounted
+	for i in 3:
+		Net.add_bot()
+	while Game.my_car() == null:
+		if Game.placing.puts.has(Net.my_slot):
+			Game.placing.puts[Net.my_slot].clicked = true
+		await _secs(0.2)
+	await _secs(2.0)
+	Game.driver.car = null
+	_reset()
+	run.set_physics_process(false)
+	run.set_process(false)
+	run.board.set_physics_process(false)
+	await _step("places, and the crown", func() -> void:
+		people.call(&"company", 4)
+		run.phase = Run.P.WAVE, 4.0)
+	await _step("somebody else has the crown", func() -> void: run.board.crowned.emit(1, 0), 4.0)
+	await _step("the delivery note", func() -> void: Input.action_press(&"team"), 1.5)
+	await _step("its other side", func() -> void:
+		Input.action_press(&"ready")
+		await _secs(0.15)
+		Input.action_release(&"ready"), 1.5)
+	Input.action_release(&"team")
+	await _step("the best of a wave", func() -> void:
+		run.starts = Net.now()
+		run.phase = Run.P.SHOP
+		run.board._best_of_wave(), 4.0)
+	await _step("MVP", func() -> void:
+		run.phase = Run.P.SPOILS
+		run.spoils.state = Spoils.S.PARTY
+		run.board._judge(false), 6.0)
+	await _step("the picture at the end", func() -> void:
+		run.won = true
+		run.lasted = 1931.0
+		run.wave = 7
+		run.phase = Run.P.OVER
+		run.board._send()
+		run.board._judge(true)
+		Game.crew.from_players(true)
+		main.cut(func() -> void:
+			Game.room.enter()
+			main.finale.begin())
+		main.menu.open(Menu.V.OVER), 6.0)
 
 
 func _alive() -> void:
