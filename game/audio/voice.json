@@ -899,5 +899,23 @@
 "intern_gone": [
  {"file": "intern_gone_1.ogg", "text": "Let him go. He'll tell them it was like that.", "secs": 4.016},
  {"file": "intern_gone_2.ogg", "text": "He'll be management in a year.", "secs": 2.809}
+],
+"high3_wakes": [
+ {"file": "high3_wakes_1.ogg", "text": "That's had four of my jumpers, that.", "secs": 2.792},
+ {"file": "high3_wakes_2.ogg", "text": "She's been up there since ninety-four. Rent-free.", "secs": 4.276},
+ {"file": "high3_wakes_3.ogg", "text": "She goes where the light goes. Point it at something hard.", "secs": 4.6}
+],
+"high3_half": [
+ {"file": "high3_half_1.ogg", "text": "Mind the wings. I've got to sleep under those.", "secs": 4.186},
+ {"file": "high3_half_2.ogg", "text": "That's moth balls for you. Well. That's the moth.", "secs": 4.777}
+],
+"high3_dead": [
+ {"file": "high3_dead_1.ogg", "text": "That was my best jumper, mostly.", "secs": 2.736},
+ {"file": "high3_dead_2.ogg", "text": "She never did me any harm. Apart from the jumpers.", "secs": 4.434},
+ {"file": "high3_dead_3.ogg", "text": "Well. That'll want hoovering. Not by him.", "secs": 4.725}
+],
+"high3_gone": [
+ {"file": "high3_gone_1.ogg", "text": "Back to the lamp. Same as me.", "secs": 3.174},
+ {"file": "high3_gone_2.ogg", "text": "She's gone to lie down. She's old.", "secs": 3.624}
 ]
 }

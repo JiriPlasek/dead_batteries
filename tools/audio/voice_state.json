@@ -503,5 +503,15 @@
 "intern_caught_1": {"key": "a4ba62ca5ef677f5", "text": "He had a lanyard. He had plans.", "secs": 3.308, "alike": 1.0, "heard": "He had a lanyard he had plans", "speed": 0.96},
 "intern_caught_2": {"key": "e8dce56ee691af04", "text": "That's his probation over, then.", "secs": 2.719, "alike": 1.0, "heard": "That's his probation over then.", "speed": 0.96},
 "intern_gone_1": {"key": "34cd4e47325c7900", "text": "Let him go. He'll tell them it was like that.", "secs": 4.016, "alike": 1.0, "heard": "Let him go. He'll tell them it was like that.", "speed": 0.96},
-"intern_gone_2": {"key": "77cb468474931b7e", "text": "He'll be management in a year.", "secs": 2.809, "alike": 1.0, "heard": "He'll be management in a year.", "speed": 0.96}
+"intern_gone_2": {"key": "77cb468474931b7e", "text": "He'll be management in a year.", "secs": 2.809, "alike": 1.0, "heard": "He'll be management in a year.", "speed": 0.96},
+"high3_wakes_1": {"key": "1ddef8d77fefb328", "text": "That's had four of my jumpers, that.", "secs": 2.792, "alike": 1.0, "heard": "That's had four of my jumpers, that.", "speed": 0.96},
+"high3_wakes_2": {"key": "df675ae72180f004", "text": "She's been up there since ninety-four. Rent-free.", "secs": 4.276, "alike": 1.0, "heard": "She's been up there since 94 rent free", "speed": 0.96},
+"high3_wakes_3": {"key": "88d9f5d1d4d65be1", "text": "She goes where the light goes. Point it at something hard.", "secs": 4.6, "alike": 1.0, "heard": "She goes where the light goes. Point it at something hard.", "speed": 0.96},
+"high3_half_1": {"key": "f44e0a2fef170360", "text": "Mind the wings. I've got to sleep under those.", "secs": 4.186, "alike": 1.0, "heard": "Mind the wings. I've got to sleep under those.", "speed": 0.96},
+"high3_half_2": {"key": "cb1b33584511a315", "text": "That's moth balls for you. Well. That's the moth.", "secs": 4.777, "alike": 1.0, "heard": "That's moth balls for you. Well, that's the moth.", "speed": 0.96},
+"high3_dead_1": {"key": "44f3fe9f10fc8d1c", "text": "That was my best jumper, mostly.", "secs": 2.736, "alike": 1.0, "heard": "That was my best jumper mostly", "speed": 0.96},
+"high3_dead_2": {"key": "7c73f7535720eadd", "text": "She never did me any harm. Apart from the jumpers.", "secs": 4.434, "alike": 1.0, "heard": "She never did me any harm, apart from the jumpers.", "speed": 0.96},
+"high3_dead_3": {"key": "08f2348f48203208", "text": "Well. That'll want hoovering. Not by him.", "secs": 4.725, "alike": 1.0, "heard": "Well, that'll want Hoovering. Not by him.", "speed": 0.96},
+"high3_gone_1": {"key": "5b17b11817f334be", "text": "Back to the lamp. Same as me.", "secs": 3.174, "alike": 1.0, "heard": "Back to the lamp. Same as me.", "speed": 0.96},
+"high3_gone_2": {"key": "5398861932ee49fb", "text": "She's gone to lie down. She's old.", "secs": 3.624, "alike": 1.0, "heard": "She's gone to lie down. She's old.", "speed": 0.96}
 }

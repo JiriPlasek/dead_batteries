@@ -121,6 +121,8 @@ The van chime, petrol hose and acid spray use OpenAI Sound (tools/audio/van.wav 
 
 Best Before 1987 layers the credited impacts and scrapes with steel, pressure and food Foley generated with OpenAI Sound (tools/audio/sheet.wav, barrel.wav, strain.wav, pinhole.wav, beans.wav and the hose above). Recipe in tools/audio/sfx_tins.py.
 
+The Moth combines OpenAI Sound fabric, sail and powder takes (tools/audio/felt.wav, sail.wav and scales.wav) with the credited cloth, paper and room effects in tools/audio/sfx_moth.py. Dale uses the same Kokoro voice and tannoy as the other announcements.
+
 Round door grinding generated with OpenAI Sound (tools/audio/roll63.wav). Rams, switch and shutter synthesized in tools/audio/sfx_down.py.
 The Residents' Association layers existing project Foley with rat calls generated with OpenAI Sound (tools/audio/rats62.wav).
 The happy_tune organ waltz and drum machine are original music for Dead Batteries.

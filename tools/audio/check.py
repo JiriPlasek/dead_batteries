@@ -68,6 +68,7 @@ intern_beep_punch intern_beep_lift intern_beep_both intern_beep_coffee intern_be
  rats_sniff:3 rats_gather rats_growl:4 rats_bite:4 rats_order:2 rats_aye:3 rats_carried:2 rats_gallop_loop rats_wall:2 rats_hit:4 rats_objection:2 rats_spin_loop rats_gnaw_loop rats_snap rats_pounce:2 rats_land:2 rats_hurt:4 rats_die:2 rats_over
 heal_chime:3 petrol_sip:3 roof_over:3 acid_line:3 saucer_lock:2
 tins_creak tins_tip tins_topple:4 tins_join:2 tins_open:2 tins_wakes tins_roll_loop tins_ram:2 tins_climb:2 tins_wind:2 tins_coil:2 tins_squeeze:2 tins_hit:3 tins_off:3 tins_hiss:2 tins_burst:3 tins_spit:3 tins_splat:3 tins_tear tins_last tins_swell tins_whistle_loop tins_finale
+moth_loop moth_wind_up:2 moth_beat:2 moth_shake:2 moth_dust_loop moth_hit:3 moth_dies moth_lands
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
@@ -78,8 +79,11 @@ TIMED.update(dict(tins_creak=0.8, tins_tip=0.5, tins_topple=0.7, tins_join=0.25,
                   tins_roll_loop=5, tins_ram=0.9, tins_climb=1.4, tins_wind=1.25, tins_coil=1.5, tins_squeeze=0.9,
                   tins_hit=0.5, tins_off=0.8, tins_hiss=1.3, tins_burst=1.3, tins_spit=0.4, tins_splat=0.5,
                   tins_tear=1.8, tins_last=0.7, tins_swell=2.15, tins_whistle_loop=3.5, tins_finale=3))
+TIMED.update(dict(moth_loop=5.4, moth_wind_up=1.05, moth_beat=1.2, moth_shake=1.1, moth_dust_loop=4, moth_hit=1.4,
+                  moth_dies=2.5, moth_lands=2))
 WARNINGS = {"acid_line", "saucer_lock"}
 WARNINGS.update(["tins_ram", "tins_climb", "tins_wind", "tins_coil", "tins_hiss", "tins_swell"])
+WARNINGS.update(["moth_wind_up", "moth_beat", "moth_shake"])
 # these are meant to begin quietly
 SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze_giant", "giant_fall", "table_collapse", "crate_open_drum", "coffin_open", "vacuum_rev", "table_creak", "crowd_cheer",
         "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive", "wire_creak", "estate_fall", "estate_rattle",
@@ -129,7 +133,8 @@ def seam_report(x, name, kind):
 
 
 # Also check the decoded seams as they cross the listener at each pitch limit.
-PITCH_LIMITS = {"tins_roll_loop": (7, 15), "tins_whistle_loop": (6, 18)}
+PITCH_LIMITS = {"tins_roll_loop": (7, 15), "tins_whistle_loop": (6, 18),
+                "moth_loop": (5, 15), "moth_dust_loop": (5, 15)}
 
 
 def pitched_seams(x, name, rates):
