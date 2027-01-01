@@ -283,6 +283,11 @@ func shelter(_c: Car) -> Vector3:
 	return Vector3.INF
 
 
+## It looks after the music of its fight itself, because that follows what it does.
+func has_a_score() -> bool:
+	return false
+
+
 ## For people who drive themselves: no closer than this to the middle of it.
 func berth() -> float:
 	return 0.0

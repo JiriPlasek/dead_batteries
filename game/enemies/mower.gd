@@ -58,6 +58,7 @@ var _arms: Array[Node3D] = []
 var _carpet := Carpet.new(WIDE)
 var _loop: AudioStreamPlayer3D
 var _dust := 0.0
+var _bumped_to := 0.0                  ## Up to here the walls have been heard.
 var _thrown: Dictionary[int, bool] = {}
 var _ask := PhysicsRayQueryParameters3D.new()
 
@@ -363,11 +364,21 @@ func off(t0: float, i: int, from: Vector2, yaw: float, far: float) -> void:
 	r.yaw = yaw
 	r.far = far
 	runaways.append(r)
+	if Net.now() > t0:
+		return
 	var at := Vector3(from.x, 0.0, from.y)
 	at.y = Game.ground(at) + 1.0
 	Sfx.at("mower_blade", at, 6.0)
 	Game.vfx.sparks(at, Vector3.UP, 24)
 	Game.vfx.explosion(at, 3.0, false, true)
+
+
+## For somebody who has just come in: that one is off him, and where it runs if it still does.
+func news_of(i: int) -> Array:
+	for r in runaways:
+		if r.i == i:
+			return [r.t0, i, r.from, r.yaw, r.far]
+	return [0.0, i, Vector2.ZERO, 0.0, 1.0]
 
 
 func _drop(r: Runaway) -> void:
@@ -400,10 +411,27 @@ func run(now: float, dt: float, kind: String, u: float) -> void:
 		var w := smoothstep(0.0, 0.6, clampf(out * 1.5 - i * 0.1, 0.0, 1.0))
 		a.rotation.y = (1.0 - w) * 2.2
 	var spin := clampf(u / UP, 0.0, 1.0) if mows else clampf(1.0 - u / DOWN, 0.0, 1.0)
-	Sfx.level(_loop, spin if kind != "keel" else 0.0, 0.6 + 0.4 * spin)
+	if kind == "keel":
+		# Going round at full speed when it got him, or still on his way up.
+		spin = clampf((Landlord.KEEL - u) / DOWN, 0.0, 1.0) if boss.move.num <= 0.0 else 0.0
+	Sfx.level(_loop, spin, hum(spin, boss.share()))
 	var shows := smoothstep(0.1, 0.5, u) if mows else 1.0 if kind == "dizzy" and u < DOWN - 0.05 else 0.0
 	_carpet.roll_out(way.ahead(now, SHOWN, Carpet.SPOTS) if shows > 0.0 else PackedVector2Array(), shows)
 	_throw_up(now, dt, spin)
+	_bump(now)
+
+
+## The less there is left of him, the harder he runs. Running down it goes to half of that.
+static func hum(spin: float, left: float) -> float:
+	return lerpf(0.5, 1.3 - 0.3 * left, spin)
+
+
+## Once for every wall, however long a picture takes, and nothing that is over for somebody who has just come.
+func _bump(now: float) -> void:
+	for p in way.pieces:
+		if p.hit != Vector2.ZERO and p.t0 <= now and p.t0 > maxf(_bumped_to, now - 0.3):
+			_bumped(p)
+	_bumped_to = maxf(_bumped_to, now)
 
 
 ## Grass, dust and whatever else lay there.
@@ -426,9 +454,6 @@ func _throw_up(now: float, dt: float, spin: float) -> void:
 	if Engine.get_process_frames() % 8 == 0:
 		Game.arena.map.litter.blow(_hub.global_position, WIDE)
 		Game.cam.shake(0.16 * spin, _hub.global_position)
-	for p in way.pieces:
-		if p.hit != Vector2.ZERO and p.t0 <= now and p.t0 > now - dt:
-			_bumped(p)
 
 
 func _bumped(p: TopWay.Piece) -> void:

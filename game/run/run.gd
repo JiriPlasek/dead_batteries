@@ -548,7 +548,7 @@ func _set_phase(p: int, w: int, t0: float, t1: float, music_state: Array = []) -
 			if Content.ACTS[act]["boss"] == "dustin" and DustinScore.available():
 				dustin = DustinScore.new()
 				dustin.begin(t0, Net.now(), music_state)
-			else:
+			elif Game.boss == null or not Game.boss.has_a_score():
 				Sfx.music("boss%d" % (act + 1), 0.6)
 			if host:
 				director.begin_boss(act, wave, Net.players.size())

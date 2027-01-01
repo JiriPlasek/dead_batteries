@@ -88,7 +88,7 @@ func send(t0: float, to: PackedVector3Array) -> void:
 		b.t0 = t0 + i * APART
 		b.hits = t0 + to[i].y
 		b.turn = TAU * i / maxf(to.size(), 1.0) + t0
-		if b.hits > Net.now() + LOCK:      # Somebody who comes in half way does not get hit by one he has never seen.
+		if b.hits > Net.now() + 0.6:       # Somebody who comes in half way does not get hit by one they have never seen.
 			bottles.append(b)
 
 

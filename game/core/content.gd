@@ -518,6 +518,7 @@ static func _build_enemies() -> void:
 const CULPRITS: Dictionary[String, String] = {"bullet": "a bullet", "blast": "an explosion", "rock": "a rock", "acid": "acid", "fire": "fire", "plasma": "plasma", "butt": "Big Earl's cigarette",
 	"earl": "Big Earl", "wave": "Big Earl's footsteps", "kick": "Big Earl's boot", "rope": "Big Earl's rope", "hat": "a hat",
 	"landlord": "the Landlord", "repossessed": "a repossession", "stamp": "an eviction", "letter": "a letter from the Landlord", "wall": "a wall",
+	"gas": "the gas bill", "inspection": "an inspection of the property", "mower": "the grounds maintenance",
 	"estate": "a falling block of flats", "tenants": "the neighbours' furniture", "edge": "the edge of the table"}
 
 
@@ -561,6 +562,9 @@ const LESSONS: Dictionary[String, String] = {
 	"stamp": "The print on the ground says where. You have about a second.",
 	"letter": "They lie there until somebody drives over them. Do not be somebody.",
 	"wall": "It was there before you were. Lift off, turn, then nitro.",
+	"gas": "One ring is where you will be, the next one where you are. Do something else every time.",
+	"inspection": "Get behind something solid. Where the red light does not reach you are safe.",
+	"mower": "Where the red carpet lies he is going to be. Get off it sideways, or put a hangar between you.",
 	"estate": "When his boilers are gone he comes down. Do not wait under him.",
 	"tenants": "Every ring is a piece of furniture. Drive between them.",
 	"edge": "It is a table. It ends.",

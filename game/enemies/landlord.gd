@@ -7,6 +7,7 @@ extends Boss
 ## Where he is follows from the clock alone, on every machine: in the air from the pieces of flight the host hands out, on
 ## the ground from the move he is in. One can drive on him all the time.
 
+const LandlordScore := preload("res://enemies/landlord_score.gd")
 const LEAD := 0.07                     ## Seconds between deciding and starting, so that the message gets there first.
 const BEAM_WIDE := 8.0                 ## The light out of his eye: so wide on the ground...
 const BEAM_EYE := 3.4                  ## ...and so wide up there.
@@ -26,6 +27,7 @@ const SPUN := 32                       ## Where his decks are while he spins. No
 const DOOR := Vector3(0.0, -4.6, -11.3)
 const BACK_DOOR := Vector3(0.0, -4.6, 11.3)
 const CHIMNEY := Vector3(-7.4, 12.2, 8.2)
+const LOOKS_AT := 11.0                 ## m/s, on his way to where he can see somebody.
 const PRESS_OUT := 0.32                ## Seconds from the door to the ground...
 const PRESS_STAYS := 0.95
 const PRESS_BACK := 0.5
@@ -130,6 +132,8 @@ var _eyes := Inspection.new()
 var _mow := Mower.new()
 var _top: TopPilot                     ## Host.
 var _mown: Dictionary[int, float] = {} ## Until when he leaves one of the big ones alone.
+var _score: LandlordScore              ## Null: there is none yet, and he gets what everybody gets.
+var _fell := INF                       ## When he let go.
 var _named := false                    ## What this is called has been on the screen.
 var _falls := 0                        ## How often he has run down already...
 var _loose_at := 0.0                   ## ...and when the next of his blades comes off.
@@ -237,6 +241,10 @@ func _make_parts() -> void:
 			p.solid.queue_free()
 			p.solid = null
 			p.shape = null
+
+
+func has_a_score() -> bool:
+	return LandlordScore.available()
 
 
 func toughness() -> float:
@@ -730,7 +738,7 @@ func _make_room(dt: float) -> void:
 			if a > most:
 				most = a
 				out = w
-		if maxf(float(_pressed.get(c.slot, 0.0)), float(_mow.cuts.get(c.slot, 0.0))) < now:
+		if not dead and maxf(float(_pressed.get(c.slot, 0.0)), float(_mow.cuts.get(c.slot, 0.0))) < now:
 			_pressed[c.slot] = now + 0.8
 			Game.cars.hurt(c.slot, 46.0 * sting(), at - out * 2.0, "estate", out * 17.0 + Vector3.UP * 2.0)
 			Sfx.at("crash_heavy", at, 2.0, 0.7)
@@ -945,9 +953,13 @@ func fight() -> void:
 	_band.collision_layer = DECK
 	var now := Net.now()
 	flight.stand(_home + Vector3.UP * OVER, _home_yaw, now)
-	_up_since = now
+	_up_since = minf(now, Game.run.starts)          # The same for somebody who sits down later.
 	_foot.foe.alive = false
 	_look_at = now + LOOKS_AFTER
+	_fell = INF
+	_score = LandlordScore.new() if has_a_score() else null
+	if _score:
+		_score.begin(Game.run.starts, now)
 	move = Move.new()
 	move.kind = "cruise"
 	move.t0 = now
@@ -1113,7 +1125,9 @@ func inspect(cars: Array, again := false) -> bool:
 			there = there.clamp(Vector2.ONE * -LandlordPilot.EDGE, Vector2.ONE * LandlordPilot.EDGE)
 			if there.distance_to(at) < 22.0:
 				continue
-			var eye := Vector3(there.x, pilot.hover(there.x, there.y) + LandlordBody.EYE_LOW.y, there.y)
+			var first := Inspection.AGAIN - LEAD if again else Inspection.DARK + clampf((way.length() - 4.0) / 10.0, 0.0, Inspection.MOVES_OFF)
+			# Not every place is one he gets to in time, and what he can see from where he really is then is what counts.
+			var eye := _will_be(there, Net.now() + LEAD + first + Difficulty.at().look_secs) + Vector3.UP * LandlordBody.EYE_LOW.y
 			# No point in looking at somebody from where he cannot see them.
 			if _eyes.blocked(eye, c.middle()) and a != turns[turns.size() - 1]:
 				continue
@@ -1127,13 +1141,26 @@ func inspect(cars: Array, again := false) -> bool:
 				_looked.append(int(who[i * 2].x))
 			_mark = c.slot
 			_twice = not again and share() < LOOKS_TWICE
-			var first := Inspection.AGAIN - LEAD if again else Inspection.DARK + clampf((way.length() - 4.0) / 10.0, 0.0, Inspection.MOVES_OFF)
 			_do("inspect", first + who[0].y + Inspection.AFTER, 0.3, who, first, 1.0)
 			_look_at = _free + randf_range(LOOKS_EVERY.x, LOOKS_EVERY.y) * breath()
 			return true
 	if not again:
 		_look_at = Net.now() + 3.0
 	return false
+
+
+## Where he is at that time if he sets off now.
+func _will_be(there: Vector2, t: float) -> Vector3:
+	var goal := pilot.goal
+	var pace := pilot.pace
+	pilot.goal = there
+	pilot.pace = LOOKS_AT
+	var l := flight.last()
+	while l.end() < t:
+		l = pilot.plan(l, 0.0)
+	pilot.goal = goal
+	pilot.pace = pace
+	return l.place(t)
 
 
 ## Where people will be, more or less.
@@ -1319,7 +1346,7 @@ func _steer(now: float) -> void:
 				pilot.goal = at
 			"inspect":
 				pilot.goal = _post
-				pilot.pace = 11.0
+				pilot.pace = LOOKS_AT
 			"doors":
 				pilot.goal = Vector2(l.at.x, l.at.z)
 				pilot.pace = 2.0
@@ -1486,7 +1513,7 @@ func catch_up(peer: int) -> void:
 	if not awake:
 		return
 	if down:
-		Game.horde.tell_boss_to(peer, "down", [])
+		Game.horde.tell_boss_to(peer, "down", [_fell])
 	else:
 		for l in flight.legs:
 			Game.horde.tell_boss_to(peer, "leg", l.pack())
@@ -1496,7 +1523,18 @@ func catch_up(peer: int) -> void:
 	for p in _mow.way.pieces:
 		Game.horde.tell_boss_to(peer, "way", p.pack())
 	for i in _mow.lost:
-		Game.horde.tell_boss_to(peer, "loose", [0.0, i, Vector2.ZERO, 0.0, 1.0])
+		Game.horde.tell_boss_to(peer, "loose", _mow.news_of(i))
+	for b in _gas.bottles:
+		if b.to != Vector3.INF:
+			Game.horde.tell_boss_to(peer, "gas", [b.of, b.i, b.to])
+	if move.kind == "stamp" and not dead:
+		var still: Array[Press] = _presses.duplicate()
+		if _press:
+			still.push_front(_press)
+		for i in still.size():
+			var p := still[i]
+			if p.hits > Net.now():
+				Game.horde.tell_boss_to(peer, "press", [p.hits, p.at, p.yaw, p.stays < PRESS_STAYS, _nth - still.size() + i])
 
 
 # --- Messages -----------------------------------------------------------------------------------------------------------------
@@ -1507,6 +1545,7 @@ func heard(what: String, args: Array) -> void:
 			flight.add(FlightPath.Leg.unpack(args), Net.now())
 		"down":
 			down = true
+			_lets_go(float(args[0]))
 		"burst":
 			var b := Burst.new()
 			b.t0 = float(args[0])
@@ -1529,6 +1568,8 @@ func heard(what: String, args: Array) -> void:
 			p.hits = float(args[0])
 			p.at = args[1]
 			p.yaw = float(args[2])
+			if args.size() > 4:
+				_nth = int(args[4])        # For somebody who has not seen the ones before.
 			if move.kind == "stamp" and move.num >= 0.0:
 				p.says = SERIES[clampi(int(move.num), 0, SERIES.size() - 1)][mini(_nth, 2)]
 			_nth += 1
@@ -1539,14 +1580,28 @@ func heard(what: String, args: Array) -> void:
 			Game.vfx.warn(p.at, 6.2, p.hits - Net.now())
 
 
+## The second part of his music begins with the next bar after that.
+func _lets_go(t: float) -> void:
+	if t < _fell:
+		_fell = t
+		if _score:
+			_score.drop(t)
+
+
 func begin(m: Move) -> void:
 	var facing := flight.facing(_pt) if not flight.legs.is_empty() else 0.0
 	var was := _swayed(_pt, facing) if awake and not down else Vector3.ZERO
 	super(m)
+	# Somebody who has just sat down hears of it when it has been going on for a while. What is over by then does not happen to them.
+	var late := _since(Net.now())
+	if late > 0.5:
+		_was = late
 	_left = was - _sways(_pt, facing)
 	_left_at = _pt
 	_sprinkled.fill(0)
 	_nth = 0
+	if m.kind == "fall" and not dead:
+		_lets_go(m.t0)
 	if m.kind in ["fall", "drop", "mow", "dizzy", "keel"]:        # Also for somebody who came in while he was lying there.
 		down = true
 	if m.kind in ["carousel", "lurch", "glide", "shake", "fall", "drop"]:
@@ -1582,6 +1637,8 @@ func _process(_dt: float) -> void:
 		_t = now - _rise0
 		_rise(dt)
 	elif awake:
+		if _score and not dead and run.phase == Run.P.BOSS:
+			_score.tick(now)
 		var was := _t
 		_t = _since(now)
 		_play(now, dt)
@@ -1678,7 +1735,7 @@ func _play(now: float, dt: float) -> void:
 		"dizzy":
 			_play_dizzy()
 		"keel":
-			if beat(0.0):
+			if beat(KEEL - Mower.DOWN):
 				Sfx.at("mower_down", pos, 8.0)
 			if beat(KEEL):
 				_slam(m.at, 0.0)
@@ -1822,11 +1879,11 @@ func _inspecting(dt: float) -> void:
 	if beat(0.0) and _t < 0.5:
 		Sfx.at("inspect_open", pos, 6.0)
 		if _warned:
-			Sfx.dale("ll_inspect", 2, 5.0)
+			Sfx.dale("ll_inspect", 3, 5.0)      # At once or not at all: it is his warning.
 		else:
 			_warned = true
 			Sfx.dale("boss2_inspect", 3, 300.0)
-	if beat(shot - Inspection.CHARGE) and _t < shot - 2.0:
+	if beat(shot - Inspection.CHARGE) and _t < shot - Inspection.CHARGE + 0.3:
 		Sfx.at("inspect_charge", eye, 6.0)
 	_eyes.run(m, _t, eye, dt)
 	if beat(shot) and _t < shot + 0.4:
@@ -2170,6 +2227,7 @@ func died() -> void:
 	_gas.clear()
 	_eyes.stop()
 	_mow.stop()
+	_score = null
 	for c: Car in Game.cars.all.values():
 		c.light_at = Vector3.INF
 	if not late:

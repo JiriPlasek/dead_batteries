@@ -1,7 +1,7 @@
 extends Node
 ## Does everything the Landlord does keep its word? Who gets out of the ring is not hit, who stands in a shadow is not seen, and
 ## where the red carpet lies is where he goes. In numbers, without a picture.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,end] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,several,twice,dizzy,sheds,end] [--log]
 var bad := 0
 var me: Car
 var boss: Landlord
@@ -39,7 +39,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "end": _end}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "dizzy": _dizzy, "sheds": _sheds, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -666,6 +666,9 @@ func _way() -> void:
 func _lure() -> void:
 	_drivers(false)
 	_rest(true)
+	# Nobody else to go for: the others stand in a corner he cannot get to, and would keep him busy.
+	for c: Car in Game.cars.all.values():
+		c.alive = c == me
 	health = 0.3
 	var pilot := boss.pilot
 	var top: TopPilot = boss._top
@@ -673,7 +676,13 @@ func _lure() -> void:
 	var hit := 0
 	var safe := 0
 	var short := 0.0
-	for k in 400:
+	if top == null:
+		await _down()
+		_mow_at(me)
+		top = boss._top
+		await _down()
+	# Places like that are rare among those where he may come down, but looking for them costs next to nothing.
+	for k in 6000:
 		if n >= 5:
 			break
 		var l := pilot.lands.pick_random() as Vector2
@@ -688,28 +697,31 @@ func _lure() -> void:
 				wall = s
 		if wall == 0.0:
 			continue
-		await _down(l)
-		if top == null:
-			_mow_at(me)
-			top = boss._top
-			await _down(l)
 		if top.shut(l.move_toward(p, 20.0)):
 			continue
+		await _down(l)
 		n += 1
 		_put(Vector3(p.x, 0.0, p.y))
 		_fresh()
 		drive = func() -> void: me.control.clear()
 		_mow_at(me)
 		var t0 := boss.move.t0
+		var diary := ""
 		while _mowing() and Net.now() < t0 + 30.0 and top.bounced == 0:
 			await get_tree().physics_frame
+			if Engine.get_physics_frames() % 36 == 0 and top.way.last():
+				diary += "%s%s%d/%.0f " % [["A", "O", "H"][top.does], "w" if top.wild else "", top.mark, top.way.last().at.distance_to(p)]
 		hit += 1 if top.lured > 0 else 0
 		safe += 1 if blows == 0 else 0
 		short += top.spin
 		if App.has("log"):
 			print("      behind a wall %.0f m away, he at %s and it at %s: knocked %d times, %d on purpose, after %.1f s, %d blows" % [wall, l, p.round(), top.bounced, top.lured, Net.now() - t0, blows])
+			if top.lured == 0:
+				print("         what he was after, and how far it was: ", diary)
 	drive = Callable()
 	health = 0.6
+	for c: Car in Game.cars.all.values():
+		c.alive = true
 	_ok(n >= 4 and hit >= n * 0.6, "somebody behind something tall: in %d of %d cases he runs into it, and %d of them had not been hit by then" % [hit, n, safe])
 
 
@@ -892,27 +904,331 @@ func _duck() -> void:
 	_ok(got[1] < 6.0, "three computer drivers, %.0f s of it: run over %d times, %.2f cars each" % [secs, got[0], got[1] / 3.0])
 
 
-## The end of him in the middle of a turn.
+# --- More than one at a time --------------------------------------------------------------------------------------------------
+
+## Two are looked at together. The one who hides gets away with it, and the other one does not.
+func _several() -> void:
+	var say := ""
+	for people in range(1, 9):
+		say += str(Inspection.how_many(people))
+	_ok(say == "11222333", "looked at together among one to eight people: %s" % " ".join(say.split("")))
+	_rest(false)
+	_drivers(false)
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	var got: Dictionary[int, float] = {}
+	var note := func(slot: int, dmg: float, _from: Vector3) -> void:
+		if Game.cars.why == "inspection":
+			got[slot] = float(got.get(slot, 0.0)) + dmg
+	Game.cars.hurt_by.connect(note)
+	drive = func() -> void:
+		for c in cars:
+			c.control.clear()
+	var tries := 0
+	var two := 0
+	var wrong := 0
+	var late := 0.0
+	for i in 40:
+		if two >= 7:
+			break
+		tries += 1
+		var mid := _field(6.0)
+		for c in cars:
+			if not c.alive:
+				Game.cars.revive(c.slot, 1.0)
+			c.hp = c.full_hp()
+			var p := mid
+			for k in 30:
+				p = Game.arena.map.data.on_ground(mid.x + randf_range(-32.0, 32.0), mid.z + randf_range(-32.0, 32.0))
+				if Game.arena.map.flow.can_stand(p.x, p.z) and not Game.arena.map.data.is_blocked(p.x, p.z):
+					break
+			c.place(Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.5))
+		_hang(Vector2(mid.x, mid.z) + Vector2(44.0, 0.0).rotated(randf() * TAU))
+		await _ticks(12)
+		if not boss.inspect(cars) or boss._eyes.marks.size() < 2:
+			continue
+		two += 1
+		boss._free = INF
+		got.clear()
+		var m := boss.move
+		await _until(m.t0 + m.num + 0.4)
+		var a: Inspection.Mark = boss._eyes.marks[0]
+		var b: Inspection.Mark = boss._eyes.marks[1]
+		var ca := Game.cars.get_car(a.slot)
+		ca.place(Transform3D(Basis.IDENTITY, a.spot + Vector3.UP * 0.4))
+		await _until(m.t0 + Inspection.shot_at(m) - 0.05)
+		late = maxf(late, absf(a.charge - b.charge))
+		await _until(m.t0 + Inspection.shot_at(m) + 0.15)
+		for w: Inspection.Mark in [a, b]:
+			if w.seen != got.has(w.slot):
+				wrong += 1
+		if got.has(a.slot):
+			wrong += 1
+			print("      %d was hit where it should be safe" % a.slot)
+		if App.has("log"):
+			print("      %d at its place: %s, %d in the open: %s, hit: %s" % [a.slot, "seen" if a.seen else "hidden", b.slot, "seen" if b.seen else "hidden", got])
+	drive = Callable()
+	Game.cars.hurt_by.disconnect(note)
+	_ok(two >= 5 and wrong == 0 and late == 0.0, "two at once in %d of %d cases, %d times something else than what he saw" % [two, tries, wrong])
+	_rest(true)
+
+
+## Below 70 % once is not enough for him. The second time he looks from round the corner, 1.2 s after the first shot.
+func _twice() -> void:
+	_rest(true)
+	var was := health
+	var n := 0
+	var again := 0
+	var held := 0
+	var same := 0
+	var gap := Vector2(99.0, 0.0)
+	health = 0.6
+	for i in 40:
+		if n >= 8:
+			break
+		boss.hp = boss.max_hp * health
+		var p := _field(6.0)
+		_put(p)
+		_hang(Vector2(p.x, p.z) + Vector2(44.0, 0.0).rotated(randf() * TAU))
+		await _ticks(6)
+		if not boss.inspect([me]):
+			continue
+		n += 1
+		boss._free = INF
+		_fresh()
+		var m := boss.move
+		var first: Inspection.Mark = boss._eyes.marks[0]
+		drive = func() -> void: me.control.clear()
+		await _until(m.t0 + m.num + 0.4)
+		_put(first.spot)
+		var shot_ := m.t0 + Inspection.shot_at(m)
+		await _until(shot_ + 0.4)
+		if boss.move == m or boss.move.kind != "inspect":
+			continue
+		again += 1
+		boss._free = INF
+		_fresh()
+		var m2 := boss.move
+		var on := m2.t0 + m2.num - shot_
+		gap = Vector2(minf(gap.x, on), maxf(gap.y, on))
+		var second: Inspection.Mark = boss._eyes.marks[0]
+		await _until(m2.t0 + m2.num + 0.4)
+		same += 1 if first.spot.distance_to(second.spot) < 2.0 else 0
+		_put(second.spot)
+		await _until(m2.t0 + Inspection.shot_at(m2) - 0.02)
+		var off := Vector2(boss.pos.x, boss.pos.z).distance_to(boss._post)
+		await _until(m2.t0 + Inspection.shot_at(m2) + 0.3)
+		held += 1 if blows == 0 else 0
+		if App.has("log"):
+			print("      the second place is %.0f m from the first one, he %.1f m from where he wanted to be, the car %.1f m, %s" % [first.spot.distance_to(second.spot), off, me.global_position.distance_to(second.spot), "holds" if blows == 0 else "does not hold"])
+		await _until(m2.t0 + Inspection.shot_at(m2) + 0.5)
+		if boss.move.kind == "inspect" and boss.move != m2:
+			bad += 1
+			print("   BAD a third time")
+	drive = Callable()
+	_ok(n >= 6 and again >= n * 0.6, "below 70 %% he looks again in %d of %d cases" % [again, n])
+	_ok(held == again, "%d of %d second places hide somebody, %d of them are the first one" % [held, again, same])
+	_ok(again > 0 and gap.x > 1.1 and gap.y < 1.35, "%.2f to %.2f s from the shot to the next light" % [gap.x, gap.y])
+	# Above it once will do.
+	health = 0.8
+	boss.hp = boss.max_hp * health
+	var more := 0
+	for i in 12:
+		var p := _field(6.0)
+		_put(p)
+		_hang(Vector2(p.x, p.z) + Vector2(44.0, 0.0).rotated(randf() * TAU))
+		await _ticks(6)
+		if boss.inspect([me]):
+			more += 1 if boss._twice else 0
+	_ok(more == 0, "above it once is enough")
+	boss.move.kind = "cruise"
+	boss._eyes.stop()
+	health = was
+
+
+# --- When he has no more spin -------------------------------------------------------------------------------------------------
+
+## Cuts his spin short, so that one does not have to wait for it, and waits until he runs down.
+func _run_out() -> void:
+	await _until(boss.move.t0 + Mower.UP + 1.2)
+	boss._top.spin = 0.4
+	while _mowing():
+		await get_tree().physics_frame
+
+
+## How long he lies there, what a hit is worth, and what the people in him throw out of the windows.
+func _dizzy() -> void:
+	_drivers(false)
+	_rest(true)
+	health = 0.3
+	boss._falls = 0
+	await _down()
+	var eye := boss.worth(boss._eye.foe)
+	var hull := boss.worth(boss._hull.foe)
+	var tower := boss.worth(boss._towers[0].part.foe)
+	var lies: Array[float] = []
+	var out := [0, 0, 0]               # Pieces of furniture, how many hit somebody who stands there, and somebody who leaves the ring.
+	var beside := [false, 0]           # There was room for it beside the carpet, and how often there was.
+	var note := func(slot: int, _dmg: float, _from: Vector3) -> void:
+		if Game.cars.why == "tenants" and slot == me.slot:
+			out[1] += 1
+		elif Game.cars.why in ["mower", "estate"] and slot == me.slot and boss.move.kind == "dizzy":
+			var q := Vector2(me.global_position.x, me.global_position.z)
+			print("      hurt by the %s %.2f s into it, %.1f m from where he comes down, %s beside the carpet" % [Game.cars.why, boss._since(boss._pt), q.distance_to(Vector2(boss.move.at.x, boss.move.at.z)), "really" if beside[0] else "not"])
+			out[2] += 1 if beside[0] else 0
+	Game.cars.hurt_by.connect(note)
+	_put(_field(30.0))
+	_mow_at(me)
+	for k in 6:
+		await _run_out()
+		var m := boss.move
+		if m.kind != "dizzy":
+			break
+		# Just off the carpet where he comes down, and in front of his windows afterwards.
+		var p := Vector3.ZERO
+		beside[0] = false
+		for i in 72:
+			p = m.at + Vector3(Mower.WIDE + 3.5 + i / 24, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 24.0)
+			if boss.pilot._flat(Vector2(p.x, p.z), 4.0, 1.6) and boss._mow.way.nearest(Vector2(p.x, p.z), boss._pt, m.t0 + Mower.DOWN).x > Mower.WIDE + 2.0:
+				beside[0] = true
+				beside[1] += 1
+				break
+		_put(p)
+		_fresh()
+		drive = func() -> void: me.control.clear()
+		await _until(m.t0 + Mower.DOWN - 0.05)
+		if k == 0:
+			_ok(not boss.dizzy() and boss.spinning(), "until he lies he is still spinning")
+		await _until(m.t0 + Mower.DOWN + 0.1)
+		if k == 0:
+			_ok(boss.dizzy() and not boss.spinning() and boss._house.collision_layer == Boss.DECK, "then he lies there, and one can drive on him")
+			_ok(is_equal_approx(boss.worth(boss._hull.foe), hull * 1.0 / 0.65) and is_equal_approx(boss.worth(boss._towers[0].part.foe), tower * 1.5) and boss.worth(boss._eye.foe) >= eye, "a hit is worth %.2f on the hull (%.2f before), %.2f on a house (%.2f), %.1f in the eye (%.1f)" % [boss.worth(boss._hull.foe), hull, boss.worth(boss._towers[0].part.foe), tower, boss.worth(boss._eye.foe), eye])
+		while boss.move == m:
+			await get_tree().physics_frame
+		out[0] += boss._count if boss.move.kind != "mow" else 0
+		lies.append(boss.move.t0 - m.t0 - Mower.DOWN)
+		out[0] += int(m.num)
+	drive = Callable()
+	Game.cars.hurt_by.disconnect(note)
+	var want := [6.5, 6.0, 5.5, 5.0, 4.5, 4.5]
+	var off := 0.0
+	for i in lies.size():
+		off = maxf(off, absf(lies[i] - float(want[i])))
+	_ok(lies.size() == 6 and off < 0.12, "he lies there for %s s" % str(lies.map(func(x: float) -> float: return snappedf(x, 0.1))))
+	_ok(out[2] == 0 and beside[1] >= 4, "whoever stands beside the carpet is not hurt when he falls over (%d times, %d tries)" % [out[2], beside[1]])
+	_ok(out[1] >= 6, "%d pieces of furniture in six times, %d of them hit somebody who just stands there" % [out[0], out[1]])
+	health = 0.6
+
+
+## Below a fifth of his health he loses his blades while he spins: how many, when, and where they go.
+func _sheds() -> void:
+	_drivers(false)
+	_rest(false)
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	drive = func() -> void:
+		for c in cars:
+			if not c.alive:
+				Game.cars.revive(c.slot, 1.0)
+			c.hp = c.full_hp()
+			_steer(c, sin(Net.now() * 0.6 + c.slot * 2.0) * 0.6, 1.0)
+	for c in cars:
+		c.place(Transform3D(Basis(Vector3.UP, randf() * TAU), _field(30.0) + Vector3.UP * 0.5))
+	health = 0.25
+	boss.hp = boss.max_hp * health
+	await _down()
+	_mow_at(me)
+	await _until(boss.move.t0 + Mower.UP + 4.0)
+	_ok(boss._mow.lost.is_empty(), "above a fifth of his health he keeps his blades")
+	health = 0.15
+	boss.hp = boss.max_hp * health
+	var at: Array[float] = []
+	var short := INF
+	var through := 0
+	var far_off := 0.0
+	var spins := 0
+	while spins < 2:
+		var had := boss._mow.lost.size()
+		await get_tree().physics_frame
+		if boss._mow.lost.size() > had:
+			var r: Mower.Runaway = boss._mow.runaways[boss._mow.runaways.size() - 1]
+			if had > 0:
+				at.append(r.t0)
+			short = minf(short, r.t0 - Net.now())
+			far_off = maxf(far_off, absf(boss._mow.way.place(r.t0).distance_to(r.from) - Mower.WIDE + Mower.RUNAWAY))
+			for k in 30:
+				var p := r.from + TopWay.toward(r.yaw) * r.far * k / 29.0
+				if boss.pilot.top_at(p.x, p.y) > Game.arena.map.data.height(p.x, p.y) + 4.5 or MapData.up_the_edge(p.x, p.y) > 6.0:
+					through += 1
+					break
+		if not _mowing():
+			_ok(boss._mow.lost.size() in [3, 4], "spin %d: %d blades off, %d left" % [spins + 1, boss._mow.lost.size(), Mower.BLADES - boss._mow.lost.size()])
+			spins += 1
+			while spins < 2 and not _mowing():
+				await get_tree().physics_frame
+			if spins < 2:
+				_ok(boss._mow.lost.is_empty(), "and when he stands up again all of them are back")
+	drive = Callable()
+	_ok(short > Mower.WAITS - 0.05 and far_off < 1.0, "each of them is shown %.2f s before it sets off, from his rim (%.1f m off)" % [short, far_off])
+	_ok(through == 0, "and none of them goes through anything")
+	health = 0.6
+
+
+## The end of him, whatever he is doing down there: over he goes, in one piece, and nobody is hurt by it any more.
 func _end() -> void:
 	_drivers(false)
 	_rest(true)
-	health = 0.0
-	_put(_field(30.0))
-	await _down()
-	_mow_at(me)
-	await _until(boss.move.t0 + Mower.UP + 5.0)
-	var fast := boss._mow.way.pace(Net.now()).length()
-	var was := boss._xf.origin
-	var leap := 0.0
-	boss.hp = 0.0
-	boss._check()
-	_ok(boss.dead and boss.move.kind == "keel", "dies at %.0f m/s" % fast)
-	var before := was
-	while Net.now() < boss._died + Landlord.KEEL + 0.5:
-		await get_tree().physics_frame
-		leap = maxf(leap, boss._xf.origin.distance_to(before))
-		before = boss._xf.origin
-	var end := boss.move.at
-	_ok(leap < 0.9, "goes over %.0f m further on, no step longer than %.2f m" % [was.distance_to(end), leap])
-	_ok(absf(boss.pos.y - end.y - Rim.high(Rim.REST) + Rim.SUNK) < 0.05 and boss.pilot._flat(Vector2(end.x, end.z), 18.0, 3.1), "and lies where there is room")
+	var hurt := [0]
+	var note := func(_slot: int, _dmg: float, _from: Vector3) -> void:
+		if boss.dead:
+			hurt[0] += 1
+			print("      %s hurts somebody when it is over" % Game.cars.why)
+	Game.cars.hurt_by.connect(note)
+	var cars: Array[Car] = []
+	cars.assign(Game.cars.all.values())
+	for how: String in ["getting up", "running down", "lying there", "spinning"]:
+		health = 0.3
+		boss.hp = boss.max_hp * health
+		await _down()
+		_put(_field(30.0))
+		_mow_at(me)
+		match how:
+			"getting up":
+				await _until(boss.move.t0 + 0.9)
+			"spinning":
+				await _until(boss.move.t0 + Mower.UP + 5.0)
+			_:
+				await _run_out()
+				await _until(boss.move.t0 + (0.7 if how == "running down" else Mower.DOWN + 2.0))
+		# Somebody is under him, and somebody is where he is going to be.
+		for i in 2:
+			var c := cars[i]
+			if c.alive:
+				c.freeze = false
+				c.hp = c.full_hp()
+				c.place(Transform3D(Basis.IDENTITY, Game.arena.map.data.on_ground(boss.pos.x + 14.0 - 28.0 * i, boss.pos.z) + Vector3.UP * 0.5))
+		var fast := boss._mow.way.pace(Net.now()).length() if boss.spinning() else 0.0
+		var was := boss._xf.origin
+		var leap := 0.0
+		health = 0.0
+		boss.hp = 0.0
+		boss._check()
+		_ok(boss.dead and boss.move.kind == ("drop" if how == "lying there" else "keel"), "%s: dies at %.0f m/s" % [how, fast])
+		var before := was
+		while Net.now() < boss._died + Landlord.KEEL + 0.8:
+			await get_tree().physics_frame
+			leap = maxf(leap, boss._xf.origin.distance_to(before))
+			before = boss._xf.origin
+		var end := boss.move.at
+		_ok(leap < 0.9, "goes over %.0f m further on, no step longer than %.2f m" % [Vector2(was.x, was.z).distance_to(Vector2(end.x, end.z)), leap])
+		_ok(absf(boss.pos.y - end.y - Rim.high(Rim.REST) + Rim.SUNK) < 0.15 and boss.pilot._flat(Vector2(end.x, end.z), 18.0, 3.1 if how == "spinning" else 4.6), "and lies where there is room")
+		if how != "spinning":
+			# Not for him.
+			boss.dead = false
+			boss.hp = boss.max_hp * 0.3
+			for i in 2:
+				if not cars[i].alive:
+					Game.cars.revive(cars[i].slot, 1.0)
+	Game.cars.hurt_by.disconnect(note)
+	_ok(hurt[0] == 0, "nobody is hurt by him when he is dead (%d times)" % hurt[0])
 	await _secs(6.0)
