@@ -23,6 +23,10 @@ class Brush extends Node2D:
 		stamps.clear()
 		lines.clear()
 
+# One for every picture there will ever be. Each table gets a new one, and with the last material of its kind goes what the
+# graphics card has learnt to draw with it: the first tyre mark of every run stood the game still again.
+static var _adds: CanvasItemMaterial
+
 var brush := Brush.new()
 var k := 1.0
 var _blood: Texture2D
@@ -41,9 +45,10 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-	var m := CanvasItemMaterial.new()
-	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	brush.material = m
+	if _adds == null:
+		_adds = CanvasItemMaterial.new()
+		_adds.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	brush.material = _adds
 	add_child(brush)
 	_blood = _tex("blood_decals")
 	_burn = _tex("scorch")

@@ -171,6 +171,8 @@ func warm_up(act: int) -> void:
 		arena.vfx.chunks(kind, at + Vector3.UP, Vector3.UP * 4.0, 2)
 	arena.vfx.beam(at, at + Vector3.UP * 3.0, 0.2, Color.WHITE, 0.4)
 	arena.vfx.warn(at, 3.0, 0.4)
+	# The first tyre mark: a line on the ground's picture, one nobody can see.
+	arena.paint.track(at, at + Vector3.RIGHT, 0.3, 0.0)
 	arena.vfx.flame(at + Vector3.UP, 1.0)
 	arena.vfx.flash(at + Vector3.UP, Vector3.UP, 1.0, Color.WHITE)
 	arena.vfx.shock(at, 5.0, Color.WHITE)
