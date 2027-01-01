@@ -5,7 +5,7 @@
 Cars do what their cards say, act two stops being a holiday, and there is no corner left to hide in.
 
 **Act two comes after you**
-- Its enemies were made to hit people who stand still. Against somebody who keeps driving, three of the seven kinds did next to nothing. Measured on a car that never stops, **they now cost it about twice as much**. On top of that everything in act two has about a fifth more health, hits harder and comes in slightly larger numbers.
+- Its enemies were made to hit people who stand still. Against somebody who keeps driving, three of the seven kinds did next to nothing. Measured on a car that never stops, **they now cost it about twice as much**. On top of that everything in act two has about a fifth more health and comes in slightly larger numbers, and if there are one or two of you it also hits up to a fifth harder.
 - **Spitters** throw a line of acid across your way instead of three blobs at where you were. Jump it, brake, or turn off.
 - **Saucers** keep up with you while the light is on. Nitro or a flip still gets you out.
 - **Greys** that you drive away from are suddenly in front of you.

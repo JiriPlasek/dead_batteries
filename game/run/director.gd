@@ -49,7 +49,7 @@ const FLOW: Array[float] = [2.8, 3.6, 4.3, 5.5, 6.9, 7.0, 7.3, 7.9, 8.1, 8.4, 8.
 ## How much they can take and how hard they hit, wave by wave over three acts, for the setting the game is made for. Both climb
 ## faster than anybody can buy guns and bodywork, so that nobody arrives at the point where they stop thinking.
 const GRIT: Array[float] = [1.7, 1.8, 2.05, 2.8, 5.0, 5.9, 6.8, 8.2, 8.6, 10.4, 12.4, 14.6]
-const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.6, 2.4, 2.4, 2.4, 2.5, 2.7, 2.9, 3.1]
+const STING: Array[float] = [1.05, 1.05, 1.15, 1.25, 2.4, 2.2, 2.2, 2.25, 2.45, 2.65, 2.85, 3.05]
 const STILL_MORE := 1.18               ## For those who go round again.
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
@@ -61,7 +61,7 @@ const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## down, and they pull each other into it. Measured: a wave that costs everybody what a whole car can take finishes one table in
 ## seven, one and a half times that every second one, whatever its size. Bosses have their own: Boss.together().
 const BITE: Array[float] = [1.06, 0.95, 1.0, 1.03, 1.05, 1.06, 1.07, 1.08]
-const BITE_ON: Array[float] = [0.76, 0.80, 0.90, 1.0, 0.98, 0.95, 0.97, 1.0]
+const BITE_ON: Array[float] = [0.76, 0.80, 0.82, 0.76, 0.76, 0.77, 0.79, 0.82]
 const TOUGHER := 0.13
 ## The big ones are made for a table. One or two people get so much of them.
 const BIG: Array[float] = [0.7, 0.85]

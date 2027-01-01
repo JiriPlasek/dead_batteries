@@ -160,6 +160,30 @@ was too much for one and two people: it was five times everybody down for somebo
 (an eighth less health, blows 7 and 15 % weaker), which by the rule above brings him to 2.8 and 2.4, and the first wave of act two was
 turned up by a tenth. Those last corrections were worked out from this table and not played again as a whole.
 
+### Act two in 0.4.4
+
+People who played 0.4.3 found act two easier than act one, and the table above does not show it. The reason is how the computer
+drives: it stops, turns and stands about, and act two's enemies were good at hitting exactly that. So they were measured against a car
+that never stops (`tools/dev/threat.gd`, four seeds): three of seven kinds did next to nothing to it. With the new behaviour (acid
+across the way, a saucer light that keeps up, greys in front of whoever drives off, skitterers that jump ahead, a faster ray, half of
+all packs in front of the car) **they cost it 5.7 cars a minute instead of 3.0**.
+
+On top of that came a fifth more health and up to a tenth more of them, and blows up to a fifth harder. What a wave costs the computer now
+(one to three runs each, so the last digit means nothing):
+
+| People | wave 5 | 6 | 7 | 8 | The Landlord | |
+|---|---|---|---|---|---|---|
+| 2 | 1.0 | 1.2 | 1.4 | 1.6 | 0.9 | as released |
+| 2 | 1.3 | 0.8 | 1.4 | 1.2 | 0.8 | as released |
+| 3 | 0.9 | 1.1 | 2.3 | 2.3 | 1.4 | `BITE_ON` 0.86 |
+| 4 | 1.6 | 2.1 | 2.2 | 2.1 | 4.0 | `BITE_ON` 0.92 |
+| 4 | 1.1 | 1.6 | 2.0 | 2.4 | 1.9 | `BITE_ON` 0.70 |
+
+Released with 0.82 for three and 0.76 for four, **between two measurements and not played again**. That is more than the curve asks for,
+on purpose: the computer bunches up when there are four of it, and people who drive well paid less than half of what it did in this act.
+For three and more, single blows are therefore up to a tenth weaker than in 0.4.3, and more of them find somebody. The Landlord of 0.4.3 is still too weak for
+two people. He gets a new fight in 0.4.5 ([LANDLORD.md](LANDLORD.md)) and is not worth more numbers until then.
+
 STABILISERS and NO REFUNDS have only been played for the first waves of both acts, with the corrected numbers, for one, two and four
 people: a wave costs a little more than half as much on the one (0.1 to 0.5 instead of 0.2 to 1.1) and one and a half times to twice as
 much on the other (0.5 to 0.7 for the first one, 1.7 for the fifth). By the rule above nobody who can drive is finished on STABILISERS,
