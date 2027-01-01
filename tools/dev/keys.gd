@@ -1,6 +1,7 @@
 extends Node
 ## The key settings, with simulated presses: does a new key stick, does the list stay where it was, are double keys pointed out?
 ##   GODOT_ARGS=--headless tools/dev/run.sh tools/dev/keys.gd --by-hand
+## GUARDS core/inputs.gd core/settings.gd ui/menu.gd :: -t 180 --by-hand
 
 var _bad := 0
 

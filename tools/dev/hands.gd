@@ -2,6 +2,7 @@ extends Node
 ## Does the car listen when it should? Goes from the shop into a boss's entrance and on, the way it happens in a run, and
 ## looks after every change of phase whether the keys and the mouse still reach the car and the camera.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/hands.gd
+## GUARDS run/run.gd car/player_driver.gd car/car_input.gd car/chase_cam.gd main.gd :: -t 200
 var bad := 0
 
 

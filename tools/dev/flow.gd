@@ -1,5 +1,6 @@
 extends Node
 ## Plays through the menus the way a person would, with real key presses.  Needs --full.
+## GUARDS main.gd run/run.gd room/ ui/menu.gd ui/shop_ui.gd ui/spoils_ui.gd run/spoils.gd run/shop.gd fight/fight.gd core/inputs.gd :: -t 560 window --full
 const OUT := "C:/github/personal/dead_batteries/shots/dev/"
 var bad := 0
 

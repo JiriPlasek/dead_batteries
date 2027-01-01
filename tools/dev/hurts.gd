@@ -2,6 +2,7 @@ extends Node
 ## What hurts whom, in numbers: walls at speed, driving into people, the rules of the house, and whether guns and items do
 ## what their cards say.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/hurts.gd
+## GUARDS car/car.gd arena/cars.gd run/house_rules.gd run/build.gd core/content.gd weapons/ :: -t 200
 var bad := 0
 var wall: StaticBody3D
 const AT := Vector3(-40.0, 0.0, 60.0)

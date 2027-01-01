@@ -23,7 +23,8 @@ It copies the tools and the imported files and merges the branches the task name
 
 - **New and changed assets are committed on the thread's own branch**, like scripts. In `game/assets` nothing is shared in a thread, so the remarks below about linked folders do not apply. After new files there: `tools/dev/import.sh`, and commit the `.import` beside them.
 - Commit often, with a plain sentence. Do not push, do not touch other branches, other copies or the main folder.
-- **One copy of the game at a time**, two in a network test that needs them, and no run longer than ten minutes: five threads share sixteen processor threads and one graphics card. One more may run in the background while you write.
+- **One copy of the game at a time**, several only in a network test, and no run longer than ten minutes. One more may run in the background while you write. [When to test, and what](#when-to-test-and-what) is below; keep to it.
+- **You may use helpers of your own** (subagents) for searching, reading and second opinions. They do not start the game.
 - **Search with `git grep`**, or with `grep` in named files. `grep -r` over `game` reads gigabytes of models and textures and hangs for minutes.
 - **When `hidden_run.exe` says that everybody has been told to stop** (code 76), stop as well: commit what you have and report where you are. Do not wait for it to go on and do not go round it.
 - Whatever works through a list in the background has to end when you end. Keep such lists short.
@@ -64,11 +65,26 @@ It copies the tools and the imported files and merges the branches the task name
 - **Whatever has never been on the screen makes the game stand still** the first time, because the graphics card has to compile it. New materials, particles and shaders have to be shown once behind the loading screen (look for `rehearse` and `game/core/rehearsal.gd`). Every *distinct* shader costs about 30 ms at every start, so reuse what is there (`Surfaces`, `Vfx`, `Outline`).
 - No subsurface scattering, lightmaps, VoxelGI, SDFGI or motion vectors. `transparency` above 0 on an instance compiles more; fade in the shader.
 
+## When to test, and what
+
+Starting the game costs about 14 seconds of a processor before a test does anything, and with a dozen copies running at once that became half a minute. On 1 January 2027 the threads spent nearly half of their waiting on starts. So a test is an answer to a question: no question, no test.
+
+1. **While you build**: only the script for the thing in your hands, and only the part you have changed (`--only=…`). Make the changes that belong together first and test once, not after every line.
+2. **No `check.sh` before a test.** The test compiles the game as well and says what is wrong. `check.sh` is for before a commit. It finds out by itself whether something new has to be imported, and it is done at once when nothing has changed.
+3. **When a point is finished**: your own script once from beginning to end, then commit. Not the tests of others, not the evening, not the network tour, not the frame times, unless your task is about them.
+4. **Before a merge**, and only there: `tools/dev/guard.sh --run`. It knows which test watches over which files, runs those whose files have changed, and leaves out what has passed with exactly these files, in whatever copy that was. The coordinator does it; in a thread it is run once at the end, if at all.
+5. **Never twice with the same files.** A test that has failed is read, not repeated. `--fixed-fps` with a seed says the same again. If something only happens now and then, write down what is different instead of running it ten times.
+6. **Pictures**: one run, one sheet with everything you want to know. Long series for the balance of the game are the coordinator's.
+7. **A new test** gets a line near its top that says which files it watches over: `## GUARDS enemies/landlord.gd enemies/landlord_ :: -t 300 [window] [--options]`. Only for tests that judge by themselves (`BAD` in front of every fault) and take less than ten minutes.
+
+Everybody stands in one waiting line, in all copies together: six tests without pictures at once, three with. `hidden_run.exe` does that by itself; the time a test may take begins when it starts, and on a full computer it gets more. A table of several copies does not wait, so make those rare. What everything has cost: `.cache/venv/Scripts/python.exe -X utf8 tools/dev/runs.py [hours]`.
+
 ## Trying things out
 
 | | |
 |---|---|
-| `tools/dev/check.sh` | compiles everything; `quick` when no `class_name` is new. Has to say `0 bad` |
+| `tools/dev/check.sh` | compiles everything, and makes new classes and files known first if there are any. Has to say `0 bad`. Before a commit, not before a test |
+| `tools/dev/guard.sh` | which tests the files as they are now need; `--run` runs them, a name runs only that one |
 | `tools/dev/import.sh` | after new files in `game/assets` |
 | `tools/dev/run.sh [-t secs] [-r 1600x900] tools/dev/<script>.gd [--by-hand] [--option=…]` | runs the game with a test script; `GODOT_ARGS="--headless"` without pictures, `GODOT_ARGS="--headless --fixed-fps 120"` as fast as it can |
 | `App.shot("<path>.jpg")` in a script | a picture. Not in headless runs, there it never comes back |
@@ -88,7 +104,6 @@ It copies the tools and the imported files and merges the branches the task name
 - `Game.run.start(2)` starts in act three, although `Content.ACTS_BUILT` is still 2 there.
 - A script error in `_ready` of a test script makes the run hang until its time is up: read the log. The root of an error: `tools/dev/check.sh 2>&1 | grep -A2 "Parse Error\|BAD\|SCRIPT ERROR"`.
 - Python with numpy, scipy, PIL and numba: `.cache/venv/Scripts/python.exe` (add `-X utf8` when it prints or reads text). Blender 5.2 is installed.
-- Several people test at the same time, so never run more than two copies of the game at once, except in the network tests, and no test longer than ten minutes.
 
 ## What "finished" means here
 

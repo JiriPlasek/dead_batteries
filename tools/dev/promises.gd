@@ -3,6 +3,7 @@ extends Node
 ## test expects are read from the card. The things from the shop that heal are in it too.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/promises.gd [--only=repo,mr_drippy,sprinkler,…]
 ## For friends at other computers: promises_net.sh.
+## GUARDS car/habits.gd car/car.gd arena/cars.gd core/content.gd run/build.gd :: -t 560
 
 var bad := 0
 var me: Car

@@ -4,6 +4,7 @@
 # middle. When all is over the best one is cut off once more, somebody new takes the empty chair, and then the best one is
 # back. Everybody prints every sum they show and who has the cup; net_board.py compares them.
 #   tools/dev/net_board.sh [people] [bots]
+# GUARDS net/ run/board.gd run/run.gd :: 3 1
 cd "$(dirname "$0")/../.."
 mkdir -p .cache/devdata; export APPDATA="$(cygpath -w "$PWD/.cache/devdata")"          # Never the real save folder.
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"

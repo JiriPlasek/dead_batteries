@@ -2,6 +2,7 @@ extends Node
 ## Is there a place where nobody comes? Puts the car on the ramp at the edge of the table, in its corners and just in front of
 ## them, and lets eight of them loose thirty metres away. They have to get to it, all of them, and do it some harm.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/corner.gd [--act=0] [--only=walk,ledge,fly,lie,boss] [--log]
+## GUARDS enemies/flow.gd enemies/foe.gd enemies/horde.gd enemies/rim.gd maps/game_map.gd maps/map_data.gd maps/area maps/desert :: -t 560
 var bad := 0
 var me: Car
 var hurt := 0.0

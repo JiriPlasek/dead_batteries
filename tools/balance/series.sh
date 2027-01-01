@@ -8,6 +8,7 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 SNAP=$1; TAG=$2; N=$3; LIST=$4; shift 4
 cd "$ROOT/.cache/snap/$SNAP" || exit 1
+export SLOW=1          # Four at once in all copies together, and only with the processor time nobody else wants.
 export TAG ROOT
 printf '%s\n' $LIST | xargs -P "$N" -I{} sh -c '
 	x=$1; shift
