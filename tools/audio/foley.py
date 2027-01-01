@@ -67,6 +67,17 @@ class Foley:
             n = round(SR * delay)
             self.x[n:] += gain * dry[:-n]
 
+    def loop(self, overlap=.5):
+        """Overlap the extra half second and put the encoder boundary on a quiet slope."""
+        y = dsp.loop(np.tanh(self.x), overlap, corr=False)
+        # Match energy on either side at several playback rates.
+        at = np.arange(SR//4, len(y)-SR//4, 17)
+        energy = np.cumsum(y.astype(float)**2)
+        score = abs(y[at]-y[at-1]) / np.std(np.diff(y))
+        for w in (1102, 2205, 3969):
+            score += abs(np.log((energy[at+w]-energy[at]+1e-8) / (energy[at]-energy[at-w]+1e-8)))
+        return np.roll(y, -at[np.argmin(score)])
+
     def finish(self, warning=False, drive=1.6):
         x = self.x
         if warning:

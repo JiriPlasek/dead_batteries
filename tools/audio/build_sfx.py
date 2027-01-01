@@ -30,6 +30,7 @@ PARTS.append("sfx_duster")
 PARTS.append("sfx_inspection")
 PARTS.append("sfx_intern")
 PARTS.append("sfx_small")
+PARTS.append("sfx_tins")
 
 
 def recipes():

@@ -67,13 +67,19 @@ duster_engine_loop duster_bell:3 duster_creak:2 duster_cough:3 duster_oil_loop d
 intern_beep_punch intern_beep_lift intern_beep_both intern_beep_coffee intern_beep_help intern_beep_no intern_beep_yes intern_count intern_boot intern_step:4 intern_servo:3 intern_hatch:2 intern_bump:2 intern_power_down intern_hum_loop intern_servo_loop intern_swing:2 intern_punch:2 intern_tug:3 intern_lift intern_drop:3 intern_coffee intern_spin intern_page:3 intern_boom intern_eject intern_chute intern_land intern_run:4 intern_caught intern_gone
  rats_sniff:3 rats_gather rats_growl:4 rats_bite:4 rats_order:2 rats_aye:3 rats_carried:2 rats_gallop_loop rats_wall:2 rats_hit:4 rats_objection:2 rats_spin_loop rats_gnaw_loop rats_snap rats_pounce:2 rats_land:2 rats_hurt:4 rats_die:2 rats_over
 heal_chime:3 petrol_sip:3 roof_over:3 acid_line:3 saucer_lock:2
+tins_creak tins_tip tins_topple:4 tins_join:2 tins_open:2 tins_wakes tins_roll_loop tins_ram:2 tins_climb:2 tins_wind:2 tins_coil:2 tins_squeeze:2 tins_hit:3 tins_off:3 tins_hiss:2 tins_burst:3 tins_spit:3 tins_splat:3 tins_tear tins_last tins_swell tins_whistle_loop tins_finale
 """.split():
     k, _, n = line.partition(":")
     WANT[k] = int(n or 1)
 # Cue lengths are on the game clock. Check the decoded files, including
 # any padding or trimming introduced by the encoder and the final fades.
 TIMED = dict(heal_chime=1.2, petrol_sip=.5, roof_over=.5, acid_line=.7, saucer_lock=.6)
+TIMED.update(dict(tins_creak=0.8, tins_tip=0.5, tins_topple=0.7, tins_join=0.25, tins_open=0.9, tins_wakes=2.2,
+                  tins_roll_loop=5, tins_ram=0.9, tins_climb=1.4, tins_wind=1.25, tins_coil=1.5, tins_squeeze=0.9,
+                  tins_hit=0.5, tins_off=0.8, tins_hiss=1.3, tins_burst=1.3, tins_spit=0.4, tins_splat=0.5,
+                  tins_tear=1.8, tins_last=0.7, tins_swell=2.15, tins_whistle_loop=3.5, tins_finale=3))
 WARNINGS = {"acid_line", "saucer_lock"}
+WARNINGS.update(["tins_ram", "tins_climb", "tins_wind", "tins_coil", "tins_hiss", "tins_swell"])
 # these are meant to begin quietly
 SLOW = {"rail_charge", "finger_descend", "ufo_beam_charge", "xray_zoom", "sneeze_giant", "giant_fall", "table_collapse", "crate_open_drum", "coffin_open", "vacuum_rev", "table_creak", "crowd_cheer",
         "crowd_gasp", "crowd_ooh", "crowd_boo", "camera_rise", "camera_dive", "slowmo_in", "slowmo_out", "bloater_gurgle", "zombie_idle", "nitro_start", "jumpstart_done", "supersonic", "slam_dive", "wire_creak", "estate_fall", "estate_rattle",
@@ -120,6 +126,20 @@ def seam_report(x, name, kind):
     if here > usual + 3 and here > -60:
         fault(name, "click at the join: %.0f dB above 6 kHz, usual %.0f" % (here, usual))
     return jump / top, ends, lim, here - usual
+
+
+# Also check the decoded seams as they cross the listener at each pitch limit.
+PITCH_LIMITS = {"tins_roll_loop": (7, 15), "tins_whistle_loop": (6, 18)}
+
+
+def pitched_seams(x, name, rates):
+    from scipy.signal import resample_poly
+    for rate in rates:
+        y = resample_poly(x, 10, rate, padtype="wrap")
+        label = f"{name} at {rate/10:g}x"
+        seam_report(y, label, "sfx")
+        if "-v" in sys.argv:
+            print("  %-36s %.2f RMS sample differences" % (label, abs(y[-1]-y[0]) / np.std(np.diff(y))))
 
 
 def sfx():
@@ -171,6 +191,8 @@ def sfx():
                 if info.subtype != "VORBIS":
                     fault(base, "not vorbis")
                 r = seam_report(x, base, "sfx")
+                if k in PITCH_LIMITS:
+                    pitched_seams(x, base, PITCH_LIMITS[k])
                 if "-v" in sys.argv:
                     print("  %-26s jump %.2f  step %.1f (lim %.1f)  hf %+.0f" % ((base,) + r))
                 continue

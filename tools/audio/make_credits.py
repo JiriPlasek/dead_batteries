@@ -119,6 +119,8 @@ Crop Duster motor and dive use OpenAI Sound (tools/audio/motor64.wav). Other Cro
 
 The van chime, petrol hose and acid spray use OpenAI Sound (tools/audio/van.wav and tools/audio/hose.wav). These, roof_over and saucer_lock layer the credited vehicle, liquid and electrical effects in tools/audio/sfx_small.py.
 
+Best Before 1987 layers the credited impacts and scrapes with steel, pressure and food Foley generated with OpenAI Sound (tools/audio/sheet.wav, barrel.wav, strain.wav, pinhole.wav, beans.wav and the hose above). Recipe in tools/audio/sfx_tins.py.
+
 Round door grinding generated with OpenAI Sound (tools/audio/roll63.wav). Rams, switch and shutter synthesized in tools/audio/sfx_down.py.
 The Residents' Association layers existing project Foley with rat calls generated with OpenAI Sound (tools/audio/rats62.wav).
 The happy_tune organ waltz and drum machine are original music for Dead Batteries.
