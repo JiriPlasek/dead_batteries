@@ -2,7 +2,9 @@ class_name Foe
 extends RefCounted
 ## One enemy. The host thinks for it; everybody shows it.
 
-enum S { RISE, MOVE, WINDUP, STRIKE, THROWN, DOWN, FROZEN, LEAP, HELD, LUNGE }
+## The last four are for those who live on the floor: on its back with its legs in the air, on a thread, taking aim with the
+## others, run down and being wound up. There is room for two more: a picture of the horde has four bits for this.
+enum S { RISE, MOVE, WINDUP, STRIKE, THROWN, DOWN, FROZEN, LEAP, HELD, LUNGE, FLAT, HANG, AIM, SPENT }
 
 const CRIT := 1
 const IGNITE := 2
@@ -102,6 +104,15 @@ var bit := false                   ## It has had its bite on this one.
 var under := false                 ## Nobody can do anything to it at present, or see it.
 var spine: PackedVector3Array = [] ## Somebody who is long and bends: points along its middle, as far as they can be seen.
 
+# Those who live on the floor
+var kind: FloorKind                ## Thinks for it, if it is one of them.
+var beat := -1                     ## Which of its bursts, darts or rounds it is in.
+var veer := 0.0                    ## How far off the straight way it runs in this one.
+var scared := 0.0                  ## Until then it runs from the light.
+var back := false                  ## It has got up again once. That was it.
+var due := 0.0                     ## When what it is at comes to its point: lands, lets go, runs down.
+var swing_at := -9.0               ## When it last began to swing something. The same on every machine.
+
 # Showing
 var show := Vector3.ZERO
 var show_yaw := 0.0
@@ -139,14 +150,14 @@ var tall := 0.0
 var chest := 0.0                   ## Where one aims.
 var mid := 0.0                     ## The middle of what can be shot...
 var half := 0.0                    ## ...and how far that goes up and down from there. A walker's legs are too thin to count.
-var digs := false                  ## Lives under the ground.
+var digs := false                  ## Comes from under the ground and is too long to stand in one place: see Horde.worms.
 var strides := false               ## Has legs one can drive between.
 
 
 func _measure() -> void:
 	if def == null:
 		return
-	digs = def.brain == "burrow"
+	digs = def.brain in ["burrow", "rat"]
 	strides = def.brain == "stride"
 	wide = def.radius * size
 	tall = def.height * size

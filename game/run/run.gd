@@ -866,6 +866,8 @@ func _on_died(f: Foe, slot: int, flags: int) -> void:
 				Sfx.dale("roadkill", 1, 40.0)
 	if f.def.brain == "burrow":
 		Sfx.dale("worm_dead", 1, 60.0)
+	elif f.def.brain == "rat" and slot >= 0:
+		Sfx.dale("rat_dead", 1, 60.0)
 	if multiplayer.is_server() and slot != -1 and fighting():
 		var worth := f.def.cash * (3.0 if f.elite and not f.def.elite else 1.0) * share_of(Net.players.size()) * (0.5 if phase == P.BOSS else 1.0)
 		var by: Build = Game.cars.builds.get(slot)

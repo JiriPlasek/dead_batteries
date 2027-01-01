@@ -1,8 +1,9 @@
 extends Node
 ## Lets bots play a whole act, shop and boss included, and writes down how it went. For the balance of things.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 1500 tools/dev/act.gd --people=4 --seed=1 [--from=boss --money=900] [--stage=0]
-##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --acts=2 plays two of them, and
-##   everybody is given one of the boss's things in between.
+##   --act=1 starts with the second act, with what --money=1500 buys in the shops of the act before. --act=2 starts with the third,
+##   and --money=6500 is what both acts before have paid. --acts=2 plays two of them, and everybody is given one of the boss's
+##   things in between, but --without=rent_book. --absent=strider,rat: these do not come at all.
 var hurt_by: Dictionary[String, float] = {}
 var dead: Dictionary[String, int] = {} ## How many of each kind.
 var run_prizes: Array = []
@@ -19,6 +20,7 @@ var _next := 0.0
 var _count_at := 0.0
 var _move_t0 := -1.0
 var still: Dictionary[int, int] = {}
+var _floor: Dictionary[String, int] = {}
 var stood := 0
 
 
@@ -28,6 +30,8 @@ func _ready() -> void:
 	Net.by_steps = OS.has_feature("headless") or DisplayServer.get_name() == "headless"
 	var people := int(App.opt("people", "4"))
 	Profile.data["car"] = App.opt("car", "repo")
+	for id in App.opt("absent", "").split(",", false):
+		Content.enemies[id].from_wave = 99
 	Net.host(false)
 	for i in people - 1:
 		Net.add_bot()
@@ -62,10 +66,13 @@ func _ready() -> void:
 	if App.has("stage"):
 		run.stage = int(App.opt("stage"))
 	if first > 0:
-		run.stage = first - 1
-		await _shopping(int(App.opt("money", "1500")))
-		for s: int in Game.cars.builds:
-			_prize(s)
+		# What they earned in the acts before is spent in the shops of those acts, and every boss left something behind.
+		for a in first:
+			run.stage = a
+			await _shopping(roundi(float(App.opt("money", "1500")) * (1.0 if first == 1 else [0.38, 0.62][a])))
+			run_prizes.clear()
+			for s: int in Game.cars.builds:
+				_prize(s)
 		run.stage = first
 		if App.opt("from") != "boss":
 			run._go(Run.P.INTRO, run.stage * Run.WAVES, 2.0)
@@ -185,6 +192,7 @@ func _prize(slot: int) -> void:
 	var n := run_prizes.size()
 	if n == 0:
 		run_prizes = Content.TROPHIES[clampi(Game.run.act if Game.run.phase == Run.P.SPOILS else Game.run.stage, 0, Content.TROPHIES.size() - 1)].duplicate()
+		run_prizes.erase(App.opt("without", ""))
 		run_prizes.shuffle()
 		n = run_prizes.size()
 	var id := str(run_prizes.pop_back())
@@ -234,8 +242,22 @@ func _report(p: int) -> void:
 		var up := maxf(a[0] - a[4], 1.0)
 		line += "  %s %.0f m/s, health %.0f%%, crowd %.1f, dead %.0f%%, kills %d, dmg %.0f;" % [Game.cars.builds[s].car, a[1] / up, a[2] / up * 100.0, a[3] / up, a[4] / maxf(a[0], 1) * 100.0, run.score(s).kills, run.score(s).dmg]
 	print(line, "  heals %d, foes %d, holds on cars %d of %d tries" % [healed, Game.horde.count(), Game.horde.riders.held, Game.horde.lunges])
+	print("    everybody has: ", ", ".join(Game.cars.builds.values().map(func(b: Build) -> String:
+		return "%.0f health, %d%% armour%s" % [b.max_hp, roundi(b.armour * 100.0), ", the rent book" if b.count("rent_book") > 0 else ""])))
+	if run.act == 2:
+		_on_the_floor()
 	feel.clear()
 	healed = 0.0
+
+
+## What those of act three have tried since the last report, and what came of it.
+func _on_the_floor() -> void:
+	var k := Game.horde.folk
+	var now: Dictionary[String, int] = {"spiders let go": k.spiders.drops, "hit": k.spiders.hits, "were shot down": k.spiders.shot_down, "volleys": k.soldiers.volleys, "shots": k.soldiers.shots,
+		"teeth ran down": k.teeth.run_down, "bit": k.teeth.bitten, "flies got out of the way": k.flies.slipped, "rat bit": k.rats.bites, "swung": k.rats.swings, "ran": k.rats.runs,
+		"into a wall": k.rats.walls, "and hit": k.rats.bitten + k.rats.swept + k.rats.trampled, "roaches got up again": k.roaches.got_up}
+	print("    on the floor: ", ", ".join(now.keys().map(func(w: String) -> String: return "%s %d" % [w, now[w] - int(_floor.get(w, 0))])))
+	_floor = now
 
 
 ## A bot drives the host's car. Every act begins with a new car, so this has to be looked after all the time.

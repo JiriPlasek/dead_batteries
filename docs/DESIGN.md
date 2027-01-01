@@ -142,7 +142,7 @@ The crowd is a crowd: up to two hundred of them. That alone frightens nobody who
 - **Something is under the ground.** Bait, a worm the size of a lorry, hunts the car that drives in a straight line. You hear it and see the mound coming; stop dead or turn hard.
 - **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many.
 - **Nothing is given away.** Medkits are rare and come mostly when somebody is really badly off. Crates are not certain either.
-- **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you.
+- **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you. In the third act it hits you as hard as a full table, and it is no longer quite as small.
 - Below a third of its health one hears the car's own heart.
 
 **The director** (`game/run/director.gd`) decides who comes. It has a purse that fills faster with every wave and every player, saves up for the dear ones instead of always buying the cheapest, and introduces each new kind early in the wave in which it first appears.
@@ -200,12 +200,14 @@ The table gives way. Everybody falls off.
 
 **Who lives there**
 
-- **Cockroach.** The crowd. Runs in short bursts, stops dead, runs again. Climbs onto cars. Shy of light when it goes on, bold in the dark. Some of them get up again after they have been run over.
-- **Spider.** Lets itself down on a thread, and one can see the thread. Drops, jumps from twelve metres, and whoever is hit drags a web behind him for a while.
-- **Plastic soldiers.** A squad comes hopping, takes position and fires in volleys on command; one of them has a bazooka. They never hold on to a car and they never retreat. They weigh nothing, and they melt.
-- **Chatterteeth.** Wound up, they come hopping like mad and bite into the bumper. Run down, they stand there and have to be wound up again: that is the moment.
-- **Fly.** Three at a time. Dodges bullets sideways, so fire and shotguns are better. Sits down on the car.
-- **Rat** (elite). As big as a lorry. Took the trap and kept walking: it hangs on his tail, and he swings it. Blind on the left eye, so come from there.
+Nobody down there is as quick as a car, so most of them do not run after one: three packs out of four come up in front of whoever drives, in sight and forty to ninety metres away.
+
+- **Cockroach.** The crowd. All of them run, stop dead and run again at the same moment: that is what one hears. They crouch for whoever is about to come past, and the faster he is, the more of them jump short or behind him. Climbs onto cars. Whoever is run over and not killed lies on its back with its legs in the air for two seconds and gets up again, once; the second time was the last. While the light is off they hardly stop and jump further. When it goes on they let go of the cars and run for three to four seconds.
+- **Spider.** Comes down on a thread one can see and hangs there head first, as high as the camera. Whoever is about to drive past under it has it on top of him a second later, on the mark on the floor; whoever hits it hard while it hangs has it on its back. On the ground it runs, stops and jumps from twelve metres. The web lies on the car for three seconds and makes it slow; nitro or a flip tears it.
+- **Plastic soldiers.** A squad comes hopping in step, forms a line across your way, one of them shouts, and 1.3 seconds later all of them fire at once at where you will be. Their red lines follow you and then stand still for the last half second: brake, turn or jump. One rifle always aims right at you, so sitting still is no answer. From the second wave on there is a bazooka with every squad, never one alone. They never hold on to a car and they never retreat. They are stiff and hollow: they fly like toys when they are rammed, clatter, and melt in a fire.
+- **Chatterteeth.** Somebody drops them, the key turns, and for seven seconds they come hopping like mad and bite into the bumper, until the spring has run down. Then they stand there with their mouth open and wind themselves up again: that is the moment, everything counts almost three times as much.
+- **Fly.** Three at a time, never where they were a moment ago. They see a bullet coming and are beside it, then they need a moment before they can do that again; shot, fire and bumpers they do not see coming. When the buzzing stops, one of them is sitting on the car.
+- **Rat** (elite). As big as a lorry. Comes up through the lino: it rises like a lid and cracks, and a second later it breaks. Took the trap and kept walking: it hangs on his tail, and he swings it all the way round, so jump. Bites whoever is in front of him, runs people down, and staggers when he hits a wall instead. Blind on the left eye: he loses whoever gets there, and what comes from there hurts him half as much again, until he has had enough and turns round.
 
 **Dustin,** the last one of the evening: a robot vacuum of 22 metres with kitchen knives, a battered party speaker and a strip of LEDs taped to it. He plays hardstyle: fast, distorted, far too loud, and it comes out of *him*. The fight is on the beat.
 

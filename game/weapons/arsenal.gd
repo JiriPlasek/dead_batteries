@@ -313,7 +313,10 @@ func _bullet(from: Vector3, dir: Vector3, g: Content.Gun, dmg: float, flags: int
 	var hit := _world(from, end)
 	if not hit.is_empty():
 		end = hit["position"]
-	Game.rounds.fire(self, g, from, dir, end, hit, Game.horde.along(from, dir, from.distance_to(end), 0.14), dmg, flags, pierce)
+	var line := Game.horde.along(from, dir, from.distance_to(end), 0.14)
+	if g.kind == "bullet" and not line.is_empty():
+		Game.horde.folk.flies.slips(line, dir, car.mine)      # Shot spreads too far for them.
+	Game.rounds.fire(self, g, from, dir, end, hit, line, dmg, flags, pierce)
 
 
 ## One of my rounds has got to somebody.
@@ -338,6 +341,9 @@ func _flesh(f: Foe, p: Vector3, dir: Vector3) -> void:
 			Game.vfx.chunks("shell", p, -dir * 4.0, 1)
 		Game.vfx.dust(p, -dir * 2.0, 0.6, 0.5, 0.35)
 		Sfx.at("block_hit", p, -6.0, randf_range(1.2, 1.5))
+	elif f.def.stuff == "plastic":
+		Game.vfx.chunks("plastic", p, -dir * 3.0, 1)
+		Sfx.at("plastic_hit" if Sfx.has("plastic_hit") else "block_hit", p, -7.0, randf_range(0.95, 1.1) if Sfx.has("plastic_hit") else randf_range(1.7, 2.0))
 	elif f.def.brain == "shield" and Vector3(-sin(f.show_yaw), 0, -cos(f.show_yaw)).dot(-dir) > 0.45:
 		pass
 	else:

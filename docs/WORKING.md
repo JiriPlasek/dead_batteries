@@ -55,6 +55,9 @@ For everybody who builds a part of it. What the game is meant to be stands in [D
 | `App.shot("<path>.jpg")` in a script | a picture. Not in headless runs, there it never comes back |
 | `.cache/venv/Scripts/python.exe tools/dev/sheet.py out.jpg <columns> <width> <pictures>` | several pictures on one sheet. **Look at your pictures**, and be hard on them |
 | `tools/dev/net_grab.sh`, `net_tour.sh`, `net_party.sh` | several copies of the game at one table |
+| `tools/dev/folk.gd --who=roach --wave=9` (headless) | what the seven of act three do, in numbers: roach, spider, squad, teeth, fly, rat. `folknet.sh`: the same for a guest and for somebody who comes late |
+| `GODOT_ARGS="--fixed-fps 60"` `tools/dev/folkshow.gd --who=rat,squad --steps` | pictures of the same seven, each at exactly the moment asked for, however long saving the one before took. `--dark`: with the lamp off |
+| `tools/dev/drape.gd` (headless) | lays a spider's web over every car and writes that down. Has to be run again when a car is new or its bodywork has changed |
 | `tools/dev/flow.gd --full` | the whole evening with real key presses; needs a window, so no `--headless` |
 | `tools/dev/net_board.sh 3 1` | several copies play an evening, leave, come late and come back; every sum on every board is compared |
 | `tools/dev/board_counts.gd` | every kind of enemy and every boss gets hit, burnt and cut: is all the health they lose on the scoreboard? Run it after building any new way of hurting somebody |

@@ -71,7 +71,6 @@ The proposal in [ELEMENTS.md](ELEMENTS.md), gone through on 31 December 2026, ch
 - Enemies cannot reach a car deep inside the storm drain or the quarantine tunnel. They are safe places, and they should not be.
 - The shock ring of a slam stays level on slopes and cuts into them.
 - Whoever loses the second act and starts again within a second or two sees the picture stand still for up to two seconds, because Arizona has to be built again. After a few seconds on the results page it is ready.
-- Some of the walking enemies slide a little: how fast their legs go is not set for each kind yet.
 - Whoever has their car in their hand in the middle of a run hears the fight from the middle of the map, and the boss on the table under it stands still.
 - The extra wasp of a Mk V Wasp Nest is only seen by its owner. What it stings counts for everybody.
 - Starting takes about 11 seconds on the computer this is made on, the very first start 40 (pipelines compiled by the graphics driver). `tools/dev/start.gd` measures it, `tools/dev/profile.sh` says which functions took the time.

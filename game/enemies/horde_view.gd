@@ -8,6 +8,7 @@ const MAX_BODIES := 64
 const MAX_WRECKS := 10
 const LIES := 6.0                    ## Seconds a wreck stays where it fell.
 const NEON := Color(0.35, 1.0, 0.25)
+const LEGS := 3.7                    ## So many times faster than they were made legs may go.
 const S := Foe.S
 
 ## One torn-off part.
@@ -41,6 +42,7 @@ class Body:
 	var axis := Vector3.RIGHT
 	var spin := 0.0
 	var tumble := false
+	var tumbled := false                 ## Has come to rest: from now on it turns about its middle, not about where its feet were.
 	var t := 0.0
 	var row_t := 0.0
 	var clip: StringName = &"death_back"
@@ -119,10 +121,11 @@ func dress(f: Foe) -> void:
 			add_child(m.near)
 			add_child(m.far)
 			add_child(m.shade)
-			m.mat.set_shader_parameter("gut", {"flesh": Color(0.33, 0.012, 0.008), "slime": Color(0.12, 0.3, 0.03), "bug": Color(0.32, 0.3, 0.06),
+			m.mat.set_shader_parameter("gut", {"flesh": Color(0.33, 0.012, 0.008), "slime": Color(0.12, 0.3, 0.03), "bug": Color(0.22, 0.24, 0.13),
 				"plastic": Color(0.10, 0.22, 0.06), "bone": Color(0.4, 0.34, 0.24)}.get(f.def.stuff, Color(0.33, 0.012, 0.008)))
 			# On the visitors, and on those who caught something from them, the bright green shines.
 			m.mat.set_shader_parameter("neon", 2.6 if f.def.act == 1 else 0.0)
+			m.mat.set_shader_parameter("toy", 1.0 if f.def.stuff == "plastic" else 0.0)
 		f.model = models[pick]
 		f.clip_of = &""
 		return
@@ -219,13 +222,16 @@ func fired(f: Foe, from: Vector3, dir: Vector3, kind: int) -> void:
 		Sfx.at("alien_shot", from)
 	else:
 		Game.vfx.flash(from, dir, 0.8, Color(1.0, 0.7, 0.35))
-		Sfx.at("sheriff_shot" if kind == Horde.KIND_PELLETS else "rifle_shot", from)
+		var own := f.def.voice + "_shot"
+		Sfx.at("sheriff_shot" if kind == Horde.KIND_PELLETS else (own if Sfx.has(own) else "rifle_shot"), from)
 
 
 func threw(f: Foe) -> void:
 	f.anim = f.act
 	f.anim_t = _moment(f)
 	f.rate = 1.0
+	if f.def.voice != "":
+		Sfx.at(f.def.voice + "_rocket", f.centre(), 3.0)
 
 
 ## It was here. Now it is there.
@@ -275,6 +281,8 @@ func grabbed(f: Foe, c: Car) -> void:
 	f.anim_t = 0.0
 	f.from_row = f.row
 	f.mix = 1.0
+	if f.kind and f.kind.seated(f, c):
+		return
 	Sfx.at("grab_car" if Sfx.has("grab_car") else "crash_light", c.global_position, 2.0)
 	if f.def.voice != "":
 		Sfx.at(f.def.voice + "_bite", f.centre(), 3.0)
@@ -328,10 +336,12 @@ func rammed(f: Foe, c: Car, closing: float, killed: bool, at := Vector3.INF) -> 
 	if f.def.stuff == "metal":
 		Game.vfx.sparks(p, c.linear_velocity.normalized(), 14)
 		Sfx.at("crash_heavy", p)
+	elif f.def.stuff == "plastic":
+		Game.vfx.chunks("plastic", p, c.linear_velocity * 0.4 + Vector3.UP * 3.0, 5 if killed else 2)
 	elif _gore() > 0:
 		Game.vfx.blood(p, c.linear_velocity * 0.35 + Vector3.UP * 3.0, 12 if killed else 5, f.def.stuff)
 	if killed and Game.cars.visuals.has(c.slot):
-		Game.cars.visuals[c.slot].splash(0.10 if f.def.stuff != "metal" and _gore() > 0 else 0.0)
+		Game.cars.visuals[c.slot].splash(0.10 if f.def.stuff not in ["metal", "plastic"] and _gore() > 0 else 0.0)
 	if mine:
 		Game.cam.shake(clampf(closing * 0.006, 0.08, 0.34))
 		Inputs.rumble(0.3, clampf(closing * 0.02, 0.2, 0.9), 0.14)
@@ -339,6 +349,8 @@ func rammed(f: Foe, c: Car, closing: float, killed: bool, at := Vector3.INF) -> 
 
 ## `power`: how hard. Above 20 or so there is not much left to bury.
 func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
+	if f.kind and f.kind.fell(f, flags, dir, power):
+		return
 	var at := f.show
 	var mid := f.centre()
 	var gore := _gore()
@@ -356,6 +368,8 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	var fling := dir * minf(power * 0.55, 24.0) + Vector3.UP * minf(2.0 + power * 0.16, 9.0)
 	var idle := {"flesh": "zombie_death", "slime": "alien_death", "bug": "insect_squash", "plastic": "toy_soldier_shout"}
 	Sfx.at(f.def.voice + "_yelp" if f.def.voice != "" else str(idle.get(f.def.stuff, "zombie_death")), mid)
+	if f.def.stuff == "bug":
+		Sfx.at("insect_squash", mid)
 	if frozen:
 		Sfx.at("shatter_ice", mid)
 		Game.vfx.ice(mid, 14)
@@ -373,7 +387,7 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 				break
 			_tear(f, p, fling, tint, wet)
 		if wet and not few:
-			Game.vfx.chunks("meat" if f.def.stuff == "flesh" else "slime", mid, fling, 5)
+			Game.vfx.chunks({"flesh": "meat", "bug": "wood"}.get(f.def.stuff, "slime"), mid, fling, 5)
 		return
 	var b := Body.new()
 	b.model = f.model
@@ -384,14 +398,18 @@ func death(f: Foe, flags: int, dir: Vector3, power: float) -> void:
 	b.tint = tint
 	b.wet = wet
 	b.stuff = f.def.stuff
-	if power > 6.5 and flags & (Foe.RAM | Foe.BLAST | Foe.HOME):
+	var high := f.def.flies or at.y > horde.data.height(at.x, at.z) + 1.5
+	if high or power > 6.5 and flags & (Foe.RAM | Foe.BLAST | Foe.HOME):
 		b.tumble = true
 		b.axis = Vector3.UP.cross(dir).normalized() if absf(dir.y) < 0.95 else Vector3.RIGHT
 		b.axis = (b.axis + Vector3(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6), randf_range(-0.6, 0.6))).normalized()
 		b.spin = randf_range(4.0, 9.0) * (1.0 if randf() < 0.8 else -1.0)
 		b.pos = mid
-		b.vel.y = maxf(b.vel.y, 4.0)
-		b.rot = Quaternion(Basis(Vector3.UP, f.show_yaw)) * Quaternion(Vector3.RIGHT, PI * 0.5)
+		if high:
+			b.vel += f.vel * 0.6           # It drops out of the air, going on the way it was going.
+		else:
+			b.vel.y = maxf(b.vel.y, 4.0)
+		b.rot = (f.hang.basis.get_rotation_quaternion() if f.state == S.HANG else Quaternion(Vector3.UP, f.show_yaw)) * f.model.lying().inverse()
 	else:
 		# Whoever was running goes on in the same direction, only no longer on its feet. The rest is knocked over backwards:
 		# turned so that falling back means falling away from what hit it.
@@ -570,6 +588,7 @@ func _process(dt: float) -> void:
 			if now - f.seen > 1.2 and f.seen > 0.0:
 				horde._drop(f)
 	_run_bodies(dt, eye, look)
+	horde.folk.bodies(dt, eye, look)
 	_run_bits(dt, eye, look)
 	_run_wrecks(dt)
 	for m: CrowdModel in models.values():
@@ -587,8 +606,6 @@ func _process(dt: float) -> void:
 						Sfx.at("sprinter_scream" if f.def.brain == "run" and randf() < 0.4 else "zombie_idle", f.centre())
 				"slime":
 					Sfx.at("alien_chatter", f.centre())
-				"plastic":
-					Sfx.at("toy_soldier_shout", f.centre())
 
 
 ## The heat ray: a thin line first, then the real thing, and what it leaves on the ground.
@@ -668,12 +685,13 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		return
 	var sp := sqrt(f.vel.x * f.vel.x + f.vel.z * f.vel.z)
 	var want := f.anim
+	var own := f.kind.clip(f, sp, dt) if f.kind else &""
 	match f.state:
 		S.MOVE, S.RISE, S.FROZEN:
 			if f.anim == f.act and f.act != &"aim" and f.t < 0.6 and f.anim_t < m.anim(f.act).z * 0.92:
 				want = f.act
 			elif sp > 0.5:
-				want = &"run" if sp > 6.5 and m.runs else &"walk"
+				want = &"run" if m.hurries(sp / f.size, f.anim == &"run") else &"walk"
 			else:
 				want = &"idle"
 		S.WINDUP, S.STRIKE:
@@ -689,6 +707,8 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		S.HELD:
 			want = &"cling" if m.anims.has(&"cling") else &"attack"
 			f.act = want
+	if own != &"":
+		want = own
 	if want != f.anim:
 		f.from_row = f.row
 		f.mix = 1.0
@@ -700,8 +720,12 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		f.clip = m.anim(want)
 	var a := f.clip
 	var loop := true
-	if want == &"walk" or want == &"run":
-		f.rate = clampf(sp / ((1.5 if want == &"walk" else 5.0) * f.size), 0.5, 3.1) * (a.z if a.z > 0.0 else 1.0) / maxf(a.z, 0.1)
+	if own != &"":
+		# It has said itself how fast.
+		loop = f.rides >= 0 or own == &"walk" or own == &"run" or own == &"idle" or own == &"aim"
+	elif want == &"walk" or want == &"run":
+		# As fast as the ground goes by. Only so far: legs that cannot be seen any more look worse than feet that slide.
+		f.rate = clampf(sp / ((m.pace_walk if want == &"walk" else m.pace_run) * f.size), 0.4, LEGS)
 	elif want == &"idle":
 		f.rate = 1.0
 	elif want == &"hit" or want == &"jump":
@@ -728,7 +752,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		p = f.show + Vector3(0, f.tall * 0.55, 0) - b.y * f.tall * 0.55
 	elif f.state == S.LUNGE:
 		b = b * Basis(Vector3.RIGHT, -0.34 * clampf(f.t * 6.0, 0.0, 1.0))
-	elif f.state == S.RISE and not f.def.flies:
+	elif f.state == S.RISE and not f.def.flies and not (f.kind and f.kind.own_way):
 		var k := clampf(f.t / Horde.RISE_SECS, 0.0, 1.0)
 		p.y -= f.tall * (1.0 - k) * 1.05
 		b = b * Basis(Vector3.RIGHT, (1.0 - k) * -0.35)
@@ -741,6 +765,10 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		p.y += sin(lean * PI * 0.5) * 0.5 * f.size
 	elif f.stun > 0.0:
 		b = b * Basis(Vector3.FORWARD, sin(Net.now() * 21.0 + f.id) * 0.10)
+	if f.kind:
+		var lies := f.kind.lie(f, Transform3D(b, p), dt)
+		b = lies.basis
+		p = lies.origin
 	if f.state == S.WINDUP and f.def.brain == "boom":
 		b = b.scaled(Vector3.ONE * (1.0 + 0.22 * clampf(f.t / f.def.windup, 0.0, 1.0) + sin(f.t * 60.0) * 0.02))
 	var hurt := clampf(1.0 - f.hp / maxf(f.max_hp, 1.0), 0.0, 1.0)
@@ -753,7 +781,7 @@ func _animate(f: Foe, dt: float, eye: Vector3, look: Vector3) -> void:
 		heat = 0.95
 	if f.elite and not f.def.elite and randf() < dt * 5.0 and d < 70.0:
 		Game.vfx.ember(f.centre(), Color(1.0, 0.35, 0.1))
-	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt + (4.0 if f.state == S.DOWN else (2.0 if f.elite else 0.0))), Color(f.row, f.from_row, f.mix, f.gone), d > FAR_FROM)
+	m.add(Transform3D(b.scaled(Vector3.ONE * f.size), p), Color(1.0, f.flash, heat, hurt + (4.0 if f.state == S.DOWN else (2.0 if f.elite else 0.0))), Color(f.row, f.from_row, f.mix, f.gone), d > (FAR_FROM if f.tall < 3.0 else FAR_FROM * 1.6))
 
 
 ## One hears that before one sees it.
@@ -795,11 +823,12 @@ func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
 						Game.arena.stain(b.pos, 1.3, b.vel, b.stuff)
 					Sfx.at("body_fall", b.pos, -8.0)
 				else:
-					# Comes to rest on its back, lined up with the slope.
+					# Comes to rest on its back, lined up with the slope, the way round that is nearest.
 					b.tumble = false
+					b.tumbled = true
 					b.row_t = 99.0
-					var fwd := b.rot * Vector3.UP
-					b.yaw = atan2(fwd.x, fwd.z)
+					b.yaw = 2.0 * atan2(b.rot.y, b.rot.w)
+					b.tilt = (b.rot * Quaternion(Vector3.UP, b.yaw).inverse()).normalized()
 					b.pos.y = g
 					b.vel *= 0.5
 					if b.wet:
@@ -815,8 +844,10 @@ func _run_bodies(dt: float, eye: Vector3, look: Vector3) -> void:
 				b.pos.y = g
 			var n := data.normal(b.pos.x, b.pos.z)
 			var want := Quaternion(Vector3.UP, n) if n.y < 0.999 else Quaternion.IDENTITY
-			b.tilt = b.tilt.slerp(want, 1.0 - exp(-6.0 * dt))
+			b.tilt = b.tilt.slerp(want, 1.0 - exp(-(11.0 if b.tumbled else 6.0) * dt))
 			xf = Transform3D(Basis(b.tilt) * Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * b.size), b.pos)
+			if b.tumbled:
+				xf = Transform3D(xf.basis, b.pos + Vector3.UP * b.joint.y * b.size) * Transform3D(Basis.IDENTITY, -b.joint)
 		var to := b.pos - eye
 		var d := to.length()
 		if d > 160.0 or (d > 20.0 and to.dot(look) < 0.0):

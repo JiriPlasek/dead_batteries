@@ -8,7 +8,7 @@ const LIGHTS := 10
 const RINGS := 20
 const SEGS := 120
 ## What comes out of whom.
-const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.35, 0.32, 0.05), "plastic": Color(0.1, 0.2, 0.06),
+const INSIDES: Dictionary[String, Color] = {"flesh": Color(0.26, 0.004, 0.003), "slime": Color(0.10, 0.30, 0.02), "bug": Color(0.07, 0.10, 0.08), "plastic": Color(0.1, 0.2, 0.06),
 	"metal": Color(0.03, 0.03, 0.03), "glue": Color(0.62, 0.56, 0.38)}
 
 class Lamp:
@@ -365,6 +365,13 @@ func warn(p: Vector3, radius: float, secs: float, col := Color(1.0, 0.22, 0.10))
 		d.size = Vector3(radius * 2.0, high, radius * 2.0)
 		d.visible = true
 	best.fill.size = Vector3(0.1, high, 0.1)
+
+
+## Nothing is coming down there after all.
+func unwarn(p: Vector3) -> void:
+	for w in _warns:
+		if w.left > 0.0 and w.rim.global_position.distance_squared_to(p) < 0.1:
+			w.until = minf(w.until, Net.now() + 0.05)
 
 
 ## Which way out of the marks somebody is standing in, or zero.

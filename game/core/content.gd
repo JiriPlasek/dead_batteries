@@ -384,7 +384,7 @@ class EnemyDef:
 	var id := ""
 	var name := ""
 	var act := 0
-	## walk, run, boom, shoot, lob, drive, drone, shield, leap, spit, abduct, brute, stride, bite, burrow
+	## walk, run, boom, shoot, lob, drive, drone, shield, leap, spit, abduct, brute, stride, bite, burrow, and those of FloorFolk
 	## A leap's reach is how far it jumps, not how long its arms are.
 	var brain := "walk"
 	var hp := 30.0
@@ -418,6 +418,7 @@ class EnemyDef:
 	var hold := 0.0                    ## What that costs, per second.
 	var pack := false                  ## Hunts with others: one howls, all of them go round you, and the one behind you jumps.
 	var group := Vector2i.ZERO         ## How many turn up together. Zero: as many as others who think alike.
+	var with := ""                      ## Whoever comes along with a pack of these, as soon as his first wave has come.
 	var jaws := Vector3.ZERO           ## Holds on with its teeth, which are here in its model while it does.
 	var voice := ""                    ## Its own sounds: voice_growl, voice_bite, voice_yelp, voice_howl.
 	var index := 0
@@ -485,20 +486,29 @@ static func _build_enemies() -> void:
 	_enemy("strider", "Strider", 1, "stride", ["strider"],
 		{"hp": 1150.0, "speed": 6.2, "dmg": 26.0, "shot_dmg": 4.4, "radius": 2.6, "height": 9.0, "reach": 60.0, "cost": 30.0, "cash": 160, "from_wave": 2, "weight": 2.6, "limit": 2, "mass": 3.0, "elite": true, "stuff": "metal", "windup": 1.4, "cooldown": 5.0, "resists": Element.FIRE})
 	# Act 3: The Floor
-	_enemy("roach", "Cockroach", 2, "leap", ["roach"],
-		{"hp": 34.0, "speed": 14.5, "dmg": 9.0, "radius": 0.9, "height": 0.7, "reach": 7.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.5})
-	_enemy("spider", "Spider", 2, "leap", ["spider"],
-		{"hp": 75.0, "speed": 12.0, "dmg": 14.0, "radius": 1.2, "height": 1.2, "reach": 18.0, "cost": 2.4, "cash": 11, "weight": 28.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4})
-	_enemy("rifleman", "Plastic Rifleman", 2, "shoot", ["plastic_soldier_rifle"],
-		{"hp": 40.0, "speed": 5.0, "dmg": 8.0, "reach": 50.0, "cost": 2.0, "cash": 9, "weight": 36.0, "limit": 30, "stuff": "plastic", "windup": 0.5, "cooldown": 2.0, "shot_speed": 90.0})
-	_enemy("bazooka", "Plastic Bazooka", 2, "lob", ["plastic_soldier_bazooka"],
-		{"hp": 55.0, "speed": 4.6, "dmg": 26.0, "reach": 52.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 13.0, "limit": 9, "stuff": "plastic", "windup": 0.8, "cooldown": 4.4, "shot_speed": 40.0})
-	_enemy("fly", "Bluebottle", 2, "drone", ["fly"],
-		{"hp": 34.0, "speed": 19.0, "dmg": 8.0, "radius": 0.9, "height": 0.9, "reach": 3.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "stuff": "bug", "cooldown": 1.6, "windup": 0.2})
-	_enemy("teeth", "Chatterteeth", 2, "bite", ["teeth"],
-		{"hp": 130.0, "speed": 13.0, "dmg": 18.0, "radius": 1.0, "height": 1.4, "reach": 5.0, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 16.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.3, "cooldown": 1.2})
-	_enemy("rat", "The Rat", 2, "brute", ["rat"],
-		{"hp": 1300.0, "speed": 15.0, "dmg": 32.0, "radius": 2.4, "height": 3.4, "reach": 7.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6})
+	_enemy("roach", "Cockroach", 2, "roach", ["roach"],
+		{"hp": 42.0, "speed": 18.5, "dmg": 15.0, "radius": 0.9, "height": 0.7, "reach": 8.0, "cost": 1.0, "cash": 5, "weight": 100.0, "stuff": "bug", "windup": 0.3, "cooldown": 1.6,
+			"grabs": true, "hold": 8.0, "voice": "roach"})
+	_enemy("spider", "Spider", 2, "spider", ["spider"],
+		{"hp": 115.0, "speed": 12.0, "dmg": 28.0, "radius": 1.2, "height": 1.2, "reach": 12.0, "cost": 2.4, "cash": 11, "weight": 36.0, "limit": 24, "stuff": "bug", "windup": 0.5, "cooldown": 2.4,
+			"voice": "spider"})
+	_enemy("rifleman", "Plastic Rifleman", 2, "squad", ["plastic_soldier_rifle"],
+		{"hp": 55.0, "speed": 7.5, "dmg": 15.0, "shot_dmg": 15.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 1.8, "cash": 8, "weight": 42.0, "limit": 30, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 90.0,
+			"with": "bazooka", "voice": "plastic"})
+	# Never comes alone: one of them is with every squad from the second wave on. Whoever stands still for a volley gets a
+	# bullet and the rocket, and in the last wave the weakest car survives just that.
+	_enemy("bazooka", "Plastic Bazooka", 2, "squad", ["plastic_soldier_bazooka"],
+		{"hp": 70.0, "speed": 7.5, "dmg": 28.0, "radius": 0.45, "height": 1.8, "reach": 50.0, "cost": 3.4, "cash": 15, "from_wave": 1, "weight": 0.0, "limit": 9, "mass": 0.03, "stuff": "plastic", "cooldown": 1.9, "shot_speed": 40.0,
+			"group": Vector2i(1, 1), "voice": "plastic"})
+	_enemy("fly", "Bluebottle", 2, "fly", ["fly"],
+		{"hp": 48.0, "speed": 19.0, "dmg": 14.0, "radius": 0.75, "height": 1.25, "reach": 12.0, "cost": 1.8, "cash": 8, "weight": 24.0, "limit": 18, "flies": true, "mass": 0.06, "stuff": "bug", "cooldown": 1.5, "windup": 0.3,
+			"grabs": true, "hold": 8.0, "group": Vector2i(3, 3), "voice": "fly"})
+	_enemy("teeth", "Chatterteeth", 2, "teeth", ["teeth"],
+		{"hp": 190.0, "speed": 18.0, "dmg": 28.0, "radius": 0.85, "height": 1.35, "reach": 7.5, "cost": 3.2, "cash": 15, "from_wave": 1, "weight": 20.0, "limit": 12, "mass": 0.3, "stuff": "plastic", "windup": 0.34, "cooldown": 1.2,
+			"grabs": true, "hold": 12.0, "jaws": Vector3(0.0, 0.62, -0.56), "voice": "teeth"})
+	_enemy("rat", "The Rat", 2, "rat", ["rat"],
+		{"hp": 1700.0, "speed": 11.0, "dmg": 42.0, "radius": 1.45, "height": 3.4, "reach": 9.0, "cost": 30.0, "cash": 165, "from_wave": 2, "weight": 3.0, "limit": 2, "mass": 3.0, "elite": true, "windup": 0.7, "cooldown": 2.6,
+			"voice": "rat"})
 
 
 ## Not everything that kills people has a name of its own.

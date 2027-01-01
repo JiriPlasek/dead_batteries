@@ -114,6 +114,10 @@ func _rehearse_next() -> void:
 				elif MachineModel.exists(m):
 					await get_tree().process_frame
 					mine.append(MachineModel.make(m))
+			if e.brain == "rat":
+				mine.append(RatHole.make(Vector3.ZERO, Vector3.UP, 0.0, 1.0))
+			elif e.brain == "spider":
+				mine.append(Web.sample("repo"))
 	_showing = false
 	if next != of:
 		for n in mine:

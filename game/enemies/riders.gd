@@ -20,6 +20,10 @@ const TALL: Array[Array] = [
 const LOW: Array[Array] = [
 	[Vector3(-0.1, 0.42, -0.18), 0.1, -0.12], [Vector3(0.12, 0.08, 0.55), -0.1, -0.75], [Vector3(0.0, 0.36, 0.40), PI, 0.1],
 	[Vector3(-0.42, 0.18, 0.0), -1.5, -0.85], [Vector3(0.42, 0.18, 0.0), 1.5, -0.85]]
+## Insects climb. Belly to the metal, head up: on the boot, up the back, on the bonnet and up both doors.
+const CLIMB: Array[Array] = [
+	[Vector3(-0.06, 0.66, -0.66), 0.12, 0.12], [Vector3(0.2, 0.5, 0.22), -0.12, 0.88], [Vector3(0.05, 0.5, 0.62), PI + 0.15, 0.24],
+	[Vector3(-0.2, 0.5, 0.12), -1.45, 0.86], [Vector3(0.2, 0.5, -0.06), 1.45, 0.86]]
 ## Those who hang on by their teeth: where these are, on the edge of the bodywork. The rest of them trails behind.
 const JAWS: Array[Array] = [
 	[Vector3(-0.30, 0.62, -0.06), 0.2, -0.72], [Vector3(0.32, 0.62, -0.06), -0.2, -0.72], [Vector3(0.0, 0.80, 0.86), 0.0, -1.22],
@@ -46,13 +50,14 @@ static func room(c: Car) -> int:
 static func place(f: Foe, c: Car, now: float) -> Transform3D:
 	var h := c.def.size * 0.5
 	var by_teeth := f.def.jaws != Vector3.ZERO
-	var s: Array = (JAWS if by_teeth else (LOW if f.def.height < 1.3 else TALL))[f.seat]
+	var s: Array = (f.kind.seats if f.kind and not f.kind.seats.is_empty() else (JAWS if by_teeth else (CLIMB if f.def.stuff == "bug" else (LOW if f.def.height < 1.3 else TALL))))[f.seat]
 	var off: Vector3 = s[0]
 	# Behind means behind the bumper, beside means beside the doors, whatever the size of the car.
 	var p := Vector3(off.x + BESIDE[f.seat] * h.x, off.y * (h.y / 0.36), off.z + BEHIND[f.seat] * h.z)
 	var wild := now * 9.0 + f.id
-	var jerk := sin(wild) * 0.07 + sin(wild * 2.3) * 0.04
-	var b := Basis(Vector3.UP, float(s[1]) + sin(wild * 0.7) * 0.12) * Basis(Vector3.RIGHT, float(s[2]) + jerk)
+	var much := f.kind.shakes if f.kind else 1.0
+	var jerk := (sin(wild) * 0.07 + sin(wild * 2.3) * 0.04) * much
+	var b := Basis(Vector3.UP, float(s[1]) + sin(wild * 0.7) * 0.12 * much) * Basis(Vector3.RIGHT, float(s[2]) + jerk)
 	if by_teeth:
 		p -= b * (f.def.jaws * f.size)
 	return Transform3D(b, p)
@@ -77,6 +82,12 @@ func grab(f: Foe, c: Car) -> bool:
 func _physics_process(dt: float) -> void:
 	if horde.data == null or Engine.get_physics_frames() % 2 != 0:
 		return
+	if Net.online and multiplayer.is_server() and Engine.get_physics_frames() % 120 == 0:
+		# Said again every second, for those who have only just come, or have not heard anything for a while. Without it they
+		# would see somebody sit there who does not bite and cannot be shaken off.
+		for f in horde.list:
+			if f.rides >= 0:
+				horde.tell_ride(f, f.rides, f.seat)
 	dt *= 2.0
 	for c: Car in Game.cars.all.values():
 		if c.riders.is_empty():

@@ -12,6 +12,7 @@ uniform vec3 gut : source_color = vec3(0.33, 0.012, 0.008);
 uniform float gore = 1.0;
 uniform float rim_light = 1.0;
 uniform float neon = 0.0;               // How strongly what is painted bright green glows by itself.
+uniform float toy = 0.0;                // Plastic: in a fire it does not glow through, it goes black in places and runs.
 
 // INSTANCE_CUSTOM: x frame, y frame of the animation we come from, z how much of that is left, w parts gone (+64 = only this part)
 // COLOR from the instance: g flash, b heat (1..2) or frost (0..1), a how hurt (+2 special, +4 dead). From the mesh: r part.
@@ -44,13 +45,16 @@ void vertex() {
 		TANGENT = normalize(mat3(m) * TANGENT);
 		BINORMAL = normalize(cross(NORMAL, TANGENT)) ;
 	}
+	// Somebody who melts is not equally big in every direction. The light has to know that.
+	NORMAL = normalize(NORMAL / vec3(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz)));
 }
 
 void fragment() {
 	vec4 d = texture(t_diff, UV);
 	vec3 arm = texture(t_arm, UV).rgb;
 	vec3 c = d.rgb * mix(0.82, 1.14, tone);
-	float n = texture(noise, lp.xy * 1.3 + tone).r;
+	// It wanders with the length of the body: whoever is long would otherwise have stripes from the nose to the tail.
+	float n = texture(noise, lp.xy * 1.3 + vec2(sin(lp.z * 1.7), cos(lp.z * 2.3)) * 0.5 + tone).r;
 	float r = arm.g;
 	NORMAL_MAP = texture(t_nor, UV).rgb;
 	// The worse they feel, the worse they look
@@ -69,7 +73,9 @@ void fragment() {
 	}
 	float heat = clamp(inst.b - 1.0, 0.0, 1.0);
 	float frost = inst.b <= 1.0 ? inst.b : 0.0;
-	c = mix(c, vec3(0.03, 0.022, 0.018), heat * 0.8);
+	float black = smoothstep(0.42, 0.62, n + (fine - 0.5) * 0.35) * max(min(heat * 2.0, 1.0), smoothstep(0.8, 1.0, inst.a));
+	c = mix(c, vec3(0.03, 0.022, 0.018), mix(heat * 0.8, black * 0.9, toy));
+	r = mix(r, mix(0.16, 0.6, black), min(heat * 2.0, 1.0) * toy);
 	c = mix(c, vec3(0.62, 0.80, 0.92), frost * (0.5 + 0.5 * n));
 	r = mix(r, 0.12, frost);
 	ALBEDO = c;
@@ -77,9 +83,10 @@ void fragment() {
 	METALLIC = arm.b * (1.0 - bl);
 	AO = arm.r;
 	SPECULAR = 0.4;
-	float ember = smoothstep(0.55, 0.75, texture(noise, lp.xy * 2.1 + vec2(0.0, -TIME * 0.4)).g);
+	// This wanders too: or it would be in stripes on everything one looks at from the side or from above.
+	float ember = smoothstep(0.55, 0.75, texture(noise, lp.xy * 2.1 + vec2(sin(lp.z * 4.3), cos(lp.z * 3.1)) * 0.35 + vec2(0.0, -TIME * 0.4)).g) * mix(1.0, black, toy);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_light;
 	vec3 q = sqrt(d.rgb);
 	float glows = smoothstep(0.22, 0.36, q.g - max(q.r, q.b)) * neon * (1.0 - bl) * (1.0 - heat);
-	EMISSION = d.rgb * glows + (c + 0.04) * rim * vec3(1.5, 1.3, 1.15) + vec3(1.0, 0.72, 0.5) * inst.g * 0.42 + vec3(1.0, 0.25, 0.04) * heat * (0.25 + ember * 2.2);
+	EMISSION = d.rgb * glows + (c + 0.04) * rim * vec3(1.5, 1.3, 1.15) + vec3(1.0, 0.72, 0.5) * inst.g * 0.42 + vec3(1.0, 0.25, 0.04) * heat * (0.25 - 0.23 * toy + ember * 2.2);
 }

@@ -3,7 +3,13 @@ class_name Director
 
 const PACKS: Dictionary[String, Vector2i] = {"walk": Vector2i(5, 9), "run": Vector2i(3, 6), "boom": Vector2i(1, 2), "shoot": Vector2i(2, 4), "lob": Vector2i(1, 2),
 	"drone": Vector2i(2, 3), "drive": Vector2i(1, 2), "shield": Vector2i(1, 1), "leap": Vector2i(4, 8), "spit": Vector2i(1, 2), "abduct": Vector2i(1, 1), "brute": Vector2i(1, 1),
-	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1)}
+	"stride": Vector2i(1, 1), "bite": Vector2i(1, 3), "burrow": Vector2i(1, 1), "roach": Vector2i(5, 9), "spider": Vector2i(2, 3), "squad": Vector2i(4, 6), "teeth": Vector2i(1, 3),
+	"rat": Vector2i(1, 1)}
+## Who runs in a rush, and who comes to watch a boss: whoever comes on foot and in numbers.
+const RUNNERS: Array[String] = ["walk", "run", "leap", "roach"]
+const WATCHERS: Array[String] = ["walk", "run", "boom", "leap", "roach"]
+## Who can be fetched if he has been left behind somewhere.
+const FETCHED: Array[String] = ["walk", "run", "boom", "shoot", "lob", "leap", "spit", "roach", "spider", "squad", "teeth"]
 
 ## How many of the difficult ones may be about, first wave to last. What stays at a distance also stays alive, so without
 ## this a crowd that is not shot quickly turns into nothing but gunmen.
@@ -15,15 +21,19 @@ const RUSH_SIZE: Array[float] = [0.7, 1.0, 1.15, 1.4]
 
 ## What Dale says when somebody shows up for the first time.
 const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustler": "rustler_spawn", "bloater": "bloater_first",
-	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first"}
+	"abductor": "saucer_first", "strider": "strider_first", "tall_one": "tall_first", "grey": "grey_first", "coyote": "coyote_first", "bait": "worm_first",
+	"roach": "roach_first", "spider": "spider_first", "rifleman": "plastic_first", "teeth": "teeth_first", "fly": "fly_first", "rat": "rat_first"}
+
+## In act three: so many of all packs come up in front of somebody and not just somewhere around him.
+const IN_THE_WAY := 0.75
 
 ## Who walks and has seen no car for so many seconds is fetched.
 const LEFT_BEHIND := 7
 
 ## The crowd of every wave: how many at once, and how many come in a second. An act begins a little quieter than the one
 ## before it ended, with worse company.
-const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 60.0, 69.0, 78.0, 88.0]
-const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 5.8, 6.7, 7.6, 8.5]
+const CROWD: Array[float] = [30.0, 39.0, 48.0, 57.0, 46.0, 55.0, 64.0, 74.0, 66.0, 77.0, 88.0, 100.0]
+const FLOW: Array[float] = [2.8, 3.7, 4.6, 5.5, 4.6, 5.4, 6.3, 7.2, 6.2, 7.2, 8.2, 9.2]
 
 ## How much of a crowd so many people get. One or two have nobody who takes a part of it off them, so it is less than
 ## their share.
@@ -31,6 +41,9 @@ const SHARE: Array[float] = [0.62, 1.05, 1.65, 2.1, 2.55, 3.0, 3.45, 3.9]
 const RATE: Array[float] = [0.62, 1.12, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3]
 ## ...and nobody, or only one, who picks them up. What hurts them hurts a little less.
 const TENDER: Array[float] = [0.76, 0.80]
+## The third act has no mercy with anybody: one or two people are hit as hard as a full table, and they get so much more of a
+## crowd than their share is according to these numbers.
+const FEW: Array[float] = [1.3, 1.12]
 
 var act := 0
 var step := 0                          ## Which wave of this act.
@@ -77,8 +90,12 @@ func begin(act_: int, wave_: int, in_act: int, players_: int) -> void:
 static func tune(wave_: int, players_: int) -> void:
 	var h := Game.horde
 	h.hp_scale = grit(wave_) * (1.0 + 0.10 * (players_ - 1)) * HouseRules.of("foe_hp")
-	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() else 1.0) * HouseRules.of("foe_dmg")
+	h.dmg_scale = sting(wave_) * (TENDER[players_ - 1] if players_ <= TENDER.size() and wave_ < 2 * Run.WAVES else 1.0) * HouseRules.of("foe_dmg")
 	h.calm = false
+
+
+static func few(wave_: int, players_: int) -> float:
+	return FEW[players_ - 1] if wave_ >= 2 * Run.WAVES and players_ <= FEW.size() else 1.0
 
 
 ## How much more they can take, wave by wave. Slow at first: the first act is for getting somewhere. Then faster than anybody
@@ -98,7 +115,7 @@ static func sting(wave_: int) -> float:
 ## the other, and from their first wave on there is always one of the big ones. Two in the end, for those who are many.
 func _invite(in_act: int) -> void:
 	_guests.clear()
-	var fresh := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.from_wave == in_act and in_act > 0 and not e.elite)
+	var fresh := _pool.filter(func(e: Content.EnemyDef) -> bool: return e.from_wave == in_act and in_act > 0 and not e.elite and e.weight > 0.0)
 	for i in fresh.size():
 		_guests.append({"who": fresh[i], "at": 0.10 + 0.34 * i / fresh.size()})
 	# The big ones do not come together, unless there are enough people to go round.
@@ -118,20 +135,20 @@ func begin_boss(act_: int, wave_: int, players_: int) -> void:
 	purse = 0.0
 	_rushes.clear()
 	_guests.clear()
-	_pool = _pool.filter(func(e: Content.EnemyDef) -> bool: return e.brain in ["walk", "run", "boom", "leap"] and not e.pack)
+	_pool = _pool.filter(func(e: Content.EnemyDef) -> bool: return e.brain in WATCHERS and not e.pack)
 
 
 ## How many may be alive at once.
 func ceiling() -> int:
 	if boss:
 		return mini(7 + 3 * players, 28)
-	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1]), 200)
+	return mini(roundi(CROWD[mini(wave, CROWD.size() - 1)] * SHARE[clampi(players, 1, SHARE.size()) - 1] * few(wave, players)), 200)
 
 
 func flow_rate() -> float:
 	if boss:
 		return 0.8 + 0.4 * players
-	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1]
+	return FLOW[mini(wave, FLOW.size() - 1)] * RATE[clampi(players, 1, RATE.size()) - 1] * few(wave, players)
 
 
 func run(dt: float, share: float) -> void:
@@ -165,7 +182,7 @@ func run(dt: float, share: float) -> void:
 	purse -= n * e.cost
 	if elite_t <= 0.0 and wave >= 2 and not boss:
 		elite_t = 32.0
-		var big := _pool.filter(func(x: Content.EnemyDef) -> bool: return x.brain in ["walk", "run", "shoot"])
+		var big := _pool.filter(func(x: Content.EnemyDef) -> bool: return x.brain in ["walk", "run", "shoot", "roach"])
 		if not big.is_empty():
 			var p := _place(big[0])
 			if p != Vector3.INF:
@@ -237,7 +254,7 @@ func _side() -> Vector3:
 func _fastest() -> Content.EnemyDef:
 	var best: Content.EnemyDef = _pool[0]
 	for e in _pool:
-		if e.brain in ["walk", "run", "leap"] and not e.elite and not e.pack and (e.speed + rng.randf() * 3.0 > best.speed or best.brain not in ["walk", "run", "leap"]):
+		if e.brain in RUNNERS and not e.elite and not e.pack and (e.speed + rng.randf() * 3.0 > best.speed or best.brain not in RUNNERS):
 			best = e
 	return best
 
@@ -247,7 +264,7 @@ func _fastest() -> Content.EnemyDef:
 func _fetch() -> void:
 	var pack: Array[Foe] = []
 	for f in Game.horde.list:
-		if f.alone >= LEFT_BEHIND and f.state == Foe.S.MOVE and f.def.brain in ["walk", "run", "boom", "shoot", "lob", "leap", "spit"]:
+		if f.alone >= LEFT_BEHIND and f.state == Foe.S.MOVE and f.def.brain in FETCHED:
 			pack.append(f)
 			if pack.size() >= 8:
 				break
@@ -316,6 +333,13 @@ func _place(e: Content.EnemyDef) -> Vector3:
 		return Game.horde.spot_near(c.global_position, 90.0, 140.0)
 	if e.pack:
 		return Game.horde.spot_near(ahead, 62.0, 95.0)          # One hears them before one sees them.
+	if e.act == 2 and c.speed_total() > 10.0 and rng.randf() < IN_THE_WAY:
+		# Nobody down there is as quick as a car. So most of them come up where it is going.
+		for i in 6:
+			var way := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z).normalized().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
+			var p := Game.horde.spot_near(c.global_position + way * rng.randf_range(44.0, 88.0), 0.0, 6.0)
+			if p != Vector3.INF:
+				return p
 	return Game.horde.spot_near(ahead, 34.0, 72.0)
 
 
@@ -330,3 +354,7 @@ func _pack(e: Content.EnemyDef, n: int) -> void:
 	for i in n:
 		var f := Game.horde.spawn(e.id, _beside(p, 2.0 + n * 0.8))
 		f.howls = e.pack and i == 0
+	var more: Content.EnemyDef = Content.enemies.get(e.with)
+	if more and more in _pool and _space_for(more) > 0:
+		Game.horde.spawn(more.id, _beside(p, 2.0 + n * 0.8))
+		purse -= more.cost

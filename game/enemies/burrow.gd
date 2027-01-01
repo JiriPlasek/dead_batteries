@@ -188,6 +188,8 @@ func _physics_process(_dt: float) -> void:
 		return
 	var now := Net.now()
 	for f in horde.worms:
+		if f.kind:
+			continue                         # The rat sees to that itself.
 		var m := f.node as BaitModel
 		f.under = m == null or m.grown(now) < 0.12
 		if m:

@@ -26,6 +26,7 @@ FILES = {
     "scorch.png": dict(grid=[2, 2], seconds=0, single=True, cells=["round blast", "blast to one side (+X)", "burnt fuel patch", "small sharp star"], note="Burnt ground from above. R darkness (0 grey ash, 1 black soot), G and B equal R, A opacity."),
     "spark.png": dict(grid=[1, 1], seconds=0, single=True, note="Streak flying to +X, bright head near the right end. A and G hold the shape, R = B = 0."),
     "glow.png": dict(grid=[1, 1], seconds=0, single=True, note="Radial falloff, exactly 0 at the border. All channels equal."),
+    "silk.png": dict(grid=[1, 1], seconds=0, single=True, note="A spider's web, tileable both ways. R threads, G how much of the web has to be left for a thread to hold, B the thin stuff between them."),
     "ring.png": dict(grid=[1, 1], seconds=0, single=True, note="Shock ring. RGB white, shape in A; scale it up while fading."),
     "debris.glb": dict(note="rock_1..3, splinter_1..2, scrap_1..3, meat_1..3, bone_1..2, glass_1, bolt_1, tyre_chunk_1. About 0.25 m, origin in the centre, one material each (rock, wood, metal, meat, bone, glass, rubber)."),
 }

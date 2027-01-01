@@ -74,6 +74,7 @@ var riders: Array[Foe] = []         ## Who has got hold of it and will not let g
 var light_at := Vector3.INF         ## The middle of the light that is carrying it off, and there is a way out of. INF: none.
 var deck: Deck                      ## What it stands on, when that is going somewhere by itself.
 var clamped := 0.0                  ## Seconds until the clamp on its wheel comes off.
+var webbed := 0.0                   ## Seconds until the last thread of a spider's web tears.
 var crash_at := 0.0                 ## From when on the next wall hurts again.
 
 var wheels: Array[Wheel] = []
@@ -267,6 +268,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	stunned = maxf(0.0, stunned - dt)
 	slowed = maxf(0.0, slowed - dt * 1.2)
 	clamped = maxf(0.0, clamped - dt)
+	webbed = maxf(0.0, webbed - dt * (3.0 if boosting or flipping > 0.0 else 1.0))
 	_since_jump += dt
 
 	# On something that moves, everything from here on is as seen from there.
@@ -489,6 +491,8 @@ func _drive(v: Vector3, av: Vector3, xf: Transform3D, c: CarInput, dt: float) ->
 	var right := fwd.cross(n).normalized()
 	var vf := v.dot(fwd)
 	var vr := v.dot(right)
+	if webbed > 0.0:
+		slowed = maxf(slowed, minf(0.3 + webbed * 0.14, 0.7))
 	var top := T.SPEED * build.speed * (1.0 - slowed * 0.6)
 	var max_boost := T.BOOST_SPEED * lerpf(1.0, build.speed, 0.6)
 
@@ -837,6 +841,7 @@ func _play_back(_dt: float) -> void:
 	slamming = f & 16 != 0
 	in_pipe = f & 32 != 0
 	clamped = 0.3 if f & 64 != 0 else maxf(0.0, clamped - _dt)
+	webbed = 0.3 if f & 128 != 0 else maxf(0.0, webbed - _dt)
 	steer_now = float(b["s"])
 	if alive:
 		hp = maxf(float(b["hp"]), 1.0)
@@ -851,4 +856,4 @@ func _play_back(_dt: float) -> void:
 
 func flags() -> int:
 	return (1 if grounded else 0) | (2 if boosting else 0) | (4 if sliding else 0) | (8 if alive else 0) | (16 if slamming else 0) | (32 if in_pipe else 0) \
-		| (64 if clamped > 0.0 else 0)
+		| (64 if clamped > 0.0 else 0) | (128 if webbed > 0.0 else 0)

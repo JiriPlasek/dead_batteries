@@ -15,6 +15,9 @@ var swings: Array[StringName] = []                     ## Its blows. Not the sam
 var runs := false                                      ## Has a way of running, not only of walking.
 var muzzle := Vector3.ZERO                             ## Where what it shoots or spits comes out.
 var pivots: Dictionary = {}
+var limbs: Dictionary = {}                             ## The middle of what hangs on each bone, at rest, and the bone's number.
+var pace_walk := 1.5                                   ## At this speed no foot slides when it walks...
+var pace_run := 5.0                                    ## ...and at this one when it runs.
 var near := MultiMeshInstance3D.new()
 var far := MultiMeshInstance3D.new()
 var shade := MultiMeshInstance3D.new()                 ## The shadows of those who are near, from the light version: the sun draws every one of them four times.
@@ -23,6 +26,7 @@ var buf_f := PackedFloat32Array()
 var n := 0
 var nf := 0
 var height := 1.8
+var _lying := Quaternion(0.0, 0.0, 0.0, 2.0)            ## Not worked out yet.
 var img: Image                     ## Bones of every frame, for knowing where a part is when it comes off.
 
 static var _cache: Dictionary[String, CrowdModel] = {}
@@ -64,6 +68,7 @@ func _load() -> void:
 		if anims.has(k):
 			swings.append(k)
 	pivots = info.get("pivots", {})
+	limbs = info.get("limbs", {})
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://enemies/crowd.gdshader")
 	mat.set_shader_parameter("bones", ImageTexture.create_from_image(img))
@@ -77,6 +82,7 @@ func _load() -> void:
 	line.shader = preload("res://enemies/crowd_line.gdshader")
 	line.set_shader_parameter("bones", mat.get_shader_parameter("bones"))
 	line.set_shader_parameter("pivots", pv)
+	line.set_shader_parameter("thin", _thin())
 	outline = line
 	mat.next_pass = line if Outline.on() else null
 	var dir := "res://assets/characters/crowd/"
@@ -91,6 +97,8 @@ func _load() -> void:
 		for k: String in clips:
 			if (clips[k] as Dictionary).get("event_s") != null:
 				events[StringName(k)] = float(clips[k]["event_s"])
+		pace_walk = maxf(_pace(clips, "walk", pace_walk), 0.2)
+		pace_run = maxf(_pace(clips, "run", pace_run), pace_walk)
 		var ms: Dictionary = (j as Dictionary).get("materials", {})
 		if not ms.is_empty():
 			var d: Dictionary = ms.values()[0]
@@ -112,6 +120,16 @@ func _load() -> void:
 		mi.cast_shadow = e[2]
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mi.layers = 2                         # Marks on the ground do not paint them.
+
+
+static func _pace(clips: Dictionary, clip: String, otherwise: float) -> float:
+	return float((clips.get(clip, {}) as Dictionary).get("speed_mps", otherwise))
+
+
+## Does somebody of size 1 run at this speed, or does he only walk? Whichever of the two is closer to how it was made. Who is
+## at it already goes on with it for a little longer, or he would hop from one to the other.
+func hurries(speed: float, already: bool) -> bool:
+	return runs and speed > sqrt(pace_walk * pace_run) * (0.86 if already else 1.14)
 
 
 func begin() -> void:
@@ -186,6 +204,58 @@ func joint(part: int, frame: float) -> Vector3:
 		var c := img.get_pixel(b + r, y)
 		o[r] = c.r * p.x + c.g * p.y + c.b * p.z + c.a
 	return o
+
+
+## Where a limb is at a frame, in the model's own space: the middle of what can be seen of it.
+func limb(which: String, frame: float) -> Vector3:
+	var a: Array = limbs.get(which, [])
+	if a.is_empty():
+		return Vector3(0.0, height * 0.5, 0.0)
+	return spot(which, Vector3(a[0], a[1], a[2]), frame)
+
+
+## The same for any place on that limb. `p` is where it is while the model stands the way it was made.
+func spot(which: String, p: Vector3, frame: float) -> Vector3:
+	var a: Array = limbs.get(which, [])
+	if a.is_empty():
+		return p
+	var y := clampi(int(frame), 0, img.get_height() - 1)
+	return _bone(int(a[3]), y, p).lerp(_bone(int(a[3]), mini(y + 1, img.get_height() - 1), p), fposmod(frame, 1.0))
+
+
+## Which bones are legs and feelers, for those who have more than four of them.
+func _thin() -> int:
+	var bits := 0
+	if limbs.has("LeftMidUpper"):
+		for k: String in limbs:
+			for w: String in ["Arm", "Hand", "Leg", "Foot", "Mid", "Rear", "Feeler"]:
+				if k.contains(w):
+					bits |= 1 << int((limbs[k] as Array)[3])
+	return bits
+
+
+func _bone(b: int, y: int, p: Vector3) -> Vector3:
+	var o := Vector3.ZERO
+	for r in 3:
+		var c := img.get_pixel(b * 3 + r, y)
+		o[r] = c.r * p.x + c.g * p.y + c.b * p.z + c.a
+	return o
+
+
+## How the body has turned by the time it lies there dead, compared with when it stood: on its back, on its side, legs up.
+func lying() -> Quaternion:
+	if _lying.w > 1.5:
+		var b := int((pivots.get(CrowdBaker.PARTS[0], [0, 1, 0, 0]) as Array)[3])
+		var d := anim(&"death_back")
+		_lying = (_turn(b, int(d.x + d.y)) * _turn(b, int(anim(&"idle").x)).inverse()).get_rotation_quaternion()
+	return _lying
+
+
+func _turn(b: int, y: int) -> Basis:
+	var r: Array[Color] = []
+	for k in 3:
+		r.append(img.get_pixel(b * 3 + k, y))
+	return Basis(Vector3(r[0].r, r[1].r, r[2].r), Vector3(r[0].g, r[1].g, r[2].g), Vector3(r[0].b, r[1].b, r[2].b)).orthonormalized()
 
 
 func anim(n: StringName, fallback: StringName = &"walk") -> Vector3:
