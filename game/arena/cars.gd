@@ -157,13 +157,14 @@ func hurt(slot: int, dmg: float, from: Vector3, cause: String, push := Vector3.Z
 		_down.rpc(slot, by)
 
 
-func heal(slot: int, amount: float) -> void:
+## `steady`: a little all the time. That is not news every time.
+func heal(slot: int, amount: float, steady := false) -> void:
 	var c := get_car(slot)
 	if c == null or not c.mine or not c.alive:
 		return
 	var had := c.hp
 	c.hp = clampf(c.hp + amount, c.hp, maxf(c.hp, c.max_hp()))
-	if c.hp > had:
+	if c.hp > had and not steady:
 		healed.emit(slot, c.hp - had)
 
 

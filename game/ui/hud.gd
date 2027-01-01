@@ -759,8 +759,12 @@ func _draw_car(c: Car, m: float, W: float, H: float) -> void:
 	var of := "/ %d" % roundi(c.max_hp())
 	var after := x + Look.big.get_string_size(left, 0, -1, roundi(52 * s)).x + 10.0 * s
 	_str(Look.semi, Vector2(after, y - 98.0 * s), of, 26, Look.DIM)
+	after += Look.semi.get_string_size(of, 0, -1, roundi(26 * s)).x + 12.0 * s
+	var steady := Habits.rate(c) if _hp < c.max_hp() - 0.01 else 0.0
 	if _gained_t > 0.0 and roundi(_gained) > 0:
-		_str(Look.bold, Vector2(after + Look.semi.get_string_size(of, 0, -1, roundi(26 * s)).x + 12.0 * s, y - 98.0 * s), "+%d" % roundi(_gained), 28, Color(Habits.COL, minf(1.0, _gained_t * 2.0)))
+		_str(Look.bold, Vector2(after, y - 98.0 * s), "+%d" % roundi(_gained), 28, Color(Habits.COL, minf(1.0, _gained_t * 2.0)))
+	elif steady > 0.0:
+		_str(Look.bold, Vector2(after, y - 98.0 * s), "+%.1f/s" % steady, 24, Color(Habits.COL, 0.85))
 	if c.dented() > 0.0:
 		var good := w * c.max_hp() / full
 		Look.hatch(self, s, Rect2(bar.position + Vector2(good, 0), Vector2(w - good, bar.size.y)), Color(Look.RED, 0.8))
