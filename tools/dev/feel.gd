@@ -25,7 +25,7 @@ func _ready() -> void:
 	for id in App.opt("guns", "nail_gun").split(","):
 		h.wipe()
 		h.clear()
-		h.open(a.map.data)
+		h.open(a.map)
 		h.calm = true
 		Game.shots.clear()
 		Game.loot.clear()

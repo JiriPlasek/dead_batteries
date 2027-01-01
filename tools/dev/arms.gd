@@ -35,7 +35,7 @@ func _ready() -> void:
 func _fresh(build: Build, yaw := 0.9) -> void:
 	h.wipe()
 	h.clear()
-	h.open(a.map.data)
+	h.open(a.map)
 	h.calm = true
 	Game.shots.clear()
 	a.cars.clear()
