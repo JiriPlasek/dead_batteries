@@ -226,6 +226,9 @@ func _command(q: Squad, now: float) -> void:
 	var to := flat(c.global_position) - mid
 	var d := to.length()
 	var far := FAR_DARK if folk.dark else FAR
+	# Those who are up first wait for the others: it is one volley.
+	if (q.phase == Phase.MARCH or q.phase == Phase.FORM and now < q.due) and q.men.any(func(f: Foe) -> bool: return f.state == S.RISE):
+		return
 	match q.phase:
 		Phase.MARCH:
 			if d < minf(SIGHT, far) and _fit(lead) and _sees(lead, c):

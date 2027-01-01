@@ -464,6 +464,21 @@ func _men(n: int, far: float, tube := true) -> Array[Foe]:
 
 func _squad() -> void:
 	var s := horde.folk.soldiers
+	# The way the director sends them, straight out of the ground: some are on their feet a moment before the others.
+	var whole := 0
+	for k in 20:
+		await _empty()
+		horde.calm = false
+		for i in 6:
+			_put("bazooka" if i == 5 else "rifleman", (i % 3 - 1) * 1.8, -30.0 - 2.0 * (i / 3))
+		var since := Net.now()
+		while Net.now() < since + 8.0 and not s._squads.values().any(func(q: Soldiers.Squad) -> bool: return q.phase == Soldiers.Phase.AIM):
+			await _secs(0.0084)
+		for q: Soldiers.Squad in s._squads.values():
+			if q.phase == Soldiers.Phase.AIM and q.beside.size() == 6:
+				whole += 1
+	_tell(whole == 20, "straight out of the ground: %d of 20 squads fire their first volley all together" % whole)
+	await _empty()
 	# A car that stays where it is.
 	horde.calm = false
 	var far := minf(room - 3.0, 45.0)
