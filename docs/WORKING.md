@@ -8,12 +8,26 @@ For everybody who builds a part of it. What the game is meant to be stands in [D
 - **Whoever plays comes first.** While the finished game stands on the owner's screen, `hidden_run.exe` starts nothing that needs the graphics card (code 75) and ends what is running. That is not a fault in your test: go on with code and with `GODOT_ARGS="--headless --fixed-fps 120"`, one run at a time, and take the pictures later.
 - **Never touch `%APPDATA%\Dead Batteries`.** That is the owner's real save. The scripts use `.cache/devdata` instead (another folder: `DEV_DATA=<absolute path>`).
 - **Never stop or change a program you did not start.** The owner may be playing one of the builds under `builds/`. End your own by name *and* command line.
-- **No sounds.** Whoever needs one writes a task into `docs/AUDIO_TODO.md` **in the main folder** (`C:/github/personal/dead_batteries/docs/AUDIO_TODO.md`), following its template and marked `[READY]`, and goes on working with the cue ID. A separate agent makes it. Look whether the cue exists first: `game/audio/sfx.json`, `voice.json`, `dale_lines.json`. Do not edit files under `game/audio` or `game/assets/audio`.
+- **No sounds.** They are made by Codex threads and by nobody else. Whoever needs one uses its cue ID and describes it in `docs/audio/<feature>.md`, see [AGENTS.md](../AGENTS.md). Look whether the cue exists first: `game/audio/sfx.json`, `voice.json`, `dale_lines.json`. Do not edit files under `game/audio` or `game/assets/audio`.
 - Nothing about the owner, their network or their computer goes into files, logs that are kept, or requests to other services.
 - Original names, labels and art only. No real brands, no known characters, nothing sexual.
 - No attribution to an AI anywhere: not in commits, not in files.
 
-## Separate copies
+## Threads
+
+A thread of Threadgarden has a whole copy of the repository on a branch of its own. It does not have what git leaves out, so the first thing to do in there is
+
+`sh tools/dev/adopt.sh [branch …]`
+
+It copies the tools and the imported files and merges the branches the task names. After that every script works as described here, with paths inside the copy.
+
+- **New and changed assets are committed on the thread's own branch**, like scripts. In `game/assets` nothing is shared in a thread, so the remarks below about linked folders do not apply. After new files there: `tools/dev/import.sh`, and commit the `.import` beside them.
+- Commit often, with a plain sentence. Do not push, do not touch other branches, other copies or the main folder.
+- **One copy of the game at a time**, two in a network test that needs them, and no run longer than ten minutes: six or seven threads share sixteen processor threads and one graphics card.
+- Do not change the numbers that decide how hard the game is (`director.gd`, `difficulty.gd`, `by_heads()`, `together()`), unless the task says so. Report what you measured instead.
+- Report at the end: what is done, what was tested and how, what was not, which decisions you made, what the coordinator has to know for the merge, and where the list of wanted sounds is.
+
+## Separate copies made by hand
 
 `tools/dev/worktree.sh <name>` makes `.cache/wt/<name>`: its own branch with its own scripts, shaders, maps, docs and tools. `game/assets`, the imported files and the tools in `.cache` are only linked and belong to everybody.
 

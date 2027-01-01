@@ -29,7 +29,7 @@ Together with `C:\Users\drnek\Desktop\1. Game Design Philosophy.txt`. The parts 
 - **The game has to be hard.** About one run in twenty is won on the normal setting. In doubt take the harder number.
 - **Releases often, also on GitHub** (private repository `JiriPlasek/dead_batteries`): push `main`, then a GitHub release. They ask for estimated times often.
 - **The task list in Threadgarden**: short titles, version in front, sorted by version. Finished tasks are deleted, not ticked off.
-- **All sound and music** is made by a separate audio agent through [AUDIO_TODO.md](AUDIO_TODO.md). Never make, edit or replace a sound. That agent runs in a session of its own and was not stopped.
+- **All sound and music** is made by Codex threads only (GPT-6.3-Astra at ultra effort, set by the owner when they approve the thread). See [../AGENTS.md](../AGENTS.md). The old queue is closed.
 - Dustin's score *Lockjaw* is finished and liked. Build his fight around it ([DUSTIN_MUSIC.md](DUSTIN_MUSIC.md)). Never delete `.cache/audio_work/dustin_demos`: the original takes exist nowhere else.
 - Bot companions come last. Rewards between runs (currency, unlocks, skins, blister packs) are 0.6.
 - Helpers (subagents) are allowed.

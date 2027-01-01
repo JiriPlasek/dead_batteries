@@ -1,4 +1,6 @@
-# Dead Batteries audio queue
+# Dead Batteries audio queue (closed)
+
+**Closed on 1 January 2027, with everything in it done.** It stays as a record. New sounds are described in `docs/audio/<feature>.md` and made by Codex threads, see [AGENTS.md](../AGENTS.md). The watcher described below is not used any more.
 
 This is the shared record for the main orchestrator and the audio agent. Put all requests under **Tasks**. Keep finished entries so both agents can find the delivery notes. The next ID is one higher than the largest existing numeric ID.
 

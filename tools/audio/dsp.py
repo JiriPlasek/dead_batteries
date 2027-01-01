@@ -12,6 +12,9 @@ SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DL = os.path.join(ROOT, ".cache", "dl")
+_main = os.path.join(ROOT, ".cache", "main_folder.txt")          # A copy made by tools/dev/adopt.sh reads the big packs where they are.
+if not os.path.isdir(DL) and os.path.isfile(_main):
+    DL = os.path.join(open(_main, encoding="utf-8").read().strip(), ".cache", "dl")
 WORK = os.path.join(ROOT, ".cache", "audio_work")
 os.makedirs(WORK, exist_ok=True)
 
