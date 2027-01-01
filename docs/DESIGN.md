@@ -28,7 +28,7 @@ When you drive, the world is real. But look to the horizon and, through the haze
 
 ## 2. A run
 
-About 35 minutes: three acts of about ten minutes, then you win or, more often, you don't.
+About 35 minutes: three acts of about ten minutes, then you win. That is what happens to one run in twenty. The other nineteen are for learning how ([How hard it is](#how-hard-it-is)).
 
 1. **Lobby.** You stand at the table with the others. Pick one of eight people, a car and a skin.
 2. **Placement.** Your hand holds your car over the table. You choose where to put it down, one click flicks the switch and lets go, and the camera drops into the world. Everybody does this for their own car. After 14 seconds the hand lets go by itself, so nobody waits for anybody.
@@ -36,15 +36,15 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 
 | Phase | Length |
 |---|---|
-| Wave 1 | 75 s |
+| Wave 1 | 65 s, and then until the last one is dead |
 | Shop | up to 45 s (ends when everyone is ready) |
-| Wave 2 | 90 s |
+| Wave 2 | 80 s, the same |
 | Shop | up to 45 s |
-| Wave 3 | 105 s |
+| Wave 3 | 92 s, the same |
 | Shop | up to 45 s |
-| Wave 4 | 120 s |
+| Wave 4 | 105 s, the same |
 | Shop | up to 50 s |
-| Boss | about 2 to 4 min |
+| Boss | about 3 to 4 min |
 
 4. **Boss loot.** Everyone votes for one item. Uncontested picks are yours. Contested picks are settled by fist fight. Whoever wins a gun and has all four mounts full says which one comes off for it, or leaves it lying there and takes its price.
 5. **The table changes** into the next act. Everybody takes their car off, the old world sinks into the table with everything on it, two shutters close over the hole, and the next one comes up from under them. It was built in the background while you were fighting over the loot, so nobody waits for a loading bar. Then you put your car down again.
@@ -53,7 +53,17 @@ About 35 minutes: three acts of about ten minutes, then you win or, more often, 
 A run ends when every car's batteries are dead at the same time.
 
 ### Going down
-At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for three seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. When every car is dead, the table's one **spare battery** per act brings them all back once. Whoever plays alone has two, because there is nobody to come and help.
+At zero health your car is a **dead battery**. A circle of ten metres lies round it; a teammate who stays inside for four seconds jump-starts you, at any speed. More helpers are faster. The shock throws whatever stood round the wreck away from you. Nobody comes: you wait until the next break. Every time leaves a **dent**: the most your car can have is a tenth less, down to half, until the shop has beaten it out.
+
+When every car is dead, one or two people have one **spare battery** for each act, which brings them back once. Three or more have each other and nothing else. While you lie there, and on the page at the end, the game says what it was, and one thing you could have done about it.
+
+### How hard it is
+Hard, and that is the normal setting. Whoever hosts picks one of three in the lobby: **Stabilisers**, for seeing the sights, which counts as practice; **Dead Batteries**, the normal one; **No Refunds**, for people who have won. What differs between them, what it was learnt from and how it was measured is in [DIFFICULTY.md](DIFFICULTY.md). The rules are the same on all three:
+
+- **The clock does not save anybody.** When the time of a wave is up nobody new comes, but the shop stays shut until the last one is dead. What is left comes at you, and whoever takes too long over it gets hit harder and harder.
+- **The battery is charged by fighting.** Whoever hurts nobody for nine seconds, with enough of them about, loses the battery and then the car, until they hit something again. Roofs do not help, and deep in a pipe there is no signal.
+- **No single blow kills a car that is whole.** Whoever goes down has made more than one mistake.
+- **Winning counts.** The lobby says how often somebody has tried a setting, how often they have got through and how far they got. Whoever gets through for the first time gets a trophy with their name on it, which stands on Dale's table from then on, and a mark beside their name wherever they play.
 
 ### Falling off
 The table has an edge, and the floor of the back room is hard. Whoever goes over the rim loses 12 % of their health and has their car in their hand again: the same view as at the start, everything still bolted on, and up to eight seconds to put it down where they like, while the others go on without them. Between two waves nothing else happens to them; the shop is still open with the same things in it.
@@ -72,7 +82,7 @@ The reference is Rocket League: the car is a body you throw around, and the grou
 - **Ramming** is for when they stand in the way, not a weapon of its own. A plain Shambler comes apart from about 90 km/h in the first wave and 120 in the fourth; anything bigger only takes a dent. Whoever wants more of it buys it: Fat Tony, Eat Me, Earl's Boot.
 - **Jumps with a name.** Some gaps have a board in front of them with a name and one to five skulls. Leave the ground in the right place, land in the right place and everybody is paid, once per jump and wave. The hard ones also have something useful at the far end. `tools/dev/jumps.gd` drives every one of them with the real car and prints at which speeds it works; a jump nobody can make does not ship.
 
-Battery is one resource for nitro, slams and some gadgets. It refills from batteries lying around the map (AA for a bit, D cell for all of it), from drifting and from kills.
+Battery is one resource for nitro, slams and some gadgets. It is charged by kills above all, and by drifting and by batteries lying around the map (AA for a bit, D cell for all of it). By itself it hardly charges at all while a wave is on.
 
 Targets: 32 m/s on the throttle, 55 m/s on nitro, gravity 23 m/s², simulated at 120 Hz. All tuning lives in one file, `game/car/car_tuning.gd`.
 
@@ -140,8 +150,9 @@ The crowd is a crowd: up to two hundred of them. That alone frightens nobody who
 - **They get hold of you.** Whoever is close enough jumps. A few of them on the car bite, scratch and slow it down until you shake them off: a flip, a spin, or simply driving faster than they can hold on.
 - **They all come at once.** Once or twice in a wave there is a horn, then a scream from one side, then drums, and three seconds later everything that can run comes from there. Arrows at the edge of the picture say where from. Whoever holds out gets a bonus.
 - **Something is under the ground.** Bait, a worm the size of a lorry, hunts the car that drives in a straight line. You hear it and see the mound coming; stop dead or turn hard.
-- **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many.
-- **Nothing is given away.** Medkits are rare and come mostly when somebody is really badly off. Crates are not certain either.
+- **There is always somebody big.** From its first wave on, every kind of elite turns up in each wave, and twice if you are many. One or two people get one of a kind at a time, and a smaller one.
+- **They keep up.** Those on wheels are quicker than a car without nitro, those on foot come up in front of whoever drives away, and whoever shoots aims at where you are going to be.
+- **Nothing is given away.** Medkits are rare, and no likelier the worse off you are. Where one lay on the map the next one takes a minute and a half. Crates are not certain either.
 - **Alone** you get a smaller crowd that hits a little less hard, because nobody comes to fetch you. In the third act it hits you as hard as a full table, and it is no longer quite as small.
 - Below a third of its health one hears the car's own heart.
 
@@ -316,6 +327,8 @@ A table of friends wants to know who carried them and who was carried. So the ga
 | Question | Decision | Why |
 |---|---|---|
 | Engine | Godot 4.7.2, typed GDScript | Already installed and used in the owner's other games |
+| Which setting is the normal one | The hard one, made so that one run in twenty gets through. Stand-ins drove whole acts until the numbers fitted | Asked for three times: a game that is beaten in an evening is a ride, not an obstacle |
+| What happens when the time of a wave is up | Nobody new comes, and nobody goes home | The clock used to save whoever drove in circles for long enough |
 | More than two want the same item | All of them fight at once; last one standing | No waiting, scales from 2 to 8, funnier |
 | Solo and fist fights | Dale contests one item, and one can avoid him | Otherwise solo players never see the feature; being forced into it would be friction |
 | Who decides that a blow has landed | Whoever is hit | You are never hit by something that missed you on your own screen |

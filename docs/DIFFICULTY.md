@@ -42,8 +42,7 @@ differs is in that one file.
 |---|---|---|---|
 | In a word | Easy | **Hard. This is the normal one** | Worse |
 | Meant to be won | mostly | **one run in twenty** | hardly ever |
-| Winning | counts as practice | **trophy, name in gold** | trophy, name in red |
-
+| Winning | counts as practice | **a trophy in brass, a golden battery beside the name** | a trophy in blackened steel, a black and red battery |
 | Spare batteries for an act: one or two people / more | 2 / 1 | **1 / none** | none / none |
 | Health and damage of enemies | 52 %, 55 % | **100 %** | 125 %, 125 % |
 | How many, how quick | 85 %, 88 % | **100 %** | 112 %, 108 % |
@@ -105,4 +104,3 @@ sh .cache/bal2.sh <snapshot> <tag> <act> "1:1 1:2 2:1 4:1" 6 --acts=2 --rules=fo
 python .cache/py/balcmp.py <folder> <tag> ...
 ```
 
-`tools/dev/act.gd --chicken` lets them run away instead of fighting. On 0.4.2 that was a way to win a wave. It must not be one.
