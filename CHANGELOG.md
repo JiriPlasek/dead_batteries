@@ -34,6 +34,7 @@ The Landlord was a pushover. He has been rebuilt from the cellar up.
 - The sentence under a boss's big words stands on a dark band and can be read whatever is behind it.
 - Warning circles no longer paint squares into smoke and flames.
 - **Nobody loses their chair because a computer or the line is slow.** A machine that stands still for a moment, while it loads the next act for example, used to be thrown out of the game now and then.
+- Whoever sits down or comes back just while the table changes into the next act no longer finds the next boss dead before he has begun.
 - Somebody whose things arrived a moment before their car did, at the start of a game online, no longer plays without them on other people's screens.
 
 ## 0.4.4: As Advertised (2027-01-01)
