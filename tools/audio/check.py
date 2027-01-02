@@ -345,12 +345,49 @@ def on_bell(m, bell):
 MUSIC = "menu act1 boss1 act2 boss2 act3 boss3 shop brawl victory defeat".split()
 
 
+def music_tone(x, sr=dsp.SR):
+    """Band shares and the change in approximate K-weighted energy on a speaker starting at 200 Hz."""
+    from scipy import fft
+    n = fft.next_fast_len(max(len(x), sr), real=True)
+    power = np.zeros(n // 2 + 1)
+    for ch in x.T:  # Sum channel energies so wide sounds count too.
+        power += np.abs(fft.rfft(ch, n)) ** 2
+    power[0] *= .5
+    if n % 2 == 0:
+        power[-1] *= .5
+
+    # Pool into 1 Hz bins before weighting. Frequencies above 8 kHz still count towards the total.
+    p = np.add.reduceat(power, np.ceil(np.arange(sr // 2) * n / sr).astype(int))
+    bands = np.add.reduceat(p, [0, 60, 120, 250, 500, 1000, 2000, 4000, 8000])[:-1]
+    shares = 10 * np.log10((bands + 1e-20) / (p.sum() + 1e-20))
+
+    # Ungated estimate for the speaker comparison, separate from the LUFS check.
+    # A two-pole high-pass at 38 Hz and a roughly +4 dB high shelf at 1.5 kHz.
+    f = np.arange(len(p)) + .5
+    weighted = p / (1 + (38 / f) ** 4) * (1 + 1.5 / (1 + (1500 / f) ** 4))
+    delta = 10 * np.log10((weighted[200:].sum() + 1e-20) / (weighted.sum() + 1e-20))
+    return shares, delta
+
+
+def music_tone_table(rows):
+    print("Music tone, loops only (whole track for one-shots). Band energy shares in dB.")
+    print("HP200 is the change in approximate K-weighted level with everything below 200 Hz removed.")
+    print("  %-12s %7s %7s %7s %7s %7s %7s %7s %7s %8s" %
+          ("track", "0-60", "60-120", "120-250", "250-500", "500-1k", "1k-2k", "2k-4k", "4k-8k", "HP200"))
+    for k, licence, bands, delta in rows:
+        old = k in ("down", "down_boss", "boss3", "boss3_fast", "dustin_1", "dustin_2", "dustin_3")
+        warn = licence == "own work" and not old and delta < -9.5
+        print("  %-12s %s %8.1f%s" % (k, " ".join("%7.1f" % b for b in bands), delta,
+                                     "  WARNING loses more than 9.5 dB" if warn else ""))
+
+
 def music():
     """Loudness, format, and what happens when the player jumps from the end back to loop_start."""
     import music_lab as lab
     f = os.path.join(J, "music.json")
     js = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
     total = 0
+    tones = []
     for k in MUSIC:
         if k not in js:
             fault(k, "no music")
@@ -419,6 +456,7 @@ def music():
             if abs(lev[1] - lev[0]) > 4 and "sections" not in e:      # from a drop into a break it is meant to
                 fault(k, "level changes by %.1f dB over the join" % (lev[1] - lev[0]))
         else:
+            s = 0
             text = "plays once, last 50 ms at %.0f dB" % (20 * np.log10(np.sqrt(np.mean(m[-2205:] ** 2)) + 1e-9))
             if np.abs(m[-441:]).max() > 0.004:
                 fault(k, "cut off at the end")
@@ -435,6 +473,8 @@ def music():
             print("            " + on_beat(k, e, m), flush=True)
         elif k.startswith("boss3"):
             fault(k, "the game needs its beat, there is none in the json")
+        tones.append((k, e.get("licence"), *music_tone(x[s:], sr)))
+    music_tone_table(tones)
     print("music: %d tracks, %.1f MB" % (len(js), total / 1e6))
 
 

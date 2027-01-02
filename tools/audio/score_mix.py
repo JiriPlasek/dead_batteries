@@ -43,6 +43,26 @@ def band(x, freq, kind="highpass", order=2):
     return signal.sosfiltfilt(filt, x, axis=0).astype(np.float32)
 
 
+def instrument(x, low, warmth, bite, drive, edge=-3):
+    """Split a stereo take into complementary bands before cutting it into the score.
+
+    The takes are stereo mixes. Separate the sustained bottom from the body
+    and pick noise without moving the transients. Gains are in dB, drive is linear.
+    """
+    sub = band(x, 117, "lowpass", 3)
+    chest = band(x, 235, "lowpass", 3)
+    strings = band(x, 930, "lowpass", 2)
+    pick = band(x, 2050, "lowpass", 2)
+    # Parallel amp on the strings and upper bass. Keep the low fundamentals
+    # and cymbals out of it and return only the growl, centred for small boxes.
+    source = (strings - sub).mean(axis=1)
+    amp = np.tanh(source * drive + .22) - np.tanh(.22)
+    harmonics = band(amp, [235, 1820], "bandpass", 3)
+    return (g(low) * sub + g(warmth) * (chest - sub) + strings - chest
+            + g(bite) * (pick - strings) + g(edge) * (x - pick)
+            + .024 * harmonics[:, None]).astype(np.float32)
+
+
 def level(x):
     # The loudness range meter needs at least three seconds of material.
     return lufs(x if len(x) >= 4 * SR else np.tile(x, (1 + 4 * SR // len(x), 1)))[0]
@@ -140,7 +160,7 @@ class Score:
     def parts(self, x, kind):
         return np.concatenate([x[a:b] for a, b, tag in self.spans if kind == tag])
 
-    def master(self, targets, script, background=False):
+    def master(self, targets, script, playback_lufs=None):
         assert len(targets) == len(self.spans)
         points = []
         for (a, b, _), target in zip(self.spans, targets):
@@ -170,7 +190,8 @@ class Score:
             raise RuntimeError("Check gain and transients for " + self.name)
         quiet = level(self.parts(y, "break"))
         assert loud - quiet >= 8.1
-        db = round(-16 - level(y), 2) if background else 0.
+        db = round(playback_lufs - level(y), 2) if playback_lufs is not None else 0.
+        assert peak + db <= -1.
         entry = dict(file=path.name, bpm=self.bpm, first_beat=0., beats_per_bar=self.meter,
                      loop_start=round(self.start / SR, 6), loop_end=round(len(y) / SR, 6), db=db,
                      sections=[[a + 1, tag] for a, tag in self.sections], kicks="".join(self.hits),

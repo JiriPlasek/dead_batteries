@@ -5,26 +5,27 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from score_mix import Score, band, ramp, take
+from score_mix import Score, band, instrument, ramp, take
 
 
 def main():
     s = Score("act1_c", "Two Inches of High Noon", 126, 4, 84,
               [(0, "intro"), (4, "build"), (20, "drop"), (28, "break"),
                (36, "drop"), (52, "break"), (60, "drop"), (76, "build")])
-    dust = take(s.name, "dust")
-    scrub = take(s.name, "scrub")
+    dust = instrument(take(s.name, "dust"), -13.5, -6, .7, 32, -4)
+    raw = take(s.name, "scrub")
+    scrub = instrument(raw, -10., -4., 1.5, 28, -3)
     s.put(0, dust, 0, 36)
     s.put(2, scrub, 0, 2, -3, 380)
-    s.put(12, scrub, 12, 8, 1, 150, pan=.32)
+    s.put(12, scrub, 12, 8, 3, 150, pan=.32)
     s.put(28, scrub, 20, 8, 2, 130, pan=-.3)
     # The change of kit sits five milliseconds behind the opening band.
     s.put(36, dust[220:], 36, 16)
-    s.put(44, scrub, 0, 4, -2, 155)
+    s.put(44, scrub, 0, 4, 1, 155)
     s.put(52, scrub, 12, 8)
     s.put(52, dust, 52, 8, -8, 200, pan=.25)
     s.put(60, dust[132:], 60, 16)
-    s.put(68, scrub, 28, 8, -2, 190, pan=-.22)
+    s.put(68, scrub, 28, 8, 3, 190, pan=-.22)
     s.put(76, scrub, 28, 8)
     s.put(80, dust, 0, 4, -4, 160)
     s.mark(4, 20, "x---")
@@ -42,15 +43,31 @@ def main():
         for ch in range(2):
             s.x[i + t, ch] = np.interp(read, t, s.x[i + t, ch])
     # Double the accent with the short closed hat from the count-in.
-    # Keep the shuffled rim and all the bass underneath untouched.
-    hat = band(scrub[:3200], 2700)
+    # Keep the shuffled rim in place.
+    hat = band(raw[:3200], 2700)
     hat[:20] *= ramp(20)
     hat[-1600:] *= ramp(1600)[::-1]
     for j in np.flatnonzero(s.hits == "x"):
         i = round(j * s.beat)
         s.x[i:i + len(hat)] += hat * (.76 if j % 4 == 0 else .44)
-    s.shape(1., -2.2, 1.2, 1.3)
-    s.master([-17., -13., -9.2, -19.5, -9.5, -19.7, -9.2, -13.2], __file__, background=True)
+    # Let the sustained bass duck just ahead of the beater, then swell back
+    # after the stroke. Rotate three isolated kick strokes from the count-in.
+    bass = band(s.x, 138, "lowpass", 3)
+    t = np.arange(-4410, 11025)
+    duck = np.interp(t / 44.1, [-100, -38, 0, 65, 145, 250], [0, .63, .90, .90, .40, 0])
+    strokes = []
+    for beat in (2, 6, 10):
+        start = round(beat * s.beat)
+        drum = band(raw[start:start + 9000], 780, "lowpass")
+        drum[:44] *= ramp(44)
+        drum[-3000:] *= ramp(3000)[::-1]
+        strokes.append(drum)
+    for count, beat in enumerate(np.flatnonzero(s.hits == "x")):
+        i = round(beat * s.beat)
+        s.x[i + t] -= bass[i + t] * duck[:, None]
+        s.x[i:i + 9000] += strokes[count % 3] * (.31 if beat % 4 == 0 else .245)
+    s.shape(0., -.6, 1.07)
+    s.master([-18., -13., -9.2, -22., -9.5, -22.2, -9.2, -13.2], __file__, playback_lufs=-16.)
 
 
 if __name__ == "__main__":
