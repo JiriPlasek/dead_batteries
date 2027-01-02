@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 mkdir -p .cache/rent
 rm -f .cache/rent/part_*.txt
 MORE="$*"; export MORE
-printf '%s\n' 1:stand,way,lure,out,loose,duck 2:gas,look,bots,several,green 3:twice,dizzy,sheds,down,end | xargs -P "${AT_ONCE:-2}" -I{} sh -c '
+printf '%s\n' 1:stand,way,lure,out,loose,duck 2:gas,look,bots,several,green 3:twice,dizzy,sheds,down,reach,end | xargs -P "${AT_ONCE:-2}" -I{} sh -c '
 	n=${1%%:*}
 	GODOT_ARGS="--headless --fixed-fps 120" DEV_DATA="$PWD/.cache/devdata_rent$n" tools/dev/run.sh -t 595 tools/dev/rent.gd --only=${1#*:} $MORE > .cache/rent/part_$n.txt 2>&1
 ' _ {}

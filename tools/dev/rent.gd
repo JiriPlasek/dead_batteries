@@ -1,7 +1,7 @@
 extends Node
 ## Does everything the Landlord does keep its word? Who gets out of the ring is not hit, who stands in a shadow is not seen, and
 ## where the red carpet lies is where he goes. In numbers, without a picture.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,several,twice,green,dizzy,sheds,down,end] [--greens=40] [--log]
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 560 tools/dev/rent.gd [--only=gas,look,bots,stand,way,lure,out,loose,duck,several,twice,green,dizzy,sheds,down,reach,end] [--greens=40] [--log]
 ## All of it takes longer than one run may take: sh tools/dev/rent.sh
 var bad := 0
 var me: Car
@@ -40,7 +40,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "green": _green, "dizzy": _dizzy, "sheds": _sheds, "down": _comes_down, "end": _end}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "green": _green, "dizzy": _dizzy, "sheds": _sheds, "down": _comes_down, "reach": _reach, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -792,14 +792,15 @@ func _out() -> void:
 	var cut: Dictionary[int, bool] = {}
 	var tries := {}                     # Who tries it right now, and since when.
 	var soonest := [99.0]
+	var clear: Dictionary[int, float] = {}    # Who has been off the carpet since, and when that was.
 	var note := func(slot: int, _dmg: float, _from: Vector3) -> void:
 		if Game.cars.why == "mower":
-			if App.has("log") and tries.has(slot) and not cut.has(slot):
+			if tries.has(slot) and not cut.has(slot) and (App.has("log") or tries[slot][0] != "towards"):
 				var c := Game.cars.get_car(slot)
 				var t: Array = tries[slot]
 				var d := _from_above(c.global_position) - (t[4] as Vector2)
 				var w := (t[5] as Vector2)
-				print("      %s %s %.1f m off: hit after %.2f s, %.1f m from his middle; it has come %.1f m towards him and %.1f m aside, %.0f m/s now" % [t[0], "with nitro" if t[1] else "without", absf(t[2]), boss._pt - float(t[6]), _from_above(c.global_position).distance_to(boss._mow.way.place(boss._pt)), -d.dot(w), d.dot(w.orthogonal()) * signf(t[2]), c.linear_velocity.length()])
+				print("      %s %s %.1f m off: hit after %.2f s, %.1f m from his middle; it has come %.1f m towards him and %.1f m aside, %.0f m/s now" % [t[0], "with nitro" if t[1] else "without", absf(t[2]), boss._pt - float(t[6]), _from_above(c.global_position).distance_to(boss._mow.way.place(boss._pt)), -d.dot(w), d.dot(w.orthogonal()) * signf(t[2]), c.linear_velocity.length()], ", and had been off the carpet %.2f s after it came" % clear[slot] if clear.has(slot) else "")
 			if tries.has(slot) and not cut.has(slot) and tries[slot][0] == "towards":
 				soonest[0] = minf(soonest[0], boss._pt - float(tries[slot][6]))
 			cut[slot] = true
@@ -857,6 +858,7 @@ func _out() -> void:
 		if tried.is_empty():
 			continue
 		cut.clear()
+		clear.clear()
 		tries.clear()
 		tries.merge(tried)
 		drive = func() -> void:
@@ -865,6 +867,8 @@ func _out() -> void:
 				c.hp = c.full_hp()
 				if not tried.has(c.slot):
 					continue
+				if not clear.has(c.slot) and way.nearest(_from_above(c.global_position), Net.now(), Net.now() + Mower.SHOWN).x > Mower.WIDE + 1.0:
+					clear[c.slot] = Net.now() - now
 				if Net.now() < now + 0.35:
 					_steer(c, 0.0, 0.0 if tried[c.slot][0] == "still" else 1.0)
 					continue
@@ -1231,6 +1235,84 @@ func _run_out() -> void:
 	boss._top.spin = 0.4
 	while _mowing():
 		await get_tree().physics_frame
+
+
+## A fight must not stand still. In one of them a computer driver kept going back to the same corner for seven minutes because its friend
+## lay on the other side of it. Can people get out of there, and is there always somewhere they can drive to and shoot at him from?
+const CORNER := Vector2(43.0, -130.0)
+
+func _reach() -> void:
+	_drivers(false)
+	_rest(true)
+	health = 0.3
+	var got := 0
+	for i in 8:
+		var a := TAU * i / 8.0
+		me.place(Transform3D(Basis(Vector3.UP, a), Vector3(CORNER.x, Game.ground(Vector3(CORNER.x, 0.0, CORNER.y)) + 0.9, CORNER.y)))
+		_fresh()
+		drive = func() -> void: _steer(me, 0.0, 1.0, true)
+		await _secs(2.0)
+		got += 1 if _from_above(me.global_position).distance_to(CORNER) > 12.0 else 0
+	drive = Callable()
+	print("   straight on with the nitro out of the corner: %d of 8 ways are open" % got)
+	_ok(got >= 2, "nobody is held in that corner")
+	# What can be got to on wheels the crowd knows, too.
+	var land := Game.arena.map.flow
+	var friend := land.nearest_land(62.0, -134.0)
+	print("   in the corner one is on ground that hangs together with the rest: %s; the friend lies %.1f m from some" % [land.on_land(CORNER.x, CORNER.y), friend.distance_to(Vector2(62.0, -134.0))])
+	_ok(friend.distance_to(Vector2(62.0, -134.0)) < Cars.REVIVE_REACH, "and the friend could be got to")
+	var near := 0
+	var hit := 0
+	var n := int(App.opt("reaches", "10"))
+	var far: Array[float] = []
+	for k in n:
+		boss._falls = 0
+		await _down()
+		var at := CORNER if k % 2 == 0 else boss.pilot.lands.pick_random() as Vector2
+		_put(Vector3(at.x, 0.0, at.y))
+		drive = func() -> void:
+			me.control.clear()
+			me.hp = me.full_hp()
+		_mow_at(me)
+		await _run_out()
+		await _until(boss.move.t0 + Mower.DOWN + 0.1)
+		var mid := _from_above(boss.pos)
+		far.append(snappedf(mid.distance_to(at), 1.0))
+		# From where one gets at some part of him with the gun everybody begins with.
+		var best := Vector3.INF
+		var what: Foe = null
+		var spots := 0
+		for i in 48:
+			var q := mid + Vector2(32.0 - 4.0 * (i / 24), 0.0).rotated(TAU * i / 24.0)
+			if not Game.arena.map.data.inside(q.x, q.y) or not land.on_land(q.x, q.y):
+				continue
+			var from := Game.arena.map.data.on_ground(q.x, q.y) + Vector3.UP * 1.7
+			for part in boss.parts:
+				if part.foe.alive and not part.foe.broad and from.distance_to(part.foe.show) < me.build.guns[0].def().range_m * 0.85 and Game.horde.clear_line(from, part.foe.centre()):
+					spots += 1
+					if what == null or from.distance_to(part.foe.show) < best.distance_to(what.show):
+						best = from
+						what = part.foe
+					break
+		if spots == 0:
+			print("      he lies at %s, and there is nowhere to shoot at him from" % mid)
+			continue
+		near += 1
+		boss.hp = boss.max_hp
+		var to := _from_above(what.centre()) - _from_above(best)
+		_put(best, atan2(-to.x, -to.y))
+		drive = func() -> void:
+			me.control.clear()
+			me.hp = me.full_hp()
+			me.control.aim = what.centre()
+			me.control.fire = true
+		await _secs(3.0)
+		hit += 1 if boss.hp < boss.max_hp - 1.0 else 0
+		if boss.hp >= boss.max_hp - 1.0:
+			print("      he lies at %s, shot at from %s with %s, and nothing came of it" % [mid, best, me.build.guns[0].id])
+	drive = Callable()
+	health = 0.6
+	_ok(near == n and hit == n, "wherever he lies (%s m away) one can drive to where he can be shot at, %d of %d times, and it hurts him, %d times" % [far, near, n, hit])
 
 
 ## How long he lies there, what a hit is worth, and what the people in him throw out of the windows.
