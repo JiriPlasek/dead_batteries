@@ -414,8 +414,9 @@ func catch_up(peer: int, slot: int) -> void:
 		boxes[slot] = coat["boxes"]
 	_dirty = true
 	_late.rpc_id(peer, act, order, [phase, stage, wave, starts, ends, spares, won, began, dustin.pack() if dustin else [], Game.horde.hp_scale, _sting, boxes, crates, Game.horde.big_scale], earned, spent, packs, _kept)
-	if Game.boss:
-		# On the same channel as what follows, so that it cannot overtake.
+	if Game.boss and phase != P.CHANGE:
+		# On the same channel as what follows, so that it cannot overtake. While the table changes the one who lies on it here is still the
+		# last one, and over there the next one stands already: what has become of the first is none of his business.
 		Game.boss.catch_up(peer)
 	Game.loot.catch_up(peer)
 	_seat_late.rpc(slot, Net.now() + Placing.SECS, coat.get("build", {}))
