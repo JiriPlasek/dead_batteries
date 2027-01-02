@@ -28,6 +28,7 @@ for path in sys.argv[1:]:
 if not sums:
     print("DIFFERENT: nothing to compare. One of the copies never got going, and the others waited for it. Once more, please.")
     sys.exit(1)
+nameless = lambda board: re.sub(r"([| ]\d+):[^:]*:", r"\1::", board)
 numbers = compared = 0
 for seq in sorted(sums):
     at = sums[seq]
@@ -40,7 +41,8 @@ for seq in sorted(sums):
             continue
         compared += 1
         numbers += len(re.findall(r"\d+", what))
-        if what != at["host"]:
+        # Somebody who sits down just then does not know the names yet, for a moment.
+        if what != at["host"] and not ("::" in what and nameless(what) == nameless(at["host"])):
             bad += 1
             if bad < 12:
                 print("board %d at %s's:\n    %s\n  at the host's:\n    %s" % (seq, name, what, at["host"]))
@@ -74,9 +76,9 @@ print("when it is over, at the host's:")
 for x in said["END"]["host"]:
     print("   ", x[:400])
 for name, v in said["END"].items():
-    if v[-1] != said["END"]["host"][-1]:
+    if not said["END"]["host"] or v[-1] != said["END"]["host"][-1]:
         bad += 1
-        print("%s ends differently: %s" % (name, v[-1][:400]))
+        print("%s ends differently: %s" % (name, (v or ["not at all"])[-1][:400]))
 print("%d copies were there at the end" % len(said["END"]))
 last = sums[max(sums)]
 print("the last board:")

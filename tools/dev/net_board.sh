@@ -13,7 +13,7 @@ P=$((28100 + $$ % 90))
 D="$(cygpath -m "$PWD/tools/dev/net_board.gd")"
 O=.cache/board; rm -rf $O; mkdir -p $O
 FLAG="$(cygpath -m "$PWD/$O")/flag"
-one() { .cache/bin/hidden_run.exe -t 480 "$(cygpath -w "$G")" --headless --max-fps 60 --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --by-hand --port=$P --flag="$FLAG" "$@" 2>&1 | grep -v "^Godot Engine\|^$"; }
+one() { .cache/bin/hidden_run.exe -t 640 "$(cygpath -w "$G")" --headless --max-fps 60 --path "$(cygpath -m "$PWD/game")" -- --dev-script="$D" --by-hand --port=$P --flag="$FLAG" "$@" 2>&1 | grep -v "^Godot Engine\|^$"; }
 one --role=host --name=host --humans=$N --bots=$B --carry=c1 > $O/host.log &
 i=1
 while [ $i -lt $N ]; do

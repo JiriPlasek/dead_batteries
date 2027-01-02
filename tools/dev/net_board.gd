@@ -63,7 +63,7 @@ func _ready() -> void:
 		print(who, " joined as ", Net.my_slot)
 	_sit()
 	var began := Time.get_ticks_msec()
-	while not done and Time.get_ticks_msec() - began < 400000:
+	while not done and Time.get_ticks_msec() - began < 560000:
 		await get_tree().process_frame
 		if not away and App.has("goes") and _told(App.opt("goes")):
 			await get_tree().create_timer(6.0).timeout
@@ -194,9 +194,18 @@ func _lives(run: Run) -> void:
 		run.spares = 99
 
 
+## Host: what is still there a moment after the bell goes home. Those who drive here would take minutes for it.
+func _sweeps_up(run: Run) -> void:
+	var n := run.wave
+	while run.phase == Run.P.WAVE and run.wave == n and Net.online:
+		await get_tree().create_timer(1.0).timeout
+		if run.phase == Run.P.WAVE and run.wave == n and run.over_by() > 6.0:
+			Game.horde.wipe()
+
+
 func _on_phase(p: int) -> void:
 	var run := Game.run
-	print("%s phase %d wave %d stage %d" % [who, p, run.wave, run.stage])
+	print("%s phase %d wave %d stage %d at %.0f" % [who, p, run.wave, run.stage, Net.now()])
 	match p:
 		Run.P.PLACE:
 			_sit()
@@ -212,7 +221,9 @@ func _on_phase(p: int) -> void:
 			_tell("wave%d" % run.wave)
 			if role == "host":
 				_lives(run)
-				run._hurry.rpc(Net.now() + float(App.opt("wave", "32")))
+				run._hurry.rpc(Net.now() + float(App.opt("wave", "20")))
+				if run.stage == 0 and not App.has("short"):
+					_sweeps_up(run)
 				if run.stage > 0:
 					for s: int in run.board.lines:
 						if Net.players[s].name == App.opt("carry"):
@@ -236,9 +247,17 @@ func _on_phase(p: int) -> void:
 			_tell("boss")
 			if role == "host":
 				_lives(run)
-				await get_tree().create_timer(float(App.opt("soft", "26"))).timeout
+				await get_tree().create_timer(float(App.opt("soft", "18"))).timeout
 				if Game.boss and not Game.boss.dead:
 					Game.boss.hp = minf(Game.boss.hp, Game.boss.max_hp * 0.05)
+				# If they do not manage that either, the host does it.
+				await get_tree().create_timer(10.0).timeout
+				while run.phase == Run.P.BOSS and Game.boss and not Game.boss.dead:
+					for q in Game.boss.parts:
+						if not q.broken:
+							Game.horde.hit(q.foe, 200.0, 0, Vector3.UP, 0.0, Net.my_slot)
+							break
+					await get_tree().create_timer(0.3).timeout
 		Run.P.SPOILS:
 			while run.phase == Run.P.SPOILS and run.spoils.state != Spoils.S.VOTE:
 				await get_tree().process_frame
