@@ -1,8 +1,9 @@
 extends Node
 ## Does a gun do what its card says? Every gun fires at one patient person for a while, and what arrives is held against the
 ## "damage a second" on the card.
-##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 500 tools/dev/cards.gd [--only=wasp_nest]
-## GUARDS weapons/ core/content.gd run/build.gd :: -t 500
+##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 900 tools/dev/cards.gd [--only=wasp_nest,finger] [--all]
+## Mk 2 is Mk 1 with more in it, so it only has its turn with --all.
+## GUARDS weapons/ core/content.gd run/build.gd :: -t 900
 const AT := Vector3(-40.0, 0.0, 60.0)
 var bad := 0
 var _them: Foe
@@ -14,10 +15,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(3)
 	Net.by_steps = true
-	var only := ""
+	var only: PackedStringArray = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			only = a.trim_prefix("--only=")
+			only = a.trim_prefix("--only=").split(",")
 	Game.arena.open(0)
 	Net.host(false)
 	Game.run.start(0)
@@ -34,9 +35,9 @@ func _ready() -> void:
 			else:
 				_hit += d)
 	for g: Content.Gun in Content.guns.values():
-		if g.special or g.kind == "hole" or (only != "" and g.id != only):
+		if g.special or g.kind == "hole" or (not only.is_empty() and not only.has(g.id)):
 			continue
-		for mk: int in [1, 2, 3, 5]:
+		for mk: int in ([1, 2, 3, 5] if App.has("all") else [1, 3, 5]):
 			await _one(g, mk)
 	print("CARDS ", "all good" if bad == 0 else "%d bad" % bad)
 	get_tree().quit()

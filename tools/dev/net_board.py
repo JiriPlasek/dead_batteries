@@ -59,6 +59,17 @@ for kind in ("CROWN", "PAID", "BEST", "VERDICT"):
                 print("%s was told something else: %s" % (name, x[:300]))
                 break
             i += 1
+# It only counts if the evening went all the way. One that is lost in its first wave has nothing different in it either.
+flag = os.path.join(os.path.dirname(sys.argv[1]), "flag")
+came = open(flag, encoding="utf-8").read().split(";") if os.path.exists(flag) else []
+for word in "wave1 wave2 wave3 boss fight wave4 over left".split():
+    if word not in came:
+        bad += 1
+        print("it never came to: " + word)
+for name in ("late", "latest"):
+    if not any(name in at for at in sums.values()):
+        bad += 1
+        print("%s never saw a board" % name)
 print("when it is over, at the host's:")
 for x in said["END"]["host"]:
     print("   ", x[:400])

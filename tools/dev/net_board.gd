@@ -187,6 +187,13 @@ func _on_fight() -> void:
 				_tell("fight")
 
 
+## Nobody here drives well enough for how hard the game is, and an evening that ends in its first wave says nothing about the rest: there is
+## always another set of batteries until it is meant to be over.
+func _lives(run: Run) -> void:
+	if not App.has("short"):
+		run.spares = 99
+
+
 func _on_phase(p: int) -> void:
 	var run := Game.run
 	print("%s phase %d wave %d stage %d" % [who, p, run.wave, run.stage])
@@ -204,6 +211,7 @@ func _on_phase(p: int) -> void:
 		Run.P.WAVE:
 			_tell("wave%d" % run.wave)
 			if role == "host":
+				_lives(run)
 				run._hurry.rpc(Net.now() + float(App.opt("wave", "32")))
 				if run.stage > 0:
 					for s: int in run.board.lines:
@@ -212,6 +220,7 @@ func _on_phase(p: int) -> void:
 			if run.stage > 0 or App.has("short"):
 				# That is enough. Everybody lies down until it is over.
 				await get_tree().create_timer(20.0 if run.stage > 0 else 9.0).timeout
+				run.spares = 0
 				while run.phase == Run.P.WAVE and Net.online:
 					for s: int in Game.cars.all:
 						if Game.cars.all[s].mine and Game.cars.all[s].alive:
@@ -226,6 +235,7 @@ func _on_phase(p: int) -> void:
 		Run.P.BOSS:
 			_tell("boss")
 			if role == "host":
+				_lives(run)
 				await get_tree().create_timer(float(App.opt("soft", "26"))).timeout
 				if Game.boss and not Game.boss.dead:
 					Game.boss.hp = minf(Game.boss.hp, Game.boss.max_hp * 0.05)
