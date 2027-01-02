@@ -212,15 +212,64 @@ func _rid_of(t: float) -> void:
 		if off.length() > WIDE + 2.0 or c.global_position.y > boss.pos.y + 22.0 or c.in_pipe:
 			continue
 		_thrown[c.slot] = true
-		var out := off.normalized() if off.length() > 0.5 else Vector2.RIGHT.rotated(randf() * TAU)
-		var far := CLEAR - off.length()
-		# As high as it takes to get there.
-		var secs := clampf(far / 27.0, 0.55, 1.15)
-		var high := maxf(c.global_position.y - Game.ground(c.global_position), 0.0)
-		var up := 11.0 * secs - high / secs
-		c.shove(Vector3(out.x, 0.0, out.y) * (far / secs) - Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z) + Vector3.UP * (maxf(up, 3.0) - c.linear_velocity.y), Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2)))
-		Game.vfx.dust(c.global_position, Vector3(out.x, 0.5, out.y) * 9.0, 2.6, 0.7)
+		var v := _off_him(c, at, off, TopWay.toward(way.on(t).yaw))
+		# Somebody heavy has to get just as far.
+		c.shove((v - c.linear_velocity) * sqrt(c.def.mass), Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2)))
+		Game.vfx.dust(c.global_position, Vector3(v.x, 0.0, v.z).normalized() * 9.0 + Vector3.UP * 4.5, 2.6, 0.7)
 		Sfx.at("whoosh_heavy", c.global_position)
+
+
+## How somebody flies off him: outwards or to one side, but not to where he is about to run, or they would come down right in front of his
+## blades; not in under him again; and over nothing that stands in the way. `runs`: the way he is going to go.
+func _off_him(c: Car, at: Vector2, off: Vector2, runs: Vector2) -> Vector3:
+	var out := off.normalized() if off.length() > 0.5 else -runs
+	var side := runs.orthogonal()
+	var lands: Array[Vector2] = []     # As seen from him.
+	for i in 16:
+		lands.append(out.rotated(TAU * i / 16.0) * CLEAR)
+	for more: float in [0.0, 10.0, -10.0]:
+		for s: float in [1.0, -1.0]:
+			lands.append(runs * (maxf(off.dot(runs), 0.0) + more) + side * s * CLEAR)
+	var ways: Array[Vector2] = []      # [what speaks against it, which one]
+	for i in lands.size():
+		var l := lands[i]
+		var p := at + l
+		var bad := (l - off).length() / CLEAR
+		if l.dot(runs) > -8.0:
+			bad += maxf(30.0 - absf(l.dot(side)), 0.0) * 0.4
+		if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, off, l).length() < off.length() - 2.0:
+			bad += 4.0
+		if Game.arena.map.data.is_blocked(p.x, p.y) or MapData.up_the_edge(p.x, p.y) > 24.0:
+			bad += 6.0
+		ways.append(Vector2(bad, i))
+	ways.sort()
+	var first := Vector3.ZERO
+	for w in ways:
+		var land := at + lands[int(w.y)]
+		var d := land - at - off
+		# As high as it takes to get there.
+		var secs := clampf(d.length() / 27.0, 0.55, 1.3)
+		var up := 11.0 * secs + (Game.ground(Vector3(land.x, 0.0, land.y)) - c.global_position.y) / secs
+		var v := Vector3(d.x / secs, maxf(up, 3.0), d.y / secs)
+		if _flies_free(c.middle(), v, secs):
+			return v
+		if first == Vector3.ZERO:
+			first = v
+	return first
+
+
+func _flies_free(from: Vector3, v: Vector3, secs: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var side := Vector3.UP.cross(v).normalized() * 2.0
+	for s: Vector3 in [side, -side]:
+		_ask.from = from + s + Vector3.UP * 0.6
+		for k in range(1, 6):
+			var u := secs * 0.85 * k / 5.0
+			_ask.to = from + s + v * u + Vector3.UP * (0.6 - 11.0 * u * u)
+			if not space.intersect_ray(_ask).is_empty():
+				return false
+			_ask.from = _ask.to
+	return true
 
 
 ## Where a car is, as he sees it: [how far from his middle, how high over the plane of his blades].

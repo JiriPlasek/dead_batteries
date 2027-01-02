@@ -540,7 +540,8 @@ func _mowing() -> bool:
 	return boss.move.kind == "mow"
 
 
-## Whoever is on him, under him or next to him when he gets up is rid of him in time, and nobody is hurt by that.
+## Whoever is on him, under him or next to him when he gets up is rid of him in time, however heavy, and nobody is hurt by that, or comes
+## down where his blades are going to be a moment later.
 func _stand() -> void:
 	var cars: Array[Car] = []
 	cars.assign(Game.cars.all.values())
@@ -548,13 +549,17 @@ func _stand() -> void:
 	_rest(false)
 	var hurt := 0
 	var close := 0
+	var ahead := 0
 	var n := 0
 	var hp: Dictionary[int, float] = {}
 	var note := func(slot: int, dmg: float, _from: Vector3) -> void:
 		if Game.cars.why in ["mower", "estate"]:
 			hp[slot] = float(hp.get(slot, 0.0)) + dmg
 	Game.cars.hurt_by.connect(note)
-	for k in 5:
+	var were: Array[Content.CarDef] = []
+	for c in cars:
+		were.append(c.def)
+	for k in int(App.opt("stands", "10")):
 		await _down()
 		var mid := boss.pos
 		for i in cars.size():
@@ -563,6 +568,8 @@ func _stand() -> void:
 			var p := mid + Vector3(r, 0.0, 0.0).rotated(Vector3.UP, a)
 			# Every other one up on his roofs.
 			p.y = (boss._xf * Vector3(0.0, 9.0, 0.0)).y + 6.0 if (i + k) % 2 == 0 and r < 20.0 else Game.ground(p) + 0.5
+			# The lightest and the heaviest there are, in turn.
+			cars[i].def = Content.cars[["fat_tony", "widowmaker", "repo"][(i + k) % 3]]
 			cars[i].place(Transform3D(Basis(Vector3.UP, a), p))
 			if not cars[i].alive:
 				Game.cars.revive(cars[i].slot, 1.0)
@@ -570,22 +577,34 @@ func _stand() -> void:
 		hp.clear()
 		_mow_at(cars[0])
 		var t0 := boss.move.t0
+		var trail: Dictionary[int, String] = {}
 		drive = func() -> void:
 			for c in cars:
 				c.hp = c.full_hp()
 				c.control.clear()
+				if Engine.get_physics_frames() % 24 == 0:
+					trail[c.slot] = "%s %.1f/%.1f" % [trail.get(c.slot, ""), boss._mow.sees(c, Net.now()).x, c.global_position.y - Game.ground(c.global_position)]
 		await _until(t0 + Mower.UP)
 		for c in cars:
 			n += 1
+			var who := "%d, weight %.2f," % [c.slot, c.def.mass]
 			if hp.has(c.slot):
 				hurt += 1
-				print("      %d was hurt by it: %.0f" % [c.slot, hp[c.slot]])
+				print("      %s was hurt by it: %.0f" % [who, hp[c.slot]])
 			if boss._mow.sees(c, Net.now()).x < Mower.WIDE:
 				close += 1
-				print("      %d is still %.1f m from the middle" % [c.slot, boss._mow.sees(c, Net.now()).x])
+				print("      %s is still %.1f m from the middle; every fifth of a second, far from him and up:%s" % [who, boss._mow.sees(c, Net.now()).x, trail.get(c.slot, "")])
+				continue
+			var near := boss._mow.way.nearest(_from_above(c.global_position), Net.now(), Net.now() + 1.0)
+			if near.x < Mower.WIDE:
+				ahead += 1
+				print("      %s lies %.1f m from the middle of his way, %.1f s before he is there" % [who, near.x, near.y])
 		drive = Callable()
+	for i in cars.size():
+		cars[i].def = were[i]
 	Game.cars.hurt_by.disconnect(note)
 	_ok(hurt == 0 and close == 0, "%d cars on him, under him and around him when he gets up: %d hurt, %d not clear of him" % [n, hurt, close])
+	_ok(ahead == 0, "%d of them have come down where his blades are within a second" % ahead)
 
 
 ## Where he goes: where the carpet lay, never off the table, never through anything tall, never standing still.
