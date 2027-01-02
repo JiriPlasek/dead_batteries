@@ -94,4 +94,53 @@ Ordered as AUD-0065 and AUD-0066 in [AUDIO_TODO.md](AUDIO_TODO.md), with these n
 
 ## What came out
 
-Nothing yet.
+Built as planned, in files next to `landlord.gd`: `gas_bill.gd`, `inspection.gd`, `mower.gd` with `top_way.gd` (his way as pieces of arc) and `top_pilot.gd` (where to, only on the host), and `landlord_score.gd`. What is different from the plan, or was not in it:
+
+- **The red carpet lies there 1.35 s ahead** instead of 1.1. His way is decided 1.5 s ahead and never changed after that, and it is the same to the centimetre for everybody at the table. Whoever sees it, needs 0.35 s and then drives sideways gets off it: with the nitro from everywhere, without it from everywhere but the middle third. **Except for whoever drives straight at him**: at 24 m/s they have 0.7 s from the moment it lies under them, and nobody can turn in that.
+- **The top never runs into anything by himself.** He used to, once in fifteen spins: he drove into dead ends between the hangars although there was a way round until the last moment. Now he only takes a bend when there is a way out after it, tried metre by metre for about 190 m, and otherwise goes the last way out he knew. So a wall is always somebody's good idea: whoever stays behind something tall for more than about a second and a half makes him cross, and he goes for them without looking.
+- **He comes down in every part of the map.** He only does where he can get away from again, and for a while all of those places were in the south-west, because the search stopped as soon as it had twelve very flat ones. Now every part has some: flat ones first, then ones with things up to 4 m on them, then those in the north-east, where it is narrow. If it is further than 40 m to the next one he sends bills and mail on the way, or he would hang there for half a minute and do nothing.
+- **Where he can mow** is worked out once, beside everything else (`TopPilot.survey`, 5 to 8 s of one processor), from when he wakes up. If somebody gets him down before that, the game waits for it.
+- **Places to hide** are reckoned from where his eye will really be when he shoots: over tall houses he is slower, and was up to 17 m short of where he wanted to be; the eye he shoots from hung 0.6 m lower than the one he reckoned with; and once the place was inside of something low, so that whoever went there stood on top of it. Now 68 of 68 hold, and the second ones of two in a row too.
+- **Getting up** he throws whoever is on him, under him or next to him 31 m out of his way: to one side, never to where he is about to run, and over nothing that stands in between. Before, heavy cars only flew half as far and lay among his blades, and one in ten came down right in front of him.
+- **When he is dead he hurts nobody**, neither the one under him nor the one he falls on. In every position: lying, getting up, running down, at full speed.
+- **Names and hints** for whoever goes down: the gas bill, an inspection of the property, the grounds maintenance.
+- **Music:** he looks after it himself (`Boss.has_a_score`). `landlord_1` plays from the beginning of the fight, and `landlord_2` from the first bar line after he lets go, worked out by every machine from the same two moments. Without the second one the first simply goes on, and without both he gets what every boss gets.
+- **Somebody who sits down in the middle** gets his way, what is in the air, the blades that are off and those that still run, and the moment he fell. What was over before they came does not happen to them.
+- **The computer drivers** no longer drive straight at him while he mows. They still do it more than people will.
+
+How it was tested:
+
+| | |
+|---|---|
+| `sh tools/dev/rent.sh` | everything he does, in the real fight (`rent.gd`, in three pieces because one run may not take longer than ten minutes): rings, inspections (one, two and three people at once, two in a row), whether the green paint is right, getting up, his way, being lured, getting off the carpet, runaway blades, lying dizzy, coming down from far away, whether he can always be got at, dying in every position. Limits for his way: runs into something by himself in at most a third of the spins, shortest spin over 11 s, average over 14 s |
+| `tools/dev/topway.gd` | only his way, hundreds of spins in a minute, from every part of the map: at most one knock of his own in twenty spins; it was one in 320 |
+| `tools/dev/score.gd` | the two parts of his music: on which bar it changes, for somebody who comes late as well, and that it stops when he dies |
+| `tools/dev/net_rent.sh whole`, `late` | two real copies of the game: what host and guest see, side by side, four times a second |
+| `tools/balance/bosses.sh` | how strong he is, see below |
+
+### What is left open
+
+- One in 24 cars with the nitro does not get off the carpet (both times one that drove along with him; when only those were tried it was 0 of 32). Left as it is, and not understood.
+- The computer drivers only hide from his eye in about half of the cases (6 of 12, 7 of 11), so what the inspection costs them is more than it will cost people.
+- In the middle of the green nobody was hit. The test still counts 1 in 12 or so: a car that has slid four metres down the curved edge of the table, and out of it, before he shoots.
+- "Comes down" stopped the picture for 123 ms once after a cold start. Coming down itself takes him less than half a millisecond, and without a picture no such frame can be found. Cause unknown.
+
+### How strong he is
+
+The computer at the wheel, with the measuring rules of `tools/balance/bosses.sh`, whole cars for each person. He was supposed to cost 2.6 to 2.9 and to take two and a half to three and a half minutes. **Single fights, so this is rough**, and only the rows with a number in bold are for the health he has in the game (`by_heads`):
+
+| People | `by_heads` | fight | cost | downs | |
+|---|---|---|---|---|---|
+| 1 | 0.5 | 250 s | 3.4 | 0 | |
+| 1 | **0.47** | 185 s | 3.9 | 0 | as it is |
+| 2 | 1.5 | 317 s | 2.3 | 5 | |
+| 2 | **1.35** | 313 s | 4.5 | 8 | as it is, all down four times |
+| 4 | 2.5 | 247 s | 1.9 | 5 | |
+| 4 | **1.9** | 291 s | 2.6 | 10 | as it is, but still with the old way of getting up |
+| 4 | **1.9** | 166 s | 1.6 | 3 | as it is |
+| 8 | 4.5 | 361 s and 5 % left | 5.0 | 26 | |
+| 8 | **2.8** | 88 s | 0.9 | 1 | as it is: **too weak** |
+
+For eight the health went down too far: between the two fights something like 3.4 would give three and a half minutes. Not measured, and not changed. Nobody has measured three, five, six or seven; their numbers are read off between the others.
+
+One fight of two counts for nothing: he stayed at 43 % for seven minutes. One driver was down, and the other kept going back to the same corner to fetch it, was put back by the hand, and went there again, without ever looking at him. Friends come first for the computer (`bot_driver.gd`). People are not caught in that: `rent.gd --only=reach` puts a car into that very corner, and wherever he lies then (up to 400 m away), 10 of 10 times one can drive to where he can be shot at, and it hurts him.
