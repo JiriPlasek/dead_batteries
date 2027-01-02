@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.5: Grounds Maintenance (not released yet)
+## 0.4.5: Grounds Maintenance (2027-01-02)
 
 The Landlord was a pushover. He has been rebuilt from the cellar up.
 
