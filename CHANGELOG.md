@@ -30,6 +30,7 @@ The Landlord was a pushover. He has been rebuilt from the cellar up.
 
 **And**
 - New sounds for five things that had none: being healed, a sip of somebody's petrol, a car that rolls back onto its wheels, a line of acid coming down across your way, and a saucer that has got hold of you.
+- New music: one more piece for the desert, one for the base and one for Big Earl, so an evening sounds less like the last one.
 - The sentence under a boss's big words stands on a dark band and can be read whatever is behind it.
 - Warning circles no longer paint squares into smoke and flames.
 - **Nobody loses their chair because a computer or the line is slow.** A machine that stands still for a moment, while it loads the next act for example, used to be thrown out of the game now and then.
