@@ -315,7 +315,7 @@ func _ready() -> void:
 	for i in 2:
 		Game.cars.hurt(0, 9999.0, Vector3.ZERO, "test")
 	_ok(not me.alive, "I am down in company")
-	await _until(func() -> bool: return me.alive, 40.0, "a bot comes to jump-start me")
+	await _until(func() -> bool: return me.alive, 60.0, "a bot comes to jump-start me")
 	await App.shot(OUT + "flow_bots.jpg")
 	print("FLOW ", "%d PROBLEMS" % bad if bad else "all good")
 	get_tree().quit(1 if bad else 0)

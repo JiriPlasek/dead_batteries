@@ -7,7 +7,7 @@ NOTE = ".cache/main_folder.txt"
 MAIN = open(NOTE, encoding="utf-8").read().strip() if os.path.exists(NOTE) else HERE
 BOOK = os.path.join(MAIN, ".cache", "guard")
 LOGS = os.path.join(HERE, ".cache", "guard_logs")
-FAULT = re.compile(r"^\s*BAD\b|SCRIPT ERROR|Parse Error|CRASHED|timed out, killing|FAILED|DIFFERENT: [1-9]|: [1-9]\d* errors|NOT STARTED|ENDED, ", re.M)
+FAULT = re.compile(r"^\s*BAD\b|SCRIPT ERROR|Parse Error|CRASHED|timed out, killing|FAILED|DIFFERENT: [1-9]|: [1-9]\d* errors|NOT STARTED|ENDED, |^Traceback|never came to|never saw a board", re.M)
 
 
 def git(*a: str, text: str | None = None) -> str:
@@ -96,6 +96,7 @@ def main() -> int:
     asked = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = {a for a in sys.argv[1:] if a.startswith("--")}
     have, all_ = files(), tests()
+    asked = [a + ".sh" if a not in all_ and a + ".sh" in all_ else a for a in asked]
     for a in asked:
         if a not in all_:
             print("no test called %s watches over anything. There are: %s" % (a, " ".join(all_)))

@@ -1,4 +1,5 @@
 """Writes docs/credits_audio.md from what the builds really used.   python -I tools/audio/make_credits.py
+With --music-only, update just the new original scores in both credits files.
 The game reads the two tables (must be credited, free to use); the file list at the end is the full record."""
 import json
 import os
@@ -46,7 +47,29 @@ def ids(v):
     return ", ".join(sorted(set(v)))
 
 
+def insert_music(text, credits):
+    """Keep the other credits, including hand-written notes, exactly as they are."""
+    tracks = {k for group in credits for k in group}
+    out = []
+    found = False
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        old = re.search(r" \| tools/audio/build_[^|]+ \| own work \| music: (.+) \|$", body)
+        if old and set(old[1].split(", ")) <= tracks:
+            continue
+        out.append(line)
+        if body.endswith(" | music: down_boss |"):
+            found = True
+            ending = line[len(body):]
+            out.extend(r + ending for r in credits.values())
+    if not found:
+        raise ValueError("Missing down_boss credit")
+    return "".join(out)
+
+
 def main():
+    if sys.argv[1:] not in ([], ["--music-only"]):
+        sys.exit("Usage: make_credits.py [--music-only]")
     used = {}
     for f in ("sfx_used.json", "ambience_used.json"):
         for id, keys in (load(f) or {}).items():
@@ -55,6 +78,7 @@ def main():
     son = load("sonniss_sources.json")
     music = load(os.path.join(ROOT, "game", "audio", "music.json"), {})
     must, free, files, strange = [], [], {}, []
+    scores = {}
     pieces = {}                                      # one piece may be used for several tracks
     for id, m in music.items():
         pieces.setdefault((m["title"], m["author"], m["url"], m["licence"]), []).append(id)
@@ -72,11 +96,25 @@ def main():
             free.append([title, author, "tools/audio/locked_rotor.py", lic, "music: boss3"])
         elif lic == "own work" and v[0].startswith("dustin_"):
             free.append([title, author, "tools/audio/build_lockjaw.py", lic, "music: " + ", ".join(v)])
+        elif lic == "own work" and url.startswith("tools/audio/build_"):
+            credit = [title, author, url, lic, "music: " + ", ".join(v)]
+            free.append(credit)
+            scores[tuple(v)] = row(*credit)
         elif lic == "own work":
             free.append([title, author, "tools/audio/dies_irae.py", "own work; the tunes are in the public domain", "music: " + ", ".join(v)])
             used.setdefault("soundfont:MuseScore_General", []).extend(v)       # organ, strings, harpsichord, choir
         else:
             strange.append((", ".join(v), lic))
+    if "--music-only" in sys.argv:
+        for path in (OUT, os.path.join(ROOT, "CREDITS.md")):
+            with open(path, encoding="utf-8", newline="") as f:
+                before = f.read()
+            after = insert_music(before, scores)
+            if after != before:
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(after)
+            print("%s: %d original scores" % (path, len(scores)))
+        return
     libs, packs = {}, {}
     for k, v in used.items():
         if k.startswith("soundfont"):

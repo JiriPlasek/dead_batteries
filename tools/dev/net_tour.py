@@ -53,6 +53,8 @@ for t in sorted(seen):
                 print("t %d %s: boss %s, host %s" % (t, name, o["boss"], h["boss"]))
         elif (o["boss"] == "-") != (h["boss"] == "-"):
             bad["boss there", name] += 1
+            if h["boss"] == "-" and o["phase"] == h["phase"] and o["phase"] in "1 2".split():
+                print("BAD  t %d %s has a boss of its own: %s" % (t, name, o["boss"]))
         ca = {c.split(":")[0]: c.split(":")[1:] for c in o["cars"].split()}
         cb = {c.split(":")[0]: c.split(":")[1:] for c in h["cars"].split()}
         for k in ca:
