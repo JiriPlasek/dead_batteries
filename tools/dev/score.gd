@@ -1,18 +1,18 @@
 extends Node
 ## His music in two parts, in numbers: does the second one begin on a bar line, at the same moment for everybody, and is he
-## back to what everybody gets when there is none? Two other pieces stand in for his, in memory only.
+## back to what everybody gets when there is none? If his own are not there, two other pieces stand in for them, in memory only.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/score.gd
 ## GUARDS enemies/landlord_score.gd audio/sfx.gd :: -t 300
 const Score := preload("res://enemies/landlord_score.gd")
 
 var bad := 0
+var real: Array[Dictionary] = []       ## His own, if they are there.
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(3)
 	Net.by_steps = true
-	var real: Array[Dictionary] = []
 	for id in Score.IDS:
 		real.append(Sfx.music_info(id))
 	print("his own pieces: ", "there" if Score.available() else "still being made")
@@ -22,19 +22,20 @@ func _ready() -> void:
 		Sfx._music_defs.erase(id)
 	var boss := await _fight()
 	_ok(not boss.has_a_score() and boss._score == null and Sfx._music_id == "boss2", "without his pieces: %s" % Sfx._music_id)
-	_stand_in(0, "dustin_1")
+	_put_on(0, "dustin_1")
 	boss = await _fight()
 	await _drop(boss)
 	await _secs(4.0)
 	_ok(Sfx._music_id == "landlord_1" and boss._score.part == 0, "with the first one only it goes on: %s" % Sfx._music_id)
-	_stand_in(1, "dustin_2")
+	_put_on(1, "dustin_2")
+	var bar: float = 240.0 / float(Sfx.music_info(Score.IDS[0])["bpm"])
 	for i in 3:
 		boss = await _fight()
 		await _secs(randf_range(0.5, 9.0))
 		_ok(Sfx._music_id == "landlord_1" and boss._score.part == 0 and absf(boss._score.started - Game.run.starts) < 0.001, "in the air: %s, since the fight began" % Sfx._music_id)
 		await _drop(boss)
 		var fell := boss.move.t0
-		_ok(boss._score.change >= fell and boss._score.change < fell + 1.4, "he lets go, and the next bar is %.2f s later" % (boss._score.change - fell))
+		_ok(boss._score.change >= fell and boss._score.change < fell + bar + 0.01, "he lets go, and the next bar is %.2f s later (they are %.2f s long)" % [boss._score.change - fell, bar])
 		var at := boss._score.change
 		while boss._score.part == 0 and Net.now() < at + 1.0:
 			await get_tree().process_frame
@@ -76,8 +77,8 @@ func _secs(s: float) -> void:
 		await get_tree().physics_frame
 
 
-func _stand_in(i: int, piece: String) -> void:
-	Sfx._music_defs[Score.IDS[i]] = (Sfx._music_defs[piece] as Dictionary).duplicate(true)
+func _put_on(i: int, instead: String) -> void:
+	Sfx._music_defs[Score.IDS[i]] = (Sfx._music_defs[instead] as Dictionary).duplicate(true) if real[i].is_empty() else real[i]
 
 
 ## Against counting bars one by one through the whole piece and its loop.
@@ -140,5 +141,5 @@ func _drop(boss: Landlord) -> void:
 		boss._come_down()
 		boss._free = INF
 		await _secs(0.2)
-		while boss.move.kind == "glide" and boss._since(Net.now()) < boss.move.secs:
+		while boss.move.kind in ["glide", "gas", "mail"] and boss._since(Net.now()) < boss.move.secs:
 			await get_tree().physics_frame

@@ -1191,8 +1191,8 @@ func _middle_of_the_green() -> Vector3:
 			var x := roundi(c.x) + ox
 			var z := roundi(c.z) + oz
 			var d := Vector2(ox, oz).length()
-			if d > reach or d >= least or Game.arena.map.data.is_blocked(x, z) or not Game.arena.map.flow.can_stand(x, z):
-				continue
+			if d > reach or d >= least or Game.arena.map.data.is_blocked(x, z) or not Game.arena.map.flow.can_stand(x, z) or Game.arena.map.data.normal(x, z).y < 0.96:
+				continue           # On the edge of the table a car slides out of it again, brakes or not.
 			var all := true
 			for k in 49:
 				if s._dark[posmod(z + k / 7 - 3, Shade.N) * Shade.N + posmod(x + k % 7 - 3, Shade.N)] == 0:
