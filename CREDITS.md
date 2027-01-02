@@ -228,6 +228,13 @@ Fugue in D minor (J. S. Bach, BWV 565) in the music of the last boss, "Colonel B
 | Lockjaw III · Hunger | Dead Batteries · original music made with Sound | tools/audio/build_lockjaw.py | own work | music: dustin_3 |
 | Unlisted Floor | Dead Batteries | tools/audio/build_down.py | own work | music: down |
 | The Tenant | Dead Batteries | tools/audio/build_down.py | own work | music: down_boss |
+| Rent in Arrears · Right of Entry | Dead Batteries · original music made with Sound | tools/audio/build_landlord.py | own work | music: landlord_1 |
+| Rent in Arrears · Six Blades Included | Dead Batteries · original music made with Sound | tools/audio/build_landlord.py | own work | music: landlord_2 |
+| Boot Hill by the Ounce | Dead Batteries · original music made with Sound | tools/audio/build_boss1_c.py | own work | music: boss1_c |
+| The Slack in the Sky | Dead Batteries · original music made with Sound | tools/audio/build_high_boss.py | own work | music: high_boss |
+| Two Inches of High Noon | Dead Batteries · original music made with Sound | tools/audio/build_act1_c.py | own work | music: act1_c |
+| No Visitors After Dusk | Dead Batteries · original music made with Sound | tools/audio/build_act2_c.py | own work | music: act2_c |
+| Under the Kickboard | Dead Batteries · original music made with Sound | tools/audio/build_act3_c.py | own work | music: act3_c |
 | Casino Audio | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | CC0 1.0 | combo_up, crate_tick, reroll, sell, ui_back, ui_click, ui_close, ui_hover, ui_open |
 | RPG Audio | Kenney (kenney.nl) | https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 | battery_pickup, block_arms, block_hit, body_fall, body_fall_concrete, cloth_rustle, headline_sting, kick_leg, kick_shin, ko_bell, lock, punch_heavy, punch_light, punch_ribs, reveal_common, reveal_epic, reveal_legendary, reveal_rare, reveal_uncommon, roadkill_thump, round_bell, special_ready, strip_light_flicker, stumble, ui_back, ui_close, vote_cast, whoosh_heavy |
 | 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | CC0 1.0 | amb_room, brawl_bell_go, brawl_bell_over, buy, car_pickup_from_box, car_place_on_table, cash_big, controller_drop, countdown_go, jump, ko_bell, ping, rail_shot, reveal_uncommon, round_bell, shot_glue, special_ready, trap_drag_loop, vote_clash |
