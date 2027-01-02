@@ -62,6 +62,7 @@ func _ready() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(mi)
+	Vfx.keep_marks_off(self)
 
 
 ## One piece of a tail. ta and tb: which way it runs at either end. ka, kb: how strong. col.a above 0.5: smoke or goo, not light.

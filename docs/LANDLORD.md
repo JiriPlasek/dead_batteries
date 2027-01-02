@@ -53,6 +53,7 @@ He inspects the property. Whoever he looks at has 3.4 s to get out of his sight.
 - **How often:** for the first time below 92 % of his health or after 25 s, then every 24 to 32 s (`breath()` and `Difficulty.at().boss_rest` as for everything). Below 70 % two in a row: the second begins 1.2 s after the first shot.
 - **At how many at once:** one for 1 and 2 people, two for 3 to 5, three for 6 to 8. One light that holds them all, or one each: whatever looks clearer and costs less.
 - **On the screen,** for whoever is meant: `INSPECTION`, under it `HE CAN SEE YOU` in red or `OUT OF SIGHT` in green, and how long it still takes. For the others one line with the name of whoever it is. On "Stabilisers" it takes 4.6 s and 60 % of a car; on "No Refunds" the whole car.
+- **How it looks** (`inspection.gd`, `game/vfx/shade.gd`): while he looks, sun, sky and the rest go dim (`WorldSky.hush`), so that red is the only light and black the only dark. Black alone does not say that one is safe: the shadow may be too narrow, or only dark concrete. So whoever is meant gets worn green paint on the ground where a whole car is really out of his sight, with a low glow along its edge for the view from a car, and a red film on what he does see. Both come from the same rays as the rule. The words stand on a plate, red or green, right under the bar with his health, because red words on red light cannot be read.
 
 ## Phase two: grounds maintenance (the spinning top)
 

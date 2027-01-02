@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.5: Grounds Maintenance (not released yet)
+
+The Landlord was a pushover. He has been rebuilt from the cellar up.
+
+**In the air he is slow, and he hits hard**
+- **The gas bill.** Gas bottles with fins leave through his chimney, hang over you on a long flame, and come straight down where you are going to be. There is a red ring where each of them lands, and two thirds of a second between them.
+- **The inspection.** From time to time everything goes dark, his eye opens, and one red light falls on one of you. You have a good three seconds. If he can see you when they are over, nine tenths of a healthy car are gone, and no dodging helps. **Get behind something.** Where you are really out of his sight there is green paint on the ground. A wall counts, a hill counts, the bottom of a crater counts.
+- While he charges and for three seconds after the shot his eye is open, and everything that hits it counts double. Further down he looks twice.
+
+**On the ground he is a lawn mower the size of a stadium**
+- He gets up on the point of his belly, folds out **six blades**, and runs all over the map: faster than a car without nitro, straight through where you are going to be, and out again. The way he is about to take lies in front of him as a red carpet. Get off it.
+- **Tall things throw him back** and cost him his spin. Lure him into a hangar.
+- When his spin is used up he falls over and lies there, dizzy. That is your moment: everything counts one and a half times.
+- Towards the end his blades come off one by one and run around by themselves. Jump them.
+- He has **music of his own in two parts**. The second one starts on the beat when he lets go of the sky.
+
+**Nobody jumps any more**
+- **Enemies never turn up in another place.** When nobody was near, they used to be picked up and put down again in front of you: about every second one in the first wave. All of that is gone, in every wave, at the end of a wave as well, and for greys that you drove away from. What you have left behind is where you left it, and it is on its way to you.
+- **Everybody is 12 % quicker** to make up for it, and whoever is far from all of you runs, however slow they are otherwise.
+- Whoever gets stuck climbs over what is in the way, and whoever wants to get at somebody on top of the table's edge climbs up the wall to them, where you can see it.
+- Flying ones come out of the sky. For one moment they used to stand on the ground first.
+
+**Healing that always heals**
+- **Mr Drippy and the Pot of Tea work all the time**: in a fight, between two waves and in the shop.
+- **They say how much in health per second.** Drippy gives everybody within 18 metres 0.4 a second and himself 0.2. A pot of tea is 0.2 a second. For a car as it comes out of the box that is about what it was; it no longer grows with the size of your bar.
+- What you are getting per second stands next to your health.
+- **Other People's Petrol** heals 1 per hit, at most once every 3 seconds, instead of a percentage.
+
+**And**
+- New sounds for five things that had none: being healed, a sip of somebody's petrol, a car that rolls back onto its wheels, a line of acid coming down across your way, and a saucer that has got hold of you.
+- The sentence under a boss's big words stands on a dark band and can be read whatever is behind it.
+- Warning circles no longer paint squares into smoke and flames.
+- **Nobody loses their chair because a computer or the line is slow.** A machine that stands still for a moment, while it loads the next act for example, used to be thrown out of the game now and then.
+- Somebody whose things arrived a moment before their car did, at the start of a game online, no longer plays without them on other people's screens.
+
 ## 0.4.4: As Advertised (2027-01-01)
 
 Cars do what their cards say, act two stops being a holiday, and there is no corner left to hide in.

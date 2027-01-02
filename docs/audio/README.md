@@ -6,7 +6,8 @@ An entry says: the ID, when and where it plays, how long, loop or not, how many 
 
 | File | What | For | State |
 |---|---|---|---|
-| [beans1987.md](beans1987.md) | the boss below act one | 0.5 | wanted |
-| [moth.md](moth.md) | the boss high up in act three | 0.5 | wanted |
-| [small_things.md](small_things.md) | single sounds that are missing here and there | 0.4.5 and 0.5 | wanted |
+| [beans1987.md](beans1987.md) | the boss below act one | 0.5 | delivered |
+| [moth.md](moth.md) | the boss high up in act three | 0.5 | delivered |
+| [small_things.md](small_things.md) | single sounds that are missing here and there | 0.4.5 and 0.5 | delivered |
+| [traps.md](traps.md) | the press, trip wires and rising water | 0.5 | existing cues verified |
 | [music.md](music.md) | original music: the Landlord, Big Earl, the bosses in the air, the acts | 0.4.5 first | wanted |

@@ -176,6 +176,21 @@ func flash(amount: float) -> void:
 
 
 var _inside := 0.0
+var _hush := 0.0
+
+
+## 1 when one light has the stage: moon, sky and haze step back behind it. 0 as always.
+func hush(k: float) -> void:
+	if absf(k - _hush) < 0.001 or look.is_empty():
+		return
+	_hush = k
+	sun.light_energy = float(look.get("sun_energy", 1.0)) * lerpf(1.0, 0.42, k)
+	env.background_energy_multiplier = lerpf(1.0, 0.50, k)
+	env.ambient_light_energy = _ambient()
+
+
+func _ambient() -> float:
+	return lerpf(look["ambient"], 0.10, smoothstep(0.0, 1.0, _inside)) * lerpf(1.0, 0.50, _hush)
 
 
 ## 1 in a storm drain, 0 under the sky. Eyes adjust in about half a second.
@@ -184,7 +199,7 @@ func set_inside(want: float, dt: float) -> void:
 		return
 	_inside = move_toward(_inside, want, dt * 2.4)
 	var k := smoothstep(0.0, 1.0, _inside)
-	env.ambient_light_energy = lerpf(look["ambient"], 0.10, k)
+	env.ambient_light_energy = _ambient()
 	env.fog_density = lerpf(look["fog_density"], 0.0004, k)
 	env.fog_height_density = lerpf(look["fog_height_density"], 0.0, k)
 	env.volumetric_fog_density = lerpf(look["vol_density"], 0.0025, k)
@@ -203,4 +218,4 @@ func _process(dt: float) -> void:
 			_moon.look_at_from_position(cam.global_position + to * 1200.0, cam.global_position, Vector3.UP, true)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * (2.0 + _flash * 4.0))
-		sun.light_energy = float(look.get("sun_energy", 1.0)) * (1.0 + _flash * 2.5)
+		sun.light_energy = float(look.get("sun_energy", 1.0)) * (lerpf(1.0, 0.42, _hush) + _flash * 2.5)

@@ -2,6 +2,7 @@ extends Node
 ## Does a gun do what its card says? Every gun fires at one patient person for a while, and what arrives is held against the
 ## "damage a second" on the card.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 500 tools/dev/cards.gd [--only=wasp_nest]
+## GUARDS weapons/ core/content.gd run/build.gd :: -t 500
 const AT := Vector3(-40.0, 0.0, 60.0)
 var bad := 0
 var _them: Foe

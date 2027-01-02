@@ -3,6 +3,7 @@ extends Node
 ## the names have to be as they were. And who comes and goes while somebody holds the cup up.
 ##   tools/dev/run.sh -t 420 -r 1280x720 tools/dev/evening.gd --full [--only=again,lobby,on,solo,leave,alone,people,quick,slow]
 ##   --stalls   no pictures, but a word about every one that took too long
+## GUARDS room/ run/board.gd ui/board_ui.gd ui/menu.gd ui/over_page.gd main.gd :: -t 420 window --full
 var run: Run
 var main: Main
 var bad := 0

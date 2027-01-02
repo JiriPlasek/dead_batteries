@@ -10,6 +10,7 @@
 # The host plays the worst setting (LEVEL=norm before it for another), and the first guest has won on the hard one before.
 #   tools/dev/net_tour.sh [people] [bots] [leaver|back|change|change_back|freeze]
 # With LAG=0.1 before it, everything the guests hear and say takes that many seconds each way (slow_line.py).
+# GUARDS net/ run/run.gd run/shop.gd run/spoils.gd room/scene_change.gd :: 3 1 change_back
 cd "$(dirname "$0")/../.."
 mkdir -p .cache/devdata; export APPDATA="$(cygpath -w "$PWD/.cache/devdata")"          # Never the real save folder.
 G="${GODOT:-$HOME/AppData/Local/Programs/Godot/4.7.2/Godot_v4.7.2-stable_win64_console.exe}"

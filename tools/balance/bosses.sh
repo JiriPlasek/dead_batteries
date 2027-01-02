@@ -5,6 +5,7 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 S=$1; N=$2; LIST=$3; shift 3
 cd "$ROOT/.cache/snap/$S" || exit 1
+export SLOW=1
 export S ROOT
 printf '%s\n' $LIST | xargs -P "$N" -I{} sh -c '
 	x=$1; shift

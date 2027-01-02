@@ -3,6 +3,7 @@ extends Node
 ## clicks, and when the others are all lying about.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/falls.gd --by-hand
 ##   tools/dev/run.sh -t 200 tools/dev/falls.gd --by-hand --look [--act=1]     pictures of the table with a fight on it
+## GUARDS room/placing.gd run/run.gd arena/cars.gd car/player_driver.gd :: -t 300 --by-hand
 var bad := 0
 
 

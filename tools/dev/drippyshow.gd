@@ -36,7 +36,8 @@ func _ready() -> void:
 		van.hp = van.max_hp() * 0.5
 		friend.hp = friend.max_hp() * 0.4
 		await _secs(1.5)
-		while fmod(Net.now(), Habits.EVERY) > 0.12 and fmod(Net.now(), Habits.EVERY) < 2.9:
+		var last := float(Game.run.habits.served.get(0, 0.0))
+		while is_equal_approx(float(Game.run.habits.served.get(0, 0.0)), last):
 			await _secs(1.0 / 60.0)
 		await _secs(0.15)
 		await App.shot("%s_%d_%d.png" % [out, act, n])

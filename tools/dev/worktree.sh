@@ -36,4 +36,5 @@ if [ ! -d "$W" ]; then
 		[ -e "$l" ] && cmd //c mklink //J "$(cygpath -w "$MAIN/$W/$l")" "$(cygpath -w "$MAIN/$l")" > /dev/null
 	done
 fi
+cygpath -m "$MAIN" > "$W/.cache/main_folder.txt"
 echo "$MAIN/$W"

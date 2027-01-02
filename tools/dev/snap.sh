@@ -14,4 +14,5 @@ link() { [ -e "$S/$1" ] || cmd //c mklink //J "$(cygpath -w "$S/$1")" "$(cygpath
 link game/assets
 link game/.godot
 link .cache/bin
+cygpath -m "$PWD" > "$S/.cache/main_folder.txt"
 echo "$S"

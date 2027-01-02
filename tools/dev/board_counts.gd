@@ -3,6 +3,7 @@ extends Node
 ## open and blown up, and what it has lost is compared with what the board has counted. The same with every boss. Whoever
 ## builds a new way of hurting somebody and forgets to tell the board finds out here.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/board_counts.gd [--only=shambler,sheriff]
+## GUARDS run/board.gd enemies/ weapons/ car/habits.gd :: -t 300
 const HP := 20000.0                    ## So much that nobody dies of it.
 const HIT := 160.0
 const WAYS: Dictionary[String, int] = {"a hit": 0, "fire": Foe.IGNITE, "a wound": Foe.BLEED, "a bang that burns": Foe.BLAST | Foe.IGNITE, "driving into it": Foe.RAM | Foe.BLEED}

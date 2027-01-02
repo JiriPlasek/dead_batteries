@@ -8,10 +8,6 @@ const PACKS: Dictionary[String, Vector2i] = {"walk": Vector2i(5, 9), "run": Vect
 ## Who runs in a rush, and who comes to watch a boss: whoever comes on foot and in numbers.
 const RUNNERS: Array[String] = ["walk", "run", "leap", "roach"]
 const WATCHERS: Array[String] = ["walk", "run", "boom", "leap", "roach"]
-## Who can be fetched if he has been left behind somewhere.
-const FETCHED: Array[String] = ["walk", "run", "boom", "shoot", "lob", "leap", "spit", "roach", "spider", "squad", "teeth"]
-## ...and who besides, when everybody else is dead and the shop is waiting.
-const FETCHED_LAST: Array[String] = ["bite", "brute", "shield", "stride"]
 
 ## How many of the difficult ones may be about, first wave to last, over three acts. What stays at a distance also stays alive,
 ## so without this a crowd that is not shot quickly turns into nothing but gunmen.
@@ -29,12 +25,12 @@ const FIRST_SEEN: Dictionary[String, String] = {"sheriff": "elite_spawn", "rustl
 ## So many of all packs come up in front of somebody and not just somewhere around him, act by act.
 const IN_THE_WAY: Array[float] = [0.0, 0.5, 0.75]
 
-## Who walks and has seen no car for so many seconds is fetched.
-const LEFT_BEHIND := 7
+## Everybody is so much quicker than it says in the table of enemies. They have to walk to wherever somebody is.
+const BRISK := 1.12
 
-## When the time of a wave is up, what is left does not go home. So near to somebody it has to be, or it comes up there.
+## When the time of a wave is up, what is left does not go home. Whoever is this near to somebody has found him.
 const CLOSE := 46.0
-const CALM_DOWN := 20.0                ## Seconds after the bell before they start to get worse: clearing up takes everybody that long.
+const CALM_DOWN := 30.0                ## Seconds after the bell before they start to get worse: clearing up takes everybody that long.
 const WORSE := 0.025                   ## By how much harder they hit for every second after that...
 const WORST := 2.2                     ## ...and not harder than that.
 const QUICKER := 0.008
@@ -79,7 +75,7 @@ var boss := false                      ## Somebody bigger is on the table: only 
 var rng := RandomNumberGenerator.new()
 var _pool: Array[Content.EnemyDef] = []
 var _seen: Dictionary[String, bool] = {}
-var _fetch_t := 0.0
+var _look_t := 0.0
 var _rushes: Array = []                 ## Shares of this wave at which there is a rush.
 var _front := Vector3.INF               ## Where the one that is on comes from.
 var _rush_t := 0.0                      ## Counts down to it, and then on below zero.
@@ -118,7 +114,7 @@ static func tune(wave_: int, players_: int) -> void:
 	h.hp_scale = grit(wave_) * (1.0 + TOUGHER * (players_ - 1)) * level.foe_hp * HouseRules.of("foe_hp")
 	h.big_scale = BIG[players_ - 1] if players_ <= BIG.size() else 1.0
 	h.dmg_scale = sting(wave_) * (bite if wave_ < 2 * Run.WAVES else maxf(bite, 1.0)) * level.foe_dmg * HouseRules.of("foe_dmg")
-	h.pace = level.pace
+	h.pace = level.pace * BRISK
 	h.lead = level.lead
 	h.bends = level.bends
 	h.calm = false
@@ -195,10 +191,6 @@ func run(dt: float, share: float) -> void:
 	var swell := 0.75 + 0.55 * sin(share * TAU * 2.5 - 1.2) + 0.5 * smoothstep(0.7, 0.95, share)
 	purse += flow_rate() * maxf(swell, 0.25) * dt
 	elite_t -= dt
-	_fetch_t -= dt
-	if _fetch_t <= 0.0:
-		_fetch_t = 0.8
-		_fetch()
 	_run_rush(dt, share)
 	var alive := Game.horde.count()
 	var room := ceiling() - alive
@@ -236,12 +228,11 @@ func finish(dt: float, secs: float) -> bool:
 		_to_come = 0
 		_runners.clear()
 		Game.run.rush.over(0)
-	_fetch_t -= dt
-	if _fetch_t > 0.0:
+	_look_t -= dt
+	if _look_t > 0.0:
 		return false
-	_fetch_t = 0.4
+	_look_t = 0.4
 	var left := 0
-	var lost: Array[Foe] = []
 	var now := Net.now()
 	for f in Game.horde.list:
 		if not f.alive:
@@ -252,21 +243,7 @@ func finish(dt: float, secs: float) -> bool:
 			continue
 		if secs > GIVE_UP:
 			Game.horde.send_home(f)
-		elif f.def.brain in FETCHED or f.def.brain in FETCHED_LAST:
-			lost.append(f)
-		elif secs > 12.0 and not Game.cars.nearest_alive(f.pos, 90.0):
-			Game.horde.come_closer(f)
-	if left == 0:
-		return true
-	if not lost.is_empty():
-		lost.resize(mini(lost.size(), 8))
-		var c := Game.cars.nearest_alive(lost[0].pos)
-		var p := Game.horde.spot_near(c.global_position + Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z) * 1.1, 20.0, CLOSE - 6.0) if c else Vector3.INF
-		if p != Vector3.INF:
-			for f in lost:
-				Game.horde.come_up(f, _beside(p, 2.0 + lost.size() * 0.8))
-				f.mad = true
-	return false
+	return left == 0
 
 
 ## They all come at once, from one side. First one hears them, a moment later they are there.
@@ -337,24 +314,6 @@ func _fastest() -> Content.EnemyDef:
 		if e.brain in RUNNERS and not e.elite and not e.pack and (e.speed + rng.randf() * 3.0 > best.speed or best.brain not in RUNNERS):
 			best = e
 	return best
-
-
-## Whoever has been left behind comes up again in front of somebody, a pack at a time. Otherwise the slow ones end up standing
-## about where nobody is, take up all the room there is, and only the quick ones ever arrive.
-func _fetch() -> void:
-	var pack: Array[Foe] = []
-	for f in Game.horde.list:
-		if f.alone >= LEFT_BEHIND and f.state == Foe.S.MOVE and f.def.brain in FETCHED:
-			pack.append(f)
-			if pack.size() >= 8:
-				break
-	if pack.size() < 3:
-		return
-	var p := _place(pack[0].def)
-	if p == Vector3.INF:
-		return
-	for f in pack:
-		Game.horde.come_up(f, _beside(p, 2.0 + pack.size() * 0.8))
 
 
 ## Somewhere within `r` of a place where somebody can stand.

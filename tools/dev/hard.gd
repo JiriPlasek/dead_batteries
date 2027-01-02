@@ -4,6 +4,7 @@ extends Node
 ## a boss loses his patience, and the book is kept.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 300 tools/dev/hard.gd [--level=norm] [--act=0]
 ##       [--only=bell,flat,circles,blows,temper,book] [--trace]      (trace: how the car in the circle drives)
+## GUARDS run/difficulty.gd run/director.gd enemies/horde.gd enemies/foe.gd enemies/boss.gd arena/cars.gd :: -t 400
 var bad := 0
 var me: Car
 

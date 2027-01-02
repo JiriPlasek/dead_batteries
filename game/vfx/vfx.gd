@@ -103,6 +103,8 @@ func _ready() -> void:
 				w.fill = d
 		_warns.append(w)
 	_make_beams()
+	# A mark paints whatever is in its box, and from a picture that only glows one sees the whole square then.
+	keep_marks_off(self)
 
 
 func _pool(id: StringName, amount: int, life: float, motion: Dictionary, mesh: Mesh, look: Material, along := false) -> void:

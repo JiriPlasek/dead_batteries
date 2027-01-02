@@ -39,7 +39,7 @@ func _ready() -> void:
 			blows += 1)
 	_rest(true)
 	print("sting %.2f, a car takes %.0f" % [Boss.sting(), me.full_hp()])
-	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "dizzy": _dizzy, "sheds": _sheds, "down": _comes_down, "end": _end}
+	var parts: Dictionary[String, Callable] = {"gas": _gas, "look": _look, "bots": _bots, "stand": _stand, "way": _way, "lure": _lure, "out": _out, "loose": _loose, "duck": _duck, "several": _several, "twice": _twice, "green": _green, "dizzy": _dizzy, "sheds": _sheds, "down": _comes_down, "end": _end}
 	for part in parts:
 		if not App.has("only") or part in App.opt("only", "").split(","):
 			print("-- ", part)
@@ -493,6 +493,10 @@ func _down(at := Vector2.INF) -> void:
 	await _ticks(3)
 
 
+static func _from_above(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
 func _mow_at(c: Car) -> void:
 	boss.go("mow", c)
 
@@ -832,6 +836,7 @@ func _loose() -> void:
 	_drivers(false)
 	_rest(true)
 	var hits := {"stays": 0, "jumps": 0, "leaves": 0}
+	var wide := 0.0                     # How far from where it counts it is drawn.
 	var n := 0
 	health = 0.3
 	for k in 12:
@@ -865,12 +870,29 @@ func _loose() -> void:
 					_steer(me, 0.0, 1.0)
 			if how == "leaves":
 				me.place(Transform3D(Basis(Vector3.UP, atan2(-d.orthogonal().x, -d.orthogonal().y)), me.global_position))
-			await _until(t0 + 2.0)
+			var start := me.global_position
+			var high := 0.0
+			var off := 0.0
+			while Net.now() < t0 + 2.0:
+				var before := me.global_position
+				await get_tree().physics_frame
+				if blows == 0:
+					high = maxf(high, me.global_position.y - Game.ground(me.global_position))
+				elif start != Vector3.INF:
+					if how != "stays":
+						for r in boss._mow.runaways:
+							print("      %s, %.2f s after it set off: %.1f m from its middle, %.1f m up, highest before that %.1f, %.0f m/s, %.1f m from where it stood, ground %.1f" % [how, boss._pt - r.t0, _from_above(before).distance_to(r.place(boss._pt)), before.y - Game.ground(before), high, me.linear_velocity.length(), _from_above(before).distance_to(_from_above(start)), Game.ground(before)])
+					start = Vector3.INF
+				for r in boss._mow.runaways:
+					if r.node and Net.now() > r.t0 + 0.05 and Net.now() < r.t0 + r.far / Mower.RUNS - 0.05:
+						off = maxf(off, _from_above(r.node.global_position).distance_to(r.place(Net.now())))
+			wide = maxf(wide, off)
 			drive = Callable()
 			if blows > 0:
 				hits[how] += 1
 		boss._mow.stop()
 	_ok(n >= 4 and hits["stays"] == n and hits["jumps"] == 0 and hits["leaves"] == 0, "a loose blade, %d times: hits %d who stay, %d who jump and %d who drive off" % [n, hits["stays"], hits["jumps"], hits["leaves"]])
+	_ok(wide < 0.7, "it is drawn where it counts: %.2f m off at most" % wide)
 	health = 0.6
 
 
@@ -1044,6 +1066,86 @@ func _twice() -> void:
 	boss.move.kind = "cruise"
 	boss._eyes.stop()
 	health = was
+
+
+## What is painted green on the ground is what people go by. Somebody reads it half a second after the light is on, drives into the middle of
+## the next patch, and stays there. And his eye has to be where he meant to look from.
+func _green() -> void:
+	_rest(true)
+	var was := health
+	health = 0.8
+	var n := 0
+	var hit := 0
+	var thin := 0
+	var beside := 0.0
+	var above := 0.0
+	var far := PackedFloat32Array()
+	var tries := 0
+	while n < 40 and tries < 120:
+		tries += 1
+		boss.hp = boss.max_hp * health
+		var p := _field(6.0)
+		_put(p)
+		_hang(Vector2(p.x, p.z) + Vector2(randf_range(20.0, 75.0), 0.0).rotated(randf() * TAU))
+		await _ticks(6)
+		if not boss.inspect([me]):
+			continue
+		boss._free = INF
+		_fresh()
+		var m := boss.move
+		var shot_ := m.t0 + Inspection.shot_at(m)
+		var meant := boss._will_be(boss._post, shot_)
+		# With a foot on the brake: the edge of the table is a slope.
+		drive = func() -> void: _steer(me, 0.0, 0.0 if me.speed < 1.0 else -signf(me.linear_velocity.dot(-me.global_basis.z)))
+		await _until(m.t0 + m.num + 0.5)
+		var to := _middle_of_the_green()
+		if to == Vector3.INF:
+			thin += 1
+			await _until(shot_ + 0.3)
+			continue
+		n += 1
+		far.append(_from_above(to).distance_to(_from_above(me.global_position)))
+		_put(to)
+		await _until(shot_ - 0.01)
+		var eye := boss.pos
+		beside = maxf(beside, _from_above(eye).distance_to(_from_above(meant)))
+		above = maxf(above, absf(eye.y - meant.y))
+		await _until(shot_ + 0.3)
+		if blows > 0:
+			hit += 1
+			print("      hit at %s, %.1f m from the middle of the green; his eye %.1f m beside where he meant to be, %.1f m above it" % [me.global_position.round(), _from_above(to).distance_to(_from_above(me.global_position)), _from_above(eye).distance_to(_from_above(meant)), eye.y - meant.y])
+	drive = Callable()
+	far.sort()
+	_ok(n >= 25 and hit == 0, "in the middle of the green: hit %d of %d times (the next patch is %.0f m away on average, %.0f at most; %d times there was none wide enough)" % [hit, n, far[far.size() / 2], far[-1], thin])
+	_ok(beside < 1.0 and above < 1.0, "his eye is %.1f m beside and %.1f m above or below where he meant to look from, at most" % [beside, above])
+	boss.move.kind = "cruise"
+	boss._eyes.stop()
+	health = was
+
+
+## The nearest place with green all round it for more than the length of a car, as it is painted now.
+func _middle_of_the_green() -> Vector3:
+	var s := boss._eyes._shade
+	var c := me.global_position
+	var best := Vector3.INF
+	var least := 1e9
+	var reach := roundi(Shade.ROUND) - 3
+	for oz in range(-reach, reach + 1):
+		for ox in range(-reach, reach + 1):
+			var x := roundi(c.x) + ox
+			var z := roundi(c.z) + oz
+			var d := Vector2(ox, oz).length()
+			if d > reach or d >= least or Game.arena.map.data.is_blocked(x, z) or not Game.arena.map.flow.can_stand(x, z):
+				continue
+			var all := true
+			for k in 49:
+				if s._dark[posmod(z + k / 7 - 3, Shade.N) * Shade.N + posmod(x + k % 7 - 3, Shade.N)] == 0:
+					all = false
+					break
+			if all:
+				least = d
+				best = Vector3(x, 0.0, z)
+	return best
 
 
 # --- When he has no more spin -------------------------------------------------------------------------------------------------

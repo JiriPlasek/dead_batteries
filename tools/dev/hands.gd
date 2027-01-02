@@ -2,6 +2,7 @@ extends Node
 ## Does the car listen when it should? Goes from the shop into a boss's entrance and on, the way it happens in a run, and
 ## looks after every change of phase whether the keys and the mouse still reach the car and the camera.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/hands.gd
+## GUARDS run/run.gd car/player_driver.gd car/car_input.gd car/chase_cam.gd main.gd :: -t 200
 var bad := 0
 
 
@@ -26,7 +27,11 @@ func _act(act: int) -> void:
 		return
 	me.safe = 1e9
 	Game.run._go(Run.P.WAVE, Run.WAVES - 1, 2.0)
-	await _until(func() -> bool: return Game.main.shop.is_open(), 20.0, "the shop is open")
+	# Nobody goes home when the bell rings, so somebody has to see to it that they are all dead.
+	await _until(func() -> bool:
+		if Game.run.left() <= 0.0 and Game.run.phase == Run.P.WAVE:
+			Game.horde.wipe()
+		return Game.main.shop.is_open(), 20.0, "the shop is open")
 	_ok(not Game.driver.active, "the keys belong to the shop")
 	Game.run._go(Run.P.RISE, Run.WAVES - 1, Game.boss.wake_secs() if Game.boss else 5.0)
 	await _frames(10)

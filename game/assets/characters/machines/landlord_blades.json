@@ -1,0 +1,107 @@
+{
+ "id": "landlord_blades",
+ "size": [
+  2.5025,
+  6.1146,
+  19.9224
+ ],
+ "aabb": {
+  "min": [
+   -1.1969,
+   -1.1146,
+   -19.0
+  ],
+  "max": [
+   1.3056,
+   5.0,
+   0.9224
+  ]
+ },
+ "triangles": 10457,
+ "origins": "in the space of the whole model at rest, also for children; looks_along is the local -z of an empty",
+ "nodes": [
+  {
+   "name": "post",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 576
+  },
+  {
+   "name": "arm",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 4485
+  },
+  {
+   "name": "slide",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1170
+  },
+  {
+   "name": "blade",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    -9.0
+   ],
+   "triangles": 3431
+  },
+  {
+   "name": "sign",
+   "kind": "mesh",
+   "parent": null,
+   "origin": [
+    0.0,
+    0.0,
+    -9.0
+   ],
+   "triangles": 795
+  }
+ ],
+ "materials": [
+  "bone",
+  "chrome",
+  "light_rear",
+  "metal",
+  "red",
+  "rubber",
+  "rust",
+  "trim",
+  "white",
+  "yellow"
+ ],
+ "material_hints": {
+  "rust": [
+   "5a2c17",
+   0.15,
+   0.88,
+   0.0
+  ]
+ },
+ "motion": {
+  "slide": "position.z from 0 (out) to 4.1 (drawn in)",
+  "blade": "turns about y round the bolt at the end of the slide: a child of it in the game",
+  "post": "the kingpin everything else swings round; stays as it is"
+ },
+ "hinge_to_elbow": 9.0,
+ "hinge_to_tip": 19.0,
+ "noise_detail": 0.3
+}

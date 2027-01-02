@@ -607,7 +607,7 @@ def words(t):
     s = s.replace(" two thousand and nine ", " 2009 ").replace(" twenty five ", " 25 ").replace(" fifty one ", " 51 ").replace("'", "")
     s = s.replace(" seventy five ", " 75 ")
     s = s.replace(" seventy four ", " 74 ").replace(" nineteen ninety eight ", " 1998 ")
-    s = s.replace(" nineteen ninety four ", " 1994 ")
+    s = s.replace(" nineteen ninety four ", " 1994 ").replace(" ninety four ", " 94 ")
     s = s.replace(" thirty ", " 30 ").replace(" nineteen eighty six ", " 1986 ")
     s = s.replace(" ninety one ", " 91 ").replace(" nineteen eighty seven ", " 1987 ")
     return [str(NUM[w]) if w in NUM else w for w in s.split()]

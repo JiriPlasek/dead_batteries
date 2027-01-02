@@ -33,7 +33,15 @@ const BEAM_OUT := 4.7
 const BEAM_SECS := 4.2
 const BEAM_LOOK := 1.8                 ## Seconds it goes on looking for somebody once the light is on.
 const CHASE := 27.0                    ## So fast the light can follow somebody: whoever drives flat out is just quicker, whoever does not is not.
-const CUT_OFF := 26.0                  ## Somebody who is further away than this and driving off finds a grey in front of him.
+## Nobody ever turns up in another place than the one he has walked to. So whoever is far from everybody runs, however slow he
+## is otherwise, and nobody is left standing about where nobody is.
+const HURRY := 15.0
+const FROM := 40.0                     ## From so far away on he begins to...
+const ALL_OUT := 80.0                  ## ...and from here on it is as fast as he can.
+const CUT_OFF := 26.0                  ## Somebody who is further away than this and driving off has a grey gliding after him,
+const GLIDE := 25.0                    ## so fast.
+const CLAMBER := 8.0                   ## How fast somebody gets over what he could not get round...
+const SCALES := 12.0                   ## ...and up a wall.
 const HOVER := 8.5
 const HOVER_HIGH := 14.0
 ## A walker's heat ray: how long it burns, how fast it creeps after somebody, how wide it is where it lands.
@@ -165,6 +173,9 @@ func spawn(id: String, at: Vector3, elite := false) -> Foe:
 	_next = _next % 65000 + 1
 	f.max_hp = health_of(d, elite) * (f.kind.more() if f.kind else 1.0)
 	f.hp = f.max_hp
+	if d.flies:
+		f.alt = 45.0                            # Out of the sky, and not for a moment off the ground.
+		at.y += f.alt
 	f.pos = at
 	f.show = at
 	f.last_try = at
@@ -172,8 +183,6 @@ func spawn(id: String, at: Vector3, elite := false) -> Foe:
 	f.ready_at = Net.now() + RISE_SECS + randf_range(0.2, 1.0)
 	f.side = 1.0 if randf() < 0.5 else -1.0
 	f.wander = randf() * TAU
-	if d.flies:
-		f.alt = 45.0
 	var c := Game.cars.nearest_alive(at)
 	if c:
 		f.yaw = atan2(-(c.global_position.x - at.x), -(c.global_position.z - at.z))
@@ -973,7 +982,6 @@ func _host_tick(dt: float) -> void:
 		for f in list:
 			_crowd[f.target] = _crowd.get(f.target, 0) + 1
 			f.far = Game.cars.nearest_alive(f.pos, 85.0) == null
-			f.alone = f.alone + 1 if f.far else 0
 		_over_the_edge(0.5)
 	_parked.clear()
 	for c: Car in Game.cars.all.values():
@@ -1006,6 +1014,9 @@ func _think(f: Foe, dt: float, now: float) -> void:
 	if f.pull != Vector3.ZERO:
 		f.vel += f.pull * dt
 		f.pull = Vector3.ZERO
+	if f.over != Vector3.INF and f.state == S.MOVE and f.rides < 0 and f.frost <= 0.0 and f.stun <= 0.0:
+		_clamber(f, dt)
+		return
 	if f.kind and f.kind.think(f, dt, now):
 		return
 	if f.grip >= 0 and (f.state != S.STRIKE or f.stun > 0.0 or f.frost > 0.0):
@@ -1164,9 +1175,6 @@ func _brain(f: Foe, dt: float, now: float) -> void:
 			_travel(f, dt, c, flat, d, to.y, f.def.speed * (1.0 + 0.12 * sin(f.id * 1.7)) * (1.45 if f.mad else 1.0), weave)
 		"shoot", "shield":
 			var sees := d < f.def.reach and absf(to.y) < 24.0
-			if f.def.blinks and now > f.blink_at and d > CUT_OFF and c.speed_total() > 15.0 and flat.dot(Vector2(c.linear_velocity.x, c.linear_velocity.z)) > 0.0 \
-					and randf() < 1.5 * dt and _blink(f, c, now, true):
-				return
 			if f.def.blinks and now > f.blink_at and _comes_at(c, flat, d):
 				# Two times out of three it saw that coming.
 				f.blink_at = now + 1.5
@@ -1330,36 +1338,71 @@ func _travel(f: Foe, dt: float, c: Car, flat: Vector2, d: float, dy: float, spd:
 		dir = dir.rotated(weave)
 	if d < 1.2:
 		dir = Vector2.ZERO
+	spd = maxf(spd, lerpf(spd, HURRY, smoothstep(FROM, ALL_OUT, d)))
+	if f.def.blinks and d > CUT_OFF and c.speed_total() > 15.0 and flat.dot(Vector2(c.linear_velocity.x, c.linear_velocity.z)) > 0.0:
+		spd = maxf(spd, GLIDE)
 	_wish(f, dt, dir * spd)
-	# Going nowhere for a while: come up somewhere else instead.
+	# Going nowhere for a while: straight over it, then.
 	f.stuck_t += dt
 	if f.stuck_t > 1.6:
 		if f.pos.distance_squared_to(f.last_try) < 1.0 and d > 9.0 and f.stuck <= 0.0 and f.slow <= 0.0:
 			f.strikes += 1
 			f.side = -f.side
 			f.vel += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * spd
-			if f.strikes >= 3:
+			if f.strikes >= 2:
 				f.strikes = 0
-				_come_up_elsewhere(f, c)
+				_climb_on(f)
 		else:
 			f.strikes = 0
 		f.last_try = f.pos
 		f.stuck_t = 0.0
 
 
-func _come_up_elsewhere(f: Foe, c: Car) -> void:
-	var p := spot_near(c.global_position, 38.0, 70.0)
-	if p != Vector3.INF:
-		come_up(f, p)
+## Whatever it is that he cannot get round, he goes over it to where the way goes on.
+func _climb_on(f: Foe) -> void:
+	var p := flow.way_on(f.pos.x, f.pos.z)
+	if p.is_finite():
+		f.over = data.on_ground(p.x, p.y)
 
 
-## Host: out of the ground somewhere else.
+## Straight there, over everything. A wall takes as long as it is high.
+func _clamber(f: Foe, dt: float) -> void:
+	var to := Vector2(f.over.x - f.pos.x, f.over.z - f.pos.z)
+	var d := to.length()
+	if d > 50.0 or d < 0.3 and absf(data.height(f.pos.x, f.pos.z) - f.pos.y) < 0.3:
+		f.over = Vector3.INF
+		f.last_try = f.pos
+		f.stuck_t = 0.0
+		f.vel = Vector3.ZERO
+		return
+	var way := to / maxf(d, 0.01)
+	var was := f.pos
+	var k := (0.5 if f.slow > 0.0 else 1.0) * (0.22 if f.stuck > 0.0 else 1.0) * pace
+	var high := SCALES * k * dt
+	var step := minf(CLAMBER * k * dt, d) / 4.0
+	for i in 4:
+		var x := f.pos.x + way.x * step
+		var z := f.pos.z + way.y * step
+		var ground := data.height(x, z) if not data.is_hole(x, z) else maxf(f.over.y, f.pos.y)
+		var rise := ground - f.pos.y
+		f.pos.y += clampf(rise, -high, high)
+		if absf(rise) > high:
+			break                               # Hangs on the wall, and goes on from there.
+		high -= absf(rise)
+		f.pos.x = x
+		f.pos.z = z
+	f.vel = (f.pos - was) / maxf(dt, 0.001)
+	if d > 0.3:
+		f.yaw = rotate_toward(f.yaw, atan2(-way.x, -way.y), 9.0 * dt)
+
+
+## Host: out of the ground somewhere else. For those who have gone into it before everybody's eyes.
 func come_up(f: Foe, at: Vector3) -> void:
 	f.pos = at
 	f.show = at
 	f.last_try = at
 	f.vel = Vector3.ZERO
-	f.alone = 0
+	f.over = Vector3.INF
 	f.snaps.clear()
 	f.ready_at = maxf(f.ready_at, Net.now() + RISE_SECS + 0.2)
 	_go(f, S.RISE)
@@ -1368,10 +1411,11 @@ func come_up(f: Foe, at: Vector3) -> void:
 const CLIMBS: Array[String] = ["walk", "run", "leap", "bite", "boom", "shoot", "lob", "spit"]
 const CLIMB_AFTER := 2.0
 const CLIMB_EVERY := 1.5
+const BELOW := 32.0                    ## So near to somebody up there they have to be, flat on the map.
 
 
-## Host: nobody gets up on the edge of the table on foot, and it is not to be a place to sit things out either. Whoever stays
-## there for more than a moment sees them climb over it from outside, on both sides of the car, a few at a time.
+## Host: nobody walks up on the edge of the table, and it is not to be a place to sit things out either. Whoever stays there for
+## more than a moment sees those who have gathered below climb up the wall to him, a few at a time.
 func _over_the_edge(dt: float) -> void:
 	for c in Game.cars.alive_cars():
 		if calm or not data.on_ledge(c.global_position):
@@ -1387,31 +1431,19 @@ func _over_the_edge(dt: float) -> void:
 			if not f.alive or f.boss or f.elite or f.rides >= 0 or f.state != S.MOVE or f.def.brain not in CLIMBS:
 				continue
 			if not data.on_ledge(f.pos):
-				come.append(f)
+				if f.over == Vector3.INF and Vector2(f.pos.x - c.global_position.x, f.pos.z - c.global_position.z).length() < BELOW:
+					come.append(f)
+				elif f.over != Vector3.INF and f.over.y > MapData.LEDGE - 1.5:
+					up += 1
 			elif f.pos.distance_to(c.global_position) < 40.0:
 				up += 1
 		come.sort_custom(func(a: Foe, b: Foe) -> bool: return a.pos.distance_squared_to(c.global_position) < b.pos.distance_squared_to(c.global_position))
-		var along := (MapData.on_the_edge(c.global_position, 30.0) - MapData.on_the_edge(c.global_position, 20.0)).normalized().cross(Vector3.UP)
 		for i in mini(come.size(), mini(4, 12 - up)):
-			var at := MapData.on_the_edge(c.global_position + along * (randf_range(8.0, 15.0) * (1.0 if i % 2 == 0 else -1.0)), 25.0)
+			var at := MapData.on_the_edge(come[i].pos, 20.5)
 			at.y = data.height(at.x, at.z)
 			come[i].target = c.slot
 			come[i].mad = true
-			come_up(come[i], at)
-
-
-## Host: the same for those that fly, drive or dig. They come on their own, only not from the far end of the table.
-func come_closer(f: Foe) -> void:
-	var c := Game.cars.nearest_alive(f.pos)
-	var p := spot_near(c.global_position, 60.0, 82.0) if c else Vector3.INF
-	if p == Vector3.INF:
-		return
-	f.pos = p + Vector3.UP * (maxf(f.pos.y - data.height(f.pos.x, f.pos.z), 0.0) if f.def.flies else 0.0)
-	f.show = f.pos
-	f.last_try = f.pos
-	f.goal = Vector3.ZERO
-	f.snaps.clear()
-	f.t = 0.0
+			come[i].over = at
 
 
 ## Host: this one has got lost, and everybody is waiting. It is not anybody's kill.
@@ -1983,7 +2015,7 @@ func _drive_about(f: Foe, dt: float, c: Car, flat: Vector2, d: float, now: float
 		f.strikes += 1
 		if f.strikes > 40:
 			f.strikes = 0
-			_come_up_elsewhere(f, c)
+			_climb_on(f)
 			return
 		v = -fwd * 4.0
 		nx = f.pos.x
@@ -2033,18 +2065,13 @@ func _comes_at(c: Car, flat: Vector2, d: float) -> bool:
 	return closing > 11.0 and d / closing < 0.5
 
 
-## Here one moment, over there the next. Out of somebody's way, or right in front of somebody who thought he had got away.
-func _blink(f: Foe, c: Car, now: float, ahead := false) -> bool:
+## Here one moment, a few steps further the next: out of the way of a car that was about to hit him, and only then.
+func _blink(f: Foe, c: Car, now: float) -> bool:
 	for i in 12:
 		var a := randf() * TAU
 		var r := randf_range(12.0, 19.0)
 		var x := f.pos.x + cos(a) * r
 		var z := f.pos.z + sin(a) * r
-		if ahead:
-			var v := Vector2(c.linear_velocity.x, c.linear_velocity.z)
-			var at := Vector2(c.global_position.x, c.global_position.z) + v * 1.15 + v.normalized().rotated(randf_range(-1.2, 1.2)) * randf_range(8.0, 18.0)
-			x = at.x
-			z = at.y
 		if not data.inside(x, z, 16.0) or data.is_blocked(x, z) or data.is_hole(x, z) or not flow.can_stand(x, z) or not flow.reachable(x, z):
 			continue
 		if Vector2(x - c.global_position.x, z - c.global_position.z).length() < 10.0:

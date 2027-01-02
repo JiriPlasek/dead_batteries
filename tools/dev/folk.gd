@@ -2,6 +2,7 @@ extends Node
 ## Those who live on the floor, one kind after the other in front of a car. Checks the trick of each of them by numbers.
 ##   GODOT_ARGS="--headless --fixed-fps 120" bash tools/dev/run.sh -t 300 tools/dev/folk.gd [--who=fair,roach,spider,squad,teeth,fly,rat] [--car=repo] [--wave=9]
 ## Prints one line for every check, GOOD or BAD, and how many were bad. folkshow.gd takes the pictures.
+## GUARDS enemies/floor_ enemies/rat enemies/roach enemies/spider enemies/web enemies/soldier enemies/teeth enemies/flies enemies/foe.gd enemies/horde.gd :: -t 300
 
 const TRIES := 12                      ## So many volleys for each way of getting out of them: with six it was chance that decided.
 

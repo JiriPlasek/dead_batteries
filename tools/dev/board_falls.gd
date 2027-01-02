@@ -2,6 +2,7 @@ extends Node
 ## A car that has fallen off the table is in somebody's hand for a while. Their line in the corner has to stay, and so do
 ## their points and the cap; the cap is off the table with its car, back with it, and over the roof also when the car has grown.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 120 tools/dev/board_falls.gd --by-hand      without a window no pictures
+## GUARDS ui/score_sheet.gd ui/hud.gd car/bottle_cap.gd room/placing.gd :: -t 120 --by-hand
 const OUT := "../shots/dev/board_falls_%d.jpg"
 var bad := 0
 var _shots := 0

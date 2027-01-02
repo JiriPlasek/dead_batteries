@@ -294,6 +294,14 @@ func _got_up(slot: int) -> void:
 		d.erase(slot)
 
 
+## Something was bolted onto a car that is not on the table yet, on this machine: the others were quicker. It will be on it when it comes.
+func keep_build(slot: int, d: Dictionary) -> void:
+	if phase == P.IDLE or not Net.players.has(slot):
+		return
+	d["c"] = _kept[slot]["c"] if _kept.has(slot) else Net.players[slot].car
+	_kept[slot] = d
+
+
 ## What is on a car when it comes to the table.
 func first_build(slot: int) -> Build:
 	return Build.unpack(_kept[slot]) if _kept.has(slot) else Build.start(Net.players[slot].car)

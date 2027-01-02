@@ -2,6 +2,7 @@ extends Node
 ## How long does a car lie on its roof, and what does the player's pressing do about it? On a flat plate, standing and sliding.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 200 tools/dev/turtle.gd [--cars=repo,fat_tony] [--items=eat_me:3] [--log]
 ## Measured with the released 0.4.3 (repo): see docs/DESIGN.md, "On its roof".
+## GUARDS car/car.gd car/car_tuning.gd :: -t 200
 
 const HOWS: Array[String] = ["nothing", "steer", "drift + steer", "jump"]
 ## What is asked of each, in seconds until it stands on its wheels: lying there, and arriving at 20 m/s.

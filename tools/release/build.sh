@@ -14,7 +14,7 @@ echo "Dead Batteries $V${ON:+, an update for $ON}"
 [ "$ON" != "$V" ] || { echo "an update needs a version of its own (game/project.godot)"; exit 1; }
 python3 tools/credits.py
 tools/dev/bake.sh | grep "baked\|joined\|ERROR" | grep -v "leaked\|still in use" || true
-tools/dev/check.sh | grep "^CHECK"
+tools/dev/check.sh full | grep "^CHECK"
 python3 - <<'PY'
 import glob, os, re, subprocess
 rows = [l.split(None, 1) for l in open("tools/release/leave_out.txt", encoding="utf-8") if l.strip() and l[0] != "#"]

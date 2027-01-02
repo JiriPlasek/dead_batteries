@@ -30,6 +30,7 @@ class Shot:
 	var trail := 0.0
 	var to := Vector3.ZERO
 	var fuse := -1.0
+	var told := false                ## Acid: one has heard that it is coming down.
 	var child := 0
 	var stuck := false
 	var big := 1.0                   ## Drawn this much larger than life.
@@ -86,6 +87,7 @@ const HOUSEHOLD := "res://assets/characters/machines/tenants_furniture.glb"
 const TENANTS: Dictionary[String, Array] = {"armchair": ["wood", "crash_light"], "fridge": ["metal", "crash_heavy"], "bath": ["bone", "crash_heavy"],
 	"toilet": ["bone", "bottle_smash"], "television": ["glass", "window_break"], "mattress": ["wood", "body_fall"]}
 const CAP := 64
+const ACID_SAYS := 0.6                 ## Seconds before it comes down one hears it.
 const MAX_ZONES := 150
 
 var shots: Array[Shot] = []
@@ -111,6 +113,8 @@ var flair: Dictionary[String, Flair] = {
 	"plasma": Flair.of(1.0, 6, 0.3, Color(0.5, 0.22, 1.0), 0.95),
 }
 var _batches: Dictionary[String, Batch] = {}
+var _acid_t := -9.0                    ## When one last heard acid coming down, and where.
+var _acid_at := Vector3.ZERO
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -356,6 +360,16 @@ func foe_lob(kind: int, from: Vector3, to: Vector3, secs: float, dmg: float, rad
 		Game.vfx.warn(to, radius, s.life, Color(0.45, 1.0, 0.15))
 
 
+## Once for the whole line of it, wherever the first of it comes down.
+func _say_acid(at: Vector3) -> void:
+	var now := Net.now()
+	if now - _acid_t < 0.5 and at.distance_to(_acid_at) < 16.0:
+		return
+	_acid_t = now
+	_acid_at = at
+	Sfx.at("acid_line", at)
+
+
 ## A blast that hurts everybody. Each machine looks after its own cars; the host also after the enemies in it.
 func foe_blast(p: Vector3, radius: float, dmg: float, kind: int, by := "") -> void:
 	if kind == 0:
@@ -401,6 +415,9 @@ func _physics_process(dt: float) -> void:
 		var s := shots[i]
 		s.t += dt
 		s.life -= dt
+		if s.kind == "acid" and not s.told and s.life < ACID_SAYS:
+			s.told = true
+			_say_acid(s.to)
 		if s.homing > 0.0:
 			_steer(s, dt)
 		var look: Flair = flair.get(s.kind)

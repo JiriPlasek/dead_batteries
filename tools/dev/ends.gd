@@ -1,6 +1,7 @@
 extends Node
 ## What comes after the last boss, after a defeat in the second act, and what if somebody turns up while the table changes.
 ##   GODOT_ARGS="--headless --fixed-fps 120" tools/dev/run.sh -t 900 tools/dev/ends.gd --by-hand
+## GUARDS run/run.gd room/scene_change.gd room/finale.gd main.gd :: -t 560 --by-hand
 var run: Run
 var bad := 0
 

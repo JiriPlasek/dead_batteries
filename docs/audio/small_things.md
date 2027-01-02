@@ -17,4 +17,16 @@ Each of these has a place in the game already, or gets one in the release named.
 
 ## Delivered
 
-Nothing yet.
+### 0.4.5
+
+Delivered the five rows above as 14 mono WAVs in game/assets/audio/sfx, registered in game/audio/sfx.json. Rebuild with `python -I tools/audio/build_sfx.py heal_chime petrol_sip roof_over acid_line saucer_lock`. The two Sound takes in tools/audio/van.wav and tools/audio/hose.wav supply individual drooping tines, suction and spray. The scrape gives way to all four tyres within 9 ms of each other. The saucer closes a small switch and focuses its ballast noise.
+
+Checked the edits, counts, radii, fixed pitch and sample lengths. Peak times were 4.67–5.65 ms for acid_line and 1.43–2.77 ms for saucer_lock. Fourfold oversampling gave a maximum of 0.808. The 200 ms mix levels in table order are −26, −22, −20, −16 and −18 LUFS. The chime sits just above coin_pickup (−27), the roof matches flip and the spit is 2.5 dB above alien_shot. Full tools/audio/check.py passed with zero faults.
+
+No in-game, network or long repetition test. At review time the five names were absent from the game code on dustin. Use one acid_line per line before damage. Pitch and texture sweep past in mono, so literal left-to-right travel needs the emitter to move. Confirm the petrol trigger too, as the siphon in habits.gd currently restores health.
+
+### 0.5
+
+Delivered three whoosh_flip WAVs, a table_jolt WAV and a fan_loop Vorbis file in game/assets/audio/sfx. Rebuild with `python -I tools/audio/build_sfx.py whoosh_flip table_jolt fan_loop`. The table stays on the room bus at the same 900 m range as table_rattle. The wire and wood creak already play alongside it in game/room/collapse.gd. The jolt's first heavy contact follows the wire by about 0.16 s, at the low point of the corner. The 8 ms envelope peaks at 0.172 s. The separate little impacts in the flip trail the body of the car.
+
+Verified imports, variants, range and decoded lengths. At −20 LUFS the flip matches flip, the jolt at −17 is 1 dB above table_rattle and the fan at −32 matches the airborne motor bed. Fourfold oversampled peaks below 0.62. The fan follows the model's five blades at 11 radians/s. Matched all eleven bearing ticks in the decoded 277,088 samples, spaced 25,189–25,190 samples apart including the wrap. Reviewed joins at 0.5×, 1× and 1.5×, within 0.64 RMS sample differences and 0.31 dB over 50 ms. Full tools/audio/check.py passed with zero faults. All three names have callers on dustin. No in-game mix, listener position or network test.
