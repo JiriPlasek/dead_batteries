@@ -17,6 +17,8 @@ const FAR := 30.0                      ## Nobody has to go further than that to 
 const WIDE := 24.0                     ## What the light covers round somebody.
 const BESIDE := 2.0                    ## Who is so close to the line gets it as well.
 const RED := Color(1.0, 0.05, 0.02)
+const SWINGS := 0.6                    ## His eye can be so much higher or lower than he reckoned with.
+const LOW := 3.2                       ## What is lower than this over a place lies there, and is no roof.
 const SOLID := 1                       ## What the light does not get through, and what throws a shadow in it. Cars and crowds are on the other layer.
 
 ## Somebody he is looking at.
@@ -112,6 +114,16 @@ func blocked(eye: Vector3, at: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(_ask).is_empty()
 
 
+## Nothing lies there. Inside of something it is dark as well, but whoever goes there stands on top of it.
+func _open(p: Vector3) -> bool:
+	_ask.from = p + Vector3.UP * LOW
+	_ask.to = p + Vector3.UP * 0.4
+	_ask.hit_from_inside = true
+	var free := get_world_3d().direct_space_state.intersect_ray(_ask).is_empty()
+	_ask.hit_from_inside = false
+	return free
+
+
 ## A place somebody can get to in time and that his eye does not reach from there. It has to be dark for the whole width of a car.
 func shelter(eye: Vector3, c: Car) -> Vector3:
 	var data := Game.arena.map.data
@@ -129,7 +141,8 @@ func shelter(eye: Vector3, c: Car) -> Vector3:
 			if not blocked(eye, p + Vector3.UP * 0.8):
 				continue
 			var side := (p - eye).cross(Vector3.UP).normalized() * 2.2
-			if blocked(eye, p + side + Vector3.UP * 0.8) and blocked(eye, p - side + Vector3.UP * 0.8) and blocked(eye, p + Vector3.UP * 1.9):
+			if blocked(eye, p + side + Vector3.UP * 0.8) and blocked(eye, p - side + Vector3.UP * 0.8) and blocked(eye, p + Vector3.UP * 1.9) \
+					and blocked(eye + Vector3.UP * SWINGS, p + Vector3.UP * 0.8) and blocked(eye + Vector3.DOWN * SWINGS, p + Vector3.UP * 0.8) and _open(p):
 				found.append(Vector4(p.x, p.y, p.z, r * (1.25 - 0.35 * out.dot(ahead))))
 	found.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.w < b.w)
 	for f: Vector4 in found.slice(0, 10):

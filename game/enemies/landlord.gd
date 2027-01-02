@@ -28,6 +28,7 @@ const DOOR := Vector3(0.0, -4.6, -11.3)
 const BACK_DOOR := Vector3(0.0, -4.6, 11.3)
 const CHIMNEY := Vector3(-7.4, 12.2, 8.2)
 const ONE_MORE := 40.0                 ## If it is further than that to where he can come down, he has something for them on the way.
+const SEES := LandlordBody.EYE_LOW + Vector3.DOWN * 0.6     ## From here, and nobody may reckon with anything else.
 const LOOKS_AT := 11.0                 ## m/s, on his way to where he can see somebody.
 const PRESS_OUT := 0.32                ## Seconds from the door to the ground...
 const PRESS_STAYS := 0.95
@@ -50,6 +51,7 @@ const HURRY := 0.8                     ## He has less time than the Sheriff had.
 const PAUSE: Dictionary[String, float] = {"gas": 5.0, "carousel": 34.0, "beam": 26.0, "stamp": 11.0, "mail": 32.0, "doors": 30.0, "shake": 9.0}
 const LOOKS_BELOW := 0.92              ## The first time he inspects anybody: when he has lost so much...
 const LOOKS_AFTER := 25.0              ## ...or after so long.
+const LOOKS_ALONE := 1.4               ## Whoever is alone is the one he looks at every time, and not every second time.
 const LOOKS_EVERY := Vector2(24.0, 32.0)
 const LOOKS_TWICE := 0.70              ## Below this one look is not enough for him.
 
@@ -107,6 +109,7 @@ var _up_since := 0.0                   ## When he began to fly.
 var _light := 1.0                      ## What things weigh around him.
 var _ready_at: Dictionary[String, float] = {}
 var _last := ""
+var _ran_down: Move = null             ## What he was doing when he died, if he was already on his way over.
 var _lands_at := Vector2.INF           ## Host: where he is going to come down, and already on his way to.
 var _mark := -1                        ## Host: whom he is after.
 var _next := 0.0                       ## Host: the next burst, stamp or tenant.
@@ -255,7 +258,7 @@ func toughness() -> float:
 
 ## Up there he is out of reach for most of what a table of four has on its roofs, and only so many fit round him on the ground.
 func by_heads() -> Array[float]:
-	return [0.65, 1.9, 2.2, 2.5, 3.0, 3.5, 4.0, 4.5]
+	return [0.5, 1.5, 1.9, 2.2, 2.45, 2.7, 2.9, 3.1]
 
 
 ## By the time he comes down they can take three times what they could in the desert, and everything he does is meant for one of them.
@@ -460,6 +463,8 @@ func _keeling(t: float, u: float) -> Transform3D:
 	var phi := m.yaw1 - (1.0 - k) * (1.0 - k) * 11.0 * clampf(m.pts[1].length() / 20.0, 0.0, 1.0)
 	var side := Vector3.UP.cross(Rim.toward(phi)).normalized()
 	var xf := Transform3D(Basis(side, lean) * Basis(Vector3.UP, own), at + Vector3.UP * (Mower.stands(lean) - Rim.SUNK * smoothstep(0.85, 1.0, k)))
+	if u < 0.5 and _ran_down:
+		return _mow.falls(_ran_down, t, (t - _ran_down.t0) * _ran_down.tempo).interpolate_with(xf, smoothstep(0.0, 0.5, u))
 	if u < 0.5 and not _mow.way.pieces.is_empty() and m.pts[1].length() > 1.0:
 		return _mow.spins(t, own).interpolate_with(xf, smoothstep(0.0, 0.5, u))
 	return xf
@@ -801,7 +806,7 @@ func shelter(c: Car) -> Vector3:
 	if u > move.num - 0.2 and not w.seen:
 		var v := Vector3(c.linear_velocity.x, 0.0, c.linear_velocity.z)
 		var at := c.middle() + v * v.length() / 110.0
-		if _eyes.blocked(_xf * LandlordBody.EYE_LOW, at) and _eyes.blocked(_xf * LandlordBody.EYE_LOW, at + v.normalized() * 1.5):
+		if _eyes.blocked(_xf * SEES, at) and _eyes.blocked(_xf * SEES, at + v.normalized() * 1.5):
 			return c.global_position
 	return w.spot
 
@@ -822,8 +827,20 @@ func keep_off(c: Car) -> Vector2:
 		if u < DROP + WOBBLE and d.length() < 27.0:
 			return d.normalized()
 	elif not dizzy():
-		return _mow.away(c, _pt, 0.35)
+		var off := _mow.away(c, _pt, 0.35)
+		return off if off != Vector2.ZERO else _round_him(c, d)
 	return _mail.away_from(at)
+
+
+## Straight at somebody who mows with 40 m/s is over in half the time the carpet lies there: round him, then, and not towards him. `d`:
+## from him to the car.
+func _round_him(c: Car, d: Vector2) -> Vector2:
+	var far := d.length()
+	var v := Vector2(c.linear_velocity.x, c.linear_velocity.z)
+	if move.kind != "mow" or far > 105.0 or far < 1.0 or -v.dot(d) / far < 14.0:
+		return Vector2.ZERO
+	var side := d.orthogonal() / far
+	return side if v.dot(side) >= 0.0 else -side
 
 
 func should_jump(c: Car) -> bool:
@@ -984,7 +1001,7 @@ func fight() -> void:
 # --- Thinking (host) ----------------------------------------------------------------------------------------------------------
 
 func _tempo() -> float:
-	return 1.0 + 0.26 * (1.0 - share()) + 0.022 * (Net.players.size() - 1)
+	return 1.0 + 0.26 * (1.0 - share()) + 0.05 * mini(Net.players.size() - 1, 3)
 
 
 func _do(kind: String, secs: float, pause := 0.5, pts := PackedVector3Array(), num := 0.0, tempo := -1.0) -> void:
@@ -1130,7 +1147,7 @@ func inspect(cars: Array, again := false) -> bool:
 				continue
 			var first := Inspection.AGAIN - LEAD if again else Inspection.DARK + clampf((way.length() - 4.0) / 10.0, 0.0, Inspection.MOVES_OFF)
 			# Not every place is one he gets to in time, and what he can see from where he really is then is what counts.
-			var eye := _will_be(there, Net.now() + LEAD + first + Difficulty.at().look_secs) + Vector3.UP * LandlordBody.EYE_LOW.y
+			var eye := _will_be(there, Net.now() + LEAD + first + Difficulty.at().look_secs) + Vector3.UP * SEES.y
 			# No point in looking at somebody from where he cannot see them.
 			if _eyes.blocked(eye, c.middle()) and a != turns[turns.size() - 1]:
 				continue
@@ -1145,7 +1162,7 @@ func inspect(cars: Array, again := false) -> bool:
 			_mark = c.slot
 			_twice = not again and share() < LOOKS_TWICE
 			_do("inspect", first + who[0].y + Inspection.AFTER, 0.3, who, first, 1.0)
-			_look_at = _free + randf_range(LOOKS_EVERY.x, LOOKS_EVERY.y) * breath()
+			_look_at = _free + randf_range(LOOKS_EVERY.x, LOOKS_EVERY.y) * breath() * (LOOKS_ALONE if Net.players.size() < 2 else 1.0)
 			return true
 	if not again:
 		_look_at = Net.now() + 3.0
@@ -1887,7 +1904,7 @@ func _run_beam(_now: float) -> void:
 ## Everything stops, the windows go dark, and then there is only the eye.
 func _inspecting(dt: float) -> void:
 	var m := move
-	var eye := _xf * (LandlordBody.EYE_LOW + Vector3.DOWN * 0.6)
+	var eye := _xf * SEES
 	var shot := Inspection.shot_at(m)
 	if beat(0.0) and _t < 0.5:
 		Sfx.at("inspect_open", pos, 6.0)
@@ -2264,6 +2281,7 @@ func died() -> void:
 		var v := _mow.way.pace(_died) if move.kind != "mow" or u > Mower.UP else Vector2.ZERO
 		m.kind = "keel"
 		m.secs = KEEL
+		_ran_down = move if move.kind == "dizzy" else null
 		m.yaw0 = own_turn(_died)
 		m.num = 0.0 if move.kind != "mow" or u > Mower.UP else Rim.REST * (1.0 - smoothstep(0.0, 1.3, u))
 		if m.num > 0.0:
