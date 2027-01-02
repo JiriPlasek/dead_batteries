@@ -139,8 +139,9 @@ The computer at the wheel, with the measuring rules of `tools/balance/bosses.sh`
 | 4 | **1.9** | 291 s | 2.6 | 10 | as it is, but still with the old way of getting up |
 | 4 | **1.9** | 166 s | 1.6 | 3 | as it is |
 | 8 | 4.5 | 361 s and 5 % left | 5.0 | 26 | |
-| 8 | **2.8** | 88 s | 0.9 | 1 | as it is: **too weak** |
+| 8 | 2.8 | 88 s | 0.9 | 1 | too weak |
+| 8 | **4.2** | 197 s | 2.9 | 16 | as it is |
 
-For eight the health went down too far: between the two fights something like 3.4 would give three and a half minutes. Not measured, and not changed. Nobody has measured three, five, six or seven; their numbers are read off between the others.
+For eight the health had gone down too far; the last row is what came after that, and five, six and seven went up with it (2.4, 3.0, 3.6). Nobody has measured three, five or seven; their numbers are read off between the others.
 
 One fight of two counts for nothing: he stayed at 43 % for seven minutes. One driver was down, and the other kept going back to the same corner to fetch it, was put back by the hand, and went there again, without ever looking at him. Friends come first for the computer (`bot_driver.gd`). People are not caught in that: `rent.gd --only=reach` puts a car into that very corner, and wherever he lies then (up to 400 m away), 10 of 10 times one can drive to where he can be shot at, and it hurts him.

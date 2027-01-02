@@ -258,7 +258,7 @@ func toughness() -> float:
 
 ## Up there he is out of reach for most of what a table of four has on its roofs, and only so many fit round him on the ground.
 func by_heads() -> Array[float]:
-	return [0.47, 1.35, 1.65, 1.9, 2.15, 2.4, 2.6, 2.8]
+	return [0.47, 1.35, 1.65, 1.9, 2.4, 3.0, 3.6, 4.2]
 
 
 ## By the time he comes down they can take three times what they could in the desert, and everything he does is meant for one of them.

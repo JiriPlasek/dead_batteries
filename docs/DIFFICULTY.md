@@ -199,7 +199,7 @@ tools/balance/bosses.sh a 9 "0:4:1 1:4:1 ..."; python tools/balance/read.py boss
 
 ### The Landlord of 0.4.5
 
-His health by the number of people (`by_heads()`) went down, because the first fights took four to six minutes, and what he does to two and more went up (`together()`, 2.7 to 4.2 for two). In single fights of the computer he now costs 3.9 whole cars alone, 4.5 for two and 1.6 to 2.6 for four, in just under three to just over five minutes. **For eight he is too weak** (88 s, 0.9 cars): about 3.4 instead of 2.8 would be the next thing to try. All numbers, and what was not measured: [LANDLORD.md](LANDLORD.md).
+His health by the number of people (`by_heads()`) went down, because the first fights took four to six minutes, and what he does to two and more went up (`together()`, 2.7 to 4.2 for two). In single fights of the computer he now costs 3.9 whole cars alone, 4.5 for two and 1.6 to 2.6 for four, in just under three to just over five minutes. For eight he had become too weak with that (88 s, 0.9 cars), so tables of five and more got more again: 197 s and 2.9 cars for eight. All numbers, and what was not measured: [LANDLORD.md](LANDLORD.md).
 
 ### Nobody jumps any more
 
